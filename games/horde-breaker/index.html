@@ -1544,6 +1544,253 @@ function efPoll(dt){const v=efV,t=efT0,x=P.x,z=P.z;
   clearParts=function(...a){c0(...a);efq=[];efd=[];efr=[];efb=[];efp=[];efs=[];efRl=[];efV={};for(const s of efSl){s.on=0;s.m.visible=false}};
   update=function(dt,...a){const run=state==='run';u0(dt,...a);if(run&&state==='run')efPoll(slowT>0?dt*.3:dt);efTick(dt)};
   render=function(dt,...a){efDraw();r0(dt,...a)}}
+/* ---------- class skill trees ----------
+   Self-contained block. Every class but the Rookie has its own level (1 to 30), experience and a tree of 15 nodes in 3 branches.
+   Class experience comes from finishing a run as that class: 1 per kill, plus 40 + 8 x lot for a cleared lot. Level L needs 60 + 30 x (L - 1) to pass,
+   and every level after the first gives 1 tree point (29 at level 30). A full branch costs 13 points, so a maxed class holds two full branches and a start on the third.
+   A branch is 5 tiers: two passives with 5 ranks, a notable or an auto-triggered active, an upgrade to the G ability (only one of the three per class) and a capstone.
+   A tier opens after 0 / 2 / 4 / 6 / 9 points spent in its branch and each node also needs one node above it (req). Points only take effect at the start of a run.
+   Saved lazily as save.ct = {[classId]: {xp, lv, n: {[nodeId]: rank}}}; a class with no points spent plays exactly as before (CT.on stays 0).
+   It hooks in by wrapping startLevel, clearParts, update, hurt, damage, blast, doDash, clsAbility, xsHit, xTurret, swapGun, take, useItem, win and lose at the bottom.
+   API for the menu:
+     ctInfo(cls) -> {lv, xp, need (0 at the cap), pts (unspent), spent, cap}
+     ctTree(cls) -> {branches: [{id, n, col, spent, nodes: [{id, n, d, kind ('passive'|'notable'|'active'|'mutation'|'capstone'), max, rank, tier (0-4), need (branch points to open the tier),
+                     req: [nodeIds], can, why ('' when can), x (0-10), y (0-4)}]}]}; {branches: []} for the Rookie
+     ctAdd(cls, nodeId) -> true if a rank was bought (saved); ctReset(cls) -> true if every point came back, costs ctResetCost(cls) = 5 coins per spent point
+     ctSummary(cls) -> short strings of what is active, strongest first; ctRunXp() -> {cls, xp, lv0, lv1, pts, done} for the current or last run (also left in lvl.ctGain when a run ends) */
+const CTCAP=30,CTG=[0,2,4,6,9],CTK=['passive','passive','notable','mutation','capstone'],CTX=[0,2,0,2,1],CTQ=[[],[0],[0],[1],[2]],ctNeed=lv=>lv>=CTCAP?0:60+30*(lv-1);
+const CTT={
+  tank:[['fort','Fortress','#4ab8ff',[
+      ['ta1','Reinforced Frame','+12 max health per rank.'],
+      ['ta2','Thick Hide','Every hit hurts 1 less per rank, on top of the Bulwark\'s own 3 (never below 1).'],
+      ['ta3','Brace','While standing still you take 25% less damage.'],
+      ['ta4','Bastion Slam','Ground Slam also raises a shield that soaks damage worth 30% of your max health for 8 seconds.'],
+      ['ta5','Unbreakable','Once every 40 seconds a hit that would leave you under 30% health is cancelled: you heal 25% of max health and are safe for 1.5 seconds. Plating can reach level 4.']]],
+    ['ret','Retaliation','#ff8a5a',[
+      ['tb1','Barbed Plates','Getting hit blasts zombies within 45 for 50% damage per rank.'],
+      ['tb2','Grudge','After getting hit you deal +5% damage per rank for 5 seconds.'],
+      ['tb3','Payback','Every 4th hit you take sets off Payback by itself: 500% damage and a hard shove to everything within 75.','active'],
+      ['tb4','Aftershock','Ground Slam strikes a second time 0.8 seconds later: 200% damage within 110.'],
+      ['tb5','Living Ram','Each dash hits everything within 50 for 400% damage and halves the damage you take for 2 seconds. Melee weapons deal +20% damage.']]],
+    ['lock','Lockdown','#8fd8ff',[
+      ['tc1','Heavy Hands','+12% knockback per rank.'],
+      ['tc2','Concussion','Weapon hits have a 2% chance per rank to freeze the zombie for 1.2 seconds.'],
+      ['tc3','Tremor','With 6 or more zombies within 60 you stomp by yourself: 200% damage and a 2 second freeze. Ready again after 8 seconds.','active'],
+      ['tc4','Glacier Slam','Ground Slam reaches 130 instead of 90 and freezes for 4.5 seconds instead of 2.5.'],
+      ['tc5','Permafrost','Frozen zombies take +40% damage from everything, and each frozen zombie you kill cuts 0.4 seconds off the Ground Slam cooldown.']]]],
+  scout:[['sprint','Sprinter','#59d96b',[
+      ['sa1','Light Soles','+3% move speed per rank.'],
+      ['sa2','Deep Lungs','Running uses 8% less stamina per rank.'],
+      ['sa3','Tailwind','While running you attack 20% faster.'],
+      ['sa4','Redline','Overdrive lasts 7 seconds instead of 4.'],
+      ['sa5','Live Wire','While running, a spark jumps to the nearest zombie within 90 every 0.4 seconds for 150% damage, and every kill made while running gives back 2 stamina.']]],
+    ['slip','Slipstream','#7fe6ff',[
+      ['sb1','Quick Recovery','Dash recharges 6% faster per rank.'],
+      ['sb2','Sidestep','3% chance per rank to dodge a hit completely.'],
+      ['sb3','Shrapnel Dash','Every dash throws a ring of 10 shots around you by itself, each a normal weapon hit that passes through 1 zombie and flies 110.','active'],
+      ['sb4','Slingshot','Overdrive readies your dash at once; while it lasts, dashes cost no stamina and recharge 60% faster.'],
+      ['sb5','Ghost Step','You hold a spare dash that refills in 5 seconds, and after any dash every weapon hit is critical for 1.5 seconds.']]],
+    ['path','Pathfinder','#ffd84a',[
+      ['sc1','Wide Net','+12% pickup range per rank.'],
+      ['sc2','Quick Study','Gems give +4% experience per rank.'],
+      ['sc3','Head Start','Start every run with a random Utility skill at level 1 and 1 extra reroll.'],
+      ['sc4','Jackpot','Overdrive pulls in every gem and coin on the field, and for 4 seconds every kill drops an extra coin.'],
+      ['sc5','Momentum','+0.6% damage per combo, up to +30% at a 50 combo, and the combo timer lasts 1 second longer.']]]],
+  demo:[['bang','Big Bang','#ff8a2b',[
+      ['da1','Packed Charges','Every blast and shockwave you cause is 5% wider per rank.'],
+      ['da2','High Yield','Every blast and shockwave you cause deals +6% damage per rank.'],
+      ['da3','Bomblets','Every 6th kill throws 3 bomblets around the body by itself: 150% damage in radius 32 each.','active'],
+      ['da4','Carpet Charge','Satchel Charge is followed by 4 more blasts around the target: 300% damage in radius 50 each.'],
+      ['da5','Chain Reaction','Every kill has a 20% chance to explode for 200% damage in radius 40. Firecrackers can reach level 4.']]],
+    ['mine','Minelayer','#ffc23d',[
+      ['db1','Bigger Payload','Mines deal +12% damage and reach 4% farther per rank.'],
+      ['db2','Quick Hands','Satchel Charge cooldown is 4% shorter per rank.'],
+      ['db3','Tripwire','Every 5 seconds a mine drops at your feet by itself (8 on the field at most): 300% damage in radius 42, more with Sprint Mines.','active'],
+      ['db4','Sticky Satchel','Satchel Charge also scatters 4 mines around the target.'],
+      ['db5','Minefield','Mines freeze up to 24 zombies they hit for 2 seconds. Start every run with Sprint Mines at level 1.']]],
+    ['pyro','Pyro','#ff5a3a',[
+      ['dc1','Scorch','Your weapon hits and blasts set zombies on fire for 3 seconds (30% damage per second, on top of Hot Rounds). Burning zombies take +5% damage per rank from everything.'],
+      ['dc2','Kindling','Kills have a 5% chance per rank to leave a fire patch (radius 45, 4 seconds, 4 at most): 50% damage per second, and it sets zombies on fire.'],
+      ['dc3','Incendiary','Your fire burns hotter: +60% damage per second, the same as 1 more level of Hot Rounds.'],
+      ['dc4','Napalm Satchel','Satchel Charge leaves a fire field (radius 70, 6 seconds): 150% damage per second, and it sets zombies on fire.'],
+      ['dc5','Firestorm','Burning zombies burst when they die: 120% damage in radius 36, which spreads the fire.']]]],
+  medic:[['life','Lifesaver','#7dff8a',[
+      ['ma1','Good Health','+8 max health per rank.'],
+      ['ma2','Clean Bandages','All healing you receive is 8% stronger per rank.'],
+      ['ma3','Emergency Shot','When a hit leaves you under 30% health you inject by yourself: heal 30% of max health and shove zombies within 70 back for 100% damage. Ready again after 45 seconds.','active'],
+      ['ma4','Booster Dose','Triage also gives +25% damage and +15% move speed for 6 seconds.'],
+      ['ma5','Lifeline','Heal 0.6% of max health every second, and deal +25% damage while at 80% health or more.']]],
+    ['tox','Toxicologist','#b6f04a',[
+      ['mb1','Weakening Agent','Weapon hits weaken a zombie for 4 seconds: it takes +3% damage per rank from everything.'],
+      ['mb2','Sedative','Your first weapon hit on a zombie slows it by 4% per rank for good.'],
+      ['mb3','Culture Sample','Start every run with Toxic Cloud at level 1.'],
+      ['mb4','Outbreak','Triage drops a poison cloud on you (radius 60, 6 seconds, 50% damage per second per Toxic Cloud level) and weakens every zombie within 90 for 6 seconds.'],
+      ['mb5','Lethal Dose','Weakened zombies under 15% health die at once (not Bruisers or the boss).']]],
+    ['care','Caretaker','#ff7aa8',[
+      ['mc1','Pet Tonic','While a pet is out you deal +4% damage per rank.'],
+      ['mc2','Deep Pockets','10% chance per rank that using a bag item does not use it up.'],
+      ['mc3','Checkup','Every 6 seconds your pet (or you, with no pet out) pulses by itself: 200% damage within 45, and 3 health for you if you are within 80 of it.','active'],
+      ['mc4','Field Hospital','Triage leaves a healing zone (radius 60, 8 seconds) that restores 4% of max health per second while you stand in it.'],
+      ['mc5','Combat Medic','Start every run with a random Defense skill at level 1. Every pickup also heals 10% of max health and gives +20% damage for 6 seconds.']]]],
+  eng:[['gun','Gunsmith','#ffc23d',[
+      ['ea1','Calibrated Barrels','Turrets deal +10% damage per rank.'],
+      ['ea2','Long-life Cells','Turrets last 10% longer per rank.'],
+      ['ea3','Auto-Deploy','Every 14 seconds, with a zombie within 130, a mini turret drops by itself: 6 seconds, 2 shots a second at 50% damage.','active'],
+      ['ea4','Twin Sentry','Sentry sets up 2 turrets at once.'],
+      ['ea5','Overclock','Turrets fire 50% faster and you can have 3 out at once.']]],
+    ['bot','Dronewright','#7fe6ff',[
+      ['eb1','Helper Bot','A bot circles you and shoots the nearest zombie within 110 every 1.2 seconds for 30% damage, +15% per rank (45% at rank 1).'],
+      ['eb2','Rapid Servos','The bot fires 8% faster per rank.'],
+      ['eb3','Saw Escort','Start every run with Saw Drones at level 1, and Saw Drones can reach level 4.'],
+      ['eb4','Drone Swarm','Sentry also launches up to 6 seeker wisps at the toughest zombies within 220: 250% damage each.'],
+      ['eb5','Wingman','A second bot joins you, and bot shots burst for 60% of their damage on up to 6 zombies within 24.']]],
+    ['gad','Gadgeteer','#b07aff',[
+      ['ec1','Battery Pack','Sentry cooldown is 4% shorter per rank.'],
+      ['ec2','Fine Tuning','+3% attack speed per rank.'],
+      ['ec3','Tesla Coil','Every 3 seconds a coil zaps up to 3 zombies within 70 by itself for 120% damage each.','active'],
+      ['ec4','Guardian Sentry','Sentry also raises a shield that soaks damage worth 25% of your max health for 8 seconds.'],
+      ['ec5','Jury Rig','Field weapons last twice as long and deal +25% damage. Start every run with a random Power skill at level 1.']]]],
+  blade:[['edge','Edge','#ffe45c',[
+      ['ba1','Keen Edge','+2% critical chance per rank.'],
+      ['ba2','Deep Cuts','Critical weapon hits cut again for 10% damage per rank.'],
+      ['ba3','Opening Strike','Your first weapon hit on each zombie deals 80% extra damage.'],
+      ['ba4','Precision Dance','Every Blade Dance slash is critical: 264% damage instead of 120%.'],
+      ['ba5','Killing Edge','Each kill gives +30% critical chance for 2 seconds, and critical weapon hits splash 50% damage onto up to 4 zombies within 24. Sharp Eye can reach level 4.']]],
+    ['whirl','Whirlwind','#ff6a4a',[
+      ['bb1','Wide Arc','Melee weapons reach 4% farther per rank.'],
+      ['bb2','Honed Steel','Melee weapons deal +5% damage per rank.'],
+      ['bb3','Riposte','Getting hit answers by itself with a slash: 250% damage within 50. Ready again after 3 seconds.','active'],
+      ['bb4','Cyclone','Blade Dance makes 10 slashes instead of 6, reaches 80 instead of 60 and keeps you untouchable for 2.6 seconds.'],
+      ['bb5','Bladestorm','Every 3rd kill releases a slash around you: 200% damage within 55. Kills with a melee weapon in hand heal 0.5 health.']]],
+    ['foot','Footwork','#59d9c8',[
+      ['bc1','Light Feet','+2% move speed per rank.'],
+      ['bc2','Flow','The combo timer lasts 0.2 seconds longer per rank.'],
+      ['bc3','Lunge','A dash cuts everything within 40 at its start and at its end for 250% damage.'],
+      ['bc4','Shadow Dance','Blade Dance readies your dash at once and gives +50% move speed for 3 seconds.'],
+      ['bc5','Tempo','+0.5% attack speed per combo, up to +25% at a 50 combo, and dash recharges 25% faster.']]]]};
+const CTN={};for(const k in CTT){CTN[k]={};CTT[k].forEach((b,bi)=>b[3].forEach((q,i)=>{CTN[k][q[0]]={id:q[0],n:q[1],d:q[2],kind:q[3]||CTK[i],max:i<2?5:1,tier:i,req:CTQ[i].map(j=>b[3][j][0]),x:bi*4+CTX[i],y:i,b:bi}}))}
+/* saved state and the menu API */
+function ctS(id){if(!save.ct||typeof save.ct!=='object'||Array.isArray(save.ct))save.ct={};let s=save.ct[id];if(!s||typeof s!=='object')s=save.ct[id]={xp:0,lv:1,n:{}};s.lv=clamp(Math.round(+s.lv)||1,1,CTCAP);s.xp=Math.max(0,Math.round(+s.xp)||0);if(!s.n||typeof s.n!=='object'||Array.isArray(s.n))s.n={};
+  const N=CTN[id]||{};let sp=0;for(const q in s.n){const m=N[q],v=m?clamp(Math.round(+s.n[q])||0,0,m.max):0;if(v){s.n[q]=v;sp+=v}else delete s.n[q]}if(sp>s.lv-1)s.n={};return s}
+function ctSpent(id,b){const s=ctS(id),N=CTN[id];let n=0;for(const q in s.n)if(b===undefined||N[q].b===b)n+=s.n[q];return n}
+function ctInfo(id){if(!CTN[id])return {lv:0,xp:0,need:0,pts:0,spent:0,cap:CTCAP};const s=ctS(id),sp=ctSpent(id);return {lv:s.lv,xp:s.xp,need:ctNeed(s.lv),pts:s.lv-1-sp,spent:sp,cap:CTCAP}}
+function ctWhy(id,nid){const N=CTN[id],m=N&&N[nid];if(!m)return 'No such node';const s=ctS(id);if((s.n[nid]||0)>=m.max)return 'Maxed';
+  if(m.kind==='mutation')for(const q in N)if(q!==nid&&N[q].kind==='mutation'&&s.n[q])return 'Only one '+CLS[id].ab+' upgrade';
+  for(const q of m.req)if(!s.n[q])return 'Needs '+N[q].n;if(ctSpent(id,m.b)<CTG[m.tier])return CTG[m.tier]+' points in '+CTT[id][m.b][1]+' first';return ctInfo(id).pts<1?'No points':''}
+function ctTree(id){const N=CTN[id];if(!N)return {branches:[]};const s=ctS(id);return {branches:CTT[id].map((b,bi)=>({id:b[0],n:b[1],col:b[2],spent:ctSpent(id,bi),nodes:b[3].map(q=>{const m=N[q[0]],why=ctWhy(id,m.id);return {id:m.id,n:m.n,d:m.d,kind:m.kind,max:m.max,rank:s.n[m.id]||0,tier:m.tier,need:CTG[m.tier],req:m.req.slice(),can:!why,why,x:m.x,y:m.y}})}))}}
+function ctAdd(id,nid){if(!CTN[id]||ctWhy(id,nid))return false;const s=ctS(id);s.n[nid]=(s.n[nid]||0)+1;persist();return true}
+const ctResetCost=id=>CTN[id]?5*ctSpent(id):0;
+function ctReset(id){if(!CTN[id])return false;const c=ctResetCost(id);if(!c||save.coins<c)return false;save.coins-=c;ctS(id).n={};persist();return true}
+function ctSummary(id){const N=CTN[id];if(!N)return [];const s=ctS(id),o=['capstone','mutation','active','notable','passive'];return Object.keys(s.n).sort((a,b)=>o.indexOf(N[a].kind)-o.indexOf(N[b].kind)).map(q=>N[q].n+(N[q].max>1?' '+s.n[q]+'/'+N[q].max:''))}
+/* class experience: banked once when a run ends */
+function ctRunXp(){if(CT.gain)return CT.gain;const id=clsId(),lv=CTN[id]?ctS(id).lv:0;return {cls:id,xp:CTN[id]&&lvl&&state!=='menu'?kills:0,lv0:lv,lv1:lv,pts:0,done:false}}
+function ctBank(won){if(CT.gain)return CT.gain;const id=clsId(),g=CT.gain={cls:id,xp:0,lv0:0,lv1:0,pts:0,done:true};if(lvl)lvl.ctGain=g;if(!CTN[id])return g;const s=ctS(id);g.lv0=s.lv;g.xp=kills+(won?40+8*lvl.L:0);s.xp+=g.xp;
+  while(s.lv<CTCAP&&s.xp>=ctNeed(s.lv)){s.xp-=ctNeed(s.lv);s.lv++}if(s.lv>=CTCAP)s.xp=0;g.lv1=s.lv;g.pts=g.lv1-g.lv0;persist();return g}
+/* run state: r = the ranks in play, b = timed bonuses, dy = bonuses that follow a value, wp = what the weapon in hand adds */
+const ctNew=()=>{const r={};for(const k in CTN)for(const q in CTN[k])r[q]=0;return {on:0,r,gain:null,b:{},dy:{},wp:{d:1,g:1},hitN:0,killN:0,shd:0,shT:0,ubT:0,ripT:0,esT:0,ramT:0,trT:1,zpT:0,sp:1,spT:0,twT:5,vpT:6,adT:3,tsT:1,bc:[.5,1.1],fields:[],zone:null,pd:0,spr:0,hp0:0,mx0:0,t:0}};
+let CT=ctNew();
+const ctBot=xPool(2,()=>{const g=new T.Group();g.add(mk(BOX,'#ffc23d',{s:4.4}),mk(BOX,'#22252b',{z:3.4,sx:1.5,sy:1.5,sz:4.4}),mk(BOX,MB('#7fe6ff'),{y:2.8,s:1.5,cast:false}),mk(DISC,glowMat('#ffc23d',.5),{y:-9.5,s:12,cast:false}));g.scale.setScalar(1.8);return g}),
+  ctFld=xPool(2,()=>mk(DISC,glowMat('#ff7a2a',.55),{y:2.6,cast:false})),ctZn=xPool(1,()=>mk(DISC,glowMat('#7dff8a',.5),{y:2.6,cast:false}))[0];
+const ctBv=(s,v,on)=>{if(s==='crit'||s==='coinB')W[s]=(W[s]||0)+(on?v:-v);else W[s]*=on?v:1/v},
+  ctBuff=(k,s,v,t)=>{const b=CT.b[k];if(b){b.t=Math.max(b.t,t);return}CT.b[k]={s,v,t};ctBv(s,v,1)},
+  ctDyn=(k,s,m)=>{const o=CT.dy[k]||1;if(o!==m){W[s]*=m/o;CT.dy[k]=m}},
+  ctMax=id=>{const s=SK.find(q=>q.id===id);if(s){if(s.m0===undefined)s.m0=s.max;s.max=s.m0+1}},
+  ctHeal=h=>{P.hp=Math.min(P.max,P.hp+h)},
+  ctShield=k=>{CT.shd=Math.round(P.max*k);CT.shT=8;pop(P.x,P.z,40,'Shield '+CT.shd,'#8fd8ff');wave(P.x,P.z,32,'#8fd8ff',.4);flare(P.x,13,P.z,'#8fd8ff',60,.3)};
+function ctGive(k){let s=SK.find(q=>q.id===k);if(!s){const l=SK.filter(q=>q.c===k&&q.id!=='heal');s=l[(Math.random()*l.length)|0]}if(!s)return;sk[s.id]=(sk[s.id]||0)+1;s.f()}
+/* a blast of the hero's own with its flash; it reaches the boss too */
+function ctBlast(x,z,r,dmg,kn,c){wave(x,z,r,c,.35);flare(x,12,z,c,r*1.3,.25);spark(x,8,z,c,8,r*2.4,.4,1.2);blast(x,z,r,dmg,kn);const B=lvl.boss;if(state==='run'&&B.on&&B.hp>0&&(B.x-x)**2+(B.z-z)**2<(r+22)**2)hurtBoss(dmg)}
+/* bonuses that depend on the weapon in hand; called again after every swap */
+function ctWp(){const c=CT.r,m=!!GUN[curGun].melee,n={d:(m?(1+.05*c.bb2)*(c.tb5?1.2:1):1)*(c.ec5&&tGun>0?1.25:1),g:m?1+.04*c.bb1:1},o=CT.wp;W.dmg*=n.d/o.d;W.range*=n.g/o.g;CT.wp=n}
+function ctStart(){for(const s of SK)if(s.m0!==undefined)s.max=s.m0;CT=ctNew();const id=clsId();if(!CTN[id])return;const s=ctS(id),c=CT.r;let n=0;for(const q in s.n){c[q]=s.n[q];n+=s.n[q]}if(!n)return;CT.on=1;
+  const hp=12*c.ta1+8*c.ma1;P.max+=hp;P.hp+=hp;if(c.tc1)KBv*=1+.12*c.tc1;W.spd*=1+.03*c.sa1+.02*c.bc1;if(c.sa2)W.stK=(W.stK||1)*(1-.08*c.sa2);W.mag*=1+.12*c.sc1;if(c.sc2)W.xpK=(W.xpK||1)+.04*c.sc2;W.rate*=1+.03*c.ec2;W.crit+=.02*c.ba1;if(c.dc1||c.dc2||c.dc3||c.dc4||c.dc5)W.fire=(W.fire||0)+(c.dc1?.5:0)+c.dc3;
+  if(c.ta5)ctMax('armor');if(c.da5)ctMax('boom');if(c.ba5)ctMax('crit');if(c.eb3){ctMax('drone');ctGive('drone')}if(c.sc3){ctGive('utl');rrN++}if(c.db5)ctGive('mine');if(c.mb3)ctGive('pois');if(c.mc5)ctGive('def');if(c.ec5)ctGive('pow');
+  ctWp();CT.hp0=P.hp;CT.mx0=P.max;paintSk();hud()}
+/* every weapon hit (after the skills had their turn) and every kill */
+function ctHit(z,cr){const c=CT.r;if(c.tc2&&Math.random()<.02*c.tc2){xFrz(z,1.2);spark(z.x,14,z.z,'#bfeaff',4,60,.4,.8)}
+  if(c.mb1)z.wk=time+4;if(c.mb2&&!z.sd){z.sd=1;z.spd*=1-.04*c.mb2;if(z.spd0)z.spd0*=1-.04*c.mb2;spark(z.x,16,z.z,'#b6f04a',2,30,.4,.6)}
+  if(c.ba3&&!z.os){z.os=1;spark(z.x,15,z.z,'#ffe45c',5,110,.25,.5);hurt(z,W.dmg*.8)}
+  if(cr&&c.ba2&&z.hp>0)hurt(z,W.dmg*.1*c.ba2);if(cr&&c.ba5){wave(z.x,z.z,24,'#ffe45c',.2);for(const o of xNear(z.x,z.z,24,4,z))hurt(o,W.dmg*.5)}}
+function ctKill(z){const c=CT.r,n=++CT.killN;if(c.tc5&&z.fz>0&&X.cd>0){X.cd=Math.max(0,X.cd-.4);spark(z.x,14,z.z,'#e6f7ff',4,90,.3,.8)}if(c.sa5&&CT.spr)P.st=Math.min(100,P.st+2);
+  if(c.sc5||c.bc2)comboT=2.4+(c.sc5?1:0)+.2*c.bc2;if(c.ba5)ctBuff('edge','crit',.3,2);
+  if(c.da3&&n%6===0)for(let i=0;i<3;i++){const a=Math.random()*6.283;xQ(z.x+Math.cos(a)*30,z.z+Math.sin(a)*30,32,W.dmg*1.5,.15+.1*i,'#ffb04a')}
+  if(c.da5&&Math.random()<.2)xQ(z.x,z.z,40,W.dmg*2,.1,'#ff8a2b');if(c.dc5&&z.burn>0)xQ(z.x,z.z,36,W.dmg*1.2,.1,'#ff6a2a');
+  if(c.dc2&&X.clouds.length<4&&Math.random()<.05*c.dc2){X.clouds.push({x:z.x,z:z.z,t:4,r:45,tk:0,wf:1});wave(z.x,z.z,45,'#ffb04a',.4)}
+  if(c.bb5){if(n%3===0)xQ(0,0,55,W.dmg*2,.05,'#ffd0d0',0,1);if(GUN[curGun].melee&&P.hp>0)ctHeal(.5)}}
+function ctTick(dt){const c=CT.r,B=lvl.boss,bIn=(x,z,r)=>B.on&&B.hp>0&&(B.x-x)**2+(B.z-z)**2<r*r,x=P.x,z=P.z;CT.t+=dt;CT.ubT-=dt;CT.ripT-=dt;CT.esT-=dt;CT.ramT-=dt;
+  for(const k in CT.b){const b=CT.b[k];if((b.t-=dt)<=0){ctBv(b.s,b.v,0);delete CT.b[k]}}
+  if(CT.shd>0){CT.shT-=dt;if(CT.shT<=0)CT.shd=0;else if(frame%5===0){const a=CT.t*6;spark(x+Math.cos(a)*15,12,z+Math.sin(a)*15,'#8fd8ff',1,8,.35,.3)}}
+  const spr=CT.spr=(keys.shift||runOn)&&P.mv>.05&&!P.ex&&P.st>0&&!(P.dash>0),pd=CT.pd;CT.pd=P.dash>0;
+  if(c.bc3&&pd&&!CT.pd){ctBlast(x,z,40,W.dmg*2.5,150,'#ff9a7a');if(state!=='run')return}
+  if(c.tc3&&(CT.trT-=dt)<=0){const l=xNear(x,z,60,24);if(l.length<6)CT.trT=.4;else{CT.trT=8;pop(x,z,52,'Tremor!','#8fd8ff');jumpT=.4;shk=Math.max(shk,.35);sfx.thud();for(const o of l)xFrz(o,2);ctBlast(x,z,60,W.dmg*2,120,'#8fd8ff');if(state!=='run')return}}
+  if(c.sa3&&spr)ctBuff('tail','rate',1.2,.2);
+  if(c.sa5&&spr&&(CT.zpT-=dt)<=0){const o=xNear(x,z,90,1)[0];CT.zpT=.4;if(o){xBeam(x,z,o.x,o.z,'#9cff6a',12,1.6);spark(o.x,13,o.z,'#9cff6a',3,70,.25,.6);hurt(o,W.dmg*1.5)}else if(bIn(x,z,112)){xBeam(x,z,B.x,B.z,'#9cff6a',12,1.6);hurtBoss(W.dmg*1.5);if(state!=='run')return}}
+  if(c.sb5&&!CT.sp&&(CT.spT-=dt)<=0){CT.sp=1;pop(x,z,40,'Spare dash ready','#7fe6ff')}
+  if(c.sc5)ctDyn('mo','dmg',1+.006*Math.min(combo,50));if(c.bc5)ctDyn('te','rate',1+.005*Math.min(combo,50));
+  if(c.db3&&(CT.twT-=dt)<=0){CT.twT=5;if(X.mines.length<8){X.mines.push({x,z,t:0});tone(900,.05,'square',.03)}}
+  CT.fields.forEach((f,i)=>{f.t-=dt;f.tk-=dt;const m=ctFld[i];m.visible=f.t>0;m.position.set(f.x,2.6,f.z);m.scale.setScalar(f.r*2.5*(1+Math.sin(CT.t*5+i)*.05));if(f.tk>0||state!=='run')return;f.tk=.5;const d=W.dmg*.75;smoke(f.x,8,f.z,1,f.r);spark(f.x+(Math.random()-.5)*f.r,4,f.z+(Math.random()-.5)*f.r,'#ff8a2b',5,40,.8,2);
+    for(const o of zs){if(o.hp<=0)continue;const dx=o.x-f.x;if(dx>f.r+14||dx<-f.r-14)continue;if(dx*dx+(o.z-f.z)**2<(f.r+o.r)**2){o.burn=3;hurt(o,d)}}if(bIn(f.x,f.z,f.r+22))hurtBoss(d)});
+  if(CT.fields.length&&CT.fields[0].t<=0){CT.fields.shift();ctFld[CT.fields.length].visible=false}if(state!=='run')return;
+  if(c.ma5){if(P.hp>0)ctHeal(P.max*.006*dt);ctDyn('life','dmg',P.hp>=P.max*.8?1.25:1)}
+  if(c.mc1)ctDyn('pet','dmg',PET[save.pet]&&pM&&pKey===save.pet?1+.04*c.mc1:1);
+  if(c.mc3&&(CT.vpT-=dt)<=0){const pet=PET[save.pet]&&pM&&pKey===save.pet,vx=pet?pt.x:x,vz=pet?pt.z:z;CT.vpT=6;if((x-vx)**2+(z-vz)**2<6400&&P.hp>0&&P.hp<P.max){ctHeal(3);pop(x,z,50,'+3','#ff7aa8')}tone(520,.1,'sine',.03,780);ctBlast(vx,vz,45,W.dmg*2,120,'#ff7aa8');if(state!=='run')return}
+  if(CT.zone){const q=CT.zone;q.t-=dt;ctZn.visible=q.t>0;ctZn.scale.setScalar(150*(1+Math.sin(CT.t*4)*.04));if(q.t<=0)CT.zone=null;else if((x-q.x)**2+(z-q.z)**2<3600&&P.hp>0){ctHeal(P.max*.04*dt);if(frame%8===0)spark(x,4,z,'#7dff8a',2,30,.6,1.6)}}
+  if(c.ea3&&(CT.adT-=dt)<=0){if(xNear(x,z,130,1).length||bIn(x,z,150)){CT.adT=14;xTurret(6,2,.5)}else CT.adT=.5}
+  for(let i=0,n=c.eb1?1+c.eb5:0;i<2;i++){const m=ctBot[i];m.visible=i<n;if(i>=n)continue;const a=CT.t*1.7+i*3.1416,bx=x+Math.cos(a)*21,bz=z+Math.sin(a)*21;m.position.set(bx,19+Math.sin(CT.t*4+i)*1.5,bz);if((CT.bc[i]-=dt)>0)continue;
+    let tg=xNear(bx,bz,110,1)[0],bo=false;if(!tg&&bIn(bx,bz,132)){tg=B;bo=true}if(!tg){CT.bc[i]=.2;continue}CT.bc[i]=1.2/(1+.08*c.eb2);const d=W.dmg*(.3+.15*c.eb1);m.rotation.y=Math.atan2(tg.x-bx,tg.z-bz);xBeam(bx,bz,tg.x,tg.z,'#ffc23d',16,1.3);spark(tg.x,13,tg.z,'#ffe08a',2,70,.25,.6);if(X.zT<=0){X.zT=.1;tone(760,.04,'square',.012,380)}
+    if(bo){hurtBoss(d);if(state!=='run')return}else{hurt(tg,d);if(c.eb5){wave(tg.x,tg.z,24,'#ffc23d',.2);for(const o of xNear(tg.x,tg.z,24,6,tg))hurt(o,d*.6)}}}
+  if(c.ec3&&(CT.tsT-=dt)<=0){const l=xNear(x,z,70,3);CT.tsT=l.length?3:.3;for(const o of l){xBeam(x,z,o.x,o.z,'#d9b0ff',14,1.6);spark(o.x,13,o.z,'#d9b0ff',3,80,.25,.6);hurt(o,W.dmg*1.2)}if(l.length){wave(x,z,26,'#b07aff',.25);if(X.zT<=0){X.zT=.15;sfx.zap()}}else if(bIn(x,z,92)){CT.tsT=3;xBeam(x,z,B.x,B.z,'#d9b0ff',14,1.6);hurtBoss(W.dmg*1.2);if(state!=='run')return}}
+  if(c.ma2&&P.hp>CT.hp0&&P.max===CT.mx0)ctHeal((P.hp-CT.hp0)*.08*c.ma2);CT.hp0=P.hp;CT.mx0=P.max}
+/* hooks */
+{const s0=startLevel,c0=clearParts,u0=update,h0=hurt,d0=damage,b0=blast,q0=doDash,a0=clsAbility,xh0=xsHit,xt0=xTurret,g0=swapGun,t0=take,i0=useItem,w0=win,l0=lose;
+  clearParts=function(...a){c0(...a);const g=CT.gain;CT=ctNew();CT.gain=g;for(const m of ctBot.concat(ctFld,ctZn))m.visible=false};
+  startLevel=function(...a){s0(...a);ctStart()};
+  update=function(dt,...a){const run=state==='run';u0(dt,...a);if(run&&state==='run'&&CT.on)ctTick(slowT>0?dt*.3:dt)};
+  win=function(...a){w0(...a);if(state==='win')ctBank(1)};
+  lose=function(...a){l0(...a);if(state==='lose')ctBank(0)};
+  hurt=function(z,d,...a){if(!CT.on||z.hp<=0)return h0(z,d,...a);const c=CT.r;if(d<1e5){if(c.tc5&&z.fz>0)d*=1.4;if(c.dc1&&z.burn>0)d*=1+.05*c.dc1;if(c.mb1&&z.wk>time)d*=1+.03*c.mb1}
+    h0(z,d,...a);if(z.hp>0&&c.mb5&&z.wk>time&&z.hp<z.max*.15&&z!==lvl.elite){spark(z.x,14,z.z,'#b6f04a',6,100,.35,1);h0(z,1e9)}if(z.hp<=0)ctKill(z)};
+  blast=function(x,z,r,dmg,kn,pl){if(CT.on&&!pl){const c=CT.r,mine=r===42&&kn===160,dance=r===60&&kn===60;r*=1+.05*c.da1;dmg*=1+.06*c.da2;
+      if(mine){dmg*=1+.12*c.db1;r*=1+.04*c.db1;if(c.db5)for(const o of xNear(x,z,r,24))xFrz(o,2)}
+      if(dance){if(c.ba4)dmg*=2.2;if(c.bb4){r=80;wave(x,z,80,'#ffd0d0',.22)}}
+      if(c.dc1)for(const o of zs){const dx=o.x-x;if(o.hp>0&&dx<r+14&&dx>-r-14&&dx*dx+(o.z-z)**2<(r+o.r)**2)o.burn=3}}
+    return b0(x,z,r,dmg,kn,pl)};
+  damage=function(d,...a){if(!CT.on||state!=='run'||P.inv>0)return d0(d,...a);const c=CT.r,x=P.x,z=P.z;
+    if(c.sb2&&Math.random()<.03*c.sb2){P.inv=.4;pop(x,z,46,'Dodge!','#7fe6ff');wave(x,z,24,'#7fe6ff',.25);tone(900,.06,'sine',.04,1500);return}
+    if(c.ta3&&P.mv<.05&&!(P.dash>0)){d*=.75;spark(x,10,z,'#c9d4e0',5,70,.3,.6)}if(c.tb5&&CT.ramT>0)d*=.5;if(c.ta2)d=Math.max(1,d-c.ta2);
+    if(!(W.barrier&&X.bar<=0)&&!(save.pet==='turtle'&&pKey==='turtle'&&pt.cd<=0)){
+      if(CT.shd>0){const s=Math.min(CT.shd,d);CT.shd-=s;d-=s;wave(x,z,30,'#8fd8ff',.25);spark(x,12,z,'#bfeaff',6,90,.3,.8);tone(620,.08,'sine',.04,1100);if(d<=0){P.inv=.4;pop(x,z,46,'Soaked','#8fd8ff');return}}
+      if(c.ta5&&CT.ubT<=0&&P.hp-(clsId()==='tank'?Math.max(1,d-3):d)*(G.melee?.7:1)*(1-.12*(W.armor||0))<P.max*.3){CT.ubT=40;P.inv=1.5;ctHeal(P.max*.25);pop(x,z,60,'Unbreakable!','#4ab8ff');sfx.lvl();wave(x,z,70,'#4ab8ff',.5);flare(x,16,z,'#4ab8ff',90,.4);spark(x,10,z,'#ffffff',14,120,.5,1.4);return}}
+    const h=P.hp;d0(d,...a);if(!(P.hp<h)||state!=='run')return;
+    if(c.tb1){ctBlast(x,z,45,W.dmg*.5*c.tb1,170,'#ff8a5a');if(state!=='run')return}if(c.tb2){ctBuff('grudge','dmg',1+.05*c.tb2,5);spark(x,16,z,'#ff8a5a',4,50,.5,1.6)}
+    if(c.tb3&&++CT.hitN%4===0){pop(x,z,58,'Payback!','#ff8a5a');shk=Math.max(shk,.4);sfx.thud();wave(x,z,50,'#ffffff',.3);ctBlast(x,z,75,W.dmg*5,260,'#ff8a5a');if(state!=='run')return}
+    if(c.bb3&&CT.ripT<=0){CT.ripT=3;pop(x,z,52,'Riposte!','#ff6a4a');recoil=1;tone(520,.08,'sawtooth',.035,140);ctBlast(x,z,50,W.dmg*2.5,120,'#ffd0d0');if(state!=='run')return}
+    if(c.ma3&&CT.esT<=0&&P.hp>0&&P.hp<P.max*.3){CT.esT=45;const v=Math.round(P.max*.3);ctHeal(v);pop(x,z,58,'Emergency Shot +'+v,'#7dff8a');sfx.lvl();ctBlast(x,z,70,W.dmg,260,'#7dff8a')}};
+  doDash=function(...a){if(!CT.on)return q0(...a);const c=CT.r,was=P.dash>0,st=P.st,cd=dashCd,sp=c.sb5&&CT.sp&&cd>0&&!was;if(sp)dashCd=0;q0(...a);if(was||!(P.dash>0)||state!=='run'){if(sp)dashCd=cd;return}const x=P.x,z=P.z;
+    if(sp){dashCd=cd;CT.sp=0;CT.spT=5;wave(x,z,34,'#ffffff',.25)}else dashCd*=(1-.06*c.sb1)*(c.bc5?.75:1)*(c.sb4&&X.od>0?.4:1);if(c.sb4&&X.od>0)P.st=st;
+    if(c.sb3){for(let i=0;i<10&&bullets.length<MAXB;i++){const g=i*.6283,sx=Math.sin(g),sz=Math.cos(g);bullets.push({x:x+sx*8,z:z+sz*8,vx:sx*G.spd,vz:sz*G.spd,a:g,life:110/G.spd,p:1,h:null,w:'nail',c:'#7fe6ff'})}wave(x,z,40,'#7fe6ff',.3)}
+    if(c.sb5)ctBuff('ghost','crit',1,1.5);if(c.tb5){CT.ramT=2;ctBlast(x,z,50,W.dmg*4,220,'#ff8a5a');if(state!=='run')return}if(c.bc3)ctBlast(x,z,40,W.dmg*2.5,150,'#ff9a7a')};
+  clsAbility=function(...a){if(!CT.on||state!=='run'||X.cd>0)return a0(...a);const id=clsId(),c=CT.r,B=lvl.boss,bOn=B.on&&B.hp>0,bd=Math.hypot(B.x-P.x,B.z-P.z),x=P.x,z=P.z;let tx=x,tz=z;
+    if(id==='demo'){const o=xNear(x,z,200,1)[0];tx=o?o.x:bOn&&bd<200?B.x:x+Math.sin(P.a)*70;tz=o?o.z:bOn&&bd<200?B.z:z+Math.cos(P.a)*70}
+    if(!a0(...a))return false;X.cd*=1-.04*(c.db2+c.ec1);if(state!=='run')return true;
+    if(c.ta4)ctShield(.3);if(c.ec4)ctShield(.25);if(c.tb4)xQ(0,0,110,W.dmg*2,.8,'#4ab8ff',0,1);
+    if(c.tc4){wave(x,z,135,'#8fd8ff',.5);for(const o of zs){if(o.hp<=0)continue;const dx=o.x-x,dz=o.z-z,d=Math.hypot(dx,dz)||1;if(d>=130+o.r)continue;if(d>=90+o.r){o.kx+=dx/d*240;o.kz+=dz/d*240;hurt(o,W.dmg*3)}xFrz(o,4.5)}if(bOn&&bd>=112&&bd<152){hurtBoss(W.dmg*3);if(state!=='run')return true}}
+    if(c.sa4){X.od+=3;furyT=Math.max(furyT,7)}if(c.sb4)dashCd=0;if(c.sc4){ctBuff('jack','coinB',1,4);for(const l of [gems,coinsD])for(const g of l)g.pull=true;wave(x,z,300,'#ffd84a',.6);wave(x,z,140,'#ffffff',.4)}
+    if(c.da4)for(let i=0;i<4;i++){const q=i*1.571+.785;xQ(tx+Math.cos(q)*38,tz+Math.sin(q)*38,50,W.dmg*3,.15*(i+1),'#ff8a2b')}
+    if(c.db4)for(let i=0;i<4;i++){const q=i*1.571;if(X.mines.length>=8)X.mines.shift();X.mines.push({x:tx+Math.cos(q)*30,z:tz+Math.sin(q)*30,t:0})}
+    if(c.dc4){if(CT.fields.length>=2)CT.fields.shift();CT.fields.push({x:tx,z:tz,r:70,t:6,tk:.2});wave(tx,tz,70,'#ff7a2a',.5)}
+    if(c.ma4){ctBuff('boost','dmg',1.25,6);ctBuff('boostS','spd',1.15,6);flare(x,16,z,'#ffd84a',70,.35)}
+    if(c.mb4){if(X.clouds.length>=4)X.clouds.shift();X.clouds.push({x,z,t:6,r:60,tk:0});wave(x,z,90,'#b6f04a',.5);for(const o of xNear(x,z,90,80)){o.wk=time+6;spark(o.x,16,o.z,'#b6f04a',2,30,.4,.6)}}
+    if(c.mc4){CT.zone={x,z,t:8};ctZn.position.set(x,2.6,z);wave(x,z,60,'#7dff8a',.5)}
+    if(c.ea4){xTurret(12,4,.8);const q=X.turrets[X.turrets.length-1];q.x+=Math.cos(P.a)*34;q.z-=Math.sin(P.a)*34}
+    if(c.eb4){for(const tg of xNear(x,z,220,6,null,null,1))if(X.wisps.length<6)X.wisps.push({x,z,tg,t:3});tone(1300,.08,'sine',.03,1900)}
+    if(c.bb4){X.dn=10;P.inv=Math.max(P.inv,2.6)}if(c.bc4){dashCd=0;ctBuff('shadow','spd',1.5,3);wave(x,z,40,'#59d9c8',.35)}
+    return true};
+  xsHit=function(z,b,cr){xh0(z,b,cr);if(CT.on&&!(b&&b.nx)&&z.hp>0)ctHit(z,cr)};
+  xTurret=function(t,rate,k){if(!CT.on)return xt0(t,rate,k);const c=CT.r;if(c.ea1)k=(k||.4*(W.turret||1))*(1+.1*c.ea1);t*=1+.1*c.ea2;if(c.ea5)rate*=1.5;const keep=c.ea5&&!X.evo.siege&&X.turrets.length===2?X.turrets.shift():null;xt0(t,rate,k);if(keep)X.turrets.unshift(keep)};
+  swapGun=function(id,sec){if(CT.on&&CT.r.ec5&&sec>0)sec*=2;g0(id,sec);if(CT.on)ctWp()};
+  take=function(it,...a){t0(it,...a);if(CT.on&&CT.r.mc5&&state==='run'&&P.hp>0){ctHeal(P.max*.1);ctBuff('medic','dmg',1.2,6);wave(P.x,P.z,36,'#7dff8a',.3)}};
+  useItem=function(...a){const k=save.item,n=save.bag&&save.bag[k];i0(...a);if(CT.on&&CT.r.mc2&&save.bag[k]<n&&Math.random()<.1*CT.r.mc2){save.bag[k]++;persist();pop(P.x,P.z,58,'Not used up!','#ff7aa8')}}}
 /* ---------- update ---------- */
 /* ---------- extra monsters: behaviour, wave mix, bosses ---------- */
 let pools=[],lobs=[],burrows=[],graves=[],zLastT=0,zr=0;
