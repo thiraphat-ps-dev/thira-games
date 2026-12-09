@@ -79,6 +79,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .dash{position:absolute;right:16px;bottom:46px;width:76px;height:76px;border-radius:50%;border:3px solid #fff9;background:#2aa7d9d9;color:#fff;font:16px/1 'Lilita One',system-ui;z-index:1;cursor:pointer;touch-action:none;overflow:hidden;box-shadow:0 5px 0 #0005}
 .mini{position:absolute;z-index:1;border:3px solid #fff9;border-radius:14px;color:#fff;font:13px/1.05 'Lilita One',system-ui;cursor:pointer;touch-action:none;box-shadow:0 4px 0 #0005;padding:0 6px}
 .mini.sw{right:102px;bottom:54px;width:94px;height:46px;background:#7a4fd0d9}.mini.it{right:16px;bottom:132px;width:76px;height:46px;background:#2f9a55d9}.mini.jp{right:16px;bottom:186px;width:76px;height:44px;background:#d98a2ad9}.mini.rn{right:102px;bottom:108px;width:94px;height:40px;background:#3a6fd0d9}.mini.rn.on{border-color:#ffe45c;background:#2a55b8}.mini:disabled{opacity:.5}
+.zoom{position:absolute;left:12px;top:46%;display:grid;gap:8px;z-index:1}.zoom button{width:40px;height:40px;border-radius:50%;border:0;background:#000a;color:#fff;font:22px/1 'Lilita One',system-ui;cursor:pointer;touch-action:none}.stage.m .zoom{display:none}
 .life.st{height:8px;width:62px}.life.st i{display:block;height:100%;background:#4ac8ff}
 .stage.m .mini,.mini[hidden]{display:none}
 .who{pointer-events:auto;margin-top:8px;border:0;border-radius:999px;padding:7px 14px;background:#000a;color:#fff;font:15px/1 'Lilita One',system-ui;cursor:pointer}
@@ -119,6 +120,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <button class="dash" id="dash" aria-label="Dash"><i id="dashCd"></i><span>Dash</span></button>
   <button class="mini sw" id="swap" aria-label="Swap weapon" hidden><span id="swapT"></span></button>
   <button class="mini it" id="use" aria-label="Use item"><span id="useT"></span></button>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
   <button class="mini jp" id="jump" aria-label="Jump">Jump</button>
   <button class="mini rn" id="run" aria-label="Run on or off">Run</button>
   <div class="combo" id="combo" hidden><span id="cN">x0</span><small>combo</small></div>
@@ -573,7 +575,13 @@ function take(it){sfx.lvl();flare(it.x,12,it.z,'#ffffff',54,.3);spark(it.x,8,it.
   else{pop(P.x,P.z,46,'Big boom!','#ff8a7a');flashWv=1;wave(P.x,P.z,300,'#fff2c8',.7);boom(P.x,P.z,60,true);for(const o of zs)if((o.x-P.x)**2+(o.z-P.z)**2<260*260)hurt(o,o===lvl.elite?lvl.hp*12:1e9);hurtBoss(W.dmg*12)}}
 function nova(){jumpT=.5;flashWv=.3;wave(P.x,P.z,95,'#b6f5a0',.5);wave(P.x,P.z,60,'#ffffff',.3);flare(P.x,20,P.z,'#b6f5a0',95,.4);spark(P.x,6,P.z,'#d8ffb0',24,150,.8,1.6);blast(P.x,P.z,90,W.dmg*2,190);
   const m=mk(CYL,new T.MeshBasicMaterial({color:'#b6f5a0',transparent:true,opacity:.6,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false}),{sx:9,sy:150,sz:9,cast:false});m.position.set(P.x,75,P.z);scene.add(m);parts.push({k:'pillar',mesh:m,t:0,d:.5,own:1})}
-let runOn=false;
+let runOn=false,zm=1,pin=0;try{zm=clamp(+localStorage.getItem('tg-hordebreaker-zoom')||1,.55,1.9)}catch(e){}
+/* camera zoom: wheel, + and - keys, the two buttons, or a two-finger pinch */
+function setZoom(v){zm=clamp(v,.55,1.9);try{localStorage.setItem('tg-hordebreaker-zoom',zm.toFixed(2))}catch(e){}}
+stage.addEventListener('wheel',e=>{if(state==='menu'||e.target.closest('.ov'))return;e.preventDefault();setZoom(zm*(e.deltaY>0?1.1:.91))},{passive:false});
+$('zin').addEventListener('click',()=>setZoom(zm*.85));$('zout').addEventListener('click',()=>setZoom(zm*1.18));
+stage.addEventListener('touchmove',e=>{if(e.touches.length!==2||state==='menu')return;const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);if(pin)setZoom(zm*pin/d);pin=d;joy=null;joyPaint()},{passive:true});
+stage.addEventListener('touchend',()=>{pin=0});
 function doJump(){if(state!=='run'||P.jmp>0||P.dash>0||P.st<18)return;P.st-=18;P.stW=.5;P.jmp=.5;jumpT=.5;P.inv=Math.max(P.inv,.55);sfx.dash()}
 function doDash(){if(state!=='run'||dashCd>0||P.dash>0||P.st<22)return;P.st-=22;P.stW=.5;const m=P.mv>.05;P.dx=m?P.mx:Math.sin(P.a);P.dz=m?P.mz:Math.cos(P.a);P.dash=.2;dashCd=2.2;P.inv=Math.max(P.inv,.36);sfx.dash();wave(P.x,P.z,26,'#bff4ff',.25)}
 function pop(x,z,h,txt,c,n){const el=document.createElement('div');el.className=n?'pop n':'pop';el.textContent=txt;el.style.color=c;fx.appendChild(el);pops.push({el,x,z,h,t:0,d:n?.5:1})}
@@ -589,7 +597,7 @@ sfx.boom=()=>{if(bT>0)return;bT=.09;noise(.5,.25,1600);tone(120,.4,'sine',.14,36
 /* ---------- input ---------- */
 const keys={};let joy=null;
 const MOVE=['a','d','w','s','arrowleft','arrowright','arrowup','arrowdown'];
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();keys[k]=1;if(k==='q'||k==='r')doSwap();if(k==='f')useItem();if(k.startsWith('arrow'))e.preventDefault();audio();
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();keys[k]=1;if(k==='q'||k==='r')doSwap();if(k==='='||k==='+')setZoom(zm*.85);if(k==='-'||k==='_')setZoom(zm*1.18);if(k==='f')useItem();if(k.startsWith('arrow'))e.preventDefault();audio();
   if(state==='ready'&&MOVE.includes(k))state='run';
   if(k===' '){e.preventDefault();doJump()}if(k==='shift')e.preventDefault();if(k==='e'||k==='c')doDash();
   if(state==='pick'&&'123'.includes(k)){const b=$('skills').children[+k-1];b&&b.click()}});
@@ -843,7 +851,7 @@ function render(dt){
       J.hipL.rotation.x=-s*.5*mv;J.hipR.rotation.x=s*.5*mv;J.kneeL.rotation.x=Math.max(0,c)*.6*mv;J.kneeR.rotation.x=Math.max(0,-c)*.6*mv;J.torso.rotation.set(.14+sl*.3,s*.16*mv,s*.07*mv);J.head.rotation.set(.05,s*.1,0);
       J.shL.rotation.set(-.15+s*.45*mv,0,.3);J.shR.rotation.set(-1-sl*.5,0,.2);J.elL.rotation.x=-.35;J.elR.rotation.x=-.3;b.sign.rotation.set(sl*1.35+Math.sin(t*2)*.04,0,-.08)}
     if(b.fall>0){b.fall=Math.min(1,b.fall+dt*1.2);b.g.rotation.x=-b.fall*b.fall*1.5;b.g.position.y=-b.fall*8}}
-  const kz=w/h<.75?1.3:1,sk2=calm?0:shk*shk*24;
+  const kz=(w/h<.75?1.3:1)*zm,sk2=calm?0:shk*shk*24;
   {const ld=state==='run'?18*P.mv:0;goal.set(P.x+(P.mx||0)*ld,0,P.z+(P.mz||0)*ld)}tgt.lerp(goal,1-Math.pow(.002,dt));
   if(state==='menu'){const wide=w/h>1.1;if(wide)cam.setViewOffset(w,h,w*.24,0,w,h);else if(cam.view)cam.clearViewOffset();cam.position.set(Math.sin(t*.25)*6,wide?30:40,wide?92:160);cam.lookAt(0,wide?14:-8,0)}
   else{if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.set(tgt.x+(Math.random()-.5)*sk2,285*kz,tgt.z+170*kz);cam.lookAt(tgt.x,0,tgt.z-6)}
