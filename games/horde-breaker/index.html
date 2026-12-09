@@ -547,7 +547,7 @@ let runLoot=[],crateMsg='';
    Slots: w1 w2 vest boots charm relic. Rarity 4 ('Boss') is only made by boss chests. */
 RAR.push(['Boss','#ff5a6a',160]);RM.push(3.8);
 Object.assign(LT,{gun:['Gun','w1',0,''],elite:['Relic','relic',6,'% damage to elites and bosses']});
-const TIER=[['Normal',0,0],['Hard',10,.05],['Nightmare',20,.1]],LSLOT=['w1','w2','head','vest','cloak','pants','boots','ring','neck','relic'],LSLOTN={w1:'Main weapon',w2:'Spare weapon',head:'Head',vest:'Shirt',cloak:'Cloak',pants:'Pants',boots:'Shoes',ring:'Ring',neck:'Necklace',relic:'Relic'},
+const TIER=[['Normal',0,0,''],['Hard',10,.05,'Champions lead many packs. The boss calls one at each break.'],['Nightmare',20,.1,'More champions, each with two traits. The boss calls two at each break.']],LSLOT=['w1','w2','head','vest','cloak','pants','boots','ring','neck','relic'],LSLOTN={w1:'Main weapon',w2:'Spare weapon',head:'Head',vest:'Shirt',cloak:'Cloak',pants:'Pants',boots:'Shoes',ring:'Ring',neck:'Necklace',relic:'Relic'},
   ZNAME={w:'Walker',r:'Runner',b:'Brute',s:'Spitter',x:'Boomer',e:'Bruiser'},BOSSN=['The Foreman','Mother Brood','The Wrecker','The Conductor'];
 const STAGES=[
   {id:'lot',n:'Dead-End Car Park',d:'Walkers and runners between the parked cars. A gentle first trip.',th:0,lv:1,mons:['w','w','w','r'],boss:0,drops:{guns:['nail','blade'],set:['shift'],u:['whistle','harness'],gu:'rivet'},req:null},
@@ -660,7 +660,7 @@ function stageCur(){const p=save.pk,s=p&&stgOf(p.id);let S=null,t=0;if(s&&stgOpe
   return {id:S.id,tier:t,n:S.n,tn:TIER[t][0],lv:S.lv+TIER[t][1],S}}
 const exL=()=>stageCur().lv,stgDrops=s=>['Guns: '+s.drops.guns.map(g=>GUN[g].n).join(', '),'Outfits: '+(s.drops.gear||[]).map(k=>LT[k][0]).join(', '),'Set: '+s.drops.set.map(k=>SETS[k].n).join(', '),'Boss items: '+s.drops.u.map(k=>UNQ[k].n).join(', '),'Boss gun effect: '+UNQ[s.drops.gu].n];
 function stageList(){return STAGES.map(s=>{const e=save.stg[s.id];return {id:s.id,n:s.n,d:s.d,lv:s.lv,theme:TH[s.th].n,mons:s.mons.filter((k,i,a)=>a.indexOf(k)===i).concat(s.jug?['a']:[]).map(k=>ZT[k].n||ZNAME[k]),boss:BOSSN[s.boss],drops:stgDrops(s),req:s.req,unlocked:stgOpen(s),clears:e?e.c:0,tier:e?e.t:-1,
-  tiers:TIER.map((q,t)=>({n:q[0],lv:s.lv+q[1],unlocked:stgOpen(s,t),cleared:!!e&&e.t>=t}))}})}
+  tiers:TIER.map((q,t)=>({n:q[0],d:q[3],lv:s.lv+q[1],unlocked:stgOpen(s,t),cleared:!!e&&e.t>=t}))}})}
 function stagePick(id,tier){const s=stgOf(id),t=clamp(tier|0,0,2);if(!s||!stgOpen(s,t))return false;save.pk={id,t};persist();let m=false;try{m=state==='menu'}catch(e){}if(m){buildLevel(exL(),true);try{paintMenu()}catch(e){}}return true}
 /* ---- making items ---- */
 const lootCtx=()=>{const c=stageCur();let lv=c.lv,q=TIER[c.tier][2];if(exLive()&&lvl&&lvl.crawl){lv=lvl.L+RS.map-1;q+=.02*(RS.map-1)}return {lv,q,S:c.S}},
@@ -1931,13 +1931,23 @@ function showEnd(win,reward){$('endLoot').innerHTML=runLoot.length?'<span>Gear f
   $('next').innerHTML=icon('ui','play')+(win?'Next: '+stageCur().n:'Try again');paintUp();$('end').hidden=false}
 /* ---------- combat ---------- */
 function hurt(z,d){if(z.hp<=0)return;d=zHit(z,d);z.hp-=d;z.hit=1;if(d>=3&&d<1e5&&pops.length<26)pop(z.x+(rnd()-.5)*8,z.z,24*ZT[z.t].s,Math.round(d),d>W.dmg*1.5?'#ffd84a':'#ffffff',1);
-  if(z.hp<=0){const S=ZT[z.t].s;kills++;combo++;comboT=2.4;if(W.vamp&&P.hp>0)P.hp=Math.min(P.max,P.hp+.5*W.vamp);if(combo%25===0){pop(P.x,P.z,72,combo+' combo!','#ffd84a');xp+=3;sfx.good()}
+  if(z.hp<=0){const S=ZT[z.t].s;kills++;combo++;comboT=2.4;if(W.vamp&&P.hp>0)P.hp=Math.min(P.max,P.hp+.5*W.vamp);if(combo%25===0){const f=combo%50===0;if(f)furyT=Math.max(furyT,2.5);pop(P.x,P.z,72,combo+' combo!'+(f?' Frenzy!':''),'#ffd84a');xp+=3;sfx.good()}
     if(dead.length<70)dead.push({x:z.x,z:z.z,a:z.a,t:0,ty:z.t,vx:z.kx,vz:z.kz,sz:z.sz});splats.push({x:z.x,z:z.z,s:S*(7+rnd()*5),r:rnd()*6.28,t:performance.now()/1000});if(splats.length>180)splats.shift();
     {const n=crCoin(z===lvl.elite?6:z.t==='b'?3:1+(Math.random()<.15*(W.greed||0)+(W.coinB||0)?1:0)),cv=z===lvl.elite?3:z.t==='b'?2:1;for(let i=0;i<n;i++){if(coinsD.length<MAXC)coinsD.push({x:z.x+(Math.random()-.5)*14,z:z.z+(Math.random()-.5)*14,v:cv,pull:false});else runC+=cv}}
     const v=crXp(ZT[z.t].xp);if(!v);else if(gems.length<MAXG)gems.push({x:z.x,z:z.z,v,pull:false});else xp+=v;bits(z.x,10,z.z,'#8cc060',z.t==='w'||z.t==='r'?2:6);spark(z.x,10,z.z,'#9cff6a',4,80,.45);flare(z.x,10,z.z,'#7dff5a',20*S,.18);if(kT<=0){kT=.05;sfx.kill()}
     zDie(z);if(z.t==='x')booms.push({x:z.x,z:z.z,t:.1});if(Math.random()<crPk())drop(z.x,z.z,pickKind());else zLoot(z);
     if(z===lvl.elite){lvl.elite=null;pop(z.x,z.z,50,(ZT[z.t].n||'Bruiser')+' down!','#ffc23d');drop(z.x,z.z,'heal');drop(z.x+20,z.z+6,'gun');drop(z.x-20,z.z-6,'loot',rollR(.1));boom(z.x,z.z,30,true)}}}
-function hurtBoss(d){const b=lvl.boss;if(!b.on||b.hp<=0||state!=='run')return;b.hp-=d*(W.bossK||1);b.hit=1;if(b.hp<=0)win()}
+function hurtBoss(d){const b=lvl.boss;if(!b.on||b.hp<=0||state!=='run')return;b.hp-=d*(W.bossK||1)*bossTake(b);b.hit=1;if(b.hp<=0)win();else bossPhase(b)}
+/* boss phases: at 2/3 and 1/3 health the boss breaks. It staggers for 3 seconds and takes 50% more damage, the zombies near the hero are blown back,
+   a health pickup drops and the next phase is meaner (phase 3 is the rage). On Hard and Nightmare each break also calls champions.
+   After 80 seconds the boss tires and takes 2% more damage every second, so no boss fight drags on. */
+/* boss-map adds climb out around the boss, not around the hero, so the fight stays on the boss */
+function bossAdd(t,hp){const B=lvl.boss;for(let i=0;i<8;i++){const a=rnd()*6.283,r=50+rnd()*90,x=clamp(B.x+Math.cos(a)*r,-A+8,A-8),z=clamp(B.z+Math.sin(a)*r,-A+8,A-8);if((x-P.x)**2+(z-P.z)**2<110*110||inObs(x,z))continue;return spawn(t,x,z,hp)}return spawnRing(t,hp)}
+const bossTake=b=>(b.stg>0?1.5:1)*(b.ft>80?1+.02*(b.ft-80):1),bossCap=L=>L<3?10+6*L:Math.min(50,22+2*L);
+function bossPhase(b){const n=b.hp<b.max/3?3:b.hp<b.max*2/3?2:1;if(n<=(b.ph||1))return;b.ph=n;b.stg=3;b.sw=1;b.Asg=1;shk=Math.max(shk,.5);flashWv=Math.max(flashWv,.5);sfx.thud();
+  wave(b.x,b.z,150,'#ffe45c',.6);flare(b.x,40,b.z,'#ffe45c',170,.5);pop(b.x,b.z,80,n>2?'Stagger! It is furious now':'Stagger! Hit it now','#ffe45c');
+  wave(P.x,P.z,160,'#ffffff',.45);blast(P.x,P.z,160,0,240);drop(clamp(P.x+(b.x>P.x?-40:40),-A+20,A-20),P.z,'heal');
+  const t=(()=>{try{return lvl.crawl?stageCur().tier:0}catch(e){return 0}})();for(let i=0;i<t;i++){const m=stageCur().S.mons,o=bossAdd(m.find(k=>k==='w'||k==='r'||k==='c')||m[0],lvl.hp*.6);if(o)exChamp(o,t)}}
 function damage(d){if(state!=='run'||P.inv>0||petBlock())return;if(G.melee)d*=.7;d*=1-.12*(W.armor||0);if(W.thorns){wave(P.x,P.z,40,'#4ab8ff',.25);blast(P.x,P.z,40,W.dmg*1.5*W.thorns,170)}P.inv=.4;P.hp-=d;shk=.3;flashV=1;sfx.hurt();if(P.hp<=0){P.hp=0;lose()}}
 function slash(a){const R=W.range,arc=G.arc,full=arc>6.2,B=lvl.boss,m=1+.4*(Math.min(W.shots,9)-1);let nb=0;
   for(const z of zs){if(z.hp<=0)continue;const dx=z.x-P.x,dz=z.z-P.z,d=Math.hypot(dx,dz)||1;if(d>R+z.r)continue;if(!full){let da=Math.atan2(dx,dz)-a;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>arc/2)continue}
@@ -2853,14 +2863,14 @@ function zBossBuild(b,L){const k=bossFor(L).k,D=ZB[k];b.k=k;b.nm=D.nm;if(!k)retu
     v(c,GD,.5,5.6,.3,0,3.2,1.9);for(const y of [1.6,3,4.4])v(c,GD,.6,.6,.4,1,y,1.9);v(c,'#8a2f4a',1.4,1.8,.4,0,5.6,1.9);v(c,CT,6,3.4,4,0,-1.2,-.2);v(c,GD,6.05,.4,4.05,0,-2.7,-.2);v(c,GD,6.4,1,4,0,6.1,0);
     v(sg,GD,.5,11,.5,0,3,0);v(sg,CY,2.4,2.4,2.4,0,9.4,0);v(sg,'#e6fbff',1,1,1,.4,9.9,.6)}
   const J=b.J=mkFig(p),o=p.o;b.sign=new T.Group();b.sign.position.set((o.W/2+o.aw+.9)*U,1.6*U,3.6*o.arm/3.4*U);{const m=new T.Mesh(vfine(sg,4),VM);m.castShadow=true;m.userData.vx=1;b.sign.add(m)}J.torso.add(b.sign);J.g.scale.setScalar(D.sc);b.g.add(J.g,mk(DISC,glowMat(D.gl,.5),{y:1.2,s:130,cast:false}))}
-function zBoss(B,dt,L,hpNow){const dx=P.x-B.x,dz=P.z-B.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,rage=B.hp<B.max*.4,Lv=L.L,
+function zBoss(B,dt,L,hpNow){const dx=P.x-B.x,dz=P.z-B.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,rage=(B.ph||1)>=3,Lv=L.L,
     step=sp=>{B.x=clamp(B.x+ux*sp*dt,-A+30,A-30);B.z=clamp(B.z+uz*sp*dt,-A+30,A-30);B.st=(B.st||0)-dt;if(B.st<=0){B.st=.6;wave(B.x,B.z,48,'#ffb070',.35);smoke(B.x,3,B.z,2,22);shk=Math.max(shk,.07)}},
-    bite=dm=>{B.bite-=dt;if(B.bite<=0){B.bite=1;B.sw=1;wave(B.x,B.z,70,'#ff5a3a',.3);damage(dm)}},brood=(t,n,r,k)=>{for(let i=0;i<n;i++)spawn(t,clamp(B.x+(Math.random()*2-1)*r,-A+8,A-8),clamp(B.z+(Math.random()*2-1)*r,-A+8,A-8),hpNow*k)};
+    bite=dm=>{B.bite-=dt;if(B.bite<=0){B.bite=1;B.sw=1;wave(B.x,B.z,70,'#ff5a3a',.3);damage(dm)}},brood=(t,n,r,k)=>{n=Math.min(n,bossCap(Lv)-zs.length);for(let i=0;i<n;i++)spawn(t,clamp(B.x+(Math.random()*2-1)*r,-A+8,A-8),clamp(B.z+(Math.random()*2-1)*r,-A+8,A-8),hpNow*k)};
   if(B.k===1){/* Mother Brood: fans of spit, an acid trail, litters of crawlers */
     B.a=Math.atan2(dx,dz);if(d>44)step(24);else{bite(20);if(state!=='run')return 3}
     B.thr-=dt;if(B.thr<=0&&d>50){B.thr=rage?1.7:2.5;B.sw=1;const n=rage?11:7;for(let i=0;i<n&&spits.length<80;i++){const a=B.a+(i-(n-1)/2)*.17;spits.push({x:B.x+Math.sin(a)*20,z:B.z+Math.cos(a)*20,vx:Math.sin(a)*82,vz:Math.cos(a)*82,life:3})}flare(B.x,40,B.z,'#c8ff5a',90,.3)}
     B.pl=(B.pl||0)-dt;if(B.pl<=0){B.pl=1.5;if(pools.length<36)pools.push({x:B.x,z:B.z,r:26,t:6,d:6})}
-    B.sum-=dt;if(B.sum<=0){B.sum=7;wave(B.x,B.z,120,'#c8ff5a',.5);brood('c',4+Lv,46,1)}}
+    B.sum-=dt;if(B.sum<=0){B.sum=7;wave(B.x,B.z,120,'#c8ff5a',.5);brood('c',4+(Lv>>1),46,1)}}
   else if(B.k===2){/* The Wrecker: marks a lane, charges down it, then slams the ground while it recovers */
     B.m=B.m||0;B.mt=(B.mt||0)+dt;
     if(B.m===0){B.a=Math.atan2(dx,dz);if(d>44)step(30);else{bite(22);if(state!=='run')return 3}
@@ -2877,7 +2887,7 @@ function zBoss(B,dt,L,hpNow){const dx=P.x-B.x,dz=P.z-B.z,d=Math.hypot(dx,dz)||1,
       for(let i=1;i<n;i++){const a=a0+i*6.283/(n-1),r=46+Math.random()*30;zLob(B.x,B.z,px+Math.cos(a)*r,pz+Math.sin(a)*r,1+i*.1,24,18,0,1)}flare(B.x,60,B.z,'#6ad8ff',80,.3)}
     B.bl=(B.bl==null?6:B.bl)-dt;if(B.bl<=0&&!B.bp){const a=Math.random()*6.283;B.bp={x:clamp(P.x+Math.cos(a)*140,-A+30,A-30),z:clamp(P.z+Math.sin(a)*140,-A+30,A-30),t:.7};zMark(B.bp.x,B.bp.z,.7,30);flare(B.x,40,B.z,'#6ad8ff',120,.4)}
     if(B.bp){B.bp.t-=dt;if(B.bp.t<=0){smoke(B.x,3,B.z,6,30);B.x=B.bp.x;B.z=B.bp.z;B.bp=null;B.bl=rage?5:8;flare(B.x,40,B.z,'#6ad8ff',160,.4);wave(B.x,B.z,60,'#6ad8ff',.4)}}
-    B.sum-=dt;if(B.sum<=0){B.sum=10;wave(B.x,B.z,90,'#7dff5a',.5);brood('w',3+Lv,60,1.2)}}
+    B.sum-=dt;if(B.sum<=0){B.sum=10;wave(B.x,B.z,90,'#7dff5a',.5);brood('w',3+(Lv>>1),60,1.2)}}
   return 0}
 /* show the right name on the boss bar and goal line without editing the HUD code */
 {const h0=hud;hud=function(){h0();const L=lvl;if(!L||state==='menu')return;const b=L.boss,e=L.elite,n=b.on?b.k&&b.nm:e&&e.t!=='e'&&ZT[e.t].n;if(n){const el=$('hBossN');if(el&&el.textContent!==n)el.textContent=n}
@@ -2928,7 +2938,8 @@ function update(dt){
     surgeT-=dt;if(surgeT<=0&&!B.on){surgeT=L.obj==='rush'?11:20;const a0=rnd()*6.283,n=6+L.L*2;for(let i=0;i<n;i++){const a=a0+(rnd()-.5)*1.3,r=250+rnd()*70,x=clamp(P.x+Math.cos(a)*r,-A+8,A-8),z=clamp(P.z+Math.sin(a)*r,-A+8,A-8);if((x-P.x)**2+(z-P.z)**2>170*170&&!inObs(x,z))spawn(rnd()<.35?'r':'w',x,z,hpNow)}pop(P.x,P.z,60,'Surge!','#ff8a7a');sfx.thud()}
     /* aim at the nearest target in range */
     let tg=null,td=W.range*W.range;for(const z of zs){const d=(z.x-P.x)**2+(z.z-P.z)**2-z.r*z.r;if(d<td){td=d;tg=z}}
-    if(B.on&&B.hp>0){const d=(B.x-P.x)**2+(B.z-P.z)**2-400;if(d<td){td=d;tg=B}}
+    /* boss focus: the boss is the target whenever it is in range, unless a zombie is right on top of the hero */
+    if(B.on&&B.hp>0){const d=(B.x-P.x)**2+(B.z-P.z)**2-400;if(d<td||(d<W.range*W.range&&td>48*48)){td=d;tg=B}}
     if(L.nests)for(const q of L.nests)if(q.hp>0){const d=(q.x-P.x)**2+(q.z-P.z)**2-256;if(d<td){td=d;tg=q}}
     cool-=dt;if(tg){const a=Math.atan2(tg.x-P.x,tg.z-P.z);P.a=a;const iv=1/(G.rate*W.rate*(furyT>0?2:1));let n=0;while(cool<=0&&n++<4){cool+=iv;shoot(a)}}if(cool<0)cool=0;if(state!=='run')return;
     /* nails */
@@ -2969,14 +2980,16 @@ function update(dt){
     zs=zs.filter(z=>z.hp>0);
     for(const q of spits){q.x+=q.vx*dt;q.z+=q.vz*dt;q.life-=dt;if(inObs(q.x,q.z))q.life=0;else if((q.x-P.x)**2+(q.z-P.z)**2<64){q.life=0;damage(10);if(state!=='run')return}}spits=spits.filter(q=>q.life>0);
     /* boss */
-    if(B.on&&B.hp>0&&B.k){if(zBoss(B,dt,L,hpNow)===3)return}
+    if(B.on&&B.hp>0){B.ft=(B.ft||0)+dt;if(B.ft>80&&!B.tw){B.tw=1;pop(B.x,B.z,80,B.nm+' is tiring','#ffe45c')}}
+    if(B.on&&B.hp>0&&B.stg>0){B.stg-=dt;B.hit=Math.max(B.hit,Math.sin(time*18)>0?.5:0);if(frame%6===0)spark(B.x,44,B.z,'#ffe45c',2,70,.5,1.2)}
+    else if(B.on&&B.hp>0&&B.k){if(zBoss(B,dt,L,hpNow)===3)return}
     else if(B.on&&B.hp>0){const dx=P.x-B.x,dz=P.z-B.z,d=Math.hypot(dx,dz)||1;B.a=Math.atan2(dx,dz);
       if(d>42){B.x+=dx/d*33*dt;B.z+=dz/d*33*dt;B.st=(B.st||0)-dt;if(B.st<=0){B.st=.6;wave(B.x,B.z,48,'#ffb070',.35);smoke(B.x,3,B.z,2,22);shk=Math.max(shk,.07)}}else{B.bite-=dt;if(B.bite<=0){B.bite=.9;B.sw=1;wave(B.x,B.z,70,'#ff5a3a',.3);damage(26);if(state!=='run')return}}
-      B.thr-=dt;if(B.thr<=0&&d>70){B.thr=Math.max(1.1,1.9-L.L*.08);
+      B.thr-=dt;if(B.thr<=0&&d>70){B.thr=Math.max(1.1,1.9-L.L*.08)*((B.ph||1)>=3?.7:1);
         const mesh=mk(SPH,'#8a8f9a',{s:9});mesh.position.set(B.x,80,B.z);scene.add(mesh);
         const mark=mk(new T.RingGeometry(20,26,24).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#e8452f',transparent:true,opacity:.85}),{x:P.x,y:1.4,z:P.z,cast:false});scene.add(mark);
         parts.push({k:'rock',mesh,mark,x0:B.x,z0:B.z,x1:P.x,z1:P.z,t:0,d:1.1})}
-      B.sum-=dt;if(B.sum<=0){B.sum=6;for(let i=0;i<3+L.L;i++)spawn('r',clamp(B.x+(rnd()*2-1)*50,-A+8,A-8),clamp(B.z+(rnd()*2-1)*50,-A+8,A-8),hpNow*1.4)}}
+      B.sum-=dt;if(B.sum<=0){B.sum=(B.ph||1)>=3?4.5:6;for(let i=0,n=Math.min(3+(L.L>>1),bossCap(L.L)-zs.length);i<n;i++)spawn('r',clamp(B.x+(rnd()*2-1)*50,-A+8,A-8),clamp(B.z+(rnd()*2-1)*50,-A+8,A-8),hpNow*1.4)}}
     /* gems */
     for(const g of gems){const dx=P.x-g.x,dz=P.z-g.z,d=Math.hypot(dx,dz)||1;if(d<W.mag)g.pull=true;if(g.pull){const st=Math.min(d,260*dt);g.x+=dx/d*st;g.z+=dz/d*st;if(d<9){xp+=g.v*(W.xpK||1);g.v=0;if(gT<=0){gT=.06;sfx.gem()}}}}
     gems=gems.filter(g=>g.v>0);
@@ -3221,7 +3234,7 @@ function anBoss(b,dt,t){const J=b.J,run=state==='run'&&b.hp>0,len=J.o.leg*U;
   if(J.by===undefined){b.Ax=b.x;b.Az=b.z;b.Av=0;b.Aft=0;b.As0=b.st||0;b.Arg=0;b.Asg=0;b.Ath=0;b.At0=b.thr||0;b.Asm=0;b.Am0=0;b.Su0=b.sum||0;b.Abl=0;b.Ab0=0;b.Ac=0;b.Aya=b.a;J.by=J.body.position.y;J.sc=J.g.scale.x}
   const mvd=Math.hypot(b.x-b.Ax,b.z-b.Az);b.Ax=b.x;b.Az=b.z;if(dt>1e-4)b.Av+=((run&&mvd>8*dt&&mvd<40?1:0)-b.Av)*aK(7,dt);b.Aya+=aW(b.a-b.Aya)*aK(9,dt);
   const st=b.st||0,thr=b.thr||0,chg=run&&b.k===2&&b.m===2,dq=(P.x-b.x)**2+(P.z-b.z)**2;if(st>b.As0+.3)b.Aft^=1;b.As0=st;if(chg)b.Ac+=dt*15;
-  if(run){if(thr>b.At0+.5)b.Ath=1;if(b.hp<b.max*.4&&!b.Arg){b.Arg=1;b.Asg=1}if(!b.m&&b.Am0===3)b.Asm=1;if(b.sum>b.Su0+2)b.Asm=Math.max(b.Asm,.8);if(!b.bp&&b.Ab0)b.Abl=1}
+  if(run){if(thr>b.At0+.5)b.Ath=1;if((b.ph||1)>=3&&!b.Arg){b.Arg=1;b.Asg=1}if(!b.m&&b.Am0===3)b.Asm=1;if(b.sum>b.Su0+2)b.Asm=Math.max(b.Asm,.8);if(!b.bp&&b.Ab0)b.Abl=1}
   b.At0=thr;b.Am0=b.m||0;b.Su0=b.sum;b.Ab0=b.bp?1:0;b.Ath=Math.max(0,b.Ath-dt*3.2);b.Asg=Math.max(0,b.Asg-dt*.9);b.Asm=Math.max(0,b.Asm-dt*2.2);b.Abl=Math.max(0,b.Abl-dt*4);
   const u=clamp(1-st/.6,0,1),ph=chg?b.Ac:(b.Aft+u)*Math.PI,co=Math.cos(ph),si=Math.sin(ph),mv=chg?1:b.Av,imp=chg?0:mv*Math.exp(-u*5),rg=b.Arg,br=Math.sin(t*(2+1.5*rg)),
     sw=b.sw||0,su=1-sw,f=sw>0?(su<.25?Math.sin(su/.25*1.571):1-aS(.45,1,su)):0,
@@ -3286,7 +3299,7 @@ function render(dt){
   petDraw(dt,t);
   for(const k in ZV)ZV[k].n=0;
   for(const z of zs){const d=ZT[z.t],V=ZV[ZM[z.t]||z.t],S=d.vs*(z.sz||1);
-    col.setRGB(1,1,1);if(z.g)col.setRGB(1.5,1,.5);if(z.t==='e')col.setRGB(1.5,.62,.55);else if(z.t==='x'){const q=1+.35*Math.sin(t*12+z.ph);col.setRGB(q,q,q)}if(z.slow>0)col.multiply(ICEK);if(z.hit>0)col.addScalar(z.hit*1.6);
+    col.setRGB(1,1,1);if(z.g)col.setRGB(1.5,1,.5);if(z.t==='e')col.setRGB(1.5,.62,.55);else if(z.ch)col.setRGB(1.7,1.3,.45);else if(z.t==='x'){const q=1+.35*Math.sin(t*12+z.ph);col.setRGB(q,q,q)}if(z.slow>0)col.multiply(ICEK);if(z.hit>0)col.addScalar(z.hit*1.6);
     if(z.fast>0){col.r*=1.5;col.g*=.7;col.b*=.7}if(z.t==='m')col.b*=1.3;zPose(z,d,V,S,t,state==='run'?dt:0);zPut(V,S,col)}
   for(const q of dead){q.t+=dt;const d=ZT[q.ty],V=ZV[ZM[q.ty]||q.ty],S=d.vs*(q.sz||1),k=zFall(q,S,q.t);col.setRGB(1,1,1).addScalar(q.t<.16?.9*(1-q.t/.16):-Math.min(.3,(q.t-.16)*.6));zPut(V,S*k,col)}
   dead=dead.filter(q=>q.t<(q.d||.55));
@@ -3423,9 +3436,9 @@ function exFlood(obs,sx,sz){const H=A,N=Math.ceil(2*H/10),g=new Uint8Array(N*N),
   const q=new Int32Array(N*N);let h=0,t=0;const s=ci(sx,sz);if(!g[s]){g[s]=2;q[t++]=s}
   while(h<t){const c=q[h++],i=c%N;if(i>0&&!g[c-1]){g[c-1]=2;q[t++]=c-1}if(i<N-1&&!g[c+1]){g[c+1]=2;q[t++]=c+1}if(c>=N&&!g[c-N]){g[c-N]=2;q[t++]=c-N}if(c<N*N-N&&!g[c+N]){g[c+N]=2;q[t++]=c+N}}
   return (x,z)=>g[ci(x,z)]===2}
-/* room shapes [width, depth, kind]; kill quota of a zone; how many awake zombies the waves keep up */
+/* room shapes [width, depth, kind]; kill quota of a zone (30% lower on the first map of stage 1, so a first run warms up); how many awake zombies the waves keep up */
 const EXS=[[1000,700,'yard'],[1200,650,'street'],[900,900,'plaza'],[1000,800,'ell'],[800,800,'yard'],[1150,750,'yard'],[700,1000,'street']],
-  exQ=(L,i,ar)=>Math.round(Math.min(260,80+36*L)*(i?1:.6)*clamp(ar/75e4,.85,1.15)),exCap=L=>L<3?140:Math.min(170,140+4*(L-2));
+  exQ=(L,i,ar)=>Math.round(Math.min(260,80+36*L)*(i?1:.6)*clamp(ar/75e4,.85,1.15)*(L<3&&(RS?RS.map:1)===1?.7:1)),exCap=L=>L<3?140:Math.min(170,140+4*(L-2));
 function genRoute(L,pl,st){for(let a=0;a<14;a++){const d=exRoute(L,pl,st,a>=11,false);if(d)return d}return exRoute(L,pl,st,true,true)}
 function exRoute(L,pl,st,bare,force){const S=stageCur().S,ti=pl.ti,th=TH[ti],tk=th.trap,kinds=(RKIND[ti]||th.kinds).filter(k=>k!=='bus'),wt=11,obs=[],barrels=[],traps=[],zones=[],gates=[],nests=[];
   const nz=L<6?3:3+(rnd()<.5?1:0);let R=null;
@@ -3527,8 +3540,15 @@ function exBuild(L){const r=L.route;if(!r)return;const g=L.g,ti=r.ti,GW=100,Z=r.
     for(const q of r.gates)for(const s of [-1,1])for(let i=-((q.gw/22)|0);i<=((q.gw/22)|0);i++)F(q.h?q.x+i*22:q.x+s*40,q.h?q.z+s*40:q.z+i*22,q.h?11:36,q.h?36:11,lc);
     if(fl.length){const im=new T.InstancedMesh(BOX,M('#ffffff'),fl.length);fl.forEach((b,i)=>{dmy.rotation.set(0,0,0);dmy.position.set(b[0],.8+b[5]/2,b[1]);dmy.scale.set(b[2],b[5],b[3]);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix);im.setColorAt(i,exC.set(b[4]))});im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;g.add(im)}}}
 /* ---- zombies that wait ---- */
-function exDeploy(i){const r=lvl.route,z=r&&r.zones[i];if(!z||z.dep)return;z.dep=1;z.tot=0;for(const s of z.sp){const o=spawn(s.t,s.x,s.z,s.el?lvl.hp/.6:lvl.hp);if(!o)continue;o.idle=1;o.born=0;o.zn=i;o.pk=s.pk;o.a=rnd()*6.283;o.g=false;o.wd=rnd()*.8;o.dm*=.6;if(s.el)o.el=1;z.tot++}}
-function exWake(z){const p=z.pk;if(p&&!p.aw){p.aw=time+.001;const Z=lvl.route&&lvl.route.zones[p.zn];if(Z&&!Z.eng){Z.eng=time+.001;Z.kt=time;Z.nw=time+3}if(pops.length<20)pop(z.x,z.z,34,'!','#ff8a7a',1)}z.idle=0;
+function exDeploy(i){const r=lvl.route,z=r&&r.zones[i];if(!z||z.dep)return;z.dep=1;z.tot=0;const ct=stageCur().tier,ch=new Set();for(const s of z.sp){const o=spawn(s.t,s.x,s.z,s.el?lvl.hp/.6:lvl.hp);if(!o)continue;o.idle=1;o.born=0;o.zn=i;o.pk=s.pk;o.a=rnd()*6.283;o.g=false;o.wd=rnd()*.8;o.dm*=.6;if(s.el)o.el=1;else if(ct&&!ch.has(s.pk)){ch.add(s.pk);if(Math.random()<(ct>1?.6:.35))exChamp(o,ct)}z.tot++}}
+/* Hard and Nightmare: champions. One zombie in many packs is bigger, gold-tinted and tougher and has a trait (two on Nightmare):
+   Swift runs faster, Armored has far more health, Volatile leaves a blast that lands a moment after it dies. Champions drop coins and often gear. */
+const CHMP={swift:'Swift',tough:'Armored',vol:'Volatile'};
+function exChamp(o,t){const ks=Object.keys(CHMP),a=[];while(a.length<Math.min(2,t)){const k=pick(ks);if(!a.includes(k))a.push(k)}o.ch=a;o.max*=a.includes('tough')?6:3;o.hp=o.max;o.sz=(o.sz||1)*1.3;o.r*=1.2;o.dm*=1.25;if(a.includes('swift'))o.spd*=1.45;return o}
+function exChampDie(z){const t=stageCur().tier;if(z.ch.includes('vol')){zLob(z.x,z.z,z.x,z.z,.9,46,14+lvl.L*.5,0,0);wave(z.x,z.z,46,'#ff8a2b',.4)}
+  for(let i=0;i<3+2*t&&coinsD.length<MAXC;i++)coinsD.push({x:z.x+(Math.random()-.5)*24,z:z.z+(Math.random()-.5)*24,v:1,pull:false});if(Math.random()<.35)lootDrop(z.x,z.z,mkLoot(exR(lootCtx().q+.1)));
+  spark(z.x,10,z.z,'#ffc23d',12,120,.5,1.4);if(pops.length<24)pop(z.x,z.z,44,'Champion down!','#ffc23d')}
+function exWake(z){const p=z.pk;if(p&&!p.aw){p.aw=time+.001;const Z=lvl.route&&lvl.route.zones[p.zn];if(Z&&!Z.eng){Z.eng=time+.001;Z.kt=time;Z.nw=time+3}if(pops.length<20)pop(z.x,z.z,34,'!','#ff8a7a',1)}z.idle=0;if(z.ch&&pops.length<24)pop(z.x,z.z,46,z.ch.map(k=>CHMP[k]).join(' ')+' champion!','#ffc23d');
   if(z.el&&!lvl.elite){lvl.elite=z;pop(z.x,z.z,56,(ZT[z.t].n||'Bruiser')+'!','#ff8a7a');sfx.thud();const Z=lvl.route&&lvl.route.zones[z.zn];if(Z&&!Z.open)exWave(Z,z.zn,Math.round(10+lvl.L/2))}}
 /* called from the zombie loop for an idle zombie: true while it keeps waiting (no chase, no pathing) */
 function zIdle(z,dt,i){const p=z.pk;if(!p){z.idle=0;return false}if(p.aw){if(time>=p.aw+z.wd){exWake(z);return false}return true}if((frame+i)%4===0){const dx=P.x-z.x,dz=P.z-z.z,ar=p.el?215:185;if(dx*dx+dz*dz<ar*ar){exWake(z);return true}}z.a+=Math.sin(time*.7+z.ph)*dt*.6;return true}
@@ -3577,7 +3597,7 @@ function exTick(dt){const L=lvl,R=RS;if(!R||!L.crawl)return;spawnT=0;surgeT=99;
     if(R.tr>0){R.tr-=dt;flashWv=Math.max(flashWv,1-R.tr);P.inv=Math.max(P.inv,.5);if(R.tr<=0){R.tr=0;exNext();return}}}
   else{const B=L.boss;
     if(!B.on){const lf=Math.max(0,Math.ceil(L.dur-time));L.hT='Map 3/3 · Boss in 0:0'+Math.min(9,lf);L.hP=1-lf/6;L.mk=null}
-    else if(B.hp>0){if((R.addT-=dt)<=0){R.addT=L.L<3?4.2-.4*L.L:Math.max(2,3.2-.04*L.L);if(zs.length<(L.L<3?10+6*L.L:Math.min(90,26+4*L.L))){const m=stageCur().S.mons;spawnRing(m[(Math.random()*m.length)|0],L.hp*.6)}}}
+    else if(B.hp>0){if(!(B.stg>0)&&(R.addT-=dt)<=0){R.addT=L.L<3?4.2-.4*L.L:5+((B.ph||1)>1?0:1);const m=stageCur().S.mons;for(let i=0,n=Math.min(L.L<3?1:3+((L.L/3)|0),bossCap(L.L)-zs.length);i<n;i++)bossAdd(m[(Math.random()*m.length)|0],L.hp*.6)}}
     else if(R.ph==='chest'){R.pt+=dt;const c=R.ch;c.rotation.y=Math.sin(time*2)*.12;c.position.y=Math.abs(Math.sin(time*3))*1.5;L.mk={x:c.position.x,z:c.position.z,tx:'Boss chest',bad:false};if(R.pt>.8&&((P.x-c.position.x)**2+(P.z-c.position.z)**2<26*26||R.pt>50))exOpen()}
     else if(R.ph==='loot'){R.pt+=dt;L.mk=null;let n=0;for(const it of items)if(it.ch&&it.t<50){n++;if(it.fu<1){it.fu=Math.min(1,it.fu+dt*2.4);const u=1-(1-it.fu)**2;it.x=it.fx+(it.tx-it.fx)*u;it.z=it.fz+(it.tz-it.fz)*u;if(it.fu>=1){wave(it.x,it.z,24,RAR[it.it.r][1],.3);spark(it.x,6,it.z,RAR[it.it.r][1],6,70,.5,1.4)}}}
       if((!n&&R.pt>1)||R.pt>25){for(const it of items)if(it.ch&&it.t<50){it.t=99;exTake(it,1)}R.ph='end';R.pt=0}}
@@ -3659,7 +3679,7 @@ function exHit(z,b,cr){const R=RS,U=EQX.u,gi=EQX.gi;if(!R||exDp>1)return;exDp++;
   if(cr){if(U.fuse&&time>=R.fcd){R.fcd=time+.25;wave(z.x,z.z,30,'#ff8a2b',.25);spark(z.x,10,z.z,'#ffb04a',6,90,.4,1.2);for(const o of exNear(z.x,z.z,30,12,z))hurt(o,W.dmg*.8)}
     if(EQX.set.lantern>=4&&time>=R.lcd){R.lcd=time+.8;bolt(z.x,z.z);if(z.hp>0)hurt(z,W.dmg*2);else for(const o of exNear(z.x,z.z,40,1,z))hurt(o,W.dmg*2)}}
   exDp--}
-function exKill(z){const R=RS,U=EQX.u,gi=EQX.gi;if(R&&lvl.route){const Z=lvl.route.zones[Math.min(R.zc,lvl.route.zones.length-1)],d=R.deck;Z.kc++;Z.kt=time;R.mkn++;while(d.length&&d[0][0]<=R.mkn){const k=d.shift()[1],q=lootCtx().q;lootDrop(z.x,z.z,k==='g'?mkGun(exR(q)):k==='f'?mkFash():mkLoot(exR(q)))}}
+function exKill(z){const R=RS,U=EQX.u,gi=EQX.gi;if(z.ch&&!z.chd){z.chd=1;exChampDie(z)}if(R&&lvl.route){const Z=lvl.route.zones[Math.min(R.zc,lvl.route.zones.length-1)],d=R.deck;Z.kc++;Z.kt=time;R.mkn++;while(d.length&&d[0][0]<=R.mkn){const k=d.shift()[1],q=lootCtx().q;lootDrop(z.x,z.z,k==='g'?mkGun(exR(q)):k==='f'?mkFash():mkLoot(exR(q)))}}
   if(!R||exDp>1)return;exDp++;R.killN++;if(EQX.vamp&&P.hp>0)P.hp=Math.min(P.max,P.hp+EQX.vamp);if(U.overalls&&R.killN%25===0&&dashCd>0){dashCd=0;pop(P.x,P.z,46,'Dash ready!','#ffd84a')}
   if(U.locket&&Math.random()<.25&&R.pat.filter(p=>p.k==='mist').length<4){exPat(z.x,z.z,30,4,'mist');wave(z.x,z.z,30,'#7dff8a',.4)}
   if(U.egg&&R.killN%12===0){wave(z.x,z.z,70,'#c8ff5a',.45);flare(z.x,12,z.z,'#c8ff5a',110,.35);spark(z.x,8,z.z,'#c8ff5a',14,150,.6,1.4);blast(z.x,z.z,70,W.dmg*2.5,120)}
