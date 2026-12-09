@@ -15,6 +15,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 | Horde Breaker | [`games/horde-breaker/`](games/horde-breaker/) | Arena survival shooter: move freely around a fenced city lot while your nail gun auto-fires, collect gems to level up and pick skills, survive the clock, beat a mid-run elite and the Foreman boss. Endless lots, coins upgrade your gear. 3D (Three.js). |
 | Gobble Hole | [`games/gobble-hole/`](games/gobble-hole/) | Swallow-the-town game: steer a hole around a snowy town, eat cones and snowmen to grow, then cars, cabins, houses and the clock tower. Beat the timer; stars at 60/80/95% eaten. Endless generated towns. 3D (Three.js). |
 | Frost Tower | [`games/frost-tower/`](games/frost-tower/) | Stacking game: tap to drop sliding ice blocks onto the tower; overhangs get sliced off, perfect drops keep the size and chains grow it back. Endless, with a best height. 3D (Three.js). |
+| Snow Merge | [`games/snow-merge/`](games/snow-merge/) | Drop-and-merge puzzle: drop round winter critters into a jar; two of a kind that touch merge into the next one up, from flake to Snow King. Keep the jar below the line. Endless, with a best score. 2D canvas physics. |
 
 ## Run locally
 
