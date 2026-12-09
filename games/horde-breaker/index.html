@@ -2895,14 +2895,16 @@ function update(dt){
     for(let i=0;i<n;i++){const z=zs[i];if(z.hp<=0)continue;if(z.idle&&zIdle(z,dt,i))continue;z.hit=Math.max(0,z.hit-dt*6);z.at=Math.max(0,z.at-dt*3.5);if(z.slow>0)z.slow-=dt;if(z.burn>0){z.burn-=dt;if((z.bt=(z.bt||0)-dt)<=0){z.bt=.5;spark(z.x,14,z.z,'#ff8a2b',2,40,.35,1.2);hurt(z,W.dmg*.3*W.fire);if(z.hp<=0)continue}}const k=z.slow>0?slowK:1;
       if(z.kx||z.kz){z.x+=z.kx*dt;z.z+=z.kz*dt;const f=Math.exp(-8*dt);z.kx*=f;z.kz*=f;if(Math.abs(z.kx)+Math.abs(z.kz)<1)z.kx=z.kz=0}
       const tg=z.g&&GN&&!B.on,gx=tg?GN.x:P.x,gz=tg?GN.z:P.z,dx=gx-z.x,dz=gz-z.z,d=Math.hypot(dx,dz)||1,reach=tg?d-Math.hypot(Math.max(0,Math.abs(dx)-L.genO.hw),Math.max(0,Math.abs(dz)-L.genO.hd))+z.r+3:z.r+6;if((frame+i)%8===0)route(z,gx,gz);
-      let ux=dx/d,uz=dz/d;if(z.wp){const wx=z.wx-z.x,wz=z.wz-z.z,wd=Math.hypot(wx,wz);if(wd<5)z.wp=0;else{ux=wx/wd;uz=wz/wd}}z.a=Math.atan2(ux,uz);
+      let ux=dx/d,uz=dz/d;if(z.wp){const wx=z.wx-z.x,wz=z.wz-z.z,wd=Math.hypot(wx,wz);if(wd<5)z.wp=0;else{ux=wx/wd;uz=wz/wd}}
+      /* in the crawl each chaser curves in from its own side while far away, so a horde fans out round the hero instead of queueing in one blob */
+      if(L.crawl&&!z.wp&&d>60){const f=Math.min(1,(d-60)/160)*Math.sin(z.ph*7.3)*.95,c=Math.cos(f),sn=Math.sin(f),vx=ux*c-uz*sn;uz=ux*sn+uz*c;ux=vx}z.a=Math.atan2(ux,uz);
       if(z.born>0)z.born-=dt;
       else if((zr=zAI(z,dt,k,d,dx,dz,ux,uz,tg))){if(zr===3)return;if(zr===2)continue}
       else if(z.t==='s'){z.ft-=dt;if(d>100){const st=z.spd*k*dt;z.x+=ux*st;z.z+=uz*st}else if(d<70){const st=z.spd*.6*k*dt;z.x-=dx/d*st;z.z-=dz/d*st}if(z.ft<=0&&d<170&&spits.length<80){z.ft=2.6;z.at=1;spits.push({x:z.x,z:z.z,vx:dx/d*78,vz:dz/d*78,life:2.6})}}
       else if(d>reach){const st=Math.min(d-reach+.5,z.spd*k*dt);z.x+=ux*st;z.z+=uz*st;if(z.t==='r'&&d>40){const w=Math.sin(t*5+z.ph)*z.spd*.4*k*dt;z.x+=dz/d*w;z.z-=dx/d*w}}
       else if(z.t==='x'){hurt(z,1e9);continue}
       else{z.cd-=dt;if(z.cd<=0){z.cd=.9;z.at=1;if(tg){GN.hp-=z.dm*.3;GN.hit=1}else{damage(z.dm);if(state!=='run')return}}}
-      for(let j=i+1;j<n&&j<i+12;j++){const o=zs[j],ex=o.x-z.x,rs2=z.r+o.r;if(ex>rs2)break;const ez=o.z-z.z,e2=ex*ex+ez*ez;if(e2<rs2*rs2&&e2>.01){const e=Math.sqrt(e2),p=(rs2-e)/e*.5;z.x-=ex*p;z.z-=ez*p;o.x+=ex*p;o.z+=ez*p}}
+      for(let j=i+1;j<n&&j<i+24;j++){const o=zs[j],ex=o.x-z.x,rs2=z.r+o.r;if(ex>rs2)break;const ez=o.z-z.z,e2=ex*ex+ez*ez;if(e2<rs2*rs2&&e2>.01){const e=Math.sqrt(e2),p=(rs2-e)/e*.5;z.x-=ex*p;z.z-=ez*p;o.x+=ex*p;o.z+=ez*p}}
       pushOut(z,z.r)}
     zs=zs.filter(z=>z.hp>0);
     for(const q of spits){q.x+=q.vx*dt;q.z+=q.vz*dt;q.life-=dt;if(inObs(q.x,q.z))q.life=0;else if((q.x-P.x)**2+(q.z-P.z)**2<64){q.life=0;damage(10);if(state!=='run')return}}spits=spits.filter(q=>q.life>0);
@@ -3415,12 +3417,12 @@ function exRoute(L,pl,st,bare,force){const S=stageCur().S,ti=pl.ti,th=TH[ti],tk=
   zones.forEach((z,i)=>{const want=z.ar>8e5?8:7;for(let t=0;t<300&&z.spn.length<want;t++){const s=(rnd()*8)|0,e=wt+48,x=s===2?z.x0+e:s===3?z.x1-e:z.x0+e+rnd()*(z.x1-z.x0-2*e),y=s===0?z.z0+e:s===1?z.z1-e:z.z0+e+rnd()*(z.z1-z.z0-2*e);
       if(Math.hypot(x-z.in.x,y-z.in.z)<(i?230:300)||Math.hypot(x-z.out.x,y-z.out.z)<130||z.spn.some(q=>Math.hypot(q.x-x,q.z-y)<230)||hit(x,y,16,16,12)||trp(x,y,16,16,10)||barrels.some(q=>Math.hypot(q.x-x,q.z-y)<34))continue;z.spn.push({x,z:y,fl:0})}});
   /* packs: mixed from the stage's monsters; the last room also holds the elite and its escort near the warp */
-  const mons=S.mons,hi=L>=10?1:0,lim={b:1,h:1,n:1,g:1+hi,t:2,o:1+hi,k:1+hi,u:2+hi,x:2,s:2+hi,l:2+hi},psz=L<3?11:L<8?13:15;
+  const mons=S.mons,hi=L>=10?1:0,lim={b:1,h:1,n:1,g:1+hi,t:2,o:1+hi,k:1+hi,u:2+hi,x:2,s:2+hi,l:2+hi},psz=L<3?5:L<8?6:7;
   zones.forEach((z,i)=>{const last=i===nz-1,np=Math.max(2,Math.round(Math.min(L<3?180:150,z.q*.6)/psz)),cs=[];
     const cnt={},place=(px,pz,n,el)=>{const pk={aw:0,el:el?1:0,zn:i};if(el)z.sp.push({t:S.jug&&L>=8?'a':'e',x:px,z:pz,pk,el:1});
-      for(let m=0,t=0;m<n&&t<n*14;t++){const a=rnd()*6.283,rr=(el?30:10)+rnd()*(34+n*2.5),x=px+Math.cos(a)*rr,y=pz+Math.sin(a)*rr;if(x<z.x0+wt+12||x>z.x1-wt-12||y<z.z0+wt+12||y>z.z1-wt-12||hit(x,y,8,8,3))continue;let k=mons[(rnd()*mons.length)|0];if(lim[k]&&(cnt[k]=(cnt[k]||0)+1)>lim[k]*2)k=mons.find(q=>q==='w'||q==='r'||q==='c')||'w';z.sp.push({t:k,x,z:y,pk});m++}};
-    for(let p=0,t=0;p<np&&t<700;t++){const q=rin(z,90),x=q[0],y=q[1];if(Math.hypot(x-z.in.x,y-z.in.z)<(i?250:330)||cs.some(v=>Math.hypot(v[0]-x,v[1]-y)<125)||hit(x,y,12,12,6)||traps.some(v=>Math.hypot(v.x-x,v.z-y)<v.r+50)||(last&&Math.hypot(x-z.out.x,y-z.out.z)<110))continue;cs.push(q);place(x,y,Math.round(psz+rnd()*3-1),0);p++}
-    if(last)place(z.cx+(z.out.x-z.cx)*.5,z.cz+(z.out.z-z.cz)*.5,Math.round(psz*.9),1)});
+      for(let m=0,t=0;m<n&&t<n*14;t++){const a=rnd()*6.283,rr=(el?30:14)+rnd()*(46+n*5),x=px+Math.cos(a)*rr,y=pz+Math.sin(a)*rr;if(x<z.x0+wt+12||x>z.x1-wt-12||y<z.z0+wt+12||y>z.z1-wt-12||hit(x,y,8,8,3))continue;let k=mons[(rnd()*mons.length)|0];if(lim[k]&&(cnt[k]=(cnt[k]||0)+1)>lim[k]*2)k=mons.find(q=>q==='w'||q==='r'||q==='c')||'w';z.sp.push({t:k,x,z:y,pk});m++}};
+    for(let p=0,t=0;p<np&&t<1400;t++){const q=rin(z,90),x=q[0],y=q[1];if(Math.hypot(x-z.in.x,y-z.in.z)<(i?250:330)||cs.some(v=>Math.hypot(v[0]-x,v[1]-y)<70)||hit(x,y,12,12,6)||traps.some(v=>Math.hypot(v.x-x,v.z-y)<v.r+50)||(last&&Math.hypot(x-z.out.x,y-z.out.z)<110))continue;cs.push(q);place(x,y,Math.max(1,Math.round(psz*(.3+rnd()*1.4))),0);p++}
+    if(last)place(z.cx+(z.out.x-z.cx)*.5,z.cz+(z.out.z-z.cz)*.5,10,1)});
   /* everything the hero has to reach must be reachable with the gates open, and no zombie or spawn point may sit where it cannot be reached */
   const sx=zones[0].in.x,sz=zones[0].in.z,ok=exFlood(obs,sx,sz),warp={x:zones[nz-1].out.x,z:zones[nz-1].out.z,on:0};
   if(!force&&zones.some(z=>!ok(z.in.x,z.in.z)||!ok(z.out.x,z.out.z)||!ok(z.cx,z.cz)))return null;
@@ -3465,16 +3467,16 @@ function exBuild(L){const r=L.route;if(!r)return;const g=L.g,ti=r.ti,GW=100,Z=r.
     for(const q of r.gates)for(const s of [-1,1])for(let i=-((q.gw/22)|0);i<=((q.gw/22)|0);i++)F(q.h?q.x+i*22:q.x+s*40,q.h?q.z+s*40:q.z+i*22,q.h?11:36,q.h?36:11,lc);
     if(fl.length){const im=new T.InstancedMesh(BOX,M('#ffffff'),fl.length);fl.forEach((b,i)=>{dmy.rotation.set(0,0,0);dmy.position.set(b[0],.8+b[5]/2,b[1]);dmy.scale.set(b[2],b[5],b[3]);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix);im.setColorAt(i,exC.set(b[4]))});im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;g.add(im)}}}
 /* ---- zombies that wait ---- */
-function exDeploy(i){const r=lvl.route,z=r&&r.zones[i];if(!z||z.dep)return;z.dep=1;z.tot=0;for(const s of z.sp){const o=spawn(s.t,s.x,s.z,s.el?lvl.hp/.6:lvl.hp);if(!o)continue;o.idle=1;o.born=0;o.zn=i;o.pk=s.pk;o.a=rnd()*6.283;o.g=false;o.wd=rnd()*.35;o.dm*=.6;if(s.el)o.el=1;z.tot++}}
+function exDeploy(i){const r=lvl.route,z=r&&r.zones[i];if(!z||z.dep)return;z.dep=1;z.tot=0;for(const s of z.sp){const o=spawn(s.t,s.x,s.z,s.el?lvl.hp/.6:lvl.hp);if(!o)continue;o.idle=1;o.born=0;o.zn=i;o.pk=s.pk;o.a=rnd()*6.283;o.g=false;o.wd=rnd()*1.4;o.dm*=.6;if(s.el)o.el=1;z.tot++}}
 function exWake(z){const p=z.pk;if(p&&!p.aw){p.aw=time+.001;const Z=lvl.route&&lvl.route.zones[p.zn];if(Z&&!Z.eng){Z.eng=time+.001;Z.kt=time;Z.nw=time+3}if(pops.length<20)pop(z.x,z.z,34,'!','#ff8a7a',1)}z.idle=0;
   if(z.el&&!lvl.elite){lvl.elite=z;pop(z.x,z.z,56,(ZT[z.t].n||'Bruiser')+'!','#ff8a7a');sfx.thud();const Z=lvl.route&&lvl.route.zones[z.zn];if(Z&&!Z.open)exWave(Z,z.zn,Math.round(10+lvl.L/2))}}
 /* called from the zombie loop for an idle zombie: true while it keeps waiting (no chase, no pathing) */
 function zIdle(z,dt,i){const p=z.pk;if(!p){z.idle=0;return false}if(p.aw){if(time>=p.aw+z.wd){exWake(z);return false}return true}if((frame+i)%4===0){const dx=P.x-z.x,dz=P.z-z.z,ar=p.el?215:185;if(dx*dx+dz*dz<ar*ar){exWake(z);return true}}z.a+=Math.sin(time*.7+z.ph)*dt*.6;return true}
-/* a wave climbs out of one or two spawn points of the zone: never one within 170 of the hero, and the two are never opposite each other, so one side stays open */
+/* a wave climbs out of up to three spawn points of the zone and spreads wide: never one within 170 of the hero, and all on one side of the hero, so one side stays open */
 function exWave(z,zi,n){const S=stageCur().S,m=S.mons,L=lvl.L,far=z.spn.filter(p=>(p.x-P.x)**2+(p.z-P.z)**2>170*170);if(!far.length||n<1)return 0;
   far.sort((p,q)=>(p.x-P.x)**2+(p.z-P.z)**2-(q.x-P.x)**2-(q.z-P.z)**2);if(far.length>4)far.length=4;const a=far[(Math.random()*Math.min(3,far.length))|0],ang=p=>Math.atan2(p.x-P.x,p.z-P.z),base=m.find(k=>k==='w'||k==='r'||k==='c')||m[0];let b=null,bd=-1;for(const p of far){if(p===a)continue;let d=Math.abs(ang(p)-ang(a));if(d>Math.PI)d=6.283-d;if(d>bd&&d<2.6){bd=d;b=p}}
-  const pts=b?[a,b]:[a],smax=2+(n>30?1:0)+(L>=10?1:0);let k=0,sp=0;
-  for(let t=0;t<n*6&&k<n;t++){const p=pts[k%pts.length],q=Math.random()*6.283,r=6+Math.random()*32,x=p.x+Math.cos(q)*r,y=p.z+Math.sin(q)*r;if(x<z.x0+24||x>z.x1-24||y<z.z0+24||y>z.z1-24||inObs(x,y))continue;
+  const pts=[a];if(b)pts.push(b);for(const p of far){if(pts.length>=3)break;if(pts.includes(p))continue;let d=Math.abs(ang(p)-ang(a));if(d>Math.PI)d=6.283-d;if(d<2.2)pts.push(p)}const smax=2+(n>30?1:0)+(L>=10?1:0);let k=0,sp=0;
+  for(let t=0;t<n*6&&k<n;t++){const p=pts[k%pts.length],q=Math.random()*6.283,r=10+Math.random()*70,x=p.x+Math.cos(q)*r,y=p.z+Math.sin(q)*r;if(x<z.x0+24||x>z.x1-24||y<z.z0+24||y>z.z1-24||inObs(x,y))continue;
     let ty=m[(Math.random()*m.length)|0];if(ty!=='w'&&ty!=='r'&&ty!=='c'&&++sp>smax)ty=base;if(ty!==base){let gc=0;for(const o of zs)if(o.t===ty&&o.hp>0&&!o.idle)gc++;if(gc>=(ty==='n'?2:ty==='k'?3:5))ty=base}const o=spawn(ty,x,y,lvl.hp);if(!o)break;o.zn=zi;o.g=false;o.dm*=.6;z.tot++;k++}
   if(k){for(const p of pts){p.fl=1;wave(p.x,p.z,36,'#ff8a7a',.4);smoke(p.x,3,p.z,4,14)}tone(130,.2,'sawtooth',.03,60)}return k}
 /* ---- one map of the expedition ---- */
