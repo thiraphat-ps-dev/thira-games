@@ -3654,6 +3654,111 @@ function exClean(){const R=RS;if(!R)return;for(const m of R.om)if(m)scene.remove
 {const r0=render;render=function(dt){if(hR&&hR.tail){const t=performance.now()/1000,m=state==='menu'?0:Math.min(1,P.mv||0);hR.tail.rotation.y=Math.sin(t*(4+4*m))*(.14+.3*m);hR.tail.rotation.x=Math.sin(t*2.7)*.07-.12*m}r0(dt)}}
 /* name tags over the loot on the ground follow the camera */
 {const r0=render;render=function(dt){r0(dt);const e=$('fx');exLabels(e.clientWidth,e.clientHeight)}}
+/* ---------- art pass: stage atmosphere, horde readability, kill gibs, boss and loot presence ----------
+   Self-contained: wraps buildLevel, render, hurt and boom. Every effect is one instanced mesh (one draw call) fed from a fixed pool, so nothing is allocated per frame.
+   AT (per theme, same order as TH): f fog near/far, x exposure, rim light colour and strength, v vignette tint, p ambient particle kind, c its colour, n how many, d ground dressing. */
+{const AT=[
+  {f:[560,1400],x:1.08,rim:[0x86aaff,.6],v:'#2a120cb0',p:'dust',c:'#ffd9a0',n:70,d:'oil'},
+  {f:[520,1300],x:1.1,rim:[0xa0c0ff,.55],v:'#2e1c0cb0',p:'sand',c:'#e8c48a',n:120,d:'brick'},
+  {f:[460,1250],x:1.18,rim:[0xff7ad0,1.1],v:'#07041ad8',p:'ember',c:'#ffa060',n:90,d:'lantern'},
+  {f:[330,1050],x:1.05,rim:[0xbfe6ff,.9],v:'#0a1e2cc0',p:'mist',c:'#e6f4ff',n:34,d:'puddle'},
+  {f:[500,1350],x:1.06,rim:[0xc0a0ff,.8],v:'#1a1024b8',p:'ash',c:'#4a4550',n:110,d:'rail'},
+  {f:[620,1550],x:1.1,rim:[0xfff0c0,.5],v:'#0c281490',p:'leaf',c:'#7fbf5a',n:60,d:'flower'},
+  {f:[470,1250],x:1.12,rim:[0xff9a5a,.9],v:'#260c04c8',p:'ember',c:'#ffb04a',n:100,d:'oil'},
+  {f:[420,1200],x:1.22,rim:[0x7ab4ff,1.3],v:'#030712e0',p:'rain',c:'#a8ccff',n:230,d:'puddle'},
+  {f:[480,1300],x:1.04,rim:[0xbfdcff,.7],v:'#1a2a3aa0',p:'snow',c:'#ffffff',n:140,d:0},
+  {f:[540,1350],x:1.1,rim:[0xa0c0ff,.55],v:'#2e1c0cb0',p:'sand',c:'#e8c48a',n:100,d:'brick'}];
+  /* ambient particles: one box mesh (hard bits) and one soft glow mesh (mist), placed in a box that follows the camera */
+  const AN=240,amB=new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.8,depthWrite:false}),amM=inst(BOX,amB,AN,false),
+    amS=inst(DISC,new T.MeshBasicMaterial({map:GLOW,color:'#ffffff',transparent:true,opacity:.34,depthWrite:false}),48,false),am=[];
+  for(let i=0;i<AN;i++)am.push({x:Math.random()*640-320,y:Math.random()*130,z:Math.random()*520-330,p:Math.random()*6.283,s:.6+Math.random()*.8});
+  /* contact shadows under every zombie, threat rings under the dangerous kinds, and a bright ring that marks the hero inside a crowd */
+  const zSh=inst(BLOB,MB('#0b0a10',{transparent:true,opacity:.3,depthWrite:false}),MAXZ,false),
+    zRg=inst(SHOCK,new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75,depthWrite:false,blending:T.AdditiveBlending,fog:false}),MAXZ,false);
+  zRg.instanceColor=new T.InstancedBufferAttribute(new Float32Array(MAXZ*3),3);
+  const TC={x:'#ff8a2b',s:'#9cff4a',o:'#c8ff5a',b:'#b07aff',g:'#6ab8ff',k:'#ffd23d',h:'#ff6ad0',n:'#9a8aff',l:'#ff5a4a',t:'#ff9a6a',u:'#d9b877',e:'#ff3b2b',a:'#ff3b2b'},TCc={};for(const k in TC)TCc[k]=new T.Color(TC[k]);
+  const hRing=mk(new T.RingGeometry(.88,1,28).rotateX(-Math.PI/2),MB('#7fe6ff',{transparent:true,opacity:.7,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.6,s:15,cast:false}),
+    hTick=mk(CONE,MB('#bff4ff',{transparent:true,opacity:.9,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.8,cast:false});hTick.rotation.order='YXZ';hTick.scale.set(2.6,4.4,1.2);
+  scene.add(hRing,hTick);hRing.visible=hTick.visible=false;
+  /* kill gibs: lit voxel chunks in the zombie's skin, shirt and gore colours that bounce and shrink away */
+  const GN=320,gM=inst(BOX,new T.MeshLambertMaterial({color:'#ffffff'}),GN,false),gb=[];let gN=0,gF=0;
+  gM.instanceColor=new T.InstancedBufferAttribute(new Float32Array(GN*3),3);
+  for(let i=0;i<GN;i++)gb.push({t:9,d:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,r:0,w:0,s:1});
+  const gC=new T.Color();
+  function artGib(x,y,z,cs,n,sp,s0,ax,az){for(let i=0;i<n&&gF<48;i++,gF++){const q=gb[gN];gN=(gN+1)%GN;const a=Math.random()*6.283,v=sp*(.3+Math.random()*.9);
+    q.x=x;q.y=y+Math.random()*6;q.z=z;q.vx=Math.cos(a)*v+ax;q.vz=Math.sin(a)*v+az;q.vy=60+Math.random()*120;q.r=Math.random()*6;q.w=(Math.random()-.5)*16;q.s=s0*(.6+Math.random()*.7);q.t=0;q.d=.7+Math.random()*.6;
+    gC.set(cs[i%cs.length]);q.cr=gC.r;q.cg=gC.g;q.cb=gC.b}}
+  /* boss: a rotating rune ring under it (brighter and faster once it is enraged) plus a light that follows it; on the night stages the light is the hero's lantern until a boss shows up */
+  const bRing=mk(SHOCK,MB('#ff3b2b',{transparent:true,opacity:.7,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.7,s:60,cast:false}),
+    bRing2=mk(new T.RingGeometry(.9,1,6,1).rotateX(-Math.PI/2),MB('#ff8a5a',{transparent:true,opacity:.6,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.8,s:70,cast:false}),
+    aL=new T.PointLight(0xff4a2a,0,420,1.4);scene.add(bRing,bRing2,aL);bRing.visible=bRing2.visible=false;
+  const vig=document.querySelector('#stage .vig'),lowV=document.createElement('div');lowV.style.cssText='position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,transparent 42%,#c0182ad0 100%)';vig&&vig.after(lowV);
+  let ART=AT[0],aBase=[1.3,2.5],lnT=6,lnV=0,emT=0,ltT=0;
+  /* ground dressing per stage, flat so it never blocks a lane: oil stains, bricks, lantern strings, puddles, rail tracks, flower beds */
+  function artDress(L){const g=L.g,d=ART.d;if(!d)return;const zn=L.route?L.route.zones:[{x0:-A,x1:A,z0:-A,z1:A}],pts=n=>{const o=[];for(let i=0;i<n;i++){const Z=zn[i%zn.length];o.push([Z.x0+30+Math.random()*(Z.x1-Z.x0-60),Z.z0+30+Math.random()*(Z.z1-Z.z0-60)])}return o},
+      put=(im,i,x,y,z,sx,sy,sz,ry)=>{dmy.rotation.set(0,ry||0,0);dmy.position.set(x,y,z);dmy.scale.set(sx,sy,sz);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix)},
+      I=(geo,mat,n)=>{const m=new T.InstancedMesh(geo,mat,n);m.userData.own=1;m.frustumCulled=false;g.add(m);return m};
+    if(d==='oil'||d==='puddle'){const P0=pts(zn.length*7),m=I(BLOB,new T.MeshStandardMaterial({color:d==='oil'?'#15131a':'#4a6078',roughness:d==='oil'?.35:.08,metalness:d==='oil'?.2:.5,transparent:true,opacity:d==='oil'?.4:.4,depthWrite:false}),P0.length);
+      P0.forEach((p,i)=>put(m,i,p[0],.85,p[1],7+Math.random()*12,1,5+Math.random()*8,Math.random()*6.28));m.receiveShadow=true}
+    else if(d==='brick'){const P0=pts(zn.length*18),m=I(BOX,new T.MeshLambertMaterial({color:'#ffffff'}),P0.length),C=['#b5564b','#c96f5a','#9a8a78','#d9a05b'];
+      P0.forEach((p,i)=>{put(m,i,p[0],1.6,p[1],5,2.4,2.6,Math.random()*6.28);m.setColorAt(i,gC.set(C[i%4]))});m.castShadow=true}
+    else if(d==='flower'){const P0=pts(zn.length*14),n=P0.length*5,m=I(BOX,new T.MeshLambertMaterial({color:'#ffffff'}),n),C=['#ff7ad0','#ffd23d','#ffffff','#ff8a5a','#b07aff'];let k=0;
+      P0.forEach(p=>{const c=C[(Math.random()*5)|0];for(let j=0;j<5;j++){put(m,k,p[0]+(Math.random()-.5)*14,2,p[1]+(Math.random()-.5)*14,2.4,2.4,2.4);m.setColorAt(k++,gC.set(j?c:'#4f8f3a'))}})}
+    else if(d==='rail'){for(const Z of zn){const w=Z.x1-Z.x0,dp=Z.z1-Z.z0,hz=w>dp,len=(hz?w:dp)-20,n=Math.floor(len/16),c0=hz?(Z.z0+Z.z1)/2+(Math.random()-.5)*dp*.4:(Z.x0+Z.x1)/2+(Math.random()-.5)*w*.4,
+        sl=I(BOX,new T.MeshLambertMaterial({color:'#5a4232'}),n),rl=I(BOX,new T.MeshStandardMaterial({color:'#9aa2ae',metalness:.6,roughness:.35}),2);
+        for(let i=0;i<n;i++){const u=(hz?Z.x0:Z.z0)+10+i*16+8;hz?put(sl,i,u,1,c0,5,1.2,30):put(sl,i,c0,1,u,30,1.2,5)}
+        for(const s of [-1,1])hz?put(rl,(s+1)/2,(Z.x0+Z.x1)/2,1.9,c0+s*10,len,1.4,1.6):put(rl,(s+1)/2,c0+s*10,1.9,(Z.z0+Z.z1)/2,1.6,1.4,len)}}
+    else if(d==='lantern'){const P0=pts(zn.length*7),n=P0.length*9,lm=I(BOX,new T.MeshBasicMaterial({color:'#ffffff'}),n),gl=I(DISC,new T.MeshBasicMaterial({map:GLOW,color:'#ff8a5a',transparent:true,opacity:.35,blending:T.AdditiveBlending,depthWrite:false,fog:false}),n),C=['#ff6a4a','#ffd070','#ff7ad0','#ffb070'];let k=0;
+      for(const p of P0){const a=Math.random()*3.14,l=140+Math.random()*80;for(let j=0;j<9;j++){const u=j/8-.5,x=p[0]+Math.cos(a)*u*l,z=p[1]+Math.sin(a)*u*l,y=52-10*(1-4*u*u);put(lm,k,x,y,z,4,5,4);lm.setColorAt(k,gC.set(C[(j+k)%4]));put(gl,k++,x,1.4,z,46,1,46)}}}}
+  {const b0=buildLevel;buildLevel=function(L,menu,...a){b0(L,menu,...a);const th=lvl&&lvl.th,i=Math.max(0,TH.indexOf(th));ART=AT[i]||AT[0];
+    scene.fog.near=ART.f[0];scene.fog.far=ART.f[1];R.toneMappingExposure=ART.x;rim.color.setHex(ART.rim[0]);rim.intensity=ART.rim[1];aBase=[hemi.intensity,sun.intensity];
+    if(vig)vig.style.background=`radial-gradient(ellipse at 50% 46%,transparent 46%,${ART.v} 100%)`;
+    amB.color.set(ART.c);amB.blending=ART.p==='ember'||ART.p==='dust'||ART.p==='rain'?T.AdditiveBlending:T.NormalBlending;amB.opacity=ART.p==='rain'?.55:ART.p==='ash'?.7:.85;amB.needsUpdate=true;
+    if(!menu&&lvl)artDress(lvl);for(const q of gb)q.t=9}}
+  {const h0=hurt;hurt=function(z,d,...a){const al=z.hp>0;h0(z,d,...a);if(al&&z.hp<=0){const D=ZT[z.t],S=(D.s||1)*(z.sz||1),dx=z.x-P.x,dz=z.z-P.z,dd=Math.hypot(dx,dz)||1,f=40+20*S;
+    artGib(z.x,10*S,z.z,[D.k||'#9ccf6f',D.c||'#6d8fb5',GORE,D.k||'#9ccf6f'],lowQ>1?2:Math.round(3+2.5*S),40+30*S,1.8*Math.min(2.4,S),dx/dd*f,dz/dd*f)}}}
+  {const o0=boom;boom=function(x,z,r,big,...a){o0(x,z,r,big,...a);if(big)artGib(x,6,z,['#3a3630','#5a5048','#ff8a2b','#2b2733'],10,r*2.4,2.4,0,0)}}
+  {const r0=render;render=function(dt){const L=lvl,on=!!L&&state!=='menu',t=performance.now()/1000,run=state==='run';gF=0;
+    /* ambient */
+    let n=0,s=0;if(on&&!(lowQ>1&&ART.p==='rain')){const k=ART.p,N=Math.min(AN,lowQ>1?ART.n>>1:ART.n),cx=tgt.x,cz=tgt.z,e=dt;
+      for(let i=0;i<N;i++){const q=am[i];
+        if(k==='rain'){q.y-=460*e;q.x+=40*e}else if(k==='ember'){q.y+=(14+12*q.s)*e;q.x+=Math.sin(t*1.3+q.p)*10*e}else if(k==='ash'||k==='snow'){q.y-=(k==='snow'?16:9)*q.s*e;q.x+=(12+Math.sin(t+q.p)*8)*e}
+        else if(k==='leaf'){q.y-=12*e;q.x+=(18+Math.sin(t*.8+q.p)*14)*e;q.z+=Math.cos(t*.7+q.p)*8*e}else if(k==='sand'){q.x+=(90+40*q.s)*e;q.y+=Math.sin(t*2+q.p)*4*e}else if(k==='mist'){q.x+=8*q.s*e}else{q.y+=Math.sin(t*.6+q.p)*3*e;q.x+=Math.cos(t*.4+q.p)*3*e}
+        if(q.y<0)q.y+=130;else if(q.y>130)q.y-=130;let rx=q.x-cx,rz=q.z-cz;rx=((rx+320)%640+640)%640-320;rz=((rz+330)%520+520)%520-330;q.x=cx+rx;q.z=cz+rz;
+        if(k==='mist'){if(s<48){dmy.rotation.set(0,q.p,0);dmy.position.set(q.x,4+q.s*6,q.z);dmy.scale.set(140*q.s+60,1,90*q.s+40);dmy.updateMatrix();amS.setMatrixAt(s++,dmy.matrix)}continue}
+        dmy.rotation.set(k==='leaf'?t*2+q.p:0,k==='leaf'?t*3+q.p:0,0);dmy.position.set(q.x,q.y,q.z);
+        const z0=k==='ember'?(1.2+.6*Math.sin(t*9+q.p*7))*q.s:q.s;if(k==='rain')dmy.scale.set(.45,16,.45);else if(k==='sand')dmy.scale.set(3.4*z0,.5,.5);else if(k==='leaf')dmy.scale.set(2.6,.4,1.8);else dmy.scale.setScalar(Math.max(.05,(k==='dust'?1.1:1.5)*z0));
+        dmy.updateMatrix();amM.setMatrixAt(n++,dmy.matrix)}}
+    amM.count=n;amS.count=s;amM.instanceMatrix.needsUpdate=amS.instanceMatrix.needsUpdate=true;amS.material.color.set(ART.c);
+    /* depot lightning: a short cold flash of the sky and ambient light every few seconds */
+    if(on&&ART.p==='rain'&&!calm){lnT-=dt;if(lnT<=0){lnT=7+Math.random()*9;lnV=1}}lnV=Math.max(0,lnV-dt*3.2);const lf=lnV>0?lnV*(.6+.4*Math.sin(t*60)):0;
+    if(L){hemi.intensity=aBase[0]*(1+lf*1.4)}
+    /* shadows, threat rings and the hero marker */
+    let i=0,j=0;const sm=zSh.instanceMatrix.array,rm=zRg.instanceMatrix.array,rc=zRg.instanceColor.array;
+    if(on)for(const z of zs){if(z.hp<=0)continue;const D=ZT[z.t],r=z.r*1.25;let o=i*16;sm.fill(0,o,o+16);sm[o]=r;sm[o+5]=1;sm[o+10]=r;sm[o+12]=z.x;sm[o+13]=1.05;sm[o+14]=z.z;sm[o+15]=1;i++;
+      const c=TCc[z.t];if(c&&j<MAXZ){const pu=z.t==='x'?.15*Math.sin(t*14+(z.ph||0)):.06*Math.sin(t*4+z.x*.1),R2=z.r*1.9*(1+pu);o=j*16;rm.fill(0,o,o+16);rm[o]=R2;rm[o+5]=1;rm[o+10]=R2;rm[o+12]=z.x;rm[o+13]=1.3;rm[o+14]=z.z;rm[o+15]=1;rc[j*3]=c.r;rc[j*3+1]=c.g;rc[j*3+2]=c.b;j++}}
+    zSh.count=i;zRg.count=j;zSh.instanceMatrix.needsUpdate=zRg.instanceMatrix.needsUpdate=zRg.instanceColor.needsUpdate=true;
+    const hv=on&&state!=='lose';hRing.visible=hTick.visible=hv;if(hv){hRing.position.set(P.x,1.6,P.z);hRing.scale.setScalar(15+Math.sin(t*5)*1.2);hTick.position.set(P.x+Math.sin(P.a)*21,1.8,P.z+Math.cos(P.a)*21);hTick.rotation.set(Math.PI/2,P.a,0)}
+    /* gibs */
+    let g=0;if(run||state==='lose'||state==='pick'){for(const q of gb){if(q.t>=q.d)continue;q.t+=dt;q.vy-=420*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.r+=q.w*dt;if(q.y<q.s*.5){q.y=q.s*.5;q.vy*=-.35;q.vx*=.6;q.vz*=.6;q.w*=.6}}}
+    {const ca=gM.instanceColor.array;for(let k=0;k<GN;k++){const q=gb[k];if(q.t>=q.d)continue;const u=q.t/q.d,sc=q.s*(u>.7?(1-u)/.3:1);dmy.rotation.set(q.r,q.r*.7,0);dmy.position.set(q.x,q.y,q.z);dmy.scale.setScalar(Math.max(.01,sc));dmy.updateMatrix();gM.setMatrixAt(g,dmy.matrix);
+      ca[g*3]=q.cr;ca[g*3+1]=q.cg;ca[g*3+2]=q.cb;g++}}
+    gM.count=g;gM.instanceMatrix.needsUpdate=true;if(g)gM.instanceColor.needsUpdate=true;
+    /* boss presence and the night lantern */
+    const B=L&&L.boss,bo=on&&B&&B.on&&B.hp>0;bRing.visible=bRing2.visible=!!bo;const night=ART.rim[1]>=1.1;
+    if(bo){const rg=B.hp<B.max*.4,sc=B.J&&B.J.g?B.J.g.scale.x:2.5,R1=sc*26;bRing.position.set(B.x,1.7,B.z);bRing.scale.setScalar(R1*(1+.05*Math.sin(t*(rg?9:3))));bRing2.position.set(B.x,1.8,B.z);bRing2.scale.setScalar(R1*1.25);bRing2.rotation.y=t*(rg?1.6:.5);
+      bRing.material.color.set(rg?'#ff2a1a':'#ff5a3a');aL.color.set(rg?0xff2a1a:0xff5a3a);aL.position.set(B.x,60,B.z);aL.intensity=(rg?5200:3600)*(1+.15*Math.sin(t*(rg?11:4)));
+      if(run&&(emT-=dt)<=0){emT=rg?.05:.1;const a=Math.random()*6.283;spark(B.x+Math.cos(a)*R1*.8,3,B.z+Math.sin(a)*R1*.8,rg?'#ff3a1a':'#ff8a4a',1,8,.9,.7,1.8)}}
+    else if(on&&night){aL.color.set(0xffe0b0);aL.position.set(P.x,46,P.z);aL.intensity=2600}else aL.intensity=0;
+    /* loot: the ground glow breathes, and elite and legendary drops give off rising sparkles */
+    if(on){ltT-=dt;const em=ltT<=0;if(em)ltT=.22;for(const it of items){if(it.k!=='lt'||!it.fxg||!it.fxg.visible)continue;const r=it.it.r|0,d=it.fxg.children[2];if(d)d.scale.setScalar((60+12*r)*(1+.14*Math.sin(t*4+it.x)));
+      if(em&&r>=2&&run)spark(it.x+(Math.random()-.5)*14,3,it.z+(Math.random()-.5)*14,RAR[r][1],1,6,.9,.8,r>2?1.8:1.4)}}
+    /* muzzle light takes the gun's colour */
+    if(muz>0&&G&&G.col)mLight.color.set(G.col);
+    /* low health: a red edge that beats faster as health drops */
+    {const hp=on&&run&&P.max?P.hp/P.max:1,w=hp<.35?(1-hp/.35):0;lowV.style.opacity=w?(w*(.45+.35*Math.sin(t*(5+6*w)))).toFixed(2):'0'}
+    r0(dt)}}
+}
 /* ---------- end stage crawl, part 2 ---------- */
 buildLevel(exL(),true);P.max=P.hp=100+10*save.gear;paintUp();stage.classList.add('m');paintMenu();
 requestAnimationFrame(loop);
