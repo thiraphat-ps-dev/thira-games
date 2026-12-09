@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snow Barrage</title>
+<meta name="claude:search" content="Snow Barrage is an aim-and-volley brick breaker from Thira Games, styled after mobile game ads. Drag to aim and release to fire every snowball you have; they bounce off walls and numbered ice blocks, chipping one point per hit. Each turn the blocks move down a row and a new row appears. Collect +1 rings to add snowballs. If a block reaches the bottom the run is over. Endless, with a best turn.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: punchy and satisfying, "watch them all bounce!" ad energy
+   IDEA: a snowball fort volleying into a wall of numbered ice blocks
+   PICTURE: the live board, a stream of snowballs ricocheting off glowing ice cubes
+   COLOUR and TYPE: night navy board, ice cubes from cyan to violet to hot pink by strength, white snowballs; Lilita One + Nunito
+   LAYOUT: slim brand bar, turn and best on top, board centred, ball count by the launcher */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:500px;max-width:1040px;margin:0 auto;overflow:hidden;background:#101c36;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),840px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#ffffff1f;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{height:44px;min-width:44px;padding:0 12px;border:0;border-radius:999px;background:#ffffff1f;color:#fff;font:16px/1 'Lilita One';cursor:pointer}
+.btns button[hidden]{display:none}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730aa;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px}
+.big{font:56px/1 'Lilita One',system-ui;margin:0 0 4px;color:#2f7fe0}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+@media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Snow Barrage</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="Board. Drag to aim, release to fire. Arrow keys aim and Space fires."></canvas>
+  <div class="hud">
+    <span class="pill" id="hTurn" aria-live="polite">Turn 1</span>
+    <span class="pill" id="hBest">Best 0</span>
+    <span class="sp"></span>
+    <span class="btns"><button id="fast" hidden aria-label="Speed up this volley">»</button><button id="recall" hidden aria-label="Call the snowballs back">⤓</button><button id="mute" aria-label="Mute sound">♪</button></span>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Watch them all bounce</h2>
+    <p>Drag to aim and let go to fire every snowball you have. Each hit chips one off an ice block. Grab the +1 rings for more snowballs. Don't let a block reach the bottom.</p>
+    <button class="play" id="go">Fire away</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <div class="big" id="endScore">0</div>
+    <h2 id="endTitle">Overrun!</h2>
+    <p id="endTxt"></p>
+    <button class="play" id="again">Play again</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d'),stage=$('stage');
+const COLS=7,ROWS=9,CS=50,W=COLS*CS,TOP=10,FLOOR=TOP+ROWS*CS+40,H=FLOOR+40,BR=6,SPEED=820,GAPT=.075;
+let save={best:0};try{const s=JSON.parse(localStorage.getItem('tg-snowbarrage')||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem('tg-snowbarrage',JSON.stringify(save))}catch(e){}};
+let blocks=[],pickups=[],balls=[],nBalls=1,gain=0,launchX=W/2,nextX=null,turn=1,state='intro',aim=null,fireLeft=0,fireT=0,fireDir=null,volT=0,speedMul=1,fx=[],muted=false,shake=0;
+/* ---------- rows ---------- */
+function newRow(){const cols=[...Array(COLS).keys()].sort(()=>Math.random()-.5);const n=Math.min(6,1+Math.floor(Math.random()*(3+Math.min(3,turn/10))));
+  for(let i=0;i<n;i++){const c=cols[i],hp=Math.random()<.25&&turn>3?turn*2:turn;blocks.push({c,r:0,hp,max:hp,hit:0})}
+  if(n<COLS)pickups.push({c:cols[n],r:0,t:Math.random()*6})}
+function descend(){for(const b of blocks)b.r++;for(const p of pickups)p.r++;
+  // a +1 ring that drifts to the bottom row is collected for free
+  for(const p of pickups)if(p.r>=ROWS-1){nBalls++;burst(p.c*CS+CS/2,TOP+p.r*CS+CS/2,'#59e38a',10);sfx.gem()}pickups=pickups.filter(p=>p.r<ROWS-1);newRow()}
+const rect=b=>({x:b.c*CS+3,y:TOP+b.r*CS+3,w:CS-6,h:CS-6});
+/* ---------- game flow ---------- */
+function start(){blocks=[];pickups=[];balls=[];fx=[];nBalls=1;gain=0;launchX=W/2;nextX=null;turn=1;aim=null;state='aim';$('intro').hidden=true;$('end').hidden=true;
+  newRow();descend();hud()}
+function hud(){$('hTurn').textContent=`Turn ${turn}`;$('hBest').textContent=`Best ${Math.max(save.best,turn-1)}`;$('fast').hidden=!(state==='fire'&&volT>3&&speedMul===1);$('recall').hidden=state!=='fire'}
+function fire(dx,dy){if(state!=='aim')return;audio();const m=Math.hypot(dx,dy);fireDir={x:dx/m,y:dy/m};fireLeft=nBalls;fireT=0;volT=0;speedMul=1;nextX=null;state='fire';hud()}
+function endVolley(){nBalls+=gain;gain=0;launchX=nextX??launchX;turn++;descend();
+  if(blocks.some(b=>b.r>=ROWS-1)){over();return}
+  state='aim';hud()}
+function over(){state='over';sfx.over();const best=turn-1,nb=best>save.best;if(nb){save.best=best;persist()}
+  $('endScore').textContent=best;$('endTitle').textContent=nb&&best>1?'New best!':'Overrun!';
+  $('endTxt').textContent=`You lasted ${best} turn${best===1?'':'s'} with ${nBalls} snowball${nBalls===1?'':'s'}.${nb?'':` Your best is ${save.best}.`}`;setTimeout(()=>{$('end').hidden=false;$('again').focus()},500);hud()}
+/* ---------- physics ---------- */
+function step(dt){
+  if(fireLeft>0){fireT-=dt;if(fireT<=0){balls.push({x:launchX,y:FLOOR-BR,vx:fireDir.x*SPEED,vy:fireDir.y*SPEED});fireLeft--;fireT=GAPT;sfx.shot()}}
+  for(const b of balls){if(b.done)continue;
+    const n=Math.ceil(Math.hypot(b.vx,b.vy)*dt/(BR*.8));for(let s=0;s<n;s++){b.x+=b.vx*dt/n;b.y+=b.vy*dt/n;
+      if(b.x<BR){b.x=BR;b.vx=Math.abs(b.vx)}if(b.x>W-BR){b.x=W-BR;b.vx=-Math.abs(b.vx)}if(b.y<TOP+BR){b.y=TOP+BR;b.vy=Math.abs(b.vy)}
+      if(b.y>FLOOR-BR&&b.vy>0){b.done=true;b.y=FLOOR-BR;if(nextX===null)nextX=Math.max(BR*2,Math.min(W-BR*2,b.x));break}
+      for(const k of blocks){if(k.hp<=0)continue;const r=rect(k),px=Math.max(r.x,Math.min(b.x,r.x+r.w)),py=Math.max(r.y,Math.min(b.y,r.y+r.h));let dx=b.x-px,dy=b.y-py;const d2=dx*dx+dy*dy;if(d2>=BR*BR)continue;
+        let d=Math.sqrt(d2);if(d<1e-6){// centre inside: push out along the shallowest side
+          const l=b.x-r.x,rr=r.x+r.w-b.x,t=b.y-r.y,bb=r.y+r.h-b.y,m=Math.min(l,rr,t,bb);dx=m===l?-1:m===rr?1:0;dy=m===t?-1:m===bb?1:0;d=0}else{dx/=d;dy/=d}
+        b.x=px+dx*BR;b.y=py+dy*BR;const vn=b.vx*dx+b.vy*dy;if(vn<0){b.vx-=2*vn*dx;b.vy-=2*vn*dy}
+        k.hp--;k.hit=1;sfx.hit(k.hp);if(k.hp<=0){burst(r.x+r.w/2,r.y+r.h/2,color(k),14);shake=.08;sfx.pop()}}
+      for(const p of pickups){if(p.got)continue;const cx0=p.c*CS+CS/2,cy0=TOP+p.r*CS+CS/2;if((b.x-cx0)**2+(b.y-cy0)**2<(BR+12)**2){p.got=true;gain++;burst(cx0,cy0,'#59e38a',10);sfx.gem()}}}
+    // keep balls from crawling sideways forever
+    if(Math.abs(b.vy)<SPEED*.12){b.vy=(b.vy<0?-1:1)*SPEED*.12;const s=Math.sqrt(SPEED*SPEED-b.vy*b.vy);b.vx=Math.sign(b.vx||1)*s}}
+  blocks=blocks.filter(k=>k.hp>0);pickups=pickups.filter(p=>!p.got);
+  if(state==='fire'&&fireLeft===0&&balls.every(b=>b.done)){balls=[];endVolley()}}
+/* ---------- input ---------- */
+let view={s:1,ox:0,oy:0};
+const toW=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left-view.ox)/view.s,y:(e.clientY-r.top-view.oy)/view.s}};
+function aimFrom(p){let dx=p.x-launchX,dy=p.y-(FLOOR-BR);if(dy>-10)dy=-10;const a=Math.atan2(dy,dx),min=.14;let ang=Math.max(-Math.PI+min,Math.min(-min,a));return {x:Math.cos(ang),y:Math.sin(ang)}}
+cv.addEventListener('pointerdown',e=>{audio();if(state!=='aim')return;aim=aimFrom(toW(e));cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(state==='aim'&&aim)aim=aimFrom(toW(e))});
+cv.addEventListener('pointerup',e=>{if(state==='aim'&&aim){const a=aim;aim=null;fire(a.x,a.y)}});
+cv.addEventListener('pointercancel',()=>aim=null);
+let keyAng=-Math.PI/2;addEventListener('keydown',e=>{if(state!=='aim')return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();keyAng=Math.max(-Math.PI+.14,Math.min(-.14,keyAng+(e.key==='ArrowLeft'?-.04:.04)));aim={x:Math.cos(keyAng),y:Math.sin(keyAng)}}
+  if(e.code==='Space'||e.key==='Enter'){e.preventDefault();const a=aim||{x:0,y:-1};aim=null;fire(a.x,a.y)}});
+$('go').addEventListener('click',start);$('again').addEventListener('click',start);
+$('fast').addEventListener('click',()=>{speedMul=2.5;hud()});
+$('recall').addEventListener('click',()=>{if(state!=='fire')return;fireLeft=0;for(const b of balls)if(!b.done){b.done=true;if(nextX===null)nextX=launchX}});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+let lastHit=0;
+const sfx={shot:()=>tone(700,.03,'triangle',.02,500),hit:hp=>{const n=performance.now();if(n-lastHit<28)return;lastHit=n;tone(500+Math.min(hp,40)*12,.04,'sine',.035)},pop:()=>{tone(260,.12,'square',.05,90);tone(1500,.08,'triangle',.02,900)},
+  gem:()=>[988,1319].forEach((f,i)=>setTimeout(()=>tone(f,.08,'sine',.05),i*50)),over:()=>[392,311,233,175].forEach((f,i)=>setTimeout(()=>tone(f,.25,'triangle',.06),i*150))};
+/* ---------- effects ---------- */
+function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=60+Math.random()*200;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,d:.5,c,r:2+Math.random()*3})}}
+// block colour slides from ice cyan to violet to hot pink as its number grows relative to the turn
+function color(k){const f=Math.min(1,k.max/(turn*2+1));const h=190+f*140;return `hsl(${h%360},80%,62%)`}
+/* ---------- drawing ---------- */
+function draw(dt,t){
+  const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);const bg=cx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#0f1a33');bg.addColorStop(1,'#1c3160');cx.fillStyle=bg;cx.fillRect(0,0,w,h);
+  const s=Math.min((w-16)/W,(h-60)/H);view={s,ox:(w-W*s)/2,oy:56+(h-60-H*s)/2};
+  const sh=shake>0?(Math.random()-.5)*shake*40:0;shake=Math.max(0,shake-dt);
+  cx.setTransform(dpr*s,0,0,dpr*s,dpr*(view.ox+sh),dpr*view.oy);
+  // board
+  cx.fillStyle='#ffffff0d';cx.beginPath();cx.roundRect(0,TOP,W,FLOOR-TOP,12);cx.fill();
+  cx.strokeStyle='#ffffff10';cx.lineWidth=1;for(let i=1;i<COLS;i++){cx.beginPath();cx.moveTo(i*CS,TOP);cx.lineTo(i*CS,TOP+ROWS*CS);cx.stroke()}
+  cx.strokeStyle='#e8452f88';cx.setLineDash([6,6]);cx.beginPath();cx.moveTo(0,TOP+(ROWS-1)*CS);cx.lineTo(W,TOP+(ROWS-1)*CS);cx.stroke();cx.setLineDash([]);
+  cx.fillStyle='#e9f2f8';cx.fillRect(0,FLOOR,W,4);
+  // blocks
+  for(const k of blocks){const r=rect(k),c=color(k);k.hit=Math.max(0,k.hit-dt*6);const g=k.hit*3;
+    cx.fillStyle=c;cx.beginPath();cx.roundRect(r.x-g,r.y-g,r.w+g*2,r.h+g*2,8);cx.fill();
+    cx.fillStyle='#ffffff40';cx.beginPath();cx.roundRect(r.x+4,r.y+4,r.w-8,8,4);cx.fill();cx.fillStyle='#0002';cx.fillRect(r.x+4,r.y+r.h-6,r.w-8,3);
+    cx.fillStyle='#10203d';cx.font=`${k.hp>=100?16:20}px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(k.hp,r.x+r.w/2,r.y+r.h/2+2)}
+  for(const p of pickups){const x=p.c*CS+CS/2,y=TOP+p.r*CS+CS/2,pul=1+Math.sin(t*5+p.t)*.12;cx.strokeStyle='#59e38a';cx.lineWidth=3;cx.beginPath();cx.arc(x,y,13*pul,0,7);cx.stroke();cx.fillStyle='#59e38a';cx.font="14px 'Lilita One',system-ui";cx.textAlign='center';cx.textBaseline='middle';cx.fillText('+1',x,y+1)}
+  // aim line
+  if(state==='aim'){const a=aim;if(a){cx.fillStyle='#ffffffcc';let x=launchX,y=FLOOR-BR,vx=a.x,vy=a.y;for(let i=0;i<60;i++){x+=vx*12;y+=vy*12;if(x<BR||x>W-BR){vx=-vx;x=Math.max(BR,Math.min(W-BR,x))}if(y<TOP)break;cx.globalAlpha=1-i/60;cx.beginPath();cx.arc(x,y,2.6,0,7);cx.fill()}cx.globalAlpha=1}
+    else if(turn<=2){cx.fillStyle='#ffffffaa';cx.font="15px 'Lilita One',system-ui";cx.textAlign='center';cx.fillText('Drag to aim, release to fire',W/2,FLOOR-40+Math.sin(t*4)*3)}}
+  // launcher
+  const lx=state==='fire'||state==='over'?launchX:launchX;snowball(lx,FLOOR-BR,BR+1.5);
+  cx.fillStyle='#fff';cx.font="14px 'Lilita One',system-ui";cx.textAlign='center';cx.textBaseline='alphabetic';cx.fillText(`×${state==='fire'?fireLeft:nBalls}${gain?` +${gain}`:''}`,Math.max(24,Math.min(W-24,lx)),FLOOR+26);
+  if(nextX!==null&&state==='fire')snowball(nextX,FLOOR-BR,BR);
+  for(const b of balls)if(!b.done)snowball(b.x,b.y,BR);
+  for(const q of fx){q.t+=dt;q.vy+=400*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=q.c;cx.beginPath();cx.arc(q.x,q.y,q.r,0,7);cx.fill()}cx.globalAlpha=1;fx=fx.filter(q=>q.t<q.d)}
+function snowball(x,y,r){cx.fillStyle='#ffffff';cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.fillStyle='#bcd3e6';cx.beginPath();cx.arc(x+r*.25,y+r*.3,r*.45,0,7);cx.fill()}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state==='fire'){volT+=dt;const n=speedMul>1?3:1;for(let i=0;i<n;i++)step(dt*(speedMul>1?speedMul/3*1.2:1));hud()}draw(dt,now/1000);requestAnimationFrame(loop)}
+hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

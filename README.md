@@ -19,6 +19,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 | Slush Sort | [`games/slush-sort/`](games/slush-sort/) | Colour-sort pour puzzle: tap a cup, then another, to pour the top slush layer; only onto the same colour or into an empty cup. Endless solver-checked levels, undo and one extra cup per level. |
 | Icicle Toss | [`games/icicle-toss/`](games/icicle-toss/) | Timing game: tap to throw icicles into a spinning frozen log without hitting the ones already stuck. Frozen berries for bonus, spin patterns that change, a snowman boss every fifth stage. Endless. |
 | Frost Drop | [`games/frost-drop/`](games/frost-drop/) | Tower-drop game: drag to spin an ice tower so a bouncing snowball falls through the gaps; red ice ends the run, three drops in a row smash through anything. Endless levels. 3D (Three.js). |
+| Snow Barrage | [`games/snow-barrage/`](games/snow-barrage/) | Aim-and-volley brick breaker: drag to aim and fire every snowball you have at numbered ice blocks that move down each turn. Grab +1 rings for more snowballs; a block reaching the bottom ends the run. Endless, with a best turn. |
 
 ## Run locally
 
