@@ -205,7 +205,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <div class="logo"><h1>Horde <b>Breaker</b></h1></div>
     <div class="sheet">
       <div class="mhead"><div><strong>Lot <span id="mLot">1</span></strong><span id="mInfo"></span></div><button class="who" id="who" aria-label="Change player"></button></div>
-      <div class="tabs" id="tabs"><button data-t="load">Loadout</button><button data-t="look">Look</button><button data-t="bag">Bag</button><button data-t="shop">Shop</button></div>
+      <div class="tabs" id="tabs"><button data-t="load">Loadout</button><button data-t="look">Look</button><button data-t="pet">Pets</button><button data-t="bag">Bag</button><button data-t="shop">Shop</button></div>
       <div class="mbody"><div class="sub" id="sub"></div><div class="opts" id="opts"></div><div class="opts" id="mods" hidden></div></div>
       <div class="mfoot"><p class="info" id="menuTxt"></p><div class="acts" id="acts"></div><button class="play" id="go">Play lot 1</button></div>
     </div>
@@ -865,6 +865,11 @@ function paintMenu(){$('mLot').textContent=save.level;$('mInfo').textContent=TH[
   else if(tab==='look'){for(const k of ['outfit','hat','back','face'])el(sub,'chip'+(lookSel===k?' on':''),k[0].toUpperCase()+k.slice(1),()=>lookSel=k);const C=CAT[lookSel];
     for(const id in C){const it=C[id],on=id===save[lookSel];el(box,'opt'+(on?' on eq':''),`<i style="background:${it.col||it.top}"></i>${it.n}<b>${on?'Wearing':'Wear'}</b>`,()=>{save[lookSel]=id;persist();sfx.good();heroPv()})}info=(C[save[lookSel]].d||'Just for looks.')+' Every look is unlocked and free.'}
   else if(tab==='bag'){gearList(null);info='Bag '+save.inv.length+'/30. '+info;const junk=save.inv.filter(i=>i.r===0).length;if(junk>1&&typeof sel!=='number')act('Sell all Worn gear · +'+junk*8+' coins',()=>{save.coins+=junk*8;save.inv=save.inv.filter(i=>i.r>0);sel=null;persist();sfx.gem()})}
+  else if(tab==='pet'){const k=sel==='none'||PET[sel]?sel:save.pet;el(box,'opt'+(k==='none'?' on':'')+(save.pet==='none'?' eq':''),`<i style="background:#0006"></i>No pet<b>${save.pet==='none'?'Chosen':'Free'}</b>`,()=>sel='none');
+    for(const id in PET){const q=PET[id],on=save.pet===id;el(box,'opt'+(k===id?' on':'')+(on?' eq':''),`<i style="background:${q.col}"></i>${q.n}<b>${on?'With you':petOwn(id)?'Owned':q.c+' coins'}</b>`,()=>sel=id)}
+    if(k==='none'){info='Go without a pet.';if(save.pet!=='none')act('Leave pet at home',()=>{petSet('none');sfx.good()})}
+    else{const q=PET[k];info=q.n+': '+q.d+' One pet comes with you on a run and cannot be hurt.';
+      if(!petOwn(k))act('Buy · '+q.c+' coins',()=>{if(petBuy(k)){petSet(k);sfx.lvl()}},save.coins<q.c);else if(save.pet!==k)act('Take along',()=>{petSet(k);sfx.good()});else act('Leave at home',()=>{petSet('none');sfx.good()})}}
   else{const u=upLabel(),L=[];for(const k in ITM)L.push([k,ITM[k].n+' x'+(save.bag[k]||0),ITM[k].col,ITM[k].c+' coins']);L.push(['train','Training Lv '+save.gear,'#ffc23d',u.mx?'Max':u.c+' coins'],['crate','Supply crate','#b07aff','80 coins']);if(!L.some(q=>q[0]===sel))sel='med';
     for(const q of L)el(box,'opt'+(sel===q[0]?' on':''),`<i style="background:${q[2]}"></i>${q[1]}<b>${q[3]}</b>`,()=>sel=q[0]);
     if(ITM[sel]){const k=sel,it=ITM[k];info=it.d+' You can hold 9 of each.';act('Buy 1 · '+it.c+' coins',()=>{save.coins-=it.c;save.bag[k]=(save.bag[k]||0)+1;persist();sfx.lvl()},save.coins<it.c||(save.bag[k]||0)>=9)}
