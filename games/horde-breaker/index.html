@@ -861,7 +861,7 @@ Object.assign(OBJH,{collect:'Blue beams mark supply crates. Walk over every one 
 const OSEQ=['survive','collect','defend','hold','escort','nests','rush'],MILE=['The Foreman\'s Yard','Night Shift','Dead Line','Last Stop'];
 function lotPlan(L){const c=stageCur();return {ti:c.S.th,obj:'arena',boss:c.tier>0,name:c.n}}
 /* hook for new bosses: which boss a lot gets and how tough it is. Only hpK is read by the game logic today. */
-function bossFor(L){const c=stageCur();return {id:c.S.boss,k:c.S.boss,name:BOSSN[c.S.boss],hpK:1+.25*c.tier}}
+function bossFor(L){const c=stageCur();return {id:c.S.boss,k:c.S.boss,name:BOSSN[c.S.boss],hpK:(1+.25*c.tier)*(L<3?.55+.2*(L-1):1)}}
 const lotLabel=L=>{const c=stageCur();return c.n+' · '+c.tn+' · level '+c.lv+' · '+TH[c.S.th].n};
 const dmy=new T.Object3D(),col=new T.Color(),WHITE=new T.Color('#ffffff'),ICE=new T.Color('#8fd8ff');
 dmy.rotation.order='YXZ';
@@ -3363,7 +3363,7 @@ function exFlood(obs,sx,sz){const H=A,N=Math.ceil(2*H/10),g=new Uint8Array(N*N),
   return (x,z)=>g[ci(x,z)]===2}
 /* room shapes [width, depth, kind]; kill quota of a zone; how many awake zombies the waves keep up */
 const EXS=[[1000,700,'yard'],[1200,650,'street'],[900,900,'plaza'],[1000,800,'ell'],[800,800,'yard'],[1150,750,'yard'],[700,1000,'street']],
-  exQ=(L,i,ar)=>Math.round(Math.min(320,140+16*L)*(i?1:.6)*clamp(ar/75e4,.85,1.15)),exCap=L=>L<3?70:Math.min(160,70+8*(L-2));
+  exQ=(L,i,ar)=>Math.round(Math.min(320,60+32*L)*(i?1:.6)*clamp(ar/75e4,.85,1.15)),exCap=L=>L<3?70:Math.min(160,70+8*(L-2));
 function genRoute(L,pl,st){for(let a=0;a<14;a++){const d=exRoute(L,pl,st,a>=11,false);if(d)return d}return exRoute(L,pl,st,true,true)}
 function exRoute(L,pl,st,bare,force){const S=stageCur().S,ti=pl.ti,th=TH[ti],tk=th.trap,kinds=(RKIND[ti]||th.kinds).filter(k=>k!=='bus'),wt=11,obs=[],barrels=[],traps=[],zones=[],gates=[],nests=[];
   const nz=L<6?3:3+(rnd()<.5?1:0);let R=null;
@@ -3515,7 +3515,7 @@ function exTick(dt){const L=lvl,R=RS;if(!R||!L.crawl)return;spawnT=0;surgeT=99;
     if(R.tr>0){R.tr-=dt;flashWv=Math.max(flashWv,1-R.tr);P.inv=Math.max(P.inv,.5);if(R.tr<=0){R.tr=0;exNext();return}}}
   else{const B=L.boss;
     if(!B.on){const lf=Math.max(0,Math.ceil(L.dur-time));L.hT='Map 3/3 · Boss in 0:0'+Math.min(9,lf);L.hP=1-lf/6;L.mk=null}
-    else if(B.hp>0){if((R.addT-=dt)<=0){R.addT=Math.max(2,3.2-.04*L.L);if(zs.length<Math.min(90,26+4*L.L)){const m=stageCur().S.mons;spawnRing(m[(Math.random()*m.length)|0],L.hp*.6)}}}
+    else if(B.hp>0){if((R.addT-=dt)<=0){R.addT=L.L<3?4.2-.4*L.L:Math.max(2,3.2-.04*L.L);if(zs.length<(L.L<3?10+6*L.L:Math.min(90,26+4*L.L))){const m=stageCur().S.mons;spawnRing(m[(Math.random()*m.length)|0],L.hp*.6)}}}
     else if(R.ph==='chest'){R.pt+=dt;const c=R.ch;c.rotation.y=Math.sin(time*2)*.12;c.position.y=Math.abs(Math.sin(time*3))*1.5;L.mk={x:c.position.x,z:c.position.z,tx:'Boss chest',bad:false};if(R.pt>.8&&((P.x-c.position.x)**2+(P.z-c.position.z)**2<26*26||R.pt>50))exOpen()}
     else if(R.ph==='loot'){R.pt+=dt;L.mk=null;let n=0;for(const it of items)if(it.ch&&it.t<50){n++;if(it.fu<1){it.fu=Math.min(1,it.fu+dt*2.4);const u=1-(1-it.fu)**2;it.x=it.fx+(it.tx-it.fx)*u;it.z=it.fz+(it.tz-it.fz)*u;if(it.fu>=1){wave(it.x,it.z,24,RAR[it.it.r][1],.3);spark(it.x,6,it.z,RAR[it.it.r][1],6,70,.5,1.4)}}}
       if((!n&&R.pt>1)||R.pt>25){for(const it of items)if(it.ch&&it.t<50){it.t=99;exTake(it,1)}R.ph='end';R.pt=0}}
