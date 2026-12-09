@@ -8,7 +8,8 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
-| Timber Rush | [`games/timber-rush/`](games/timber-rush/) | Chop trees, carry a tower of logs, build a campfire, cabin, bridge and house before winter. Sell logs for coins to upgrade your bag and axe. |
+| Timber Rush | [`games/timber-rush/`](games/timber-rush/) | Chop trees, carry a tower of logs, build a campfire, cabin, bridge and house before winter. Sell logs for coins to upgrade your bag and axe, and hire helpers. 3D (Three.js). |
+| Snow Squad | [`games/snow-squad/`](games/snow-squad/) | Crowd runner: steer a squad of snow kids through math gates, dodge ice holes, beat red squads and a giant snowman boss. Endless levels, coins upgrade your starting squad. 3D (Three.js). |
 
 ## Run locally
 

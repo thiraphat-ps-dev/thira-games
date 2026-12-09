@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snow Squad</title>
+<meta name="claude:search" content="Snow Squad is a 3D low-poly crowd runner from Thira Games, styled after mobile game ads. Steer a growing squad of snow kids down an icy road, pick the better of two gates (plus, times, minus, divide), dodge ice holes, out-number red squads and topple a giant snowman boss. Earn coins between levels to start with a bigger squad. Similar to math-gate crowd runner games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, bouncy, the countdown energy of a runner ad
+   IDEA: a snow-day race down an icy road, crowd versus crowd
+   PICTURE: the live 3D run: blue squad, glass gates, red rivals, snowman boss
+   COLOUR and TYPE: icy blue field, snow white, squad blue vs rival red, gold accents; Lilita One + Nunito
+   LAYOUT: slim brand bar, game stage fills the screen, HUD pills over the canvas */
+:root{color-scheme:light dark;--bg:light-dark(#17405f,#0a1c2b);--bar:light-dark(#11324b,#07141f);--card:light-dark(#fffdf8,#132332);--cink:light-dark(#11324b,#e6f1fa);--red:#e8452f;--blue:#2f7fe0;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:440px;max-width:1040px;margin:0 auto;overflow:hidden;background:#0c2030;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0007}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;flex-wrap:wrap;z-index:1}
+.pill{display:flex;align-items:center;gap:6px;background:#0009;border-radius:999px;padding:5px 12px 5px 6px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill svg{width:24px;height:24px}
+.pill.lv{padding-left:12px}
+.goal{flex:1 1 160px;max-width:280px;margin-inline:auto;background:#0009;border-radius:14px;padding:8px 12px 10px}
+.track{height:9px;border-radius:9px;background:#ffffff2e;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7fd0ff,var(--gold));border-radius:9px}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0009;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;font:18px/1 'Lilita One',system-ui;padding:5px 11px;border-radius:999px;color:#fff;white-space:nowrap;box-shadow:0 3px 0 #0004;will-change:transform}
+.tag.me{background:var(--blue)}.tag.foe{background:var(--red)}.tag.boss{background:#14283a;font-size:20px}
+.pop{position:absolute;left:0;top:0;font:30px/1 'Lilita One',system-ui;white-space:nowrap;-webkit-text-stroke:6px #11324b;paint-order:stroke fill;will-change:transform}
+.hint{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);text-align:center;font:22px/1 'Lilita One',system-ui;pointer-events:none;-webkit-text-stroke:5px #11324b;paint-order:stroke fill}
+.hint i{display:block;width:34px;height:34px;margin:0 auto 14px;border-radius:50%;background:#fffc;border:9px solid var(--blue);animation:sw 1.6s ease-in-out infinite}
+@keyframes sw{0%,100%{transform:translateX(-60px)}50%{transform:translateX(60px)}}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#08182599;padding:16px;z-index:2}
+.ov[hidden],.hint[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 16px}
+.card .big{font:22px/1.2 'Lilita One',system-ui;color:var(--blue)}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+.up{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 18px;border:2px solid #2f7fe055;background:#2f7fe014;color:inherit;border-radius:16px;padding:10px 14px;font:16px/1.2 Nunito,system-ui;font-weight:800;cursor:pointer;text-align:left}
+.up b{font:17px/1 'Lilita One',system-ui;color:#c98a10;white-space:nowrap}
+.up:disabled{opacity:.5;cursor:default}
+@media(prefers-reduced-motion:reduce){.hint i{animation:none}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Snow Squad</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="Game area. Drag left and right, or use the arrow keys, to steer the squad."></canvas>
+  <div id="fx"></div>
+  <div class="hint" id="hint" hidden><i></i>Drag to steer</div>
+  <div class="hud">
+    <span class="pill lv" id="hLv">Level 1</span>
+    <span class="pill"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffc23d" stroke="#c98a10" stroke-width="2"/><path d="M12 7v10M9.5 9.5h4a1.6 1.6 0 010 3h-3a1.6 1.6 0 000 3h4" stroke="#9a6a08" stroke-width="1.6" fill="none"/></svg><span id="hCoins">0</span></span>
+    <div class="goal" aria-label="Level progress"><div class="track"><i id="hBar"></i></div></div>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+  </div>
+  <div class="ov" id="menu"><div class="card">
+    <h2>Snow Squad</h2>
+    <p id="menuTxt">Lead your snow kids down the icy road. Pick the better gate, dodge the ice holes, out-number the red squads and topple the giant snowman.</p>
+    <button class="up" id="upA"></button>
+    <button class="play" id="go">Play level 1</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle">Level cleared!</h2>
+    <p id="endTxt"></p>
+    <button class="up" id="upB"></button>
+    <button class="play" id="next">Next level</button>
+  </div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+if(!window.THREE){$('menuTxt').textContent='The 3D engine could not load. Check your connection and reload the page.';$('go').hidden=true;$('upA').hidden=true}
+else{
+const T=THREE,cv=$('cv'),stage=$('stage'),fx=$('fx');
+const ROAD=150,HALF=75,MAXU=400,SP=4.6,SPEED=88;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let rs=1;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
+let save={level:1,coins:0,start:0};
+try{const s=JSON.parse(localStorage.getItem('tg-snowsquad')||'null');if(s&&s.level>0)save=Object.assign(save,s)}catch(e){}
+const startN=()=>5+3*save.start,upCost=()=>25+25*save.start,UPMAX=10;
+const persist=()=>{try{localStorage.setItem('tg-snowsquad',JSON.stringify(save))}catch(e){}};
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* ---------- renderer ---------- */
+const R=new T.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(48,1,5,3000);
+const sky=new T.Color('#cfe6f5');scene.background=sky;scene.fog=new T.Fog(sky,380,1100);
+const hemi=new T.HemisphereLight(0xeef7ff,0x9fb8cc,1.5),sun=new T.DirectionalLight(0xfff0d8,2.3);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-220,right:220,top:260,bottom:-260,near:10,far:1200});sun.shadow.bias=-.0004;sun.shadow.normalBias=.6;
+scene.add(hemi,sun,sun.target);
+const mats={};
+const M=(c,o)=>{const k=c+(o?JSON.stringify(o):'');return mats[k]||(mats[k]=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.9,metalness:0,flatShading:true},o)))};
+function mk(geo,c,p={}){const m=new T.Mesh(geo,typeof c==='string'?M(c):c);m.position.set(p.x||0,p.y||0,p.z||0);m.rotation.set(p.rx||0,p.ry||0,p.rz||0);
+  if(p.s)m.scale.setScalar(p.s);if(p.sx)m.scale.set(p.sx,p.sy||1,p.sz||1);m.castShadow=p.cast!==false;m.receiveShadow=!!p.recv;return m}
+const BOX=new T.BoxGeometry(1,1,1),CYL=new T.CylinderGeometry(1,1,1,10),SPH=new T.IcosahedronGeometry(1,1),CONE=new T.ConeGeometry(1,1,7);
+const ground=mk(new T.PlaneGeometry(3000,9000).rotateX(-Math.PI/2),'#f3f8fb',{z:-3800,cast:false,recv:true});scene.add(ground);
+/* ---------- crowds (instanced) ---------- */
+const dmy=new T.Object3D();
+function crowd(body,hat,max){const r={b:new T.InstancedMesh(SPH,M(body),max),h:new T.InstancedMesh(SPH,M('#f5c8a0'),max),c:new T.InstancedMesh(CONE,M(hat),max),s:new T.InstancedMesh(BOX,M('#ffffff'),max)};
+  for(const k in r){r[k].count=0;r[k].castShadow=k!=='s';r[k].frustumCulled=false;scene.add(r[k])}return r}
+const mine=crowd('#2f7fe0','#ffc23d',MAXU),foes=crowd('#e8452f','#2b3a55',1600);
+function put(cr,i,x,z,y,ry){
+  dmy.rotation.set(0,ry,0);dmy.position.set(x,y+6,z);dmy.scale.set(4.3,5.6,3.9);dmy.updateMatrix();cr.b.setMatrixAt(i,dmy.matrix);
+  dmy.position.set(x,y+14,z);dmy.scale.setScalar(3.7);dmy.updateMatrix();cr.h.setMatrixAt(i,dmy.matrix);
+  dmy.position.set(x,y+19.5,z);dmy.scale.set(3.5,5.2,3.5);dmy.updateMatrix();cr.c.setMatrixAt(i,dmy.matrix);
+  dmy.position.set(x,y+10.6,z);dmy.scale.set(7.6,1.8,6.6);dmy.updateMatrix();cr.s.setMatrixAt(i,dmy.matrix)}
+function done(cr,n){for(const k in cr){cr[k].count=n;cr[k].instanceMatrix.needsUpdate=true}}
+/* ---------- level generation ---------- */
+const phy=i=>{const r=SP*Math.sqrt(i),a=i*2.39996;return [Math.cos(a)*r,Math.sin(a)*r]};
+const rad=n=>SP*Math.sqrt(clamp(n,1,MAXU))+5;
+const apply=(op,n)=>op.t==='+'?n+op.v:op.t==='-'?Math.max(0,n-op.v):op.t==='x'?n*op.v:Math.ceil(n/op.v);
+const good=op=>op.t==='+'||op.t==='x';
+const label=op=>({'+':'+','-':'−','x':'×','/':'÷'}[op.t])+op.v;
+function genLevel(L){
+  rs=L*7919+17;for(let i=0;i<5;i++)rnd();
+  const segs=Math.min(14,4+L),pat=['gate','gate','enemy','gate','hole','gate','enemy','gate','gate','enemy','hole','gate','enemy','gate'];
+  let z=-200,n=startN();const gates=[],enemies=[],holes=[];
+  for(let i=0;i<segs;i++){const t=pat[i];
+    if(t==='gate'){const g1=n<30||rnd()<.45?{t:'+',v:5+((rnd()*(6+L*3))|0)}:{t:'x',v:rnd()<.15+L*.02?3:2};
+      const bad=rnd()<.55?{t:'-',v:Math.max(3,(n*(.3+rnd()*.3))|0)}:{t:'/',v:2};
+      const g2=rnd()<.3?{t:'+',v:3+((rnd()*6)|0)}:bad;const ops=rnd()<.5?[g1,g2]:[g2,g1];
+      n=Math.max(apply(ops[0],n),apply(ops[1],n));gates.push({z,ops,used:-1,fade:0})}
+    else if(t==='enemy'){const c=Math.max(3,(n*(.32+rnd()*.2+Math.min(.14,L*.012)))|0);n-=c;enemies.push({z,cnt:c,u:[]})}
+    else{const w=48+rnd()*30;holes.push({x:(rnd()<.5?-1:1)*(HALF-w/2-rnd()*22),z,w,d:36});n=Math.max(2,(n*.9)|0)}
+    z-=140}
+  const endZ=z-20;return {gates,enemies,holes,endZ,boss:{z:endZ-110,hp:Math.max(6,(n*(.55+Math.min(.25,L*.02)))|0),max:0,hit:0,fall:0},len:-endZ+260}
+}
+function texLabel(text,bg,fg='#fff',w=256,h=128,size=88){const k=document.createElement('canvas');k.width=w;k.height=h;const g=k.getContext('2d');
+  if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h)}g.font=`${size}px 'Lilita One',system-ui`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=size/5;g.strokeStyle='#11324b';g.strokeText(text,w/2,h/2+4);g.fillStyle=fg;g.fillText(text,w/2,h/2+4);
+  const t=new T.CanvasTexture(k);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+function checker(){const k=document.createElement('canvas');k.width=256;k.height=32;const g=k.getContext('2d');for(let i=0;i<16;i++)for(let j=0;j<2;j++){g.fillStyle=(i+j)%2?'#11324b':'#ffffff';g.fillRect(i*16,j*16,16,16)}const t=new T.CanvasTexture(k);t.colorSpace=T.SRGBColorSpace;t.magFilter=T.NearestFilter;return t}
+const glass={good:new T.MeshStandardMaterial({color:'#3fa9f5',transparent:true,opacity:.5,roughness:.15,depthWrite:false}),bad:new T.MeshStandardMaterial({color:'#ff5a4e',transparent:true,opacity:.5,roughness:.15,depthWrite:false})};
+let lvl=null;
+function buildLevel(L){
+  if(lvl){scene.remove(lvl.g);lvl.g.traverse(o=>{if(o.material&&o.material.map)o.material.map.dispose()});for(const e of lvl.enemies)e.tag&&e.tag.remove();lvl.boss.tag&&lvl.boss.tag.remove()}
+  const d=genLevel(L),g=new T.Group(),mid=-d.len/2+130;
+  g.add(mk(new T.PlaneGeometry(ROAD,d.len+400).rotateX(-Math.PI/2),'#cde4f3',{y:.3,z:mid,cast:false,recv:true}));
+  for(let z=60;z>-d.len;z-=46)g.add(mk(BOX,'#ffffff',{y:.5,z,sx:3,sy:.4,sz:20,cast:false,recv:true}));
+  for(const s of [-1,1]){g.add(mk(BOX,'#ffffff',{x:s*(HALF+8),y:5,z:mid,sx:16,sy:10,sz:d.len+400,recv:true}));g.add(mk(BOX,'#9fd0ee',{x:s*(HALF+.5),y:1.2,z:mid,sx:2,sy:2,sz:d.len+400,cast:false}))}
+  /* side pines */
+  const pines=[];for(let z=80;z>-d.len-200;z-=26)for(const s of [-1,1])if(rnd()<.8)pines.push([s*(HALF+30+rnd()*240),z+rnd()*20,.7+rnd()*.8]);
+  [0,1,2].forEach(k=>{const im=new T.InstancedMesh(CONE,M(['#1d6544','#2a8456','#22704a'][k]),pines.length);pines.forEach(([x,z,s],i)=>{dmy.rotation.set(0,k,0);dmy.position.set(x,(20+k*19)*s+18*s,z);dmy.scale.set((36-k*9)*s,38*s,(36-k*9)*s);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix)});im.castShadow=true;g.add(im)});
+  {const im=new T.InstancedMesh(CONE,M('#f7fbff'),pines.length);pines.forEach(([x,z,s],i)=>{dmy.rotation.set(0,0,0);dmy.position.set(x,88*s,z);dmy.scale.set(12*s,18*s,12*s);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix)});g.add(im)}
+  /* gates */
+  for(const gt of d.gates){gt.m=[0,1].map(s=>{const op=gt.ops[s],x=(s?1:-1)*HALF/2,gg=new T.Group();gg.position.set(x,0,gt.z);
+    gg.add(mk(BOX,good(op)?glass.good:glass.bad,{y:26,sx:HALF-8,sy:48,sz:2,cast:false}));
+    const lb=new T.Mesh(new T.PlaneGeometry(HALF-14,(HALF-14)/2),new T.MeshBasicMaterial({map:texLabel(label(op)),transparent:true,depthWrite:false}));lb.position.set(0,28,1.6);gg.add(lb);
+    for(const px of [-(HALF-8)/2,(HALF-8)/2])gg.add(mk(CYL,'#ffffff',{x:px,y:26,sx:3,sy:52,sz:3}));
+    gg.add(mk(BOX,good(op)?'#2f7fe0':'#e8452f',{y:52,sx:HALF-4,sy:5,sz:5}));g.add(gg);return gg})}
+  /* holes */
+  for(const h of d.holes){g.add(mk(new T.CircleGeometry(1,28).rotateX(-Math.PI/2),'#0f3550',{x:h.x,y:.7,z:h.z,sx:h.w/2,sz:h.d/2,cast:false}));
+    g.add(mk(new T.RingGeometry(.9,1.12,28).rotateX(-Math.PI/2),'#9fd3ef',{x:h.x,y:.8,z:h.z,sx:h.w/2,sz:h.d/2,cast:false}));
+    for(let i=0;i<5;i++){const a=i*1.26+.3;g.add(mk(CONE,'#dff2fc',{x:h.x+Math.cos(a)*h.w*.55,y:3,z:h.z+Math.sin(a)*h.d*.58,sx:3,sy:7,sz:3,rz:Math.cos(a)*.5}))}}
+  /* finish & boss */
+  g.add(mk(new T.PlaneGeometry(ROAD,14).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:checker()}),{y:.9,z:d.endZ,cast:false}));
+  const b=d.boss;b.max=b.hp;b.g=new T.Group();b.g.position.set(0,0,b.z);
+  b.parts=[mk(SPH,'#ffffff',{y:32,s:34}),mk(SPH,'#ffffff',{y:80,s:25}),mk(SPH,'#ffffff',{y:116,s:17})];
+  b.g.add(...b.parts,mk(SPH,'#1b2630',{x:-6,y:121,z:14,s:2.6}),mk(SPH,'#1b2630',{x:6,y:121,z:14,s:2.6}),mk(CONE,'#ff8a2b',{y:115,z:22,sx:3.4,sy:16,sz:3.4,rx:Math.PI/2}),
+    mk(CYL,'#1b2630',{y:136,sx:14,sy:16,sz:14}),mk(CYL,'#1b2630',{y:128,sx:20,sy:2.5,sz:20}),mk(CYL,'#e8452f',{y:129.5,sx:14.4,sy:3,sz:14.4}),
+    mk(new T.TorusGeometry(19,4,6,14),'#e8452f',{y:99,rx:Math.PI/2}),mk(SPH,'#1b2630',{y:86,z:24,s:2.4}),mk(SPH,'#1b2630',{y:74,z:24.5,s:2.4}),
+    mk(CYL,'#6b4026',{x:-34,y:92,sx:1.8,sy:40,sz:1.8,rz:1}),mk(CYL,'#6b4026',{x:34,y:92,sx:1.8,sy:40,sz:1.8,rz:-1}));
+  g.add(b.g);
+  for(const e of d.enemies){e.u=[];for(let i=0;i<e.cnt;i++){const [ox,oz]=phy(i);e.u.push({x:clamp(ox,-HALF+4,HALF-4),z:e.z+oz})}e.tag=tag('foe')}
+  b.tag=tag('boss');
+  scene.add(g);lvl=Object.assign(d,{g,L});
+}
+/* ---------- run state ---------- */
+let state='menu',lead={x:0,z:0},cnt=0,units=[],foe=null,tick=0,parts=[],pops=[],shk=0,muted=false,hint=true;
+const meTag=tag('me');
+function tag(kind){const el=document.createElement('div');el.className='tag '+kind;el.style.display='none';fx.appendChild(el);return el}
+function startLevel(){buildLevel(save.level);lead={x:0,z:0};cnt=startN();units=[];foe=null;tick=0;clearParts();state='ready';$('menu').hidden=true;$('end').hidden=true;hud()}
+function clearParts(){for(const q of parts)scene.remove(q.mesh);parts=[];for(const p of pops)p.el.remove();pops=[]}
+function syncUnits(){const want=Math.min(cnt,MAXU);while(units.length<want)units.push({x:lead.x+(rnd()-.5)*8,z:lead.z+(rnd()-.5)*8});while(units.length>want){const u=units.pop();poof(u.x,u.z,'#ffffff')}}
+/* ---------- effects ---------- */
+function poof(x,z,c){if(parts.length>260)return;for(let i=0;i<3;i++){const mesh=mk(BOX,c,{s:2.6,cast:false});mesh.position.set(x,8,z);scene.add(mesh);const a=rnd()*6.28;parts.push({k:'bit',mesh,vx:Math.cos(a)*50,vz:Math.sin(a)*50,vy:60+rnd()*60,t:0,d:.6})}}
+function confetti(x,z){for(let i=0;i<60;i++){const mesh=mk(BOX,['#ffc23d','#e8452f','#3fb37f','#ffffff','#5aa9ff'][i%5],{s:3,cast:false});mesh.position.set(x,60,z);scene.add(mesh);const a=rnd()*6.28,s=60+rnd()*120;parts.push({k:'bit',mesh,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:120+rnd()*200,t:0,d:1.8})}}
+function sink(x,z){const mesh=mk(SPH,'#2f7fe0',{s:4.5,cast:false});mesh.position.set(x,6,z);scene.add(mesh);parts.push({k:'sink',mesh,t:0,d:.6})}
+function pop(x,z,h,txt,c){const el=document.createElement('div');el.className='pop';el.textContent=txt;el.style.color=c;fx.appendChild(el);pops.push({el,x,z,h,t:0})}
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const sfx={good:()=>[660,880,1100].forEach((f,i)=>setTimeout(()=>tone(f,.09,'square',.045),i*55)),bad:()=>tone(300,.3,'sawtooth',.05,90),hit:()=>tone(140+rnd()*80,.05,'square',.03),fall:()=>tone(500,.25,'triangle',.04,120),win:()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.14,'square',.05),i*90)),lose:()=>[392,330,262].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.06),i*140))};
+/* ---------- input ---------- */
+const keys={};let drag=null;
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(k.startsWith('arrow'))e.preventDefault();audio();if(state==='ready'&&(k==='a'||k==='d'||k.startsWith('arrow')))state='run'});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+cv.addEventListener('pointerdown',e=>{audio();try{cv.setPointerCapture(e.pointerId)}catch(_){}drag={px:e.clientX,x:lead.x};if(state==='ready')state='run'});
+cv.addEventListener('pointermove',e=>{if(drag&&(state==='run'||state==='battle')){hint=false;lead.x=clamp(drag.x+(e.clientX-drag.px)*ROAD/(Math.min(stage.clientWidth,700)*.75),-HALF+6,HALF-6)}});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,()=>drag=null));
+function upLabel(){const mx=save.start>=UPMAX,c=upCost();return {mx,c,html:mx?'Squad size maxed <b>Max</b>':`Bigger squad: start with ${startN()+3} <b>${c} coins</b>`}}
+function paintUp(){for(const id of ['upA','upB']){const u=upLabel(),b=$(id);b.innerHTML=u.html;b.disabled=u.mx||save.coins<u.c}}
+function buyUp(){const u=upLabel();if(u.mx||save.coins<u.c)return;save.coins-=u.c;save.start++;persist();sfx.good();paintUp();hud();if(state==='ready')cnt=startN()}
+$('upA').addEventListener('click',buyUp);$('upB').addEventListener('click',buyUp);
+$('go').addEventListener('click',()=>{audio();startLevel()});
+$('next').addEventListener('click',()=>{audio();startLevel()});
+$('reset').addEventListener('click',()=>{if(state!=='menu')startLevel()});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+function showEnd(win,reward){$('endTitle').textContent=win?`Level ${save.level-1} cleared!`:'Squad melted!';
+  $('endTxt').textContent=win?`${cnt} snow kids made it. +${reward} coins.`:'Pick bigger gates and steer around the ice holes. Try again!';
+  $('next').textContent=win?`Play level ${save.level}`:'Try again';paintUp();$('end').hidden=false}
+/* ---------- update ---------- */
+function lose(){if(state==='lose')return;state='lose';cnt=0;syncUnits();sfx.lose();setTimeout(()=>showEnd(false,0),900)}
+function win(){state='win';const reward=cnt+10+save.level*5;save.coins+=reward;save.level++;persist();sfx.win();confetti(0,lvl.boss.z);lvl.boss.fall=.001;setTimeout(()=>showEnd(true,reward),1500)}
+function update(dt){
+  const L=lvl;shk=Math.max(0,shk-dt);
+  if(state==='run'||state==='battle'){const kx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);if(kx){hint=false;lead.x=clamp(lead.x+kx*130*dt,-HALF+6,HALF-6)}}
+  if(state==='run'){
+    lead.z-=SPEED*dt;
+    for(const g of L.gates)if(g.used<0&&lead.z<=g.z){const s=lead.x<0?0:1,op=g.ops[s];g.used=s;cnt=apply(op,cnt);pop(lead.x,lead.z-20,40,label(op),good(op)?'#7fd0ff':'#ff8a7a');good(op)?sfx.good():sfx.bad();if(cnt<=0)return lose()}
+    for(const e of L.enemies)if(e.cnt>0&&lead.z-rad(cnt)*.5<=e.z+rad(e.cnt)*.9){state='battle';foe=e;tick=0;break}
+    if(lead.z<=L.boss.z+rad(cnt)+44){state='boss';tick=0}
+  }else if(state==='battle'){tick-=dt;let n=0;while(tick<=0&&cnt>0&&foe.cnt>0&&n<6){tick+=.04;n++;cnt--;foe.cnt--;foe.u.pop();if(rnd()<.5)sfx.hit()}
+    if(cnt<=0)return lose();if(foe.cnt<=0){state='run';foe=null;shk=.2}}
+  else if(state==='boss'){tick-=dt;let n=0;const b=L.boss;while(tick<=0&&cnt>0&&b.hp>0&&n<6){tick+=.05;n++;cnt--;b.hp--;b.hit=1;if(rnd()<.6)sfx.hit()}
+    b.hit=Math.max(0,b.hit-dt*4);if(b.hp<=0)return win();if(cnt<=0)return lose()}
+  syncUnits();
+  /* unit targets */
+  const t=performance.now()/1000;
+  let cx=lead.x,cz=lead.z,mode=0;
+  if(state==='battle'&&foe){mode=1;cz=(lead.z+foe.z)/2}else if(state==='boss'||state==='win'){mode=2;cx=0;cz=L.boss.z+38}
+  for(let i=0;i<units.length;i++){const u=units[i],[ox,oz]=phy(i);let tx=cx+ox,tz=cz+oz;
+    if(mode===1){tx=cx*.6+ox*.9;tz=cz+Math.abs(oz)+4}else if(mode===2){const a=i*2.39996,r=36+SP*Math.sqrt(i)*.5;tx=Math.cos(a)*r;tz=L.boss.z+Math.abs(Math.sin(a))*r*.6+20}
+    const k=Math.min(1,dt*(mode?5:9));u.x=clamp(u.x+(tx-u.x)*k,-HALF+3,HALF-3);u.z+=(tz-u.z)*k}
+  if(state==='run')for(const h of L.holes)if(Math.abs(lead.z-h.z)<h.d+rad(cnt))for(let i=units.length-1;i>=0;i--){const u=units[i],dx=(u.x-h.x)/(h.w/2),dz=(u.z-h.z)/(h.d/2);if(dx*dx+dz*dz<.85){units.splice(i,1);cnt--;sink(u.x,u.z);if(rnd()<.4)sfx.fall();if(cnt<=0)return lose()}}
+  for(const e of L.enemies){if(e===foe){for(let i=0;i<e.u.length;i++){const u=e.u[i],[ox,oz]=phy(i);u.x+=(cx*.6+ox*.9-u.x)*Math.min(1,dt*5);u.z+=(cz-Math.abs(oz)-4-u.z)*Math.min(1,dt*5)}}}
+  for(const q of parts){q.t+=dt;const m=q.mesh;if(q.k==='bit'){m.position.x+=q.vx*dt;m.position.z+=q.vz*dt;m.position.y=Math.max(1,m.position.y+q.vy*dt);q.vy-=480*dt;m.rotation.x+=dt*8;m.rotation.y+=dt*6}
+    else if(q.k==='sink'){m.position.y-=60*dt;m.scale.setScalar(4.5*(1-q.t/q.d)+.3)}}
+  parts=parts.filter(q=>{if(q.t>=q.d){scene.remove(q.mesh);return false}return true});
+  for(const p of pops)p.t+=dt;pops=pops.filter(p=>{if(p.t>=1){p.el.remove();return false}return true});
+}
+/* ---------- render ---------- */
+const tgt=new T.Vector3(),tmpV=new T.Vector3();let lw=0,lh=0;
+function screen(x,y,z,w,h){tmpV.set(x,y,z).project(cam);return [(tmpV.x+1)/2*w,(1-tmpV.y)/2*h,tmpV.z<1]}
+function render(dt){
+  const w=stage.clientWidth,h=stage.clientHeight;if(w!==lw||h!==lh){lw=w;lh=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  const t=performance.now()/1000,L=lvl;if(!L){R.render(scene,cam);return}
+  const moving=state==='run'||state==='ready';
+  units.forEach((u,i)=>put(mine,i,u.x,u.z,moving||state==='battle'||state==='boss'?Math.abs(Math.sin(t*13+i*1.7))*2.2:0,Math.PI));done(mine,units.length);
+  let fi=0;for(const e of L.enemies){if(e.cnt<=0||e.z>lead.z+200||e.z<lead.z-900)continue;for(let i=0;i<e.u.length&&fi<1600;i++){const u=e.u[i];put(foes,fi++,u.x,u.z,e===foe?Math.abs(Math.sin(t*13+i))*2.2:Math.abs(Math.sin(t*3+i))*.8,0)}}done(foes,fi);
+  for(const g of L.gates)if(g.used>=0){g.fade=Math.min(1,g.fade+dt*3);const m=g.m[g.used];m.scale.set(1+g.fade*.3,1+g.fade*.3,1);m.visible=g.fade<1;m.traverse(o=>{if(o.material&&o.material.opacity!==undefined&&o.material.transparent&&o.material.map)o.material.opacity=1-g.fade});g.m[1-g.used].position.y=-g.fade*8}
+  const b=L.boss;b.g.position.x=b.hit?Math.sin(t*60)*2*b.hit:0;
+  if(b.fall>0){b.fall=Math.min(1,b.fall+dt*1.2);b.g.rotation.x=-b.fall*b.fall*1.4;b.g.position.y=-b.fall*20}
+  const r=rad(cnt),kz=w/h<.75?1.35:1,sk=calm?0:shk*shk*20;
+  const fz=state==='boss'||state==='win'?b.z+120:lead.z;
+  tgt.lerp(new T.Vector3(lead.x*.45,0,fz),1-Math.pow(.003,dt));
+  cam.position.set(tgt.x+(Math.random()-.5)*sk,(125+r*1.1)*kz,tgt.z+(120+r*1.2)*kz);cam.lookAt(tgt.x,0,tgt.z-120);
+  sun.position.set(tgt.x+160,360,tgt.z+140);sun.target.position.set(tgt.x,0,tgt.z-80);
+  R.render(scene,cam);
+  /* tags & pops */
+  {const [x,y,ok]=screen(lead.x,40+Math.min(r,40)*.4,lead.z,w,h);const show=cnt>0&&state!=='menu'&&ok;meTag.style.display=show?'block':'none';if(show){meTag.textContent=cnt;meTag.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}
+  for(const e of L.enemies){const vis=e.cnt>0&&e.z<lead.z+60&&e.z>lead.z-700;e.tag.style.display=vis?'block':'none';if(vis){const ex=e===foe?lead.x*.6:0,[x,y]=screen(ex,34+rad(e.cnt)*.3,e===foe?e.u[0]?.z??e.z:e.z,w,h);e.tag.textContent=e.cnt;e.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}
+  {const vis=b.hp>0&&b.z>lead.z-520&&state!=='menu';b.tag.style.display=vis?'block':'none';if(vis){const [x,y]=screen(0,165,b.z,w,h);b.tag.textContent='Boss '+b.hp;b.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}
+  for(const p of pops){const [x,y]=screen(p.x,p.h+p.t*40,p.z,w,h),e=Math.min(1,p.t*7);p.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) scale(${.5+.5*e})`;p.el.style.opacity=1-p.t*p.t}
+  $('hint').hidden=!(hint&&state==='ready');
+}
+function hud(){$('hLv').textContent='Level '+save.level+(state==='win'?' ✓':'');$('hCoins').textContent=save.coins;
+  if(lvl)$('hBar').style.width=clamp(-lead.z/(-lvl.boss.z),0,1)*100+'%';$('go').textContent='Play level '+save.level}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(lvl&&state!=='menu')update(dt);render(dt);hud();requestAnimationFrame(loop)}
+buildLevel(save.level);cnt=startN();syncUnits();paintUp();hud();
+document.fonts&&document.fonts.load("88px 'Lilita One'").then(()=>{if(state==='menu')buildLevel(save.level)}).catch(()=>{});
+requestAnimationFrame(loop);
+}
+}
+</script>
+</body>
+</html>
