@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Icicle Toss</title>
+<meta name="claude:search" content="Icicle Toss is a timing game from Thira Games, styled after mobile game ads. A frozen log spins at the top of the screen; tap to throw icicles into it. Hit an icicle that is already stuck and the run is over. Pick off frozen berries on the rim for bonus points, survive spin changes and reversals, and break a snowman boss shield every fifth stage. Endless, with a best stage and score.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: snappy and tense, "wait for it... now!" ad energy
+   IDEA: a frozen log spinning in a winter night, icicles thunking into it
+   PICTURE: the live log with stuck icicles and red frozen berries
+   COLOUR and TYPE: night blue, warm wood, ice blue icicles, berry red; Lilita One + Nunito
+   LAYOUT: slim brand bar, stage dots and score on top, log upper middle, icicle at the bottom */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:480px;max-width:1040px;margin:0 auto;overflow:hidden;background:#1b2a4c;user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0009;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.berry{color:#ff6b7d}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0009;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730aa;padding:16px;z-index:2;cursor:default}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px}
+.big{font:56px/1 'Lilita One',system-ui;margin:0 0 4px;color:#2f7fe0}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+@media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Icicle Toss</span></header>
+<main class="stage" id="stage" aria-label="Tap or press Space to throw an icicle">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <span class="pill" id="hScore" aria-live="polite">0</span>
+    <span class="pill berry" id="hBerry">● 0</span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Wait for it... now!</h2>
+    <p>Tap (or press Space) to throw an icicle into the spinning log. Don't hit an icicle that's already stuck. Frozen berries on the rim are bonus points. Every fifth stage is a boss.</p>
+    <button class="play" id="go">Throw</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <div class="big" id="endScore">0</div>
+    <h2 id="endTitle">Clink!</h2>
+    <p id="endTxt"></p>
+    <button class="play" id="again">Try again</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d'),stage=$('stage');
+const W=360,H=640,CY=210,R=86,ILEN=78,GAP=.2,BGAP=.22,SPEED=2400;
+let save={best:0,bestStage:0,berries:0};try{const s=JSON.parse(localStorage.getItem('tg-icicletoss')||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem('tg-icicletoss',JSON.stringify(save))}catch(e){}};
+let stageN=1,score=0,berries=0,state='intro',rot=0,spin=0,tm=0,stuck=[],bers=[],left=0,flying=null,fx=[],chunks=[],shake=0,flash=0,muted=false,pattern=null,clearT=0,falling=[];
+const isBoss=s=>s%5===0;
+/* ---------- stage setup ---------- */
+function rng(seed){let s=seed;return ()=>(s=(s*16807)%2147483647)/2147483647}
+function setup(s){const r=rng(s*7717+3);stuck=[];bers=[];flying=null;chunks=[];falling=[];tm=0;rot=r()*6.28;
+  const boss=isBoss(s);left=boss?Math.min(14,8+Math.floor(s/5)):Math.min(11,5+Math.floor(s/2));
+  // pre-stuck icicles and berries at well-spaced angles
+  const pre=boss?Math.min(4,1+Math.floor(s/10)):Math.min(4,Math.floor((s-1)/2)),nb=boss?0:(r()<.7?1+((r()*2)|0):0);
+  const taken=[];const place=()=>{for(let k=0;k<50;k++){const a=r()*6.28;if(taken.every(b=>Math.abs(diff(a,b))>.5)){taken.push(a);return a}}return r()*6.28};
+  for(let i=0;i<pre;i++)stuck.push({a:place(),pre:true});for(let i=0;i<nb;i++)bers.push({a:place()});
+  // spin pattern grows wilder with each stage
+  const kinds=boss?['wobble','reverse','burst']:s<3?['steady']:s<6?['steady','wobble']:['steady','wobble','reverse','burst'];
+  pattern={k:kinds[(r()*kinds.length)|0],base:(1.6+Math.min(2.2,s*.12))*(r()<.5?-1:1),f:.6+r()*.8};
+  hud()}
+const diff=(a,b)=>{let d=(a-b)%(Math.PI*2);if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;return d};
+function spinAt(t){const p=pattern,b=p.base;switch(p.k){case 'steady':return b;case 'wobble':return b*(1+.7*Math.sin(t*p.f*2));
+  case 'reverse':{const ph=Math.floor(t/(2.2/p.f))%2;return ph?-b*1.2:b*1.1}case 'burst':{const c=(t*p.f)%2;return c<1.4?b*.5:b*3}}return b}
+function hud(){$('hScore').textContent=score;$('hBerry').textContent=`● ${berries}`}
+function start(){stageN=1;score=0;berries=0;state='play';$('intro').hidden=true;$('end').hidden=true;setup(1);audio()}
+/* ---------- throwing ---------- */
+function toss(){if(state!=='play'||flying||left<=0)return;audio();flying={y:H-110,vy:-SPEED};left--;sfx.whoosh()}
+function land(){const a=diff(Math.PI/2-rot,0);flying=null;
+  if(stuck.some(s=>Math.abs(diff(s.a,a))<GAP)){fail(a);return}
+  stuck.push({a,t:0});score++;shake=.12;flash=.1;sfx.thunk();
+  for(let i=bers.length-1;i>=0;i--)if(Math.abs(diff(bers[i].a,a))<BGAP){const b=bers[i];bers.splice(i,1);berries++;score+=2;const wx=W/2+Math.cos(b.a+rot)*(R+10),wy=CY+Math.sin(b.a+rot)*(R+10);
+    for(let k=0;k<12;k++){const an=Math.random()*6.28,sp=80+Math.random()*160;fx.push({x:wx,y:wy,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,t:0,d:.6,c:'#ff4d6a',r:3})}sfx.berry()}
+  if(left===0)clear();hud()}
+function clear(){state='clear';clearT=0;score+=isBoss(stageN)?10:3;sfx.clear();hud();
+  // log bursts into chunks, stuck icicles fall away
+  for(let k=0;k<10;k++){const a=k/10*6.28+Math.random()*.3,sp=180+Math.random()*200;chunks.push({x:W/2+Math.cos(a)*R*.5,y:CY+Math.sin(a)*R*.5,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-120,a:Math.random()*6,va:(Math.random()-.5)*10,s:R*.42,t:0})}
+  for(const s of stuck){const wa=s.a+rot;falling.push({x:W/2+Math.cos(wa)*(R+ILEN*.45),y:CY+Math.sin(wa)*(R+ILEN*.45),ang:wa+Math.PI/2,vx:Math.cos(wa)*140,vy:Math.sin(wa)*140-100,va:(Math.random()-.5)*8})}stuck=[];bers=[]}
+function fail(a){state='fail';sfx.clink();shake=.35;
+  falling.push({x:W/2,y:CY+R+ILEN*.4,ang:0,vx:(Math.random()<.5?-1:1)*180,vy:-260,va:(Math.random()<.5?-1:1)*12,hit:true});
+  const nb=score>save.best;save.best=Math.max(save.best,score);save.bestStage=Math.max(save.bestStage,stageN);save.berries+=berries;persist();
+  $('endScore').textContent=score;$('endTitle').textContent=nb&&score>0?'New best!':'Clink!';
+  $('endTxt').textContent=`You reached stage ${stageN}${isBoss(stageN)?' (boss)':''} and picked ${berries} berr${berries===1?'y':'ies'}. Best: stage ${save.bestStage}, ${save.best} points.`;
+  setTimeout(()=>{$('end').hidden=false;$('again').focus()},1000)}
+/* ---------- input ---------- */
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,.ov'))return;toss()});
+addEventListener('keydown',e=>{if(e.code==='Space'||e.key==='Enter'){if(state==='play'){e.preventDefault();toss()}}});
+$('go').addEventListener('click',start);$('again').addEventListener('click',start);
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const sfx={whoosh:()=>tone(900,.08,'triangle',.025,1600),thunk:()=>{tone(140,.09,'square',.07,90);tone(1800,.05,'sine',.02)},berry:()=>[880,1175].forEach((f,i)=>setTimeout(()=>tone(f,.08,'sine',.06),i*50)),
+  clink:()=>{tone(2400,.18,'triangle',.06,1600);tone(3100,.25,'sine',.04,2600)},clear:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.12,'square',.05),i*70))};
+/* ---------- drawing ---------- */
+function icicle(x,y,ang,len,alpha=1){cx.save();cx.translate(x,y);cx.rotate(ang);cx.globalAlpha=alpha;const w=len*.17;
+  // tip points toward -y (up) in local space
+  const g=cx.createLinearGradient(-w,0,w,0);g.addColorStop(0,'#bfe8ff');g.addColorStop(.45,'#ffffff');g.addColorStop(1,'#7fc4ee');
+  cx.fillStyle=g;cx.beginPath();cx.moveTo(0,-len/2);cx.lineTo(w,len*.05);cx.lineTo(w*.8,len/2-w*.6);cx.quadraticCurveTo(0,len/2+w*.4,-w*.8,len/2-w*.6);cx.lineTo(-w,len*.05);cx.closePath();cx.fill();
+  cx.strokeStyle='#5aa9dd';cx.lineWidth=1.5;cx.stroke();
+  cx.fillStyle='#2f6fb3';cx.beginPath();cx.roundRect(-w*1.05,len*.2,w*2.1,len*.3,w*.5);cx.fill();cx.fillStyle='#ffffff55';cx.fillRect(-w*.5,len*.24,w*.3,len*.2);
+  cx.restore()}
+function log(boss){cx.save();cx.translate(W/2,CY);cx.rotate(rot);
+  cx.fillStyle='#0004';cx.beginPath();cx.arc(6,8,R,0,7);cx.fill();
+  if(boss){cx.fillStyle='#f4f7fb';cx.beginPath();cx.arc(0,0,R,0,7);cx.fill();cx.strokeStyle='#b8c4d0';cx.lineWidth=4;cx.stroke();
+    cx.fillStyle='#1f2a36';cx.beginPath();cx.arc(-26,-16,8,0,7);cx.arc(26,-16,8,0,7);cx.fill();cx.fillStyle='#ff8a2b';cx.beginPath();cx.moveTo(-6,0);cx.lineTo(6,0);cx.lineTo(0,30);cx.fill();
+    cx.strokeStyle='#1f2a36';cx.lineWidth=4;cx.beginPath();cx.moveTo(-30,-34);cx.lineTo(-12,-26);cx.moveTo(30,-34);cx.lineTo(12,-26);cx.stroke();
+    cx.fillStyle='#1f2a36';for(let k=-2;k<=2;k++){cx.beginPath();cx.arc(k*12,42-Math.abs(k)*3,4,0,7);cx.fill()}}
+  else{const g=cx.createRadialGradient(0,0,4,0,0,R);g.addColorStop(0,'#e7b77c');g.addColorStop(1,'#b97a45');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,R,0,7);cx.fill();
+    cx.strokeStyle='#9a6234';cx.lineWidth=2;for(let k=1;k<5;k++){cx.beginPath();cx.arc(2,-1,R*k/5.5,0,7);cx.stroke()}
+    cx.strokeStyle='#6e4322';cx.lineWidth=7;cx.beginPath();cx.arc(0,0,R-3,0,7);cx.stroke();
+    cx.strokeStyle='#dff1ffcc';cx.lineWidth=5;cx.beginPath();cx.arc(0,0,R-1,-2.2,-.6);cx.stroke();cx.beginPath();cx.arc(0,0,R-1,1.1,1.9);cx.stroke();
+    cx.strokeStyle='#9a623466';cx.lineWidth=3;cx.beginPath();cx.moveTo(-R*.2,R*.1);cx.lineTo(R*.45,R*.5);cx.stroke()}
+  cx.restore()}
+const stars=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:.5+Math.random()*1.5,p:Math.random()*6}));
+const flakes=Array.from({length:40},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2,s:10+Math.random()*25}));
+let view={s:1,ox:0,oy:0};
+function draw(dt,t){
+  const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  const boss=isBoss(stageN)&&state!=='intro';
+  const bg=cx.createLinearGradient(0,0,0,h);bg.addColorStop(0,boss?'#3a1d4c':'#132241');bg.addColorStop(1,boss?'#6a3060':'#2c4a80');cx.fillStyle=bg;cx.fillRect(0,0,w,h);
+  for(const s of stars){cx.globalAlpha=.4+.4*Math.sin(t*2+s.p);cx.fillStyle='#fff';cx.fillRect(s.x*w,s.y*h*.7,s.r,s.r)}
+  for(const f of flakes){f.y+=f.s*dt/h;if(f.y>1)f.y=0;cx.globalAlpha=.6;cx.beginPath();cx.arc(f.x*w+Math.sin(t+f.r*3)*8,f.y*h,f.r,0,7);cx.fill()}cx.globalAlpha=1;
+  cx.fillStyle='#e9f2f8';cx.beginPath();cx.moveTo(0,h);for(let x=0;x<=w;x+=30)cx.lineTo(x,h-40-Math.sin(x*.02)*10);cx.lineTo(w,h);cx.fill();
+  const s=Math.min(w/W,(h-50)/H);view={s,ox:(w-W*s)/2,oy:50+(h-50-H*s)/2};
+  const sh=shake>0?(Math.random()-.5)*shake*30:0;
+  cx.setTransform(dpr*s,0,0,dpr*s,dpr*(view.ox+sh),dpr*(view.oy+sh*.5));
+  // stage dots
+  const base=Math.floor((stageN-1)/5)*5;for(let i=1;i<=5;i++){const n=base+i,x=W/2+(i-3)*26,y=24;cx.fillStyle=n<stageN?'#ffc23d':n===stageN?'#fff':'#ffffff33';
+    if(i===5){cx.save();cx.translate(x,y);cx.rotate(Math.PI/4);cx.fillRect(-7,-7,14,14);cx.restore()}else{cx.beginPath();cx.arc(x,y,n===stageN?7:5,0,7);cx.fill()}}
+  cx.fillStyle='#fff';cx.font="16px 'Lilita One',system-ui";cx.textAlign='center';cx.fillText(boss?`BOSS · STAGE ${stageN}`:`STAGE ${stageN}`,W/2,58);
+  if(state==='play'||state==='fail'||state==='intro'){
+    for(const b of bers){const wa=b.a+rot,x=W/2+Math.cos(wa)*(R+12),y=CY+Math.sin(wa)*(R+12);cx.fillStyle='#d61f45';cx.beginPath();cx.arc(x,y,11,0,7);cx.fill();cx.fillStyle='#ff6b84';cx.beginPath();cx.arc(x-3,y-3,4,0,7);cx.fill();cx.fillStyle='#3fb37f';cx.beginPath();cx.ellipse(x+5,y-10,5,2.5,.5,0,7);cx.fill();cx.strokeStyle='#ffffff99';cx.lineWidth=1.5;cx.beginPath();cx.arc(x,y,11,-2.4,-1.4);cx.stroke()}
+    for(const st of stuck){const wa=st.a+rot;icicle(W/2+Math.cos(wa)*(R+ILEN*.42-8),CY+Math.sin(wa)*(R+ILEN*.42-8),wa-Math.PI/2,ILEN)}
+    log(boss);
+    if(flash>0){cx.fillStyle=`rgba(255,255,255,${flash*3})`;cx.beginPath();cx.arc(W/2,CY,R,0,7);cx.fill()}}
+  for(const c of chunks){cx.save();cx.translate(c.x,c.y);cx.rotate(c.a);cx.fillStyle=boss?'#f4f7fb':'#c98f58';cx.beginPath();cx.moveTo(0,-c.s*.5);cx.lineTo(c.s*.5,c.s*.3);cx.lineTo(-c.s*.4,c.s*.4);cx.closePath();cx.fill();cx.restore()}
+  for(const f of falling)icicle(f.x,f.y,f.ang,ILEN,f.hit?1:.9);
+  // icicle in hand / in flight
+  if(flying)icicle(W/2,flying.y,0,ILEN);else if(state==='play'&&left>0)icicle(W/2,H-110,0,ILEN);
+  // remaining icicles
+  for(let i=0;i<left-(flying||state!=='play'?0:1)&&i<14;i++){cx.globalAlpha=.8;icicle(18,H-30-i*22,Math.PI/2,26);cx.globalAlpha=1}
+  for(const q of fx){q.t+=dt;q.vy+=400*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=q.c;cx.beginPath();cx.arc(q.x,q.y,q.r,0,7);cx.fill()}cx.globalAlpha=1;fx=fx.filter(q=>q.t<q.d);
+  if(state==='intro'&&!pattern)return}
+function update(dt){
+  if(pattern&&(state==='play'||state==='intro'||state==='fail')){tm+=dt;spin=spinAt(tm)*(state==='fail'?.3:1);rot+=spin*dt}
+  if(flying){flying.y+=flying.vy*dt;if(flying.y-ILEN/2<=CY+R-6)land()}
+  for(const st of stuck)st.t=(st.t||0)+dt;
+  for(const c of chunks){c.vy+=900*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.a+=c.va*dt}
+  for(const f of falling){f.vy+=1100*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.ang+=f.va*dt}falling=falling.filter(f=>f.y<H+120);
+  shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);
+  if(state==='clear'){clearT+=dt;if(clearT>1){stageN++;setup(stageN);state='play';if(isBoss(stageN))sfx.clear()}}}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw(dt,now/1000);requestAnimationFrame(loop)}
+setup(1);state='intro';hud();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

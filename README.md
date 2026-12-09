@@ -17,6 +17,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 | Frost Tower | [`games/frost-tower/`](games/frost-tower/) | Stacking game: tap to drop sliding ice blocks onto the tower; overhangs get sliced off, perfect drops keep the size and chains grow it back. Endless, with a best height. 3D (Three.js). |
 | Snow Merge | [`games/snow-merge/`](games/snow-merge/) | Drop-and-merge puzzle: drop round winter critters into a jar; two of a kind that touch merge into the next one up, from flake to Snow King. Keep the jar below the line. Endless, with a best score. 2D canvas physics. |
 | Slush Sort | [`games/slush-sort/`](games/slush-sort/) | Colour-sort pour puzzle: tap a cup, then another, to pour the top slush layer; only onto the same colour or into an empty cup. Endless solver-checked levels, undo and one extra cup per level. |
+| Icicle Toss | [`games/icicle-toss/`](games/icicle-toss/) | Timing game: tap to throw icicles into a spinning frozen log without hitting the ones already stuck. Frozen berries for bonus, spin patterns that change, a snowman boss every fifth stage. Endless. |
 
 ## Run locally
 
