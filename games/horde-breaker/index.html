@@ -279,6 +279,9 @@ em.d-up::before{border-bottom:7px solid currentColor;border-top:0;vertical-align
 .sk .tag{margin-right:4px}.sk .tag.t2{background:#ffffff2e;color:#fff}.sk .tag.rr1{background:#4ab8ff}.sk .tag.rr2{background:var(--gold)}
 .sk mark{background:none;color:#ff9a8a}
 .skbar i.mu{border-color:#3fe0d0}
+.autob{position:absolute;left:12px;bottom:42px;z-index:1;display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 6px;border-radius:10px;border:2px solid #ffffff26;background:#12141ce8;color:var(--mu);font:14px/1 var(--hd);cursor:pointer}.autob .ic{width:20px;height:20px}.autob.on{border-color:var(--ok);color:#fff;background:#1f3a2be8}.autob small{font:800 11px/1 var(--bd);opacity:.7}
+.stage.m .autob{display:none}#pick .ap{margin-top:6px;background:var(--p3);box-shadow:0 4px 0 #1b1f2a}#pick .ap.on{background:var(--ok)}
+@media(max-width:640px){.autob{left:auto;right:8px;bottom:auto;top:364px;height:30px;padding:0 8px 0 4px;font-size:13px}.autob small{display:none}}
 @media(prefers-reduced-motion:reduce){.hint i{animation:none}}
 </style>
 </head>
@@ -313,6 +316,7 @@ em.d-up::before{border-bottom:7px solid currentColor;border-top:0;vertical-align
   </div>
   <div class="boss" id="boss" hidden><span id="hBossN">The Foreman</span><div class="track"><i id="hBoss"></i></div></div>
   <div class="skbar" id="skbar" aria-hidden="true"></div>
+  <button class="autob" id="autoB" aria-label="Auto skill pick (T)"></button>
   <div class="xp" aria-label="Experience"><i id="hXp"></i><span id="hPl">Skill level 1</span></div>
   <div class="menu" id="menu">
     <button class="who" id="who" aria-label="Change player"></button>
@@ -336,6 +340,7 @@ em.d-up::before{border-bottom:7px solid currentColor;border-top:0;vertical-align
     <p id="pickTxt"></p>
     <div id="skills"></div>
     <button class="up" id="rr"></button>
+    <button class="up ap" id="autoP"></button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle">Lot cleared!</h2>
@@ -2399,6 +2404,19 @@ function ctTick(dt){const c=CT.r,B=lvl.boss,bIn=(x,z,r)=>B.on&&B.hp>0&&(B.x-x)**
       if(d>120){show=true;const R=74+Math.sin(time*5)*6;nav.style.transform=`translate(${hx+dx/d*R}px,${hy+dy/d*R}px) rotate(${Math.atan2(dy,dx)+1.5708}rad)`;const c=o.bad?'#ff6a5a':/Warp|chest/i.test(o.tx||'')?'#6ad8ff':'#ffd34a';if(nav.dataset.c!==c){nav.dataset.c=c;nav.style.setProperty('--nc',c)}}}
     if(nav.hidden===show)nav.hidden=!show;if(on&&!(fr++%6))draw()};
   const r0=render;render=function(dt){r0(dt);tick()}}
+/* ---------- auto skill pick: when on, a level-up picks the best offered card at once (no pause). Score: no cursed, rarity, levels in skills
+   already held (keeps a build focused), evolution partners, class favourites, weapon-bound, Field Medic only when hurt. Toggle: T, the HUD button or the picker. ---------- */
+{let on=false,last=null;try{on=localStorage.getItem('tg-hordebreaker-auto')==='1'}catch(e){}
+  const y0=yOffers;yOffers=function(){return last=y0()};
+  const score=o=>{if(o.m!=null)return o.m?1:2;const s=o.s,lv=sk[s.id]||0;let v=10+Math.random()*4;if(s.k==='cur')v-=100;v+=(s.r||0)*20;if(lv)v+=25;
+    for(const e of EVO)if(e.need.includes(s.id)){v+=5;if(e.need.every(n=>n===s.id||(sk[n]||0)>0))v+=20}
+    v+=(clsWeight(s)-1)*15;if(s.k==='wpn')v+=10;if(s.k==='act')v+=8;if(s.id==='heal')v+=P.hp<P.max*.5?40:-15;return v};
+  const paint=()=>{const b=$('autoB'),p=$('autoP');b.classList.toggle('on',on);b.innerHTML=icon('ui','power')+'Auto '+(on?'on':'off')+'<small>T</small>';p.classList.toggle('on',on);p.textContent=on?'Auto pick is on':'Auto pick from now on'};
+  const set=v=>{on=v;try{localStorage.setItem('tg-hordebreaker-auto',on?'1':'0')}catch(e){}paint();sfx.good()};
+  const auto=()=>{if(!on||state!=='pick'||!last)return false;let bi=0,bv=-1e9;last.list.forEach((o,i)=>{const v=score(o);if(v>bv){bv=v;bi=i}});const c=$('skills').children[bi];if(!c)return false;c.click();return true};
+  const o0=openPick;openPick=function(...a){o0(...a);auto()};
+  $('autoB').addEventListener('click',()=>{audio();set(!on)});$('autoP').addEventListener('click',()=>{set(!on);auto()});
+  addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&!e.repeat&&e.key.toLowerCase()==='t'&&state!=='menu'){set(!on);auto()}});paint()}
 /* ---------- update ---------- */
 /* ---------- extra monsters: behaviour, wave mix, bosses ---------- */
 let pools=[],lobs=[],burrows=[],graves=[],zLastT=0,zr=0;
