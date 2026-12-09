@@ -1,0 +1,23 @@
+# Thira Games
+
+Games from the ads, actually playable. Small hyper-casual browser games, each one a single HTML file with no build step and no dependencies (only Google Fonts).
+
+## Games
+
+| Game | Path | Idea |
+|---|---|---|
+| Timber Rush | [`games/timber-rush/`](games/timber-rush/) | Chop trees, carry a tower of logs, build a campfire, cabin, bridge and house before winter. Sell logs for coins to upgrade your bag and axe. |
+
+## Run locally
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000.
+
+## Adding a game
+
+1. Create `games/<game-name>/index.html` (kebab-case folder).
+2. Link the brand in its header back to `../../`.
+3. Add a card to `index.html` and a row to the table above.
