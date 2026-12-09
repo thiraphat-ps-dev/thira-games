@@ -2,6 +2,8 @@
 
 Games from the ads, actually playable. Small hyper-casual browser games, each one a single HTML file with no build step and no dependencies (only Google Fonts).
 
+**Play:** https://thiraphat-ps-dev.github.io/thira-games/
+
 ## Games
 
 | Game | Path | Idea |
