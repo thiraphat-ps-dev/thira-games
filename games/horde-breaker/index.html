@@ -396,24 +396,40 @@ function buildHero(oi,hi,gi){const g=GUN[gi]||GUN.nail,PI2=Math.PI/2,bk=pv.back|
   if(!hR){hR=heroRig();mLight.position.set(0,16,22);hero.add(hR.root,mLight)}
   if(key!==hKey){hKey=key;const B=heroVox(oi,hi,bk,fc);for(const k in HB){const b=hR[k];for(const m of b.children.filter(q=>q.userData.vx)){b.remove(m);m.geometry.dispose()}if(B[k].m.size)b.add(voxMesh(B[k].m,HB[k]))}}
   hJ=hR;hTop=hR.torso;hHead=hR.head;if(gun){hTop.remove(gun);gun.traverse(q=>{if(q.userData.vx)q.geometry.dispose()})}
-  gun=new T.Group();{const V=Vox(),L=Math.round(g.len/HS),D='#2b2f38',D2='#22252b',MT='#8d96a3',LG='#c9ced6',WD='#7a4a2b',OR='#ff8a2b',grip=z=>V.box(-1,-8,z,0,-3,z+2,D2).box(-1,-4,z+3,0,-3,z+5,D2);
-    if(gi==='smg')for(const x0 of [-6,3])V.box(x0,-2,0,x0+2,2,L-6,D).box(x0,3,2,x0+2,3,L-9,'#3a3f4a').box(x0+1,0,L-5,x0+1,1,L-1,MT).box(x0+1,-10,6,x0+1,-3,8,D2).box(x0+1,-7,0,x0+1,-3,2,D2).set(x0+1,4,L-9,OR).box(x0,-2,L-6,x0+2,2,L-6,MT);
-    else if(gi==='scatter'){V.box(-1,-4,-8,0,0,1,WD).paint(-1,-4,-8,0,-4,1,dk(WD)).box(-2,-2,2,1,2,11,D).box(-2,0,12,-1,1,L-1,MT).box(0,0,12,1,1,L-1,MT).box(-2,-3,14,1,-2,22,WD).paint(-2,-3,17,1,-3,18,dk(WD)).box(-1,2,L-2,0,2,L-2,OR).box(-2,-1,L,1,2,L,D2);grip(3)}
-    else if(gi==='rail'){V.box(-2,-2,0,1,2,L-1,'#3f6fd9').paint(-2,-2,0,1,-2,L-1,'#2f55b0').paint(-2,2,0,1,2,L-1,'#5f8ff0').box(-1,-1,L,0,1,L+1,'#7fe6ff');for(let z=8;z<L-2;z+=5)V.box(-3,-3,z,2,3,z,'#7fe6ff');V.box(-1,3,3,0,5,14,D2).box(-1,4,15,0,4,15,'#7fe6ff').box(-1,-4,-7,0,1,-1,D);grip(2)}
-    else if(gi==='flare'){V.box(-3,-3,3,2,2,L-4,'#d94f3d').paint(-3,2,3,2,2,L-4,'#e86a58').box(-4,-4,L-4,3,3,L-1,'#ffe45c').box(-2,-2,L-1,1,1,L-1,'#3b1a14').box(-3,-3,0,2,2,2,D).paint(-3,-3,10,2,2,11,'#ffe45c');grip(3)}
-    else if(gi==='blade'){V.box(-1,-1,0,0,1,6,'#5a3a22').paint(-1,-1,2,0,1,2,'#3b2616').paint(-1,-1,5,0,1,5,'#3b2616').box(-2,-3,7,1,3,8,MT);for(let z=9;z<=L;z++){const up=Math.min(3,L-z-1);V.box(-1,-4,z,0,up,z,'#dfe6ee').box(-1,-4,z,0,-4,z,'#ffffff')}}
-    else if(gi==='katana'){for(let z=0;z<=8;z++)V.box(-1,-1,z,0,0,z,z%2?'#b53a2a':D2);V.box(-3,-3,9,2,2,9,'#ffd23d');for(let z=10;z<=L;z++){const o=((z/L)**2*3)|0,up=Math.min(1,L-z-1);V.box(0,-1+o,z,0,up+o,z,'#eef4ff').set(0,-1+o,z,'#ff9ab0')}}
-    else if(gi==='hammer'){V.box(-1,-1,0,0,0,L-9,WD).paint(-1,-1,2,0,0,3,D2).paint(-1,-1,8,0,0,9,D2).box(-7,-5,L-9,6,4,L-1,'#6b7280').paint(-7,-1,L-9,6,0,L-1,'#ffd070').paint(-7,-5,L-9,-7,4,L-1,MT).paint(6,-5,L-9,6,4,L-1,MT)}
-    else if(gi==='mini'){V.box(-3,-3,0,2,2,10,'#3a3f4a').box(-4,-4,11,3,3,12,'#ffc23d');for(const x of [-3,1])for(const y of [-3,1])V.box(x,y,13,x+1,y+1,L-1,MT);V.box(-4,-4,L-7,3,3,L-7,D).box(-1,3,2,0,5,8,D2).box(-3,-7,3,2,-4,8,'#ffc23d');grip(1)}
-    else if(gi==='cannon'){V.box(-4,-4,2,3,3,L-4,'#4a5a8a').paint(-4,3,2,3,3,L-4,'#6a7ab0').box(-5,-5,L-4,4,4,L-2,'#bfe0ff').box(-3,-3,L-1,2,2,L-1,'#ffffff').box(-1,4,5,0,5,L-9,'#bfe0ff').box(-3,-3,0,2,2,1,D);grip(3)}
-    else{V.box(-2,-2,0,1,3,L-9,'#3a3f4a').box(-2,4,0,1,4,L-10,OR).paint(-2,-2,0,1,-2,L-9,D2).box(-2,-2,L-8,1,2,L-8,OR).box(-1,-1,L-7,0,1,L-1,LG).set(-1,2,L-1,MT).set(0,2,L-1,MT).box(-1,-10,8,0,-3,11,OR).box(-2,-11,7,1,-11,12,D2).box(-1,5,3,0,5,8,D2);grip(1)}
-    const gm=voxMesh(V.m,[0,0,0,0],HS);gm.rotation.y=Math.PI;gun.add(gm)}
-  if(!g.melee&&hasA('scope'))gun.add(mk(BOX,MS('#22252b'),{y:3.8,z:-5,sx:1.8,sy:1.8,sz:7}),mk(BOX,MB('#5aa9ff'),{y:3.8,z:-8.7,sx:1.4,sy:1.4,sz:.5,cast:false}));
-  if(!g.melee&&hasA('mag'))gun.add(mk(BOX,MS('#ffc23d'),{y:-4.8,z:-8,sx:2,sy:5.4,sz:2.8}));
-  if(!g.melee&&hasA('brake'))gun.add(mk(BOX,MS('#c9ced6'),{z:-g.len-.4,sx:3.8,sy:3.8,sz:2.6}));
-  if(!g.melee&&hasA('laser'))gun.add(mk(BOX,MS('#22252b'),{x:2.4,z:-6,sx:1.2,sy:1.2,sz:4}),mk(BOX,MB('#ff4a6a',{transparent:true,opacity:.5}),{x:2.4,z:-38,sx:.35,sy:.35,sz:60,cast:false}));
-  if(!g.melee&&hasA('tips'))gun.add(mk(BOX,MS('#8cc060'),{y:2.4,z:-1,sx:3.6,sy:1,sz:3}));
-  if(!g.melee&&hasA('caps'))gun.add(mk(BOX,MS('#ff7a4a'),{x:-2.4,z:-5,sx:1.4,sy:2.6,sz:5}));
+  /* weapons are modelled at twice the hero's voxel density: z runs from the grip (0) to the muzzle (L) */
+  gun=new T.Group();{const V=Vox(),GS=HS/2,L=Math.round(g.len/GS),D='#2b2f38',D2='#1c1e24',MT='#8d96a3',LG='#c9ced6',WD='#7a4a2b',WD2='#5a371f',OR='#ff8a2b',CY='#7fe6ff',
+      rz=(x0,y0,z0,x1,y1,z1,c,ch)=>{for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)if(Math.min(x-x0,x1-x)+Math.min(y-y0,y1-y)>=ch)for(let z=z0;z<=z1;z++)V.set(x,y,z,c);return V},
+      grip=(z,c=D2)=>{for(let i=0;i<10;i++)V.box(-2,-5-i,z-(i>>2),1,-5-i,z+4-(i>>2),i%3===1?'#2f323b':c)},trig=z=>V.box(-1,-10,z,0,-10,z+7,D2).box(-1,-9,z+7,0,-5,z+7,D2).box(-1,-8,z+3,0,-5,z+3,MT);
+    if(gi==='smg')for(const x0 of [-10,5]){V.box(x0,-4,0,x0+4,4,L-14,D).box(x0+1,5,2,x0+3,5,L-16,'#4a4f5c').paint(x0,-4,0,x0+4,-4,L-14,D2);const sd=x0<0?x0:x0+4;V.paint(sd,0,9,sd,2,16,MT).paint(sd,-2,3,sd,-2,L-16,'#3a3f4a');
+        rz(x0,-3,L-14,x0+4,3,L-8,'#3a3f4a',1);for(let z=L-13;z<L-8;z+=2)V.paint(sd,-1,z,sd,1,z,D2);V.box(x0+1,-1,L-8,x0+3,1,L-1,MT).box(x0+1,-1,L,x0+3,1,L,D2).set(x0+2,0,L,'#000000')
+        .box(x0+1,-18,10,x0+3,-5,14,D2).box(x0+1,-19,10,x0+3,-19,14,OR).box(x0+1,-12,1,x0+3,-5,5,'#2f323b').box(x0+2,6,L-17,x0+2,7,L-17,OR).set(x0+1,6,2,D2).set(x0+3,6,2,D2).box(x0+1,-2,-5,x0+3,2,-1,D2).box(x0+2,-9,6,x0+2,-9,9,D2)}
+    else if(gi==='scatter'){V.box(-2,-9,-16,1,0,-12,WD).box(-2,-7,-11,1,1,-6,WD).box(-2,-5,-5,1,2,2,WD).box(-2,-9,-17,1,0,-17,D2).paint(-2,-8,-16,1,-8,-12,WD2).paint(-2,-4,-11,1,-4,-6,WD2).paint(-2,-2,-5,1,-2,2,WD2);
+      rz(-3,-4,3,2,4,22,D,1);V.paint(-3,-1,8,-3,1,16,MT).paint(2,-1,8,2,1,16,MT).set(-3,0,12,D2).set(2,0,12,D2).box(-1,5,4,0,5,6,D2);rz(-4,0,23,-1,3,L-1,MT,1);rz(0,0,23,3,3,L-1,MT,1);
+      V.box(-3,1,L,-2,2,L,'#000000').box(1,1,L,2,2,L,'#000000').box(-1,4,23,0,4,L-4,D2).box(-1,5,L-4,0,5,L-3,OR).box(-1,-3,23,0,-1,L-6,D2);rz(-4,-6,28,3,-2,44,WD,1);for(let z=30;z<44;z+=3)V.paint(-4,-6,z,3,-2,z,WD2);trig(9)}
+    else if(gi==='rail'){rz(-3,-3,0,2,3,L-1,'#3f6fd9',1);V.box(-2,4,10,1,5,L-1,'#2f55b0').box(-2,-5,10,1,-4,L-1,'#2f55b0').paint(-3,-1,12,-3,0,L-4,CY).paint(2,-1,12,2,0,L-4,CY);
+      for(let z=14;z<L-6;z+=9){rz(-5,-6,z,4,6,z+1,LG,2);V.set(-5,0,z,CY).set(4,0,z,CY)}V.box(-2,4,L,1,5,L+4,CY).box(-2,-5,L,1,-4,L+4,CY).box(-1,-1,L,0,0,L+1,'#ffffff');
+      rz(-2,8,4,1,11,26,D2,1);V.box(-1,9,27,0,10,27,CY).box(-1,9,3,0,10,3,'#3a3f4a').box(-1,6,8,0,7,9,D2).box(-1,6,21,0,7,22,D2).box(-2,-10,14,1,-6,24,D2).set(-2,-8,16,CY).set(1,-8,16,CY).box(-2,-6,-14,1,2,-1,D).paint(-2,-2,-10,1,-1,-4,'#3f6fd9').box(-2,-7,-15,1,3,-15,D2);grip(2);trig(7)}
+    else if(gi==='flare'){rz(-6,-6,6,5,5,L-8,'#d94f3d',2);rz(-6,-6,12,5,5,13,'#ffe45c',2);rz(-6,-6,L-16,5,5,L-15,'#ffe45c',2);V.paint(-4,5,6,3,5,L-8,'#e86a58');rz(-7,-7,L-8,6,6,L-1,'#ffe45c',2);for(let k=-6;k<6;k+=3)V.paint(k,-7,L-8,k,6,L-1,D2);V.box(-4,-4,L-1,3,3,L-1,'#3b1a14');
+      rz(-5,-5,0,4,4,5,D,1);V.box(-1,6,2,0,7,4,D2).box(-1,6,10,0,8,11,D2).box(-6,-2,3,-6,1,5,MT).box(5,-2,3,5,1,5,MT);grip(1);trig(6)}
+    else if(gi==='blade'){rz(-2,-3,0,1,2,12,'#5a3a22',1);V.set(-2,0,3,MT).set(1,0,3,MT).set(-2,0,9,MT).set(1,0,9,MT).box(-2,-4,-1,1,3,0,D2).box(-3,-5,13,2,4,14,MT);
+      for(let z=15;z<=L;z++){const up=Math.min(6,((L-z)*1.3)|0),lo=z>L*.6?-8:-7;V.box(-1,lo,z,0,up,z,'#dfe6ee').box(-1,lo,z,0,lo,z,'#ffffff');if(up>=6){V.box(-1,6,z,0,6,z,'#b8c2cc');if(z<L-10)V.box(-1,3,z,0,3,z,'#b8c2cc')}}}
+    else if(gi==='katana'){for(let z=0;z<=16;z++)V.box(-1,-2,z,0,1,z,z%4<2?'#b53a2a':D2);for(let z=2;z<16;z+=4){V.set(-1,0,z,'#ffd23d');V.set(0,-1,z,'#ffd23d')}V.box(-1,-2,-1,0,1,-1,'#ffd23d');rz(-4,-5,17,3,4,18,'#ffd23d',2);V.box(-1,-2,19,0,1,20,'#c9a23a');
+      for(let z=21;z<=L;z++){const o=((z/L)**2*6)|0,up=Math.min(2,L-z-1);V.box(-1,-1+o,z,0,up+o,z,'#eef4ff').box(-1,-1+o,z,0,-1+o,z,'#ffffff');if(up>=2)V.box(-1,2+o,z,0,2+o,z,'#c9d3de');if(up>=1&&z%2)V.box(-1,o,z,0,o,z,'#ff9ab0')}}
+    else if(gi==='hammer'){rz(-2,-2,0,1,1,L-17,WD,1);for(let z=2;z<=12;z++)V.box(-2,-2,z,1,1,z,z%2?D2:'#2f323b');V.box(-2,-2,-1,1,1,-1,MT).box(-3,-3,L-19,2,2,L-17,D2);rz(-12,-9,L-16,11,8,L-1,'#6b7280',2);
+      V.paint(-12,-9,L-16,-12,8,L-1,MT).paint(11,-9,L-16,11,8,L-1,MT).paint(-12,-1,L-16,11,0,L-1,'#ffd070').paint(-1,-9,L-16,0,8,L-1,'#ffd070').paint(-10,8,L-16,9,8,L-1,'#7d8592');for(const x of [-7,6])V.set(x,3,L,'#3a3f4a').set(x,-4,L,'#3a3f4a')}
+    else if(gi==='mini'){rz(-6,-6,0,5,5,20,'#3a3f4a',2);V.paint(-4,5,0,3,5,20,'#4a4f5c');for(let z=3;z<19;z+=3)V.paint(-6,-2,z,-6,1,z,D2).paint(5,-2,z,5,1,z,D2);rz(-7,-7,21,6,6,24,'#ffc23d',2);
+      for(const q of [[-1,4],[-1,-5],[-5,2],[-5,-3],[3,2],[3,-3]])V.box(q[0],q[1],25,q[0]+1,q[1]+1,L-1,MT).box(q[0],q[1],L,q[0]+1,q[1]+1,L,D2);V.box(-1,-1,25,0,0,L-3,D2);rz(-6,-6,L-10,5,6,L-9,D2,2);rz(-6,-6,38,5,6,39,D2,2);
+      V.box(-1,6,4,0,9,5,D2).box(-1,9,4,0,10,16,D2).box(-1,6,15,0,9,16,D2).box(-10,-13,4,-5,-6,16,'#ffc23d').paint(-10,-13,4,-5,-13,16,'#c9952a').box(-4,-8,8,-3,-6,12,LG).box(-2,-4,-6,1,2,-1,D2);grip(1)}
+    else if(gi==='cannon'){rz(-7,-7,4,6,6,L-10,'#4a5a8a',2);V.paint(-5,6,4,4,6,L-10,'#6a7ab0').paint(-5,-7,4,4,-7,L-10,'#38466e');for(let z=8;z<L-12;z+=6)V.paint(-7,-3,z,-7,2,z+1,'#38466e').paint(6,-3,z,6,2,z+1,'#38466e');
+      rz(-8,-8,L-10,7,7,L-6,'#bfe0ff',2);rz(-5,-5,L-5,4,4,L-2,'#ffffff',2);V.box(-3,-3,L-1,2,2,L-1,CY).box(-1,7,10,0,10,L-14,'#bfe0ff').box(-9,-2,12,-8,1,L-16,'#bfe0ff').box(7,-2,12,8,1,L-16,'#bfe0ff');rz(-5,-5,0,4,4,3,D,1);grip(4);trig(9)}
+    else{rz(-4,-4,0,3,5,L-18,'#3a3f4a',1);rz(-4,3,2,3,7,L-22,OR,1);V.paint(-2,7,2,1,7,L-22,'#ffa24d');for(let z=6;z<L-26;z+=3)V.paint(-4,0,z,-4,2,z,D2).paint(3,0,z,3,2,z,D2);V.paint(-4,4,L-32,-4,5,L-25,'#ffe45c').paint(3,4,L-32,3,5,L-25,'#ffe45c');
+      rz(-3,-3,L-18,2,3,L-12,OR,1);rz(-2,-2,L-12,1,1,L-2,LG,1);V.box(-1,-1,L-1,0,0,L,MT).box(-2,-4,L-6,1,-3,L-1,D2);for(let i=0;i<15;i++)V.box(-2,-6-i,14+(i>>1),1,-6-i,19+(i>>1),i%4===3?D2:OR);
+      rz(-3,-3,-6,2,2,-1,MT,1);V.box(-2,-2,-7,1,1,-7,D2).box(-1,8,6,0,8,L-26,D2).box(-1,7,6,0,7,7,D2).box(-1,7,L-27,0,7,L-26,D2);grip(4);trig(9)}
+    if(!g.melee){if(hasA('scope')&&gi!=='rail'){rz(-2,8,8,1,11,22,D2,1);V.box(-1,9,23,0,10,23,'#5aa9ff').box(-1,6,10,0,7,11,D2).box(-1,6,19,0,7,20,D2)}
+      if(hasA('mag'))V.box(-2,-18,18,1,-5,23,'#ffc23d').paint(-2,-18,18,1,-18,23,'#c9952a');if(hasA('brake')){rz(-4,-4,L-2,3,3,L+2,LG,1);V.paint(-4,-1,L,-4,0,L,D2).paint(3,-1,L,3,0,L,D2)}
+      if(hasA('laser')){V.box(3,-3,10,5,-1,20,D2).box(4,-2,21,4,-2,21,'#ff4a6a');gun.add(mk(BOX,MB('#ff4a6a',{transparent:true,opacity:.5}),{x:2.4,z:-38,sx:.35,sy:.35,sz:60,cast:false}))}
+      if(hasA('tips'))V.box(-2,6,L-12,1,7,L-8,'#8cc060');if(hasA('caps'))V.box(-6,-2,8,-5,2,16,'#ff7a4a')}
+    const gm=voxMesh(V.m,[0,0,0,0],GS);gm.rotation.y=Math.PI;gun.add(gm)}
   muzzle=new T.Group();muzzle.add(mk(BALL,MB('#fff6c8'),{s:2.6,cast:false}),mk(DISC,glowMat(g.col),{s:30,cast:false}));muzzle.position.z=-g.len-2;muzzle.visible=false;gun.add(muzzle);
   gun.rotation.y=Math.PI;gun.position.set(0,10.5,21);gun.scale.setScalar(1/HS);hTop.add(gun);G=g}
 buildHero(save.outfit,save.hat,save.gun);scene.add(hero);
