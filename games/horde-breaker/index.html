@@ -2897,7 +2897,7 @@ function update(dt){
       const tg=z.g&&GN&&!B.on,gx=tg?GN.x:P.x,gz=tg?GN.z:P.z,dx=gx-z.x,dz=gz-z.z,d=Math.hypot(dx,dz)||1,reach=tg?d-Math.hypot(Math.max(0,Math.abs(dx)-L.genO.hw),Math.max(0,Math.abs(dz)-L.genO.hd))+z.r+3:z.r+6;if((frame+i)%8===0)route(z,gx,gz);
       let ux=dx/d,uz=dz/d;if(z.wp){const wx=z.wx-z.x,wz=z.wz-z.z,wd=Math.hypot(wx,wz);if(wd<5)z.wp=0;else{ux=wx/wd;uz=wz/wd}}
       /* in the crawl each chaser curves in from its own side while far away, so a horde fans out round the hero instead of queueing in one blob */
-      if(L.crawl&&!z.wp&&d>60){const f=Math.min(1,(d-60)/160)*Math.sin(z.ph*7.3)*.95,c=Math.cos(f),sn=Math.sin(f),vx=ux*c-uz*sn;uz=ux*sn+uz*c;ux=vx}z.a=Math.atan2(ux,uz);
+      if(L.crawl&&!z.wp&&d>120){const f=Math.min(1,(d-120)/200)*Math.sin(z.ph*7.3)*.55,c=Math.cos(f),sn=Math.sin(f),vx=ux*c-uz*sn;uz=ux*sn+uz*c;ux=vx}z.a=Math.atan2(ux,uz);
       if(z.born>0)z.born-=dt;
       else if((zr=zAI(z,dt,k,d,dx,dz,ux,uz,tg))){if(zr===3)return;if(zr===2)continue}
       else if(z.t==='s'){z.ft-=dt;if(d>100){const st=z.spd*k*dt;z.x+=ux*st;z.z+=uz*st}else if(d<70){const st=z.spd*.6*k*dt;z.x-=dx/d*st;z.z-=dz/d*st}if(z.ft<=0&&d<170&&spits.length<80){z.ft=2.6;z.at=1;spits.push({x:z.x,z:z.z,vx:dx/d*78,vz:dz/d*78,life:2.6})}}
@@ -3467,7 +3467,7 @@ function exBuild(L){const r=L.route;if(!r)return;const g=L.g,ti=r.ti,GW=100,Z=r.
     for(const q of r.gates)for(const s of [-1,1])for(let i=-((q.gw/22)|0);i<=((q.gw/22)|0);i++)F(q.h?q.x+i*22:q.x+s*40,q.h?q.z+s*40:q.z+i*22,q.h?11:36,q.h?36:11,lc);
     if(fl.length){const im=new T.InstancedMesh(BOX,M('#ffffff'),fl.length);fl.forEach((b,i)=>{dmy.rotation.set(0,0,0);dmy.position.set(b[0],.8+b[5]/2,b[1]);dmy.scale.set(b[2],b[5],b[3]);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix);im.setColorAt(i,exC.set(b[4]))});im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;g.add(im)}}}
 /* ---- zombies that wait ---- */
-function exDeploy(i){const r=lvl.route,z=r&&r.zones[i];if(!z||z.dep)return;z.dep=1;z.tot=0;for(const s of z.sp){const o=spawn(s.t,s.x,s.z,s.el?lvl.hp/.6:lvl.hp);if(!o)continue;o.idle=1;o.born=0;o.zn=i;o.pk=s.pk;o.a=rnd()*6.283;o.g=false;o.wd=rnd()*1.4;o.dm*=.6;if(s.el)o.el=1;z.tot++}}
+function exDeploy(i){const r=lvl.route,z=r&&r.zones[i];if(!z||z.dep)return;z.dep=1;z.tot=0;for(const s of z.sp){const o=spawn(s.t,s.x,s.z,s.el?lvl.hp/.6:lvl.hp);if(!o)continue;o.idle=1;o.born=0;o.zn=i;o.pk=s.pk;o.a=rnd()*6.283;o.g=false;o.wd=rnd()*.8;o.dm*=.6;if(s.el)o.el=1;z.tot++}}
 function exWake(z){const p=z.pk;if(p&&!p.aw){p.aw=time+.001;const Z=lvl.route&&lvl.route.zones[p.zn];if(Z&&!Z.eng){Z.eng=time+.001;Z.kt=time;Z.nw=time+3}if(pops.length<20)pop(z.x,z.z,34,'!','#ff8a7a',1)}z.idle=0;
   if(z.el&&!lvl.elite){lvl.elite=z;pop(z.x,z.z,56,(ZT[z.t].n||'Bruiser')+'!','#ff8a7a');sfx.thud();const Z=lvl.route&&lvl.route.zones[z.zn];if(Z&&!Z.open)exWave(Z,z.zn,Math.round(10+lvl.L/2))}}
 /* called from the zombie loop for an idle zombie: true while it keeps waiting (no chase, no pathing) */
