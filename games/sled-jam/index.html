@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sled Jam</title>
+<meta name="claude:search" content="Sled Jam is a traffic-jam puzzle from Thira Games, styled after mobile game ads. A snowy ski-resort lot is packed with snowmobiles and snowplows; tap one and it drives straight in the direction of its arrow. Clear the lot without crashing: each bump costs one of three hearts. Endless generated levels that are always solvable, with stars for clean runs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, a bit cheeky, "can you clear the jam?" ad energy
+   IDEA: a packed snowmobile lot at a ski resort after the last run of the day
+   PICTURE: the live lot itself: snowy stalls, colourful sleds with roof arrows, a ploughed road ring
+   COLOUR and TYPE: snow white and slate road, candy sled colours, red CTA; Lilita One + Nunito
+   LAYOUT: slim brand bar, lot centred in the stage, HUD pills on top */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:460px;max-width:1040px;margin:0 auto;overflow:hidden;background:#e9f2f8;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#1f3346d9;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.hearts{letter-spacing:2px;color:#ff6b5a}
+.left{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#1f3346d9;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#1f334699;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0005}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px}
+.stars{font-size:40px;letter-spacing:6px;margin:-4px 0 8px;color:#ccd}
+.stars b{color:var(--gold);font-weight:400}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+.alt{display:block;margin:14px auto 0;border:0;background:none;color:inherit;font:15px/1 Nunito;font-weight:800;text-decoration:underline;cursor:pointer;padding:10px}
+@media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Sled Jam</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="Snowmobile lot. Tap a sled to drive it out in the direction of its arrow."></canvas>
+  <div class="hud">
+    <span class="pill" id="hLv">Level 1</span>
+    <span class="pill hearts" id="hHp" aria-label="3 hearts left">♥♥♥</span>
+    <span class="pill left" id="hLeft">0 left</span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Can you clear the jam?</h2>
+    <p>The slopes are closed and the lot is packed. Tap a sled and it drives straight where its arrow points. Crash into another sled and you lose a heart. Lose all three and the level starts over.</p>
+    <button class="play" id="go">Play level 1</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <div class="stars" id="stars" aria-hidden="true"></div>
+    <h2 id="endTitle">Lot cleared!</h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Next level</button>
+    <button class="alt" id="replay" hidden>Replay this level</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d'),stage=$('stage');
+const COLS=['#e8452f','#2f7fe0','#ffb020','#3fb37f','#9b5de5','#ff6fae','#14b8c4','#ff8a3d'];
+const DX=[1,0,-1,0],DY=[0,1,0,-1];
+let save={level:1,stars:0};try{const s=JSON.parse(localStorage.getItem('tg-sledjam')||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem('tg-sledjam',JSON.stringify(save))}catch(e){}};
+let rs=1;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
+let level=save.level,C=6,R=8,cars=[],hp=3,bumps=0,state='intro',fx=[],muted=false,shake=0,hintT=0;
+/* ---------- grid helpers ---------- */
+const cells=v=>{const o=[];for(let i=0;i<v.len;i++)o.push(v.dir%2===0?[v.x+i,v.y]:[v.x,v.y+i]);return o};
+const front=v=>v.dir===0?[v.x+v.len-1,v.y]:v.dir===1?[v.x,v.y+v.len-1]:[v.x,v.y];
+function occ(list){const g=new Map();for(const v of list)if(v.state!=='gone'&&v.state!=='exit')for(const [x,y] of cells(v))g.set(x+','+y,v);return g}
+// free cells in front of v before the first blocker, and the blocker (null = clear road)
+function probe(v,g){let [x,y]=front(v),d=0;for(;;){x+=DX[v.dir];y+=DY[v.dir];if(x<0||y<0||x>=C||y>=R)return {d,hit:null};const b=g.get(x+','+y);if(b&&b!==v)return {d,hit:b};d++}}
+// returns a removal order, or the vehicles left stuck in a cycle
+function solve(list){let rest=list.slice();const order=[];
+  for(;;){const g=occ(rest);const free=rest.filter(v=>!probe(v,g).hit);if(!free.length)return {order,stuck:rest};for(const v of free){order.push(v);rest.splice(rest.indexOf(v),1)}if(!rest.length)return {order,stuck:[]}}}
+/* ---------- level generator: random packing, then break every cycle ---------- */
+function gen(L){rs=L*9973+31;
+  C=Math.min(9,5+Math.floor((L+1)/3));R=Math.min(12,7+Math.floor(L/2));
+  const fill=Math.min(.86,.62+L*.02),truck=Math.min(.22,.04+L*.015);
+  const list=[],taken=new Set();let tries=0;
+  while(tries<4000&&taken.size<C*R*fill){tries++;
+    const len=rnd()<truck?3:2,dir=(rnd()*4)|0,x=(rnd()*(dir%2===0?C-len+1:C))|0,y=(rnd()*(dir%2===0?R:R-len+1))|0;
+    const v={x,y,len,dir};if(cells(v).some(([a,b])=>taken.has(a+','+b)))continue;
+    cells(v).forEach(([a,b])=>taken.add(a+','+b));list.push(v)}
+  for(let k=0;k<200;k++){const s=solve(list);if(!s.stuck.length)break;
+    // flip a stuck sled to face a clear side if possible, else remove it
+    const v=s.stuck[(rnd()*s.stuck.length)|0];const g=occ(list.filter(u=>s.stuck.includes(u)));const opp=(v.dir+2)%4;
+    const t={...v,dir:opp};if(!probe(t,g).hit&&rnd()<.6)v.dir=opp;else list.splice(list.indexOf(v),1)}
+  // refill: keep adding sleds while the lot stays solvable
+  const used=new Set();list.forEach(v=>cells(v).forEach(([a,b])=>used.add(a+','+b)));
+  for(let k=0;k<1500&&used.size<C*R*fill;k++){const len=rnd()<truck?3:2,dir=(rnd()*4)|0,x=(rnd()*(dir%2===0?C-len+1:C))|0,y=(rnd()*(dir%2===0?R:R-len+1))|0;
+    const v={x,y,len,dir};if(cells(v).some(([a,b])=>used.has(a+','+b)))continue;list.push(v);
+    if(solve(list).stuck.length)list.pop();else cells(v).forEach(([a,b])=>used.add(a+','+b))}
+  list.forEach((v,i)=>Object.assign(v,{id:i,col:COLS[(rnd()*COLS.length)|0],state:'idle',off:0,vel:0,goal:0,wob:0,a:1}));
+  return list}
+/* ---------- play ---------- */
+function start(L){level=L;cars=gen(L);hp=3;bumps=0;state='play';fx=[];hintT=0;$('end').hidden=true;hud()}
+function hud(){$('hLv').textContent=`Level ${level}`;$('hHp').textContent='♥'.repeat(hp)+'♡'.repeat(3-hp);$('hHp').setAttribute('aria-label',`${hp} heart${hp===1?'':'s'} left`);$('hLeft').textContent=`${cars.filter(v=>v.state!=='gone'&&v.state!=='exit').length} left`}
+function tap(v){if(state!=='play'||v.state!=='idle')return;hintT=0;const g=occ(cars),p=probe(v,g);
+  if(!p.hit){v.state='exit';v.vel=4;sfx.go();hud();
+    if(!cars.some(u=>u.state==='idle'||u.state==='bump'))setTimeout(win,700)}
+  else{v.state='bump';v.goal=p.d+.18;v.vel=0;v.hit=p.hit;v.back=false;}}
+function onBump(v){v.hit.wob=1;shake=.25;bumps++;hp--;sfx.bump();const [fx0,fy0]=front(v);puff(fx0+.5+DX[v.dir]*(v.goal+.3),fy0+.5+DY[v.dir]*(v.goal+.3));hud();
+  if(hp<=0){state='over';setTimeout(()=>end(false),650)}}
+function win(){if(state!=='play')return;state='over';const st=bumps===0?3:bumps===1?2:1;save.level=Math.max(save.level,level+1);save.stars+=st;persist();sfx.win();confetti();setTimeout(()=>end(true,st),900)}
+function end(won,st=0){$('stars').innerHTML=won?'<b>'+'★'.repeat(st)+'</b>'+'★'.repeat(3-st):'';$('stars').hidden=!won;
+  $('endTitle').textContent=won?(st===3?'Perfect run!':'Lot cleared!'):'Crash-a-palooza!';
+  $('endTxt').textContent=won?(st===3?'Not a single bump. Smooth driving.':`${bumps} bump${bumps===1?'':'s'}. Clear it with no bumps for 3 stars.`):'Three crashes. Look at the arrows and find the sleds with a clear road.';
+  $('next').textContent=won?`Level ${level+1}`:'Try again';$('next').dataset.go=won?level+1:level;$('replay').hidden=!won;$('end').hidden=false}
+/* ---------- layout and input ---------- */
+let B={s:40,ox:0,oy:0};
+function layout(w,h){const top=60,pad=14,s=Math.min(64,(w-pad*2)/(C+1.6),(h-top-pad)/(R+1.6));B={s,ox:(w-C*s)/2,oy:top+(h-top-pad-R*s)/2}}
+cv.addEventListener('pointerdown',e=>{audio();if(state!=='play')return;const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left-B.ox)/B.s),y=Math.floor((e.clientY-r.top-B.oy)/B.s);
+  const v=cars.find(u=>u.state==='idle'&&cells(u).some(([a,b])=>a===x&&b===y));if(v)tap(v)});
+$('go').addEventListener('click',()=>{audio();$('intro').hidden=true;start(level)});
+$('next').addEventListener('click',()=>{audio();start(+$('next').dataset.go)});
+$('replay').addEventListener('click',()=>{audio();start(level)});
+$('reset').addEventListener('click',()=>{if(state!=='intro')start(level)});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const sfx={go:()=>{tone(90,.35,'sawtooth',.04,240);tone(180,.25,'square',.015,420)},bump:()=>{tone(140,.18,'square',.07,60);tone(520,.12,'triangle',.04,380)},
+  win:()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.14,'square',.05),i*90))};
+/* ---------- effects ---------- */
+function puff(x,y){for(let i=0;i<10;i++){const a=Math.random()*6.28,s=.8+Math.random()*1.6;fx.push({k:'p',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,d:.5})}fx.push({k:'b',x,y,t:0,d:.6})}
+function confetti(){for(let i=0;i<80;i++){const a=-Math.PI/2+(Math.random()-.5)*2.4,s=6+Math.random()*8;fx.push({k:'c',x:C/2,y:R/2,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,d:1.8,c:COLS[i%COLS.length],r:Math.random()*6})}}
+/* ---------- update ---------- */
+function update(dt){
+  for(const v of cars){v.wob=Math.max(0,v.wob-dt*3);
+    if(v.state==='exit'){v.vel=Math.min(22,v.vel+dt*40);v.off+=v.vel*dt;if(v.off>Math.max(C,R)+v.len+3)v.state='gone';
+      if(Math.random()<.5){const [a,b]=front(v);const bx=v.dir===0?v.x:v.dir===2?v.x+v.len-1:v.x,by=v.dir===1?v.y:v.dir===3?v.y+v.len-1:v.y;fx.push({k:'s',x:bx+.5+DX[v.dir]*(v.off-.4),y:by+.5+DY[v.dir]*(v.off-.4),t:0,d:.5})}}
+    else if(v.state==='bump'){if(!v.back){v.vel=Math.min(14,v.vel+dt*60);v.off+=v.vel*dt;if(v.off>=v.goal){v.off=v.goal;v.back=true;onBump(v)}}
+      else{v.off-=dt*5;if(v.off<=0){v.off=0;v.state='idle'}}}}
+  shake=Math.max(0,shake-dt);hintT+=dt;
+}
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect(x,y,w,h,r)}
+function drawSled(v,s){if(v.state==='gone')return;const horiz=v.dir%2===0,L=v.len*s,Wd=s;
+  const x0=B.ox+v.x*s+DX[v.dir]*v.off*s,y0=B.oy+v.y*s+DY[v.dir]*v.off*s,ccx=x0+(horiz?L:Wd)/2,ccy=y0+(horiz?Wd:L)/2;
+  const wob=v.wob>0?Math.sin(v.wob*30)*v.wob*.08:0;
+  cx.save();cx.translate(ccx,ccy);cx.rotate(v.dir*Math.PI/2+wob);
+  const l=L-s*.16,w=s*.74,hl=l/2,hw=w/2;
+  cx.fillStyle='#0b1f3326';rr(-hl+s*.05,-hw+s*.1,l,w,s*.2);cx.fill();                     // shadow
+  cx.fillStyle='#33404f';rr(-hl+s*.02,-hw-s*.04,l*.86,s*.12,3);cx.fill();rr(-hl+s*.02,hw-s*.08,l*.86,s*.12,3);cx.fill(); // skis/tracks
+  cx.fillStyle='#bcc6cf';rr(hl-s*.18,-hw-s*.05,s*.22,s*.14,4);cx.fill();rr(hl-s*.18,hw-s*.09,s*.22,s*.14,4);cx.fill(); // ski tips
+  const g=cx.createLinearGradient(0,-hw,0,hw);g.addColorStop(0,shade(v.col,30));g.addColorStop(.5,v.col);g.addColorStop(1,shade(v.col,-35));
+  cx.fillStyle=g;rr(-hl,-hw+s*.06,l,w-s*.12,s*.22);cx.fill();
+  cx.fillStyle='#ffffff40';rr(-hl+s*.08,-hw+s*.1,l-s*.3,s*.1,4);cx.fill();
+  if(v.len===3){cx.fillStyle='#ffd23d';cx.fillRect(hl-s*.1,-hw+s*.02,s*.1,w-s*.04);cx.fillStyle='#e0a400';for(let i=0;i<3;i++)cx.fillRect(hl-s*.1,-hw+s*.08+i*w*.3,s*.1,s*.06)}
+  cx.fillStyle='#1f2a36';rr(-hl+l*.3,-hw*.55,l*.24,hw*1.1,s*.12);cx.fill();                // seat
+  cx.fillStyle='#bfe6ffcc';rr(hl-l*.36,-hw*.62,s*.22,hw*1.24,s*.08);cx.fill();             // windshield
+  cx.fillStyle='#fff7c2';cx.beginPath();cx.arc(hl-s*.05,-hw*.5,s*.06,0,7);cx.arc(hl-s*.05,hw*.5,s*.06,0,7);cx.fill(); // lights
+  // arrow
+  const ax=-l*.12;cx.fillStyle='#fff';cx.strokeStyle='#0b1f33aa';cx.lineWidth=Math.max(1.5,s*.04);
+  cx.beginPath();cx.moveTo(ax+s*.26,0);cx.lineTo(ax-s*.04,-s*.2);cx.lineTo(ax-s*.04,-s*.08);cx.lineTo(ax-s*.28,-s*.08);cx.lineTo(ax-s*.28,s*.08);cx.lineTo(ax-s*.04,s*.08);cx.lineTo(ax-s*.04,s*.2);cx.closePath();cx.stroke();cx.fill();
+  cx.restore()}
+function shade(hex,p){const n=parseInt(hex.slice(1),16),f=c=>Math.max(0,Math.min(255,c+p));return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+const trees=Array.from({length:40},()=>({u:Math.random(),v:Math.random(),k:.7+Math.random()*.6}));
+function tree(x,y,k){cx.fillStyle='#0b1f3322';cx.beginPath();cx.ellipse(x+4,y+4,14*k,6*k,0,0,7);cx.fill();cx.fillStyle='#6b4a2b';cx.fillRect(x-2*k,y-6*k,4*k,8*k);
+  for(let i=0;i<3;i++){cx.fillStyle=i%2?'#2f7a55':'#256b4a';cx.beginPath();cx.moveTo(x,y-34*k+i*8*k);cx.lineTo(x-(14-i*2)*k*(1+i*.15),y-8*k-i*0);cx.lineTo(x+(14-i*2)*k*(1+i*.15),y-8*k);cx.fill()}
+  cx.fillStyle='#fff';cx.beginPath();cx.moveTo(x,y-34*k);cx.lineTo(x-5*k,y-26*k);cx.lineTo(x+5*k,y-26*k);cx.fill()}
+function draw(dt,t){
+  const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  layout(w,h);const s=B.s;
+  const sx=shake>0?(Math.random()-.5)*shake*20:0,sy=shake>0?(Math.random()-.5)*shake*20:0;
+  cx.setTransform(dpr,0,0,dpr,dpr*sx,dpr*sy);
+  cx.fillStyle='#eef5fa';cx.fillRect(-20,-20,w+40,h+40);
+  const rx=B.ox-s*.8,ry=B.oy-s*.8,rw=C*s+s*1.6,rh=R*s+s*1.6;
+  // trees outside the road
+  for(const tr of trees){const x=tr.u*w,y=60+tr.v*(h-60);if(x>rx-18&&x<rx+rw+18&&y>ry-10&&y<ry+rh+36)continue;tree(x,y,tr.k*Math.min(1.3,s/44))}
+  // road ring
+  cx.fillStyle='#5d6b7a';rr(rx,ry,rw,rh,s*.5);cx.fill();
+  cx.strokeStyle='#ffffffaa';cx.lineWidth=Math.max(1.5,s*.05);cx.setLineDash([s*.3,s*.3]);rr(rx+s*.4,ry+s*.4,rw-s*.8,rh-s*.8,s*.3);cx.stroke();cx.setLineDash([]);
+  // lot
+  cx.fillStyle='#f7fbff';rr(B.ox-s*.08,B.oy-s*.08,C*s+s*.16,R*s+s*.16,s*.18);cx.fill();
+  cx.strokeStyle='#c9d9e6';cx.lineWidth=1.5;for(let i=1;i<C;i++){cx.beginPath();cx.moveTo(B.ox+i*s,B.oy+s*.12);cx.lineTo(B.ox+i*s,B.oy+R*s-s*.12);cx.stroke()}
+  for(let j=1;j<R;j++){cx.beginPath();cx.moveTo(B.ox+s*.12,B.oy+j*s);cx.lineTo(B.ox+C*s-s*.12,B.oy+j*s);cx.stroke()}
+  // snow trails
+  for(const q of fx)if(q.k==='s'){cx.globalAlpha=.5*(1-q.t/q.d);cx.fillStyle='#c9d9e6';cx.beginPath();cx.arc(B.ox+q.x*s,B.oy+q.y*s,s*.18,0,7);cx.fill()}cx.globalAlpha=1;
+  const idle=cars.filter(v=>v.state!=='exit'&&v.state!=='gone'),moving=cars.filter(v=>v.state==='exit');
+  cx.save();cx.beginPath();cx.rect(rx,ry,rw,rh);cx.clip();for(const v of idle)drawSled(v,s);for(const v of moving)drawSled(v,s);cx.restore();
+  // hint for new players: pulse a sled with a clear road
+  if(state==='play'&&level<=2&&hintT>2.2){const g=occ(cars),v=cars.find(u=>u.state==='idle'&&!probe(u,g).hit);if(v){const p=(t%1.1)/1.1,c=cells(v),mx=c.reduce((a,b)=>a+b[0],0)/c.length,my=c.reduce((a,b)=>a+b[1],0)/c.length;
+    cx.strokeStyle=`rgba(232,69,47,${1-p})`;cx.lineWidth=4;cx.beginPath();cx.arc(B.ox+(mx+.5)*s,B.oy+(my+.5)*s,s*(.5+p*.6),0,7);cx.stroke();
+    cx.fillStyle='#fffffff0';cx.strokeStyle='#1f3346';cx.lineWidth=2;cx.beginPath();cx.arc(B.ox+(mx+.75)*s,B.oy+(my+.95)*s+Math.sin(t*6)*4,s*.2,0,7);cx.fill();cx.stroke()}}
+  for(const q of fx){q.t+=dt;if(q.k==='s')continue;cx.globalAlpha=Math.max(0,1-q.t/q.d);
+    if(q.k==='p'){q.x+=q.vx*dt;q.y+=q.vy*dt;cx.fillStyle='#ffffff';cx.beginPath();cx.arc(B.ox+q.x*s,B.oy+q.y*s,s*.14*(1+q.t*2),0,7);cx.fill()}
+    else if(q.k==='b'){cx.font=`${s*.5}px 'Lilita One',system-ui`;cx.textAlign='center';cx.lineWidth=5;cx.strokeStyle='#1f3346';cx.strokeText('BONK!',B.ox+q.x*s,B.oy+(q.y-.6-q.t)*s);cx.fillStyle='#ffc23d';cx.fillText('BONK!',B.ox+q.x*s,B.oy+(q.y-.6-q.t)*s)}
+    else{q.vy+=14*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;cx.fillStyle=q.c;cx.save();cx.translate(B.ox+q.x*s,B.oy+q.y*s);cx.rotate(q.t*8+q.r);cx.fillRect(-5,-3,10,6);cx.restore()}}
+  cx.globalAlpha=1;fx=fx.filter(q=>q.t<q.d);
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state==='play'||state==='over')update(dt);draw(dt,now/1000);requestAnimationFrame(loop)}
+$('go').textContent=`Play level ${level}`;
+cars=gen(level);hud();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
