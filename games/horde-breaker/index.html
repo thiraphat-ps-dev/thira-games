@@ -81,13 +81,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .mini.rn{right:104px;bottom:110px;width:98px;height:44px;border-color:#4ab8ff}.mini.rn.on{background:#2a55b8;border-color:#ffe45c}
 .mini.it{right:16px;bottom:136px;width:78px;height:48px;border-color:#59d96b}
 .mini.jp{right:16px;bottom:192px;width:78px;height:46px;border-color:#ffb04a}
+.mini.cl{right:104px;bottom:162px;width:98px;height:48px;border-color:#ff7ab8}.mini.cl.cd{opacity:.45}
 .mini:disabled{opacity:.5}
 .mini small,.dash small{display:block;font:800 11px/1.3 var(--bd);color:var(--mu)}@media(hover:none){.mini small,.dash small{display:none}}
 .stage.m .goal,.stage.m #hKills,.stage.m .xp,.stage.m #reset,.stage.m #hLv,.stage.m .pl,.stage.m .zoom,.stage.m .mini,.stage.m .dash,.stage.m .combo,.stage.m .skbar{display:none}
 
 /* ---------- shared panel pieces ---------- */
-.tabs{display:flex;gap:4px;background:var(--p2);border-radius:14px;padding:4px}
-.tabs button{flex:1 1 0;border:0;border-radius:10px;padding:11px 6px;background:none;color:var(--mu);font:16px/1 var(--hd);cursor:pointer;white-space:nowrap}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;background:var(--p2);border-radius:14px;padding:4px}
+.tabs button{flex:1 0 auto;border:0;border-radius:10px;padding:11px 9px;background:none;color:var(--mu);font:16px/1 var(--hd);cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected=true]{background:var(--ac);color:#1a1206}
 .sub{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sub:has(.chip){grid-template-columns:repeat(4,1fr)}.sub:empty{display:none}
 .slot{display:grid;grid-template-columns:30px 1fr;column-gap:8px;align-items:center;text-align:left;border:2px solid var(--ln);background:var(--p2);border-radius:12px;padding:8px;font:800 14px/1.15 var(--bd);cursor:pointer;overflow:hidden}
@@ -186,6 +187,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
   <button class="mini sw" id="swap" aria-label="Swap weapon" hidden><span id="swapT"></span><small>Q</small></button>
   <button class="mini it" id="use" aria-label="Use item"><span id="useT"></span><small>F</small></button>
   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+  <button class="mini cl" id="cls" aria-label="Class ability" hidden><span id="clsT"></span><small>G</small></button>
   <button class="mini jp" id="jump" aria-label="Jump">Jump<small>Space</small></button>
   <button class="mini rn" id="run" aria-label="Run on or off">Run<small>Shift</small></button>
   <div class="combo" id="combo" hidden><span id="cN">x0</span><small>combo</small></div>
@@ -205,7 +207,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <div class="logo"><h1>Horde <b>Breaker</b></h1></div>
     <div class="sheet">
       <div class="mhead"><div><strong>Lot <span id="mLot">1</span></strong><span id="mInfo"></span></div><button class="who" id="who" aria-label="Change player"></button></div>
-      <div class="tabs" id="tabs"><button data-t="load">Loadout</button><button data-t="look">Look</button><button data-t="pet">Pets</button><button data-t="bag">Bag</button><button data-t="shop">Shop</button></div>
+      <div class="tabs" id="tabs"><button data-t="load">Loadout</button><button data-t="look">Look</button><button data-t="cls">Class</button><button data-t="pet">Pets</button><button data-t="bag">Bag</button><button data-t="shop">Shop</button></div>
       <div class="mbody"><div class="sub" id="sub"></div><div class="opts" id="opts"></div><div class="opts" id="mods" hidden></div></div>
       <div class="mfoot"><p class="info" id="menuTxt"></p><div class="acts" id="acts"></div><button class="play" id="go">Play lot 1</button></div>
     </div>
@@ -865,6 +867,8 @@ function paintMenu(){$('mLot').textContent=save.level;$('mInfo').textContent=TH[
   else if(tab==='look'){for(const k of ['outfit','hat','back','face'])el(sub,'chip'+(lookSel===k?' on':''),k[0].toUpperCase()+k.slice(1),()=>lookSel=k);const C=CAT[lookSel];
     for(const id in C){const it=C[id],on=id===save[lookSel];el(box,'opt'+(on?' on eq':''),`<i style="background:${it.col||it.top}"></i>${it.n}<b>${on?'Wearing':'Wear'}</b>`,()=>{save[lookSel]=id;persist();sfx.good();heroPv()})}info=(C[save[lookSel]].d||'Just for looks.')+' Every look is unlocked and free.'}
   else if(tab==='bag'){gearList(null);info='Bag '+save.inv.length+'/30. '+info;const junk=save.inv.filter(i=>i.r===0).length;if(junk>1&&typeof sel!=='number')act('Sell all Worn gear · +'+junk*8+' coins',()=>{save.coins+=junk*8;save.inv=save.inv.filter(i=>i.r>0);sel=null;persist();sfx.gem()})}
+  else if(tab==='cls'){const k=CLS[sel]?sel:clsId(),q=CLS[k];for(const id in CLS){const c=CLS[id],on=clsId()===id;el(box,'opt'+(k===id?' on':'')+(on?' eq':''),`<i style="background:${c.col||'#0006'}"></i>${c.n}<b>${on?'Your class':c.ab||'No ability'}</b>`,()=>sel=id)}
+    info=q.n+': '+q.d+(q.perks&&q.perks.length?' '+q.perks.join('. ')+'.':'');if(clsId()!==k)act('Play as '+q.n,()=>{clsSet(k);sfx.good()})}
   else if(tab==='pet'){const k=sel==='none'||PET[sel]?sel:save.pet;el(box,'opt'+(k==='none'?' on':'')+(save.pet==='none'?' eq':''),`<i style="background:#0006"></i>No pet<b>${save.pet==='none'?'Chosen':'Free'}</b>`,()=>sel='none');
     for(const id in PET){const q=PET[id],on=save.pet===id;el(box,'opt'+(k===id?' on':'')+(on?' eq':''),`<i style="background:${q.col}"></i>${q.n}<b>${on?'With you':petOwn(id)?'Owned':q.c+' coins'}</b>`,()=>sel=id)}
     if(k==='none'){info='Go without a pet.';if(save.pet!=='none')act('Leave pet at home',()=>{petSet('none');sfx.good()})}
@@ -921,7 +925,7 @@ $('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted
 function openPick(){xp-=need;plv++;need=Math.round(need*1.18+3);prev=state;state='pick';joy=null;joyPaint();for(const k in keys)keys[k]=0;sfx.lvl();
   rollSkills();$('pick').hidden=false}
 function rollSkills(){const box=$('skills'),full=SK.filter(s=>sk[s.id]&&s.id!=='heal').length>=8;box.textContent='';let pool=SK.filter(s=>(sk[s.id]||0)<s.max&&(s.id==='heal'||sk[s.id]||!full));
-  for(let i=0;i<3&&pool.length;i++){const mine=pool.filter(s=>sk[s.id]&&s.id!=='heal'),src=mine.length&&Math.random()<.45?mine:pool,s=src[(Math.random()*src.length)|0],lv=sk[s.id]||0,b=document.createElement('button');pool=pool.filter(q=>q!==s);
+  for(let i=0;i<3&&pool.length;i++){const mine=pool.filter(s=>sk[s.id]&&s.id!=='heal'),src=mine.length&&Math.random()<.45?mine:pool,s=(()=>{let w=0;for(const q of src)w+=clsWeight(q);w*=Math.random();for(const q of src)if((w-=clsWeight(q))<=0)return q;return src[0]})(),lv=sk[s.id]||0,b=document.createElement('button');pool=pool.filter(q=>q!==s);
     let pips='';if(s.max<9)for(let k=0;k<s.max;k++)pips+=`<u${k<=lv?' class="on"':''}></u>`;b.className='sk'+(lv||s.max>9?'':' new');
     b.innerHTML=`<i class="si">${ico(s)}</i><div><em class="tag" style="background:${SKC[s.c][1]}">${SKC[s.c][0]}${lv||s.max>9?'':' · new'}</em><strong>${s.n}</strong><span>${s.d}</span></div><b class="pips">${pips}</b>`;
     b.addEventListener('click',()=>{if(state!=='pick')return;sk[s.id]=lv+1;s.f();$('pick').hidden=true;state=prev;sfx.good();pop(P.x,P.z,44,s.n,SKC[s.c][1]);nova();paintSk()});box.appendChild(b)}
@@ -1255,7 +1259,8 @@ function render(dt){
   for(const p of pops){const [x,y]=screen(p.x,p.h+p.t*40,p.z,w,h),e=Math.min(1,p.t*7);p.el.style.transform=`translate(${clamp(x,110,Math.max(110,w-110))}px,${y}px) translate(-50%,-50%) scale(${.5+.5*e})`;p.el.style.opacity=1-p.t*p.t}
   $('flash').style.opacity=calm?0:flashV*.6;$('flashW').style.opacity=calm?0:flashWv*.5;$('hint').hidden=!(hint&&state==='ready');
 }
-function hud(){$('hPlv').textContent=plv;$('hHpB').style.width=clamp(P.hp/P.max,0,1)*100+'%';{const t=Math.ceil(P.hp)+' / '+P.max;if($('hHpT').textContent!==t)$('hHpT').textContent=t}$('hStB').style.width=(P.st==null?100:P.st)+'%';$('hStB').style.background=P.ex?'#ff7a4a':'#4ac8ff';$('hLv').textContent='Lot '+save.level;$('hCoins').textContent=save.coins+runC;$('go').textContent='Play lot '+save.level+' ▶';$('hKills').textContent=kills+' down';
+$('cls').addEventListener('pointerdown',e=>{e.preventDefault();audio();clsAbility()});
+function hud(){{const c=CLS[clsId()],b=$('cls');b.hidden=!c.ab||state==='menu';if(c.ab){if($('clsT').textContent!==c.ab)$('clsT').textContent=c.ab;b.classList.toggle('cd',clsCd()<1)}}$('hPlv').textContent=plv;$('hHpB').style.width=clamp(P.hp/P.max,0,1)*100+'%';{const t=Math.ceil(P.hp)+' / '+P.max;if($('hHpT').textContent!==t)$('hHpT').textContent=t}$('hStB').style.width=(P.st==null?100:P.st)+'%';$('hStB').style.background=P.ex?'#ff7a4a':'#4ac8ff';$('hLv').textContent='Lot '+save.level;$('hCoins').textContent=save.coins+runC;$('go').textContent='Play lot '+save.level+' ▶';$('hKills').textContent=kills+' down';
   if(lvl){const L=lvl,b=L.boss,left=Math.max(0,Math.ceil(L.dur-time));const cp=L.cart?(L.cart.x-L.cart.x0)/(L.cart.x1-L.cart.x0):0;$('hTime').textContent=b.on?'Boss fight':L.cart?'Escort '+Math.floor(cp*100)+'%':'Boss in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');{const g=b.on?'Beat The Foreman to clear the lot':GOAL[L.obj],e=$('hGoal');if(e.textContent!==g)e.textContent=g}$('hBar').style.width=(L.cart?cp:clamp(time/L.dur,0,1))*100+'%';
     const e=L.elite,show=state!=='menu'&&state!=='win'&&((b.on&&b.hp>0)||!!e);$('boss').hidden=!show;
     if(show){$('hBossN').textContent=b.on?'The Foreman':'Bruiser';$('hBoss').style.width=clamp(b.on?b.hp/b.max:e.hp/e.max,0,1)*100+'%'}}
