@@ -171,6 +171,19 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
   .stats{grid-template-columns:1fr}.tabs button{font-size:15px;padding:11px 2px}.card{padding:16px}.card h2{font-size:30px}
   .slot{grid-template-columns:24px 1fr;padding:7px 6px;font-size:13px}.slot i{width:24px;height:24px}
 }
+/* ---------- active skill buttons, picker rarity, cursed and mastery cards (appended) ---------- */
+.mini.ac{overflow:hidden;border-color:#ffe45c;font-size:14px}
+.mini.ac i{position:absolute;left:0;right:0;bottom:0;height:0;background:#000c}.mini.ac span,.mini.ac small{position:relative}
+.mini.ac.a1{right:16px;bottom:246px;width:78px;height:46px}
+.mini.ac.a2{right:104px;bottom:218px;width:98px;height:46px}
+.mini.ac.cd{border-color:#8d8a5c}
+.sk.r1{border-color:#4ab8ff}
+.sk.r2{border-color:var(--gold);background:linear-gradient(#ffc23d2e,#ffc23d0d),var(--p2);box-shadow:0 0 0 2px #ffc23d55}
+.sk.cur{border-color:#e0457a;background:linear-gradient(#e0457a2e,#e0457a0d),var(--p2)}
+.sk.mut{border-color:#3fe0d0}
+.sk .tag{margin-right:4px}.sk .tag.t2{background:#ffffff2e;color:#fff}.sk .tag.rr1{background:#4ab8ff}.sk .tag.rr2{background:var(--gold)}
+.sk mark{background:none;color:#ff9a8a}
+.skbar i.mu{border-color:#3fe0d0}
 @media(prefers-reduced-motion:reduce){.hint i{animation:none}}
 </style>
 </head>
@@ -190,6 +203,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
   <button class="mini cl" id="cls" aria-label="Class ability" hidden><span id="clsT"></span><small>G</small></button>
   <button class="mini jp" id="jump" aria-label="Jump">Jump<small>Space</small></button>
   <button class="mini rn" id="run" aria-label="Run on or off">Run<small>Shift</small></button>
+  <button class="mini ac a1" id="act1" aria-label="Active skill 1" hidden><i id="act1Cd"></i><span id="act1T"></span><small>1</small></button>
+  <button class="mini ac a2" id="act2" aria-label="Active skill 2" hidden><i id="act2Cd"></i><span id="act2T"></span><small>2</small></button>
   <div class="combo" id="combo" hidden><span id="cN">x0</span><small>combo</small></div>
   <div class="hint" id="hint" hidden><i></i>Drag anywhere, or use W A S D, to move. Your weapon fires on its own at zombies inside the ring.</div>
   <div class="hud">
@@ -1177,12 +1192,9 @@ $('reset').addEventListener('click',()=>{if(state!=='menu'){save.coins+=runC;run
 $('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
 function openPick(){xp-=need;plv++;need=Math.round(need*1.18+3);prev=state;state='pick';joy=null;joyPaint();for(const k in keys)keys[k]=0;sfx.lvl();
   rollSkills();$('pick').hidden=false}
-function rollSkills(){const box=$('skills'),full=SK.filter(s=>sk[s.id]&&s.id!=='heal').length>=8;box.textContent='';let pool=SK.filter(s=>(sk[s.id]||0)<s.max&&(s.id==='heal'||sk[s.id]||!full));
-  for(let i=0;i<3&&pool.length;i++){const mine=pool.filter(s=>sk[s.id]&&s.id!=='heal'),src=mine.length&&Math.random()<.45?mine:pool,s=(()=>{let w=0;for(const q of src)w+=clsWeight(q);w*=Math.random();for(const q of src)if((w-=clsWeight(q))<=0)return q;return src[0]})(),lv=sk[s.id]||0,b=document.createElement('button');pool=pool.filter(q=>q!==s);
-    let pips='';if(s.max<9)for(let k=0;k<s.max;k++)pips+=`<u${k<=lv?' class="on"':''}></u>`;b.className='sk'+(lv||s.max>9?'':' new');
-    b.innerHTML=`<i class="si">${ico(s)}</i><div><em class="tag" style="background:${SKC[s.c][1]}">${SKC[s.c][0]}${lv||s.max>9?'':' · new'}</em><strong>${s.n}</strong><span>${s.d}</span></div><b class="pips">${pips}</b>`;
-    b.addEventListener('click',()=>{if(state!=='pick')return;sk[s.id]=lv+1;s.f();$('pick').hidden=true;state=prev;sfx.good();pop(P.x,P.z,44,s.n,SKC[s.c][1]);nova();paintSk()});box.appendChild(b)}
-  $('rr').textContent=rrN?'Reroll ('+rrN+' left)':'No rerolls left';$('rr').disabled=!rrN;$('pickTxt').textContent=full?'All 8 skill slots are full. Level up what you have.':'Pick one skill. You can hold 8 different skills in a run.'}
+function rollSkills(){const box=$('skills'),o=yOffers(),m=o.mut;box.textContent='';for(const q of o.list)box.appendChild(yCard(q));
+  $('rr').textContent=m?'Mastery choice':rrN?'Reroll ('+rrN+' left)':'No rerolls left';$('rr').disabled=!!m||!rrN;
+  $('pickTxt').textContent=m?m.n+' is mastered. Choose one mutation for it. You only get this choice once.':o.full?'All 8 skill slots are full. Level up what you have'+(o.actFull?'.':', or take an active skill.'):'Pick one skill. You can hold 8 different skills, plus 2 active skills on keys 1 and 2.'}
 $('rr').addEventListener('click',()=>{if(state!=='pick'||!rrN)return;rrN--;sfx.good();rollSkills()});
 function showEnd(win,reward){$('endLoot').innerHTML=runLoot.length?'Gear found: '+runLoot.map(l=>`<b class="lt" style="background:${RAR[l.r][1]}">${lootN(l)} ${lootD(l)}${l.sold?' (sold)':''}</b>`).join(''):'';$('endTitle').textContent=win?`Lot ${save.level-1} cleared!`:'Overrun!';
   $('endTxt').textContent=win?`${kills} zombies down and ${lvl.obj==='rush'?'the rush is over':'the Foreman is flat'}. +${reward} coins.`:`${loseWhy==='gen'?'The generator went down. ':''}${kills} zombies down. +${reward} coins. Keep moving, grab every gem and stack skills that work together.`;
@@ -1544,6 +1556,220 @@ function efPoll(dt){const v=efV,t=efT0,x=P.x,z=P.z;
   clearParts=function(...a){c0(...a);efq=[];efd=[];efr=[];efb=[];efp=[];efs=[];efRl=[];efV={};for(const s of efSl){s.on=0;s.m.visible=false}};
   update=function(dt,...a){const run=state==='run';u0(dt,...a);if(run&&state==='run')efPoll(slowT>0?dt*.3:dt);efTick(dt)};
   render=function(dt,...a){efDraw();r0(dt,...a)}}
+/* ---------- skill variety: active, weapon-bound, summon, legendary and cursed skills, plus mastery mutations ----------
+   Self-contained block, same pattern as the one above. Extra fields on a skill: k = kind ('act' player-fired, 'wpn' needs a weapon type,
+   'sum' summon, 'cur' cursed), r = rarity (0 common, 1 rare, 2 legendary), w = weapon test, ok = extra offer condition, x = the downside text.
+   It wraps clearParts, update, hurt, damage, shoot, slash, spawn, xsHit, hud and paintSk; rollSkills() draws what yOffers() returns. Y is the per-run state. */
+const yNew=()=>({act:[null,null],cd:[0,0],cdM:[1,1],mut:{},lures:[],bots:[],stl:[],spk:[],stasis:null,fire:null,strike:null,spikes:null,dK:1,rK:1,heat:0,hot:0,shotT:9,swingN:0,shotN:0,lust:0,lustT:0,streak:0,streakT:0,grudge:0,coreT:3,twAcc:0,twT:0,tw:null,crowT:2,bladeT:0,bl:null,orbT:[0,0,0,0],kh:0,hpRef:0,zap0:0,pul0:0,rev0:0,feast:0,botT:0});
+let Y=yNew();
+SKC.cur=['Cursed','#e0457a'];
+const YRN=['Common','Rare','Legendary'],YKN={act:'Active',sum:'Summon'},
+  yDir=()=>[Math.sin(P.a),Math.cos(P.a)],
+  /* every living zombie whose body touches the strip that starts at (x0,z0), runs len along (ux,uz) and is hw wide each side */
+  yLine=(x0,z0,ux,uz,len,hw,f)=>{for(const z of zs){if(z.hp<=0)continue;const dx=z.x-x0,dz=z.z-z0,t=dx*ux+dz*uz;if(t<-z.r||t>len+z.r)continue;if(Math.abs(dx*uz-dz*ux)<hw+z.r)f(z,t)}},
+  yBossLine=(x0,z0,ux,uz,len,hw)=>{const B=lvl.boss;if(!B.on||B.hp<=0)return false;const dx=B.x-x0,dz=B.z-z0,t=dx*ux+dz*uz;return t>-22&&t<len+22&&Math.abs(dx*uz-dz*ux)<hw+22},
+  yLearn=id=>{if(!Y.act.includes(id)){const i=Y.act[0]?1:0;Y.act[i]=id;Y.cd[i]=0}},
+  yGunOk=s=>!s.w||s.w(G);
+SK.push(
+  /* active skills: fired with 1 and 2 (or the two buttons), two at most per run */
+  {id:'aHook',k:'act',c:'utl',r:0,cd:9,n:'Tow Cable',d:'Fires a cable 210 ahead and drags the first 5 / 8 / 11 zombies on it to your feet, stunned for 1.2 seconds and hit for 150% damage. 9 second cooldown.',max:3,i:'..bbb.../.b...b../.b...b../.....b../....a.../...a..../..a...../.a......',f:()=>yLearn('aHook'),
+    use:lv=>{const [ux,uz]=yDir(),l=[];yLine(P.x,P.z,ux,uz,210,14,(z,t)=>{z._d=t;l.push(z)});l.sort((a,b)=>a._d-b._d);xBeam(P.x,P.z,P.x+ux*210,P.z+uz*210,'#ffd070',12,2.4);wave(P.x,P.z,30,'#ffd070',.3);tone(700,.18,'sawtooth',.04,160);
+      for(const z of l.slice(0,2+3*lv)){const dx=z.x-P.x,dz=z.z-P.z,d=Math.hypot(dx,dz)||1,v=Math.max(0,d-16)*8;z.kx=-dx/d*v;z.kz=-dz/d*v;xFrz(z,1.2);spark(z.x,13,z.z,'#ffd070',3,80,.3,.8);hurt(z,W.dmg*1.5)}
+      if(yBossLine(P.x,P.z,ux,uz,210,14))hurtBoss(W.dmg*1.5)}},
+  {id:'aSlow',k:'act',c:'def',r:1,cd:16,n:'Stasis Bubble',d:'Drops a bubble of radius 85 / 100 / 115 where you stand for 5 seconds. Zombies inside move 75% slower. 16 second cooldown.',max:3,i:'..aaaa../.a....a./a..b...a/a..b...a/a..bbb.a/a......a/.a....a./..aaaa..',f:()=>yLearn('aSlow'),
+    use:lv=>{Y.stasis={x:P.x,z:P.z,r:70+15*lv,t:5};wave(P.x,P.z,70+15*lv,'#7fb8ff',.5);flare(P.x,14,P.z,'#7fb8ff',90,.3);tone(420,.3,'sine',.05,140)}},
+  {id:'aDecoy',k:'act',c:'utl',r:0,cd:18,n:'Squeaky Decoy',d:'Throws a decoy 50 ahead for 6 seconds. Up to 40 zombies within 150 chase it instead of you, then it bursts for 300% / 450% / 600% damage in radius 65. 18 second cooldown.',max:3,i:'...bb.../...bb.../..aaaa../.a.aa.a./...aa.../...aa.../..a..a../.cc..cc.',f:()=>yLearn('aDecoy'),
+    use:lv=>{const [ux,uz]=yDir(),o={x:clamp(P.x+ux*50,-A+12,A-12),z:clamp(P.z+uz*50,-A+12,A-12)};pushOut(o,8);Y.lures=Y.lures.filter(q=>q.k!=='decoy'||!yFree(q));Y.lures.push({k:'decoy',x:o.x,z:o.z,t:6,r:150,cap:40,l:[],aq:0,tk:0,lv});wave(o.x,o.z,150,'#ffe45c',.5);smoke(o.x,4,o.z,4,12);tone(1500,.12,'square',.04,900)}},
+  {id:'aFire',k:'act',c:'pow',r:0,cd:12,n:'Fire Line',d:'Lights a wall of fire 170 long in the direction you face for 4 seconds. Zombies touching it take 80% / 120% / 160% damage per second. 12 second cooldown.',max:3,i:'......../.a..a..a/.a.aa.aa/aa.aa.aa/aaaaaaaa/abaabaab/bbabbabb/cccccccc',f:()=>yLearn('aFire'),
+    use:lv=>{const [ux,uz]=yDir();Y.fire={x:P.x+ux*20,z:P.z+uz*20,ux,uz,len:170,t:4,tk:0,lv};flare(P.x+ux*30,12,P.z+uz*30,'#ff8a2b',90,.3);tone(180,.3,'sawtooth',.05,70)}},
+  {id:'aOrb',k:'act',c:'pow',r:1,cd:20,n:'Orbital Strike',d:'Marks the densest group of zombies within 260. After 0.9 seconds a beam lands for 600% / 900% / 1200% damage in radius 60. 20 second cooldown.',max:3,i:'...bb.../...bb.../...bb.../..abba../.a.bb.a./a..bb..a/.a....a./..aaaa..',f:()=>yLearn('aOrb'),
+    use:lv=>{const c=[],B=lvl.boss;for(const z of zs){if(z.hp<=0)continue;const dx=z.x-P.x,dz=z.z-P.z;if(dx*dx+dz*dz<67600)c.push(z)}let best=null,bn=-1;const st=Math.max(1,Math.ceil(c.length/24));
+      for(let i=0;i<c.length;i+=st){const q=c[i];let n=0;for(const o of c){const ex=o.x-q.x;if(ex>55||ex<-55)continue;const ez=o.z-q.z;if(ex*ex+ez*ez<3025)n++}if(n>bn){bn=n;best=q}}
+      if(!best&&B.on&&B.hp>0&&(B.x-P.x)**2+(B.z-P.z)**2<9e4)best=B;if(!best){pop(P.x,P.z,46,'No target','#c9ced6',1);return false}
+      Y.strike={x:best.x,z:best.z,t:.9,lv};wave(best.x,best.z,60,'#ffe45c',.5);tone(1200,.5,'sine',.04,300)}},
+  {id:'aSpike',k:'act',c:'atk',r:0,cd:8,n:'Spike Row',d:'Seven spikes burst out of the ground in a row 170 long ahead of you. Every zombie within 20 of a spike is hit once for 200% / 300% / 400% damage and thrown back. 8 second cooldown.',max:3,i:'......../..b...../..a..b../.aa..a.b/.aa.aa.a/aaa.aaaa/aaaaaaaa/cccccccc',f:()=>yLearn('aSpike'),
+    use:lv=>{const [ux,uz]=yDir();Y.spikes={x:P.x,z:P.z,ux,uz,i:0,t:0,lv};tone(140,.2,'square',.05,60)}},
+  {id:'aBlink',k:'act',c:'atk',r:1,cd:7,n:'Phase Cut',d:'Blink 110 / 130 / 150 the way you are moving (or facing). Everything on the path takes 250% / 350% / 450% damage and you are untouchable for 0.5 seconds. 7 second cooldown.',max:3,i:'a......./.a...bb./..a.bbbb/...abbbb/c...abb./.c...a../..c...a./........',f:()=>yLearn('aBlink'),
+    use:lv=>{const m=P.mv>.05&&P.mx!=null,ux=m?P.mx:Math.sin(P.a),uz=m?P.mz:Math.cos(P.a),D=90+20*lv,x0=P.x,z0=P.z;let d=0;for(let s=8;d<D;s+=8){const q=Math.min(s,D),x=x0+ux*q,z=z0+uz*q;if(Math.abs(x)>A-8||Math.abs(z)>A-8||inObs(x,z))break;d=q}
+      if(d<16){pop(P.x,P.z,46,'Blocked','#c9ced6',1);return false}P.x=x0+ux*d;P.z=z0+uz*d;pushOut(P,6);P.inv=Math.max(P.inv,.5);
+      xBeam(x0,z0,P.x,P.z,'#c9a8ff',11,6);xBeam(x0,z0,P.x,P.z,'#ffffff',11,2);glow(x0,6,z0,'#b07aff',46,.4);wave(P.x,P.z,40,'#c9a8ff',.3);flare(P.x,13,P.z,'#c9a8ff',70,.25);tone(900,.12,'sine',.05,200);
+      yLine(x0,z0,ux,uz,d,16,z=>{spark(z.x,13,z.z,'#e8dcff',3,90,.3,.7);hurt(z,W.dmg*(1.5+lv))});if(yBossLine(x0,z0,ux,uz,d,16))hurtBoss(W.dmg*(1.5+lv))}},
+  /* weapon-bound skills: offered only while a matching weapon is in one of the two weapon slots, and they only work with that weapon in hand */
+  {id:'wWhirl',k:'wpn',c:'atk',r:0,wl:'Melee',w:g=>!!g.melee,n:'Follow-Through',d:'Melee weapons only. Every 4th swing is followed by a full spin that hits everything in reach for 80% / 120% / 160% damage.',max:3,i:'.aaaaa../a.....a./a.bbb..a/a.b..b.a/a.b.bb.a/a.b....a/.a.bbbb./..aaaa..',f:()=>up('wWhirl')},
+  {id:'wBlank',k:'wpn',c:'atk',r:0,wl:'Scatter',w:g=>!g.melee&&g.shots>=3,n:'Point Blank',d:'Multi-pellet guns only. Pellets that hit a zombie within 50 of you deal +40% / +80% / +120% damage and shove it twice as hard.',max:3,i:'......b./a....b../aa..b.b./aaab..../aaab..../aa..b.b./a....b../......b.',f:()=>up('wBlank')},
+  {id:'wOver',k:'wpn',c:'atk',r:0,wl:'Piercing',w:g=>!g.melee&&g.pierce>=2,n:'Overpenetration',d:'Piercing guns only. Each zombie a shot has already gone through adds +25% / +50% / +75% damage to its next hit.',max:3,i:'..c.c.c./..c.c.c./..c.c.cb/aaaaaaab/aaaaaaab/..c.c.cb/..c.c.c./..c.c.c.',f:()=>up('wOver')},
+  {id:'wCluster',k:'wpn',c:'pow',r:0,wl:'Explosive',w:g=>g.boom>0,n:'Cluster Charge',d:'Explosive guns only. Every hit throws out 2 / 3 / 4 bomblets that land within 40 and burst for 60% damage in radius 22.',max:3,i:'..b...../.aaa..b./aaaaa.a./aaaaa.../.aaa..b./......a./.b..b.../.a..a...',f:()=>up('wCluster')},
+  {id:'wRev',k:'wpn',c:'atk',r:0,wl:'Rapid-fire',w:g=>!g.melee&&g.rate>=8,n:'Spin-Up',d:'Rapid-fire guns only. Firing without a break builds up to +20% / +40% / +60% attack speed over 4 seconds. It drops when you stop.',max:3,i:'..aaaa../.a....a./a.....ba/a....b.a/a...b..a/a..bb..a/.a....a./..cccc..',f:()=>up('wRev')},
+  {id:'wPin',k:'wpn',c:'atk',r:0,wl:'Single-shot',w:g=>!g.melee&&g.shots<3&&g.pierce<2&&!g.boom&&g.rate<8,n:'Pinning Shot',d:'Single-shot guns only. Every 5th hit pins its target: frozen for 1 second and +100% / +150% / +200% damage.',max:3,i:'...bb.../..bbbb../...aa.../...aa.../...aa.../...aa.../.c.aa.c./..cccc..',f:()=>up('wPin')},
+  /* summons: allies that cannot be hurt */
+  {id:'sOrb',k:'sum',c:'pow',r:0,n:'Spark Orb',d:'1 / 2 / 3 orbs circle you. Each zaps the nearest zombie within 95 every 1.1 seconds for 120% damage.',max:3,i:'......../..aaa.../.abbba../.abbba.b/.abbba../..aaa.b./......../.c.c.c..',f:()=>up('sOrb')},
+  {id:'sBot',k:'sum',c:'pow',r:1,n:'Scrap Bots',d:'1 / 2 / 3 bots chase zombies within 170 of you and ram one every 0.8 seconds for 90% damage and a hard shove.',max:3,i:'..b..b../..aaaa../.abaaba./.aaaaaa./aaaaaaaa/a.aaaa.a/..c..c../.cc..cc.',f:()=>up('sBot')},
+  {id:'sCrow',k:'sum',c:'def',r:0,n:'Scarecrow',d:'Every 14 / 11 / 8 seconds a scarecrow stands where you are for 6 seconds. Up to 30 zombies within 120 attack it instead and take 60% / 100% / 140% damage per second.',max:3,i:'..aaaa../.aaaaaa./..bbbb../..bbbb../aaaaaaaa/...aa.../...aa.../...cc...',f:()=>up('sCrow')},
+  {id:'sBlade',k:'sum',c:'atk',r:1,n:'Ghost Blade',d:'A blade flies 44 ahead of the way you walk and cuts everything within 28 of it every 0.4 seconds for 70% / 110% / 150% damage.',max:3,i:'.......b/......ba/.....ba./....ba../.a.ba.../..aa..../.caa..../c..a....',f:()=>up('sBlade')},
+  /* legendary skills: one level each, rarely offered */
+  {id:'lTwin',c:'atk',r:2,n:'Echo Twin',d:'A ghost twin follows 30 behind you. Every 0.25 seconds it hits the zombie nearest to it for 50% of all the damage you fired in that time.',max:1,i:'.aa..cc./.aa..cc./aaaa.ccc/aaaacccc/.aa..cc./.aa..cc./.a.a.c.c/.a.a.c.c',f:()=>up('lTwin')},
+  {id:'lCore',c:'pow',r:2,n:'Overcharge Core',d:'Every 8 seconds a charged lance fires at your target: 900% damage to everything on a line 260 long.',max:1,i:'......../.....aa./bbbbbbba/bbbbbbbb/bbbbbbbb/bbbbbbba/.....aa./........',f:()=>{up('lCore');Y.coreT=1}},
+  {id:'lAct',c:'utl',r:2,ok:()=>!!Y.act[0],n:'Quick Hands',d:'Active skills recharge 40% faster, and every use also sets off a 300% damage burst in radius 85 around you.',max:1,i:'aaa..aaa/aba..aba/aaa..aaa/......../..b..b../...bb.../..b..b../........',f:()=>up('lAct')},
+  {id:'lHive',c:'pow',r:2,ok:()=>!!(sk.sOrb||sk.sBot||sk.sCrow||sk.sBlade),n:'Hive Mind',d:'Summons deal double damage, and you get 1 more Spark Orb and 1 more Scrap Bot if you have any.',max:1,i:'...aa.../.aa..aa./a..bb..a/a.bbbb.a/a.bbbb.a/a..bb..a/.aa..aa./...aa...',f:()=>up('lHive')},
+  {id:'lTrophy',c:'atk',r:2,n:'Trophy Rack',d:'+0.25% damage for every kill in this run, up to +125% at 500 kills.',max:1,i:'aaaaaaaa/a.aaaa.a/a.abaa.a/.aabaaa./..aaaa../...aa.../..aaaa../.cccccc.',f:()=>up('lTrophy')},
+  /* cursed skills: a strong upside with a real price; one level each and at most one offered per level-up */
+  {id:'cGlass',k:'cur',c:'cur',n:'Glass Cannon',d:'+60% damage.',x:'Curse: your max health is halved.',max:1,i:'..aaaa../.a..b.a./a..b...a/a.bb...a/a..bb..a/a...b..a/.a.b..a./..aaaa..',f:()=>{W.dmg*=1.6;P.max=Math.max(1,Math.round(P.max/2));P.hp=Math.min(P.hp,P.max)}},
+  {id:'cBlood',k:'cur',c:'cur',n:'Blood Pact',d:'Every kill heals 1.5 health.',x:'Curse: nothing else can heal you (no regeneration, medkits, pickups or Leech).',max:1,i:'...a..../..aaa.../..aaa.../.aaaaa../.abaaa../.abaaa../..aaa.../.c...c..',f:()=>{Y.hpRef=P.hp;Y.kh=0}},
+  {id:'cRush',k:'cur',c:'cur',n:'Bad Blood',d:'+35% attack speed.',x:'Curse: every zombie except the boss moves 15% faster.',max:1,i:'a..a..../.a..a.../..a..a.b/...a..ab/..a..a.b/.a..a.../a..a..../........',f:()=>{W.rate*=1.35;for(const z of zs){z.spd*=1.15;if(z.spd0)z.spd0*=1.15}}},
+  {id:'cDebt',k:'cur',c:'cur',n:'Loan Shark',d:'Gems give 50% more experience.',x:'Curse: you take 30% more damage.',max:1,i:'..aaaa../.a.bb.a./a.b....a/a..bb..a/a....b.a/.a.bb.a./..aaaa../...cc...',f:()=>{W.xpK=(W.xpK||1)+.5}},
+  {id:'cHeavy',k:'cur',c:'cur',n:'Lead Boots',d:'+2 projectiles per shot (blades hit 80% harder).',x:'Curse: you move 25% slower.',max:1,i:'......../.aa...../.aa...../.aaa..../.aaaaaa./.aaaaaa./cccccccc/cccccccc',f:()=>{W.shots+=2;W.spd*=.75}});
+/* rarity of the skills that were already here (anything not listed is common) */
+for(const id of ['multi','pierce','slayer','drone','zap','pulse','vamp','chain','rico','shard','exe','wisp','turret','revive','barrier','freeze','corpse','aura'])SK.find(s=>s.id===id).r=1;
+const YS={};for(const s of SK)YS[s.id]=s;
+/* mastery: once a skill here is at max level, the next level-up is a one-time choice between its two mutations. Y.mut[id] is 'a' or 'b'. */
+const MUT={
+  zap:[['Forked Storm','Every strike forks to 2 more zombies within 80 for 200% damage.'],['Thunderclap','Struck zombies and up to 8 others within 40 of each are stunned for 0.8 seconds.']],
+  pulse:[['Echo Pulse','A second pulse follows 0.4 seconds later for 300% damage.'],['Implosion','The pulse drags every zombie within 170 to your feet and stuns it for 0.6 seconds.']],
+  fire:[['Spreading Flames','A burning zombie that dies sets up to 6 zombies within 45 on fire.'],['White Heat','Burning zombies take 25% more damage from everything.']],
+  frost:[['Brittle','Slowed zombies take 30% more damage from everything.'],['Flash Freeze','Every hit has a 10% chance to freeze the zombie solid for 1.2 seconds.']],
+  crit:[['Deep Cut','Critical hits deal 3.2x damage instead of 2.2x.'],['Hot Streak','Each critical hit gives +5% attack speed for 3 seconds, stacking 6 times.']],
+  vamp:[['Feast','Every 12th kill heals 6 health on top.'],['Bloodlust','Each kill gives +2% damage for 4 seconds, stacking 12 times.']],
+  armor:[['Hard Cap','No single hit can take more than 14 health.'],['Grudge','Getting hit gives +40% damage for 5 seconds.']],
+  regen:[['Rally','Below 40% health Second Wind heals 3 times as fast.'],['Vigor','At 90% health or more you deal +18% damage.']],
+  barrier:[['Bursting Bubble','When the bubble blocks a hit it bursts for 500% damage in radius 75.'],['Afterglow','A blocked hit leaves you untouchable for 2 seconds.']],
+  thorns:[['Barbed','Spike Vest also freezes up to 40 zombies within 55 for 1 second.'],['Payback','Spike Vest sets off a second blast: 300% damage in radius 80.']]};
+/* what the level-up offers. Rules: a pending mastery comes first (2 mutation cards); otherwise 3 cards. Each card is 45% a skill you already
+   hold (if any can still level), else a rarity roll: Legendary 5% (+0.5% per Luck point, 10% at most), Rare 26%, Common the rest, falling to the
+   next lower tier when that tier is empty. Inside a tier: class favourites x2.5, weapon-bound x1.8. 22% of level-ups swap the third card for one
+   cursed skill (never more than one). New passive skills stop at 8 held, new active skills at 2 held; Field Medic is always allowed. */
+function yOffers(){const held=s=>sk[s.id]>0,full=SK.filter(s=>held(s)&&s.id!=='heal'&&s.k!=='act').length>=8,actFull=!!(Y.act[0]&&Y.act[1]);
+  const pend=SK.filter(s=>MUT[s.id]&&!Y.mut[s.id]&&(sk[s.id]||0)>=s.max);if(pend.length)return {full,actFull,mut:pend[0],list:[{s:pend[0],m:0},{s:pend[0],m:1}]};
+  const wOk=s=>!s.w||slotG.some(id=>id&&GUN[id]&&s.w(GUN[id]));
+  let pool=SK.filter(s=>(sk[s.id]||0)<s.max&&wOk(s)&&(!s.ok||s.ok())&&(s.id==='heal'||held(s)||(s.k==='act'?!actFull:!full)));
+  const curs=pool.filter(s=>s.k==='cur'),list=[],wt=q=>clsWeight(q)*(q.k==='wpn'?1.8:1),pL=Math.min(.1,.05+.005*((save.st&&save.st.luk)||0)),nCur=curs.length&&Math.random()<.22?1:0;pool=pool.filter(s=>s.k!=='cur');
+  for(let i=0;i<3-nCur&&pool.length;i++){const mine=pool.filter(s=>held(s)&&s.id!=='heal');let src=null;
+    if(mine.length&&Math.random()<.45)src=mine;else{const u=Math.random();for(let t=u<pL?2:u<pL+.26?1:0;t>=0;t--){src=pool.filter(s=>(s.r||0)===t);if(src.length)break}if(!src.length)src=pool}
+    let w=0;for(const q of src)w+=wt(q);w*=Math.random();let s=src[0];for(const q of src)if((w-=wt(q))<=0){s=q;break}pool=pool.filter(q=>q!==s);list.push({s})}
+  if(nCur)list.push({s:curs[(Math.random()*curs.length)|0]});return {full,actFull,list}}
+/* one picker card for an offer from yOffers(); pick(fn) is called with what to run when it is chosen */
+function yCard(o){const s=o.s,lv=sk[s.id]||0,b=document.createElement('button'),col=SKC[s.c][1],ic=`<i class="si">${ico(s)}</i>`;
+  if(o.m!=null){const m=MUT[s.id][o.m];b.className='sk mut';b.innerHTML=`${ic}<div><em class="tag" style="background:#3fe0d0">Mastery</em><em class="tag t2">${s.n}</em><strong>${m[0]}</strong><span>${m[1]}</span></div>`;
+    b.addEventListener('click',()=>{if(state!=='pick')return;Y.mut[s.id]=o.m?'b':'a';$('pick').hidden=true;state=prev;sfx.good();pop(P.x,P.z,44,'Mastery: '+m[0],'#3fe0d0');nova();paintSk()});return b}
+  let pips='';if(s.max<9&&s.max>1)for(let k=0;k<s.max;k++)pips+=`<u${k<=lv?' class="on"':''}></u>`;const nw=!(lv||s.max>9),r=s.r||0,kn=s.k==='wpn'?s.wl+' weapon':s.k==='act'?'Active'+(lv||Y.act[1]?'':' · key '+(Y.act[0]?2:1)):YKN[s.k];
+  b.className='sk'+(nw?' new':'')+(s.k==='cur'?' cur':r?' r'+r:'');
+  b.innerHTML=`${ic}<div><em class="tag" style="background:${col}">${SKC[s.c][0]}${nw&&s.k!=='cur'?' · new':''}</em>${r?`<em class="tag rr${r}">${YRN[r]}</em>`:''}${kn?`<em class="tag t2">${kn}</em>`:''}<strong>${s.n}</strong><span>${s.d}${s.x?` <mark>${s.x}</mark>`:''}</span></div><b class="pips">${pips}</b>`;
+  b.addEventListener('click',()=>{if(state!=='pick')return;sk[s.id]=lv+1;s.f();$('pick').hidden=true;state=prev;sfx.good();pop(P.x,P.z,44,s.n,col);nova();paintSk()});return b}
+/* fire the active skill in slot i (0 or 1) */
+function yUse(i){const id=Y.act[i],s=id&&YS[id];if(state!=='run'||!s)return false;if(Y.cd[i]>0){tone(160,.05,'square',.02);return false}if(s.use(sk[id]||1)===false)return false;
+  Y.cd[i]=Y.cdM[i]=s.cd*(sk.lAct?.6:1);pop(P.x,P.z,58,s.n+'!',SKC[s.c][1]);sfx.good();if(sk.lAct)xQ(0,0,85,W.dmg*3,.05,'#ffe45c',0,1);return true}
+addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&!e.repeat&&state==='run'&&(e.key==='1'||e.key==='2'))yUse(+e.key-1)},true);
+for(const i of [0,1])$('act'+(i+1)).addEventListener('pointerdown',e=>{e.preventDefault();audio();yUse(i)});
+function yHud(){for(let i=0;i<2;i++){const s=Y.act[i]&&YS[Y.act[i]],n=i+1,b=$('act'+n);b.hidden=!s||state==='menu';if(s){const t=$('act'+n+'T');if(t.textContent!==s.n)t.textContent=s.n;$('act'+n+'Cd').style.height=clamp(Y.cd[i]/Y.cdM[i],0,1)*100+'%';b.classList.toggle('cd',Y.cd[i]>0)}}}
+/* a lure lets go of its zombies; yFree(q) is true so it can sit in a filter */
+function yFree(q){for(const z of q.l)z.lu=0;q.l=[];return true}
+/* meshes */
+const yVox=(V,sc)=>{const m=new T.Mesh(voxGeo(V.m,[0,0,0,0],sc),VM);m.castShadow=true;return m},
+  yBotG=voxGeo(Vox().box(-2,1,-3,1,3,2,'#8d96a3').box(-3,0,-3,-3,1,-2,'#22252b').box(2,0,-3,2,1,-2,'#22252b').box(-3,0,1,-3,1,2,'#22252b').box(2,0,1,2,1,2,'#22252b').box(-1,4,-1,0,4,0,'#ffc23d').box(-2,2,3,1,2,3,'#ff5a3a').m,[0,0,0,0],1.5),
+  yOrbM=xPool(4,()=>{const g=new T.Group();g.add(mk(OCT,MB('#dff6ff'),{s:3.4,cast:false}),mk(DISC,glowMat('#6ad8ff',.8),{y:-18,s:30,cast:false}));return g}),
+  yBotM=xPool(4,()=>{const m=new T.Mesh(yBotG,VM);m.castShadow=true;return m}),
+  yBladeM=xPool(1,()=>{const g=new T.Group();g.add(yVox(Vox().box(0,0,-1,0,0,7,'#efe6ff').box(-2,0,-2,2,0,-2,'#b07aff').box(0,0,-5,0,0,-3,'#6b4aa8'),2.2),mk(DISC,glowMat('#b07aff',.7),{y:-10,s:44,cast:false}));return g})[0],
+  yTwinM=xPool(1,()=>{const g=new T.Group();g.add(mk(BOX,xM('#8fd8ff',.4),{y:9,sx:8,sy:14,sz:5,cast:false}),mk(BOX,xM('#8fd8ff',.5),{y:20,s:7,cast:false}),mk(DISC,glowMat('#8fd8ff',.5),{y:1.2,s:34,cast:false}));return g})[0],
+  yDecoyM=xPool(1,()=>{const g=new T.Group();g.add(yVox(Vox().box(-2,0,-2,1,0,1,'#3a3f4a').box(-1,1,-1,0,5,0,'#ff8a2b').box(-1,3,-1,0,3,0,'#ffe45c').box(-1,6,-1,0,8,0,'#f6c9a2').box(-1,9,-1,0,9,0,'#ffc23d'),2),mk(DISC,glowMat('#ffe45c',.6),{y:1.2,s:60,cast:false}));return g})[0],
+  yCrowM=xPool(1,()=>{const g=new T.Group();g.add(yVox(Vox().box(0,0,0,0,9,0,'#8a5a32').box(-4,6,0,4,6,0,'#8a5a32').box(-2,4,-1,2,7,0,'#d94f3d').box(-1,8,-1,1,10,0,'#e8d28a').box(-2,11,-2,2,11,1,'#6b4a2e').box(-1,12,-1,1,12,0,'#6b4a2e'),2),mk(DISC,glowMat('#4ab8ff',.5),{y:1.2,s:70,cast:false}));return g})[0],
+  yDome=xPool(1,()=>{const g=new T.Group();g.add(mk(HALF,xM('#7fb8ff',.16),{cast:false}),mk(SHOCK,xM('#bfe0ff',.6),{y:2,cast:false}));return g})[0],
+  yFireM=xPool(9,()=>mk(DISC,glowMat('#ff7a2a',.75),{y:3,cast:false})),yMarkM=xPool(1,()=>mk(SHOCK,xM('#ffe45c',.85),{y:2,cast:false}))[0],
+  ySpkM=xPool(7,()=>mk(CONE,'#c9ced6',{sx:7,sy:22,sz:7,cast:false}));
+function yDraw(off){const t=performance.now()/1000,sh=(m,q)=>{m.visible=!off&&!!q;return m.visible};
+  {const n=off?0:Math.min(4,(sk.sOrb||0)+(sk.lHive&&sk.sOrb?1:0));yOrbM.forEach((m,i)=>{m.visible=i<n;if(i<n){const a=time*1.7+i*6.283/n;m.position.set(P.x+Math.cos(a)*34,22+Math.sin(t*4+i)*2,P.z+Math.sin(a)*34);m.children[0].rotation.y=t*3}})}
+  yBotM.forEach((m,i)=>{const q=off?null:Y.bots[i];m.visible=!!q;if(q){m.position.set(q.x,1+Math.abs(Math.sin(t*14+i))*1.2,q.z);m.rotation.y=q.a}});
+  if(sh(yBladeM,sk.sBlade&&Y.bl)){yBladeM.position.set(Y.bl.x,12,Y.bl.z);yBladeM.rotation.y=t*14}
+  if(sh(yTwinM,sk.lTwin&&Y.tw)){yTwinM.position.set(Y.tw.x,Math.sin(t*3)*1.5,Y.tw.z);yTwinM.rotation.y=P.a}
+  {const d=off?null:Y.lures.find(q=>q.k==='decoy'),c=off?null:Y.lures.find(q=>q.k==='crow');if(sh(yDecoyM,d)){yDecoyM.position.set(d.x,Math.abs(Math.sin(t*9))*4,d.z);yDecoyM.rotation.y=Math.sin(t*7)*.5;yDecoyM.children[1].visible=d.t>1.2||Math.floor(t*10)%2===0}
+    if(sh(yCrowM,c)){yCrowM.position.set(c.x,0,c.z);yCrowM.rotation.z=Math.sin(t*5)*.06;yCrowM.visible=c.t>1||Math.floor(t*10)%2===0}}
+  if(sh(yDome,Y.stasis)){const s=Y.stasis,k=Math.min(1,(5-s.t)*5,s.t*3)*s.r;yDome.position.set(s.x,0,s.z);yDome.children[0].scale.setScalar(k);yDome.children[1].scale.setScalar(k*(1+Math.sin(t*5)*.02))}
+  {const f=off?null:Y.fire;yFireM.forEach((m,i)=>{m.visible=!!f;if(f){const u=(i+.5)/9*f.len;m.position.set(f.x+f.ux*u,3,f.z+f.uz*u);m.scale.setScalar((38+Math.sin(t*13+i*2.1)*10)*Math.min(1,f.t*2))}})}
+  if(sh(yMarkM,Y.strike)){const s=Y.strike;yMarkM.position.set(s.x,2,s.z);yMarkM.scale.setScalar(60*(.35+.65*s.t/.9));yMarkM.rotation.y=t*4}
+  ySpkM.forEach((m,i)=>{const q=off?null:Y.spk[i];m.visible=!!q;if(q){const u=q.t/.7,k=u<.15?u/.15:1-(u-.15)/.85;m.position.set(q.x,11*k-1,q.z);m.scale.set(7,22*Math.max(.05,k),7)}})}
+/* before update(): note the timers the mastery effects watch, hold lured zombies (born>0 skips their own chase and attack) and remember where zombies in the stasis bubble stand */
+function yPre(){Y.zap0=zapT;Y.pul0=pulseT;Y.rev0=X.rev;if(sk.cBlood&&P.hp>Y.hpRef)P.hp=Y.hpRef;
+  for(const l of Y.lures)for(const z of l.l)if(z.hp>0)z.born=Math.max(z.born,.03);
+  Y.stl.length=0;const s=Y.stasis;if(s){const r=s.r;for(const z of zs){const dx=z.x-s.x;if(dx>r||dx<-r)continue;const dz=z.z-s.z;if(dx*dx+dz*dz<r*r){z._sx=z.x;z._sz=z.z;Y.stl.push(z)}}}}
+/* a kill: called from the hurt() wrapper */
+function yKill(z){if(sk.cBlood)Y.kh+=1.5;
+  if(Y.mut.vamp==='a'&&++Y.feast%12===0&&P.hp>0){P.hp=Math.min(P.max,P.hp+6);pop(P.x,P.z,40,'+6 health','#7dff8a',1)}
+  if(Y.mut.vamp==='b'){Y.lust=Math.min(12,Y.lust+1);Y.lustT=4}
+  if(Y.mut.fire==='a'&&z.burn>0&&W.fire){const l=xNear(z.x,z.z,45,6,z);for(const o of l)o.burn=3;if(l.length){wave(z.x,z.z,45,'#ff8a2b',.25);spark(z.x,10,z.z,'#ffb04a',5,90,.4,1.2)}}}
+/* a hit by a bullet (b) or a swing (b = null), after the first block has had its turn */
+function yHit(z,b,cr){
+  if(b){const lv=W.wBlank;if(lv&&yGunOk(YS.wBlank)){const dx=z.x-P.x,dz=z.z-P.z,d2=dx*dx+dz*dz;if(d2<2500){const d=Math.sqrt(d2)||1,kb=KBv/ZT[z.t].s;z.kx+=dx/d*kb;z.kz+=dz/d*kb;spark(z.x,13,z.z,'#ffb070',4,120,.3,.7);hurt(z,W.dmg*.4*lv)}}
+    if(W.wOver&&yGunOk(YS.wOver)){const n=b.h?b.h.length:0;if(n){spark(z.x,13,z.z,'#7fe6ff',2+2*n,110,.3,.7);glow(z.x,13,z.z,'#7fe6ff',16+8*n,.12);hurt(z,W.dmg*.25*W.wOver*n)}}
+    if(W.wCluster&&yGunOk(YS.wCluster))for(let i=0;i<=W.wCluster;i++){const a=Math.random()*6.283,r=14+Math.random()*26;xQ(z.x+Math.cos(a)*r,z.z+Math.sin(a)*r,22,W.dmg*.6,.25+.08*i,'#ff9a4a')}
+    if(W.wPin&&yGunOk(YS.wPin)&&++Y.shotN%5===0){xFrz(z,1);flare(z.x,14,z.z,'#fff2b0',40,.18);spark(z.x,16,z.z,'#fff2b0',6,70,.35,1);hurt(z,W.dmg*(.5+.5*W.wPin))}}
+  if(cr&&Y.mut.crit==='a'){spark(z.x,15,z.z,'#ff5a5a',3,90,.3,.9);hurt(z,W.dmg)}
+  if(cr&&Y.mut.crit==='b'){Y.streak=Math.min(6,Y.streak+1);Y.streakT=3}
+  if(W.frost&&Y.mut.frost==='b'&&Math.random()<.1){xFrz(z,1.2);spark(z.x,14,z.z,'#bfeaff',5,60,.4,.8)}}
+function yTick(dt){const B=lvl.boss,bOn=()=>B.on&&B.hp>0,bIn=(x,z,r)=>bOn()&&(B.x-x)**2+(B.z-z)**2<r*r,sK=sk.lHive?2:1,hb=d=>{hurtBoss(d);return state!=='run'};
+  for(let i=0;i<2;i++)if(Y.cd[i]>0)Y.cd[i]-=dt;
+  /* stasis bubble: give back 75% of what each zombie inside moved this frame */
+  for(const z of Y.stl){z.x=z._sx+(z.x-z._sx)*.25;z.z=z._sz+(z.z-z._sz)*.25}
+  if(Y.stasis){const s=Y.stasis;s.t-=dt;if(frame%6===0)spark(s.x+(Math.random()-.5)*s.r,4,s.z+(Math.random()-.5)*s.r,'#bfe0ff',1,10,.9,.4);if(s.t<=0)Y.stasis=null}
+  /* mastery: Storm Call and Shock Pulse fire inside update(); their timers jumping back up marks a strike */
+  if(Y.mut.zap&&W.zap&&zapT>Y.zap0+.5){const l=xNear(P.x,P.z,200,W.zap);
+    for(const o of l){if(Y.mut.zap==='a')for(const f of xNear(o.x,o.z,80,2,o,l)){xBeam(o.x,o.z,f.x,f.z,'#fff2a0',16,2);spark(f.x,13,f.z,'#fff2a0',4,90,.3,.8);hurt(f,W.dmg*2)}
+      else{wave(o.x,o.z,40,'#bfe4ff',.25);xFrz(o,.8);for(const f of xNear(o.x,o.z,40,8,o))xFrz(f,.8)}}}
+  if(Y.mut.pulse&&W.pulse&&pulseT>Y.pul0+1){if(Y.mut.pulse==='a')xQ(0,0,52+14*W.pulse,W.dmg*3,.4,'#b07aff',0,1);
+    else{wave(P.x,P.z,170,'#d9b0ff',.35);glow(P.x,3,P.z,'#b07aff',150,.3);for(const z of zs){if(z.hp<=0)continue;const dx=z.x-P.x;if(dx>170||dx<-170)continue;const dz=z.z-P.z,d=Math.hypot(dx,dz)||1;if(d<170){const v=Math.max(0,d-z.r-10)*8;z.kx=-dx/d*v;z.kz=-dz/d*v;xFrz(z,.6)}}}}
+  if(Y.mut.regen==='a'&&W.regen&&P.hp>0&&P.hp<P.max*.4){P.hp=Math.min(P.max,P.hp+2*W.regen*dt);if(frame%20===0)spark(P.x,8,P.z,'#7dff8a',2,30,.6,1.4)}
+  if(Y.lustT>0){Y.lustT-=dt;if(Y.lustT<=0)Y.lust=0}if(Y.streakT>0){Y.streakT-=dt;if(Y.streakT<=0)Y.streak=0}if(Y.grudge>0){Y.grudge-=dt;if(frame%8===0)spark(P.x,14,P.z,'#ff5a5a',1,40,.4,1)}
+  /* weapon-bound: Spin-Up heat */
+  Y.shotT+=dt;{const on=W.wRev&&yGunOk(YS.wRev)&&Y.shotT<.6;Y.heat=on?Math.min(1,Y.heat+dt/4):Math.max(0,Y.heat-dt*2);if(Y.heat>=1&&!Y.hot){Y.hot=1;pop(P.x,P.z,50,'Spun up!','#ffd070',1)}else if(Y.heat<.5)Y.hot=0;if(Y.heat>.5&&frame%5===0)spark(P.x+Math.sin(P.a)*20,13,P.z+Math.cos(P.a)*20,'#ffb04a',1,50,.3,.8)}
+  /* active skills that last */
+  {const f=Y.fire;if(f){f.t-=dt;f.tk-=dt;if(f.tk<=0){f.tk=.25;const d=W.dmg*(.1+.1*f.lv);for(let i=0;i<3;i++){const u=Math.random()*f.len;spark(f.x+f.ux*u,3,f.z+f.uz*u,'#ff8a2b',3,40,.6,2);if(i<1)smoke(f.x+f.ux*u,10,f.z+f.uz*u,1,14)}
+      yLine(f.x,f.z,f.ux,f.uz,f.len,16,z=>hurt(z,d));if(yBossLine(f.x,f.z,f.ux,f.uz,f.len,16)&&hb(d))return}if(f.t<=0)Y.fire=null}}
+  {const s=Y.strike;if(s){s.t-=dt;if(s.t<=0){Y.strike=null;const d=W.dmg*(3+3*s.lv);bolt(s.x,s.z);boom(s.x,s.z,44,true);flare(s.x,60,s.z,'#ffe45c',200,.4);blast(s.x,s.z,60,d,220);if(bIn(s.x,s.z,82)&&hb(d))return}}}
+  {const s=Y.spikes;if(s){s.t-=dt;while(s.t<=0&&s.i<7){s.i++;s.t+=.05;const x=s.x+s.ux*24*s.i,z=s.z+s.uz*24*s.i,d=W.dmg*(1+s.lv);if(Y.spk.length>=7)Y.spk.shift();Y.spk.push({x,z,t:0});spark(x,4,z,'#e3e8ee',4,90,.35,1.6);smoke(x,2,z,1,10);shk=Math.max(shk,.1);for(const o of zs){if(o.hp<=0||o._sp===s)continue;const ex=o.x-x,ez=o.z-z,e=Math.hypot(ex,ez)||1;if(e<20+o.r){o._sp=s;o.kx+=ex/e*200;o.kz+=ez/e*200;hurt(o,d)}}if(!s.b&&bIn(x,z,42)){s.b=1;if(hb(d))return}}if(s.i>=7)Y.spikes=null}
+    if(Y.spk.length){for(const q of Y.spk)q.t+=dt;if(Y.spk[0].t>.7)Y.spk.shift()}}
+  /* lures: the decoy and the scarecrow. Each keeps its own short list, refilled 3 times a second */
+  if(W.sCrow){Y.crowT-=dt;if(Y.crowT<=0&&!Y.lures.some(q=>q.k==='crow')){Y.crowT=17-3*W.sCrow;Y.lures.push({k:'crow',x:P.x,z:P.z,t:6,r:120,cap:30,l:[],aq:0,tk:.5,lv:W.sCrow});wave(P.x,P.z,120,'#4ab8ff',.5);smoke(P.x,4,P.z,4,12);tone(260,.15,'triangle',.05,130)}}
+  for(const q of Y.lures){q.t-=dt;q.aq-=dt;if(q.aq<=0){q.aq=.33;q.l=q.l.filter(z=>z.hp>0);const r=q.r;for(const z of zs){if(q.l.length>=q.cap)break;if(z.hp<=0||z.lu||z.jp||z.t==='m'||z===lvl.elite)continue;const dx=z.x-q.x;if(dx>r||dx<-r)continue;const dz=z.z-q.z;if(dx*dx+dz*dz<r*r){z.lu=1;q.l.push(z)}}}
+    for(const z of q.l){if(z.hp<=0||z.fz>0)continue;const dx=q.x-z.x,dz=q.z-z.z,d=Math.hypot(dx,dz)||1,g=z.r+9;z.a=Math.atan2(dx,dz);if(d>g){const st=Math.min(d-g,z.spd*dt);z.x+=dx/d*st;z.z+=dz/d*st}else if((z.cd-=dt)<=0){z.cd=.9;z.at=1}}
+    if(q.k==='crow'){q.tk-=dt;if(q.tk<=0){q.tk=.5;const d=W.dmg*(.1+.2*q.lv)*sK;for(const z of q.l)if(z.hp>0){hurt(z,d);if(z.hp>0&&Math.random()<.3)spark(z.x,13,z.z,'#8fd8ff',1,50,.3,.8)}}}
+    if(q.t<=0){yFree(q);if(q.k==='decoy'){const d=W.dmg*(1.5+1.5*q.lv);boom(q.x,q.z,40,true);blast(q.x,q.z,65,d,200);if(bIn(q.x,q.z,87)&&hb(d))return}else smoke(q.x,6,q.z,5,14)}}
+  if(Y.lures.length)Y.lures=Y.lures.filter(q=>q.t>0);
+  /* summons */
+  {const n=Math.min(4,(W.sOrb||0)+(sk.lHive&&W.sOrb?1:0));for(let i=0;i<n;i++){if((Y.orbT[i]-=dt)>0)continue;const a=time*1.7+i*6.283/n,ox=P.x+Math.cos(a)*34,oz=P.z+Math.sin(a)*34,tg=xNear(ox,oz,95,1)[0],d=W.dmg*1.2*sK;
+      if(tg){Y.orbT[i]=1.1;xBeam(ox,oz,tg.x,tg.z,'#9fe8ff',18,1.5);spark(tg.x,13,tg.z,'#9fe8ff',3,70,.3,.7);if(X.zT<=0){X.zT=.15;tone(1500,.05,'square',.02,700)}hurt(tg,d)}
+      else if(bIn(ox,oz,117)){Y.orbT[i]=1.1;xBeam(ox,oz,B.x,B.z,'#9fe8ff',18,1.5);if(hb(d))return}else Y.orbT[i]=.2}}
+  {const n=Math.min(4,(W.sBot||0)+(sk.lHive&&W.sBot?1:0));while(Y.bots.length<n)Y.bots.push({x:P.x,z:P.z,a:0,cd:0,tg:null});
+    if(n){Y.botT-=dt;if(Y.botT<=0){Y.botT=.3;const l=xNear(P.x,P.z,170,n);Y.bots.forEach((b,i)=>{b.tg=l.length?l[i%l.length]:bIn(P.x,P.z,200)?B:null})}
+      for(let i=0;i<n;i++){const b=Y.bots[i];b.cd-=dt;let g=b.tg;if(g&&(g===B?!bOn():g.hp<=0))g=b.tg=null;const hx=P.x+Math.cos(i*1.6+1)*22,hz=P.z+Math.sin(i*1.6+1)*22,dx=(g?g.x:hx)-b.x,dz=(g?g.z:hz)-b.z,d=Math.hypot(dx,dz)||1,rr=g?(g===B?24:g.r+5):3;
+        if(d>300){b.x=hx;b.z=hz;continue}if(d>rr){const st=Math.min(d-rr+.5,(g?170:130)*dt);b.x+=dx/d*st;b.z+=dz/d*st;b.a=Math.atan2(dx,dz)}
+        if(g&&d<=rr+2&&b.cd<=0){b.cd=.8;const dm=W.dmg*.9*sK;spark(g.x,10,g.z,'#ffc23d',5,110,.3,.9);tone(240,.05,'square',.02,120);if(g===B){if(hb(dm))return}else{g.kx+=dx/d*150/ZT[g.t].s;g.kz+=dz/d*150/ZT[g.t].s;hurt(g,dm)}}}}}
+  if(W.sBlade){const m=P.mx!=null,tx=P.x+(m?P.mx:Math.sin(P.a))*44,tz=P.z+(m?P.mz:Math.cos(P.a))*44,bl=Y.bl||(Y.bl={x:tx,z:tz}),k=Math.min(1,dt*7);bl.x+=(tx-bl.x)*k;bl.z+=(tz-bl.z)*k;Y.bladeT-=dt;
+    if(Y.bladeT<=0){Y.bladeT=.4;const d=W.dmg*(.3+.4*W.sBlade)*sK;let n=0;for(const z of zs){if(z.hp<=0)continue;const dx=z.x-bl.x;if(dx>44||dx<-44)continue;const dz=z.z-bl.z;if(dx*dx+dz*dz<(28+z.r)**2){n++;hurt(z,d)}}if(n){wave(bl.x,bl.z,28,'#c9a8ff',.2);spark(bl.x,12,bl.z,'#e8dcff',4,90,.25,.6)}if(bIn(bl.x,bl.z,50)&&hb(d))return}}
+  /* legendary: Echo Twin and Overcharge Core */
+  if(sk.lTwin){const tx=P.x-Math.sin(P.a)*30,tz=P.z-Math.cos(P.a)*30,tw=Y.tw||(Y.tw={x:tx,z:tz}),k=Math.min(1,dt*5);tw.x+=(tx-tw.x)*k;tw.z+=(tz-tw.z)*k;Y.twT-=dt;
+    if(Y.twT<=0){Y.twT=.25;const d=Y.twAcc;Y.twAcc=0;if(d>0){const tg=xNear(tw.x,tw.z,W.range,1)[0];if(tg){xBeam(tw.x,tw.z,tg.x,tg.z,'#8fd8ff',14,1.8);spark(tg.x,13,tg.z,'#8fd8ff',3,80,.3,.7);hurt(tg,d)}else if(bIn(tw.x,tw.z,W.range+22)){xBeam(tw.x,tw.z,B.x,B.z,'#8fd8ff',14,1.8);if(hb(d))return}}}}
+  if(sk.lCore){Y.coreT-=dt;if(Y.coreT<=0){const tg=xNear(P.x,P.z,W.range+40,1)[0]||(bIn(P.x,P.z,W.range+60)?B:null);if(!tg)Y.coreT=.3;else{Y.coreT=8;const a=Math.atan2(tg.x-P.x,tg.z-P.z),ux=Math.sin(a),uz=Math.cos(a),d=W.dmg*9;
+        xBeam(P.x,P.z,P.x+ux*260,P.z+uz*260,'#ffe45c',13,8);xBeam(P.x,P.z,P.x+ux*260,P.z+uz*260,'#ffffff',13,3);flare(P.x+ux*20,13,P.z+uz*20,'#fff2a0',110,.25);wave(P.x,P.z,44,'#fff2a0',.3);shk=Math.max(shk,.3);recoil=1;tone(90,.3,'sawtooth',.06,40);
+        yLine(P.x,P.z,ux,uz,260,14,z=>{spark(z.x,13,z.z,'#fff2a0',3,90,.3,.8);hurt(z,d)});if(yBossLine(P.x,P.z,ux,uz,260,14)&&hb(d))return}}}
+  /* cursed: Blood Pact takes back every heal except its own */
+  if(sk.cBlood){if(X.rev&&!Y.rev0)Y.hpRef=P.hp;if(P.hp>Y.hpRef)P.hp=Y.hpRef;if(Y.kh&&P.hp>0){P.hp=Math.min(P.max,P.hp+Y.kh);if(frame%10===0)spark(P.x,10,P.z,'#ff5a8a',2,40,.5,1.4)}Y.kh=0;Y.hpRef=P.hp}
+  /* timed damage and attack-speed bonuses are one factor each, applied as the change since last frame so they stack cleanly with everything else */
+  {const dK=(sk.lTrophy?1+.0025*Math.min(kills,500):1)*(1+.02*Y.lust)*(Y.grudge>0?1.4:1)*(Y.mut.regen==='b'&&W.regen&&P.hp>=P.max*.9?1.18:1),rK=(1+.2*(W.wRev||0)*Y.heat)*(1+.05*Y.streak);
+    if(dK!==Y.dK){W.dmg*=dK/Y.dK;Y.dK=dK}if(rK!==Y.rK){W.rate*=rK/Y.rK;Y.rK=rK}}}
+/* hooks */
+{const c1=clearParts,u1=update,h1=hurt,d1=damage,s1=shoot,l1=slash,p1=spawn,x1=xsHit,g1=hud;
+  clearParts=function(...a){c1(...a);for(const q of Y.lures)yFree(q);Y=yNew();yDraw(1)};
+  update=function(dt,...a){const run=state==='run',d2=slowT>0?dt*.3:dt;if(run)yPre();u1(dt,...a);if(run&&state==='run'){yTick(d2);yDraw()}};
+  hurt=function(z,d,...a){if(d<1e5){if(Y.mut.fire==='b'&&z.burn>0)d*=1.25;if(Y.mut.frost==='a'&&z.slow>0)d*=1.3}const al=z.hp>0;h1(z,d,...a);if(al&&z.hp<=0)yKill(z)};
+  damage=function(d,...a){if(state!=='run'||P.inv>0)return d1(d,...a);if(sk.cDebt)d*=1.3;
+    if(Y.mut.armor==='a'){const tk=clsId()==='tank',k=(G.melee?.7:1)*(1-.12*(W.armor||0));if((tk?Math.max(1,d-3):d)*k>14)d=14/k+(tk?3:0)}
+    const h0=P.hp,b0=W.barrier&&X.bar<=0;d1(d,...a);
+    if(b0&&X.bar>0){if(Y.mut.barrier==='a')xQ(P.x,P.z,75,W.dmg*5,.05,'#8fd8ff');else if(Y.mut.barrier==='b'){P.inv=Math.max(P.inv,2);pop(P.x,P.z,40,'Afterglow','#8fd8ff',1)}}
+    else if(P.hp<h0&&state==='run'){if(Y.mut.armor==='b'){if(!(Y.grudge>0))pop(P.x,P.z,40,'Grudge!','#ff8a7a',1);Y.grudge=5}
+      if(W.thorns&&Y.mut.thorns==='a'){for(const o of xNear(P.x,P.z,55,40))xFrz(o,1);wave(P.x,P.z,55,'#bfeaff',.3)}else if(W.thorns&&Y.mut.thorns==='b')xQ(0,0,80,W.dmg*3,.15,'#4ab8ff',0,1)}};
+  shoot=function(a,...b){s1(a,...b);Y.shotT=0;if(sk.lTwin){const n=Math.min(W.shots,9);Y.twAcc+=W.dmg*.5*(G.melee?1+.4*(n-1):n)}};
+  slash=function(a,...b){l1(a,...b);if(W.wWhirl&&++Y.swingN%4===0)xQ(0,0,W.range,W.dmg*(.4+.4*W.wWhirl),.15,'#e8f4ff',0,1)};
+  spawn=function(...a){const o=p1(...a);if(o&&sk.cRush)o.spd*=1.15;return o};
+  xsHit=function(z,b,cr){x1(z,b,cr);if(!(b&&b.nx))yHit(z,b,cr)};
+  hud=function(...a){g1(...a);yHud()};
+  paintSk=function(){$('skbar').innerHTML=SK.filter(s=>sk[s.id]&&s.id!=='heal'&&s.k!=='act').map(s=>`<i${Y.mut[s.id]?' class="mu"':''}>${ico(s)}<b>${sk[s.id]}</b></i>`).join('')}}
 /* ---------- update ---------- */
 /* ---------- extra monsters: behaviour, wave mix, bosses ---------- */
 let pools=[],lobs=[],burrows=[],graves=[],zLastT=0,zr=0;
