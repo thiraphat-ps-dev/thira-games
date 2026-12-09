@@ -12,6 +12,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 | Snow Squad | [`games/snow-squad/`](games/snow-squad/) | Crowd runner: steer a squad of snow kids through math gates, dodge ice holes, beat red squads and a giant snowman boss. Endless levels, coins upgrade your starting squad. 3D (Three.js). |
 | Pin Pour | [`games/pin-pour/`](games/pin-pour/) | Pull-the-pin puzzle: tap golden pins in the right order so hot cocoa pours into a penguin's mug. Snow turns to cocoa on touch; one ice drop ruins the cup. 6 levels, 2D canvas physics. |
 | Sled Jam | [`games/sled-jam/`](games/sled-jam/) | Traffic-jam puzzle: tap snowmobiles to drive them out of a packed lot in the direction of their arrows. Three hearts, stars for clean runs. Endless generated levels, always solvable. |
+| Horde Breaker | [`games/horde-breaker/`](games/horde-breaker/) | Arena survival shooter: move freely around a fenced city lot while your nail gun auto-fires, collect gems to level up and pick skills, survive the clock, beat a mid-run elite and the Foreman boss. Endless lots, coins upgrade your gear. 3D (Three.js). |
 
 ## Run locally
 
