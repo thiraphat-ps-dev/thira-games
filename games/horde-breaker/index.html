@@ -230,9 +230,69 @@ em.d-up::before{border-bottom:7px solid currentColor;border-top:0;vertical-align
 .card h2{font:34px/1.05 var(--hd);font-weight:400;margin:0;text-wrap:balance}
 .card p{margin:0;font:700 15.5px/1.45 var(--bd);color:var(--mu)}
 .card.wide{width:min(580px,100%);padding:12px;text-align:left}
-#win{z-index:4}#users{z-index:5}
-#win .card.wide{gap:10px}
-#wBody{display:flex;flex-direction:column;gap:8px}#wInfo{flex:none;min-height:46px}#wActs{flex-wrap:wrap}#wActs:empty{display:none}
+/* ---------- equipment and inventory windows: floating and draggable from 900px (#win.wfl), one tabbed sheet below that (#win.wsh) ---------- */
+#win{z-index:4;display:block;padding:0;background:#0b0a0f99}#users{z-index:5}
+.rw{display:flex;flex-direction:column;background:var(--p);border:2px solid var(--ln);border-radius:14px;box-shadow:0 16px 40px #000a;overflow:hidden;text-align:left}
+#win.wfl .rw{position:absolute;max-width:100%;max-height:100%}#win.wfl .rw.top{z-index:2;border-color:#6a7592}#win.wfl #wTabs{display:none}
+#win.wfl #rwE{width:716px}#win.wfl #rwI{width:432px}
+#win.wsh{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px}#win.wsh #wTabs{width:min(560px,100%)}
+#win.wsh .rw{flex:1 1 0;width:min(560px,100%);min-height:0}#win.wsh .rwt{display:none}
+.rwt{display:flex;align-items:center;gap:8px;flex:none;height:44px;padding:0 5px 0 10px;background:var(--p2);border-bottom:2px solid var(--ln);cursor:grab;touch-action:none;user-select:none}
+.rwt:active{cursor:grabbing}.rwt strong{flex:1;font:19px/1 var(--hd);font-weight:400;white-space:nowrap}.rwt>span{display:flex;align-items:center}
+.rwt button{flex:0 0 34px;height:34px;border:0;border-radius:9px;background:var(--p3);display:grid;place-items:center;cursor:pointer;padding:0}.rwt button:hover{background:#3d455b}.rwt button .ic{width:16px;height:16px}
+.rwt .pr,.wcoin{display:inline-flex;align-items:center;gap:4px;font:16px/1 var(--hd);color:var(--gold);white-space:nowrap}.rwt .pr .ic,.wcoin .ic{width:16px;height:16px}
+.rwb{flex:1 1 auto;min-height:0;overflow-y:auto;padding:10px;scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
+.rwd{flex:none;height:138px;padding:8px 10px 2px;border-top:2px solid var(--ln);background:#12141c;font-size:13.5px;line-height:1.35}
+#win.wsh .rwd{height:auto;max-height:34%;min-height:64px}#win.wfl #rwI .rwd{height:204px}
+.rw .acts{padding:6px 10px 4px;background:#12141c;min-height:0;flex-wrap:wrap}.rw .acts:empty{display:none}#win.wfl .rw .acts,#win.wfl .rw .acts:empty{display:flex;min-height:58px}.rw .ab{min-height:42px;font-size:15px}
+/* item cell: the one square used by both windows, the menu's Bag tab and the pickers */
+.cel{position:relative;aspect-ratio:1;min-width:44px;min-height:44px;display:grid;place-items:center;padding:0;border:2px solid var(--rc,var(--ln));border-radius:8px;background:linear-gradient(#0c0d12 35%,color-mix(in srgb,var(--rc,#0c0d12) 30%,#0c0d12));color:var(--tx);cursor:pointer;touch-action:manipulation}
+.cel>.ic{width:32px;height:32px}.cel>*{pointer-events:none}
+.cel>b{position:absolute;right:2px;bottom:1px;font:13px/1 var(--hd);font-weight:400;color:#fff;text-shadow:0 1px 0 #000,1px 0 0 #000,-1px 0 0 #000,0 -1px 0 #000}
+.cel>i{position:absolute;display:block}.cel>i .ic{width:16px;height:16px}.cel .ck{left:-1px;top:-1px}.cel .cs{left:-1px;bottom:-1px}.cel .cw{right:2px;top:2px;width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #0c0d12}
+.cel .cf{left:2px;top:2px;font:13px/1 var(--hd);font-style:normal;color:#1a1206;background:var(--ac);border-radius:4px;padding:2px 4px}
+.cel:hover{filter:brightness(1.25)}.cel.on{outline:3px solid var(--ac);outline-offset:-1px;z-index:1}.cel:focus-visible,.cel.on:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cel.mt{border-color:var(--ln);border-style:dashed;background:#0c0d12}.cel.mt>.ic{opacity:.38}.cel.bs{border-color:#566080}
+.cel:disabled{cursor:default;opacity:.45;filter:none}
+div.cel{cursor:default;border-color:#262b3a;background:#0e1016}div.cel:hover{filter:none}
+#win.dg .cel.dok,#win.dg .ig.dok{box-shadow:0 0 0 3px var(--ok)}
+#wGhost{position:absolute;z-index:9;width:48px;height:48px;pointer-events:none;opacity:.9;display:grid;place-items:center}#wGhost .ic{width:32px;height:32px}
+/* equipment: paper doll between two slot columns, status beside it */
+.eqb{display:grid;grid-template-columns:278px 1fr;gap:12px;align-items:start}#win.wsh .eqb{grid-template-columns:1fr}
+.pmode{display:flex;gap:4px;margin-bottom:6px}.pmode button,.stb{flex:1;height:34px;border:2px solid var(--ln);border-radius:9px;background:var(--p2);color:var(--mu);font:800 13.5px/1 var(--bd);cursor:pointer}.pmode button[aria-pressed=true]{border-color:var(--ac);background:#ff9d2e26;color:var(--tx)}
+#win.wsh .pmode button,#win.wsh .stb{height:44px}
+.pd{display:grid;grid-template-columns:62px 1fr 62px;gap:6px;align-items:start}#win.wsh .pd{max-width:340px;margin:0 auto}
+.pc{display:grid;gap:3px}.ps{display:grid;justify-items:center;gap:1px}.ps .cel{width:48px}.ps>span{font:800 13px/1.15 var(--bd);color:var(--mu);white-space:nowrap}.ps.on>span{color:var(--ac)}
+.pm{align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;background:radial-gradient(ellipse at 50% 78%,#2e3445 0,#171a23 62%);padding:6px 2px;min-height:230px;text-align:center}
+.pm svg{width:126px;height:auto;display:block}.pm strong{font:18px/1.1 var(--hd);font-weight:400}.pm small{font:800 13px/1.2 var(--bd);color:var(--mu)}
+.px{display:flex;gap:6px;justify-content:center;margin-top:6px}
+.pst{margin-top:10px;display:grid;gap:3px}.pst h4 .ic{width:16px;height:16px}.pst h4,.sth{margin:0 0 3px;font:15px/1.1 var(--hd);font-weight:400;color:var(--tx);display:flex;align-items:center;gap:6px}.sth b{margin-left:auto;font-weight:400;font-size:19px;color:var(--gold)}
+.stw{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}@media(max-width:420px){.stw{grid-template-columns:1fr}}
+.sbr{display:grid;grid-template-columns:24px 1fr auto 34px;align-items:center;gap:6px;min-height:46px;border-bottom:1px solid #ffffff14}
+.sbr div{font:800 13px/1.2 var(--bd);color:var(--mu)}.sbr strong{display:block;font:16px/1.1 var(--hd);font-weight:400;color:var(--tx)}.sbr>b{font:20px/1 var(--hd);font-weight:400;color:var(--gold)}
+.sbr button{width:34px;height:34px;border:0;border-radius:9px;background:var(--ok);box-shadow:0 3px 0 var(--okd);display:grid;place-items:center;cursor:pointer;padding:0}.sbr button .ic{width:16px;height:16px}.sbr button:disabled{background:var(--p3);box-shadow:0 3px 0 #1b1f2a;opacity:.6;cursor:default}
+#win.wsh .sbr{grid-template-columns:24px 1fr auto 44px}#win.wsh .sbr button{width:44px;height:44px}
+.stbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.stb{color:var(--tx);display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px;white-space:nowrap}.stb:disabled{opacity:.5;cursor:default}.stb.ok{flex:1 1 100%;border-color:var(--okd);background:#35b76526}.stb .pr{display:inline-flex;align-items:center;gap:3px;color:var(--gold)}.stb .ic{width:16px;height:16px}
+.dr{display:flex;align-items:baseline;gap:6px;min-height:21px;font:800 13px/1.25 var(--bd);color:var(--mu);border-bottom:1px solid #ffffff0f}.dr b{margin-left:auto;font:15px/1.2 var(--hd);font-weight:400;color:var(--tx);white-space:nowrap}.dr em{font:800 13px/1 var(--bd);font-style:normal;color:#6be08f;white-space:nowrap}
+.dr.h{border:0;margin-top:5px;color:var(--tx)}
+/* inventory: category tabs down the side, 6 x 5 grid */
+.itb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;min-height:36px}#win.wfl .itb .capn,#win.wfl .itb strong>.pr{display:none}.itb strong>.pr{display:inline-flex;align-items:center;gap:3px;color:var(--gold)}.itb strong>.pr .ic{width:16px;height:16px}.itb>strong{font:16px/1.1 var(--hd);font-weight:400;flex:1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.itb .chip{display:inline-flex;align-items:center;gap:4px;height:28px;border:2px solid var(--ac);border-radius:8px;background:#ff9d2e26;color:var(--tx);font:800 13px/1 var(--bd);padding:0 7px;cursor:pointer}.itb .chip .ic{width:16px;height:16px}
+.itb .tbt{display:flex;align-items:center;gap:5px;height:36px;border:2px solid var(--ln);border-radius:9px;background:var(--p2);color:var(--tx);font:800 13px/1 var(--bd);padding:0 8px;cursor:pointer;white-space:nowrap}.itb .tbt .ic{width:16px;height:16px}.itb .tbt:hover{border-color:#8791a8}.itb .tbt:disabled{opacity:.5;cursor:default}
+#win.wsh .itb .tbt{height:44px}#win.wsh .itb .chip{height:36px}
+.iv{display:grid;grid-template-columns:48px 1fr;gap:6px;align-items:start}
+.ict{display:grid;gap:4px}.ict button{position:relative;height:48px;border:2px solid var(--ln);border-radius:9px;background:var(--p2);display:grid;place-items:center;cursor:pointer;padding:0}.ict button[aria-selected=true]{border-color:var(--ac);background:#ff9d2e33}
+.ig{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;border-radius:8px}
+.opts.ig,.sheet .opts.ig{grid-template-columns:repeat(6,1fr);gap:4px}
+/* item text: the detail panel and the hover tip */
+.ih{display:flex;align-items:center;gap:8px;margin-bottom:4px}.ih .cel{flex:0 0 44px;width:44px;cursor:default}.ih strong{display:block;font:17px/1.15 var(--hd);font-weight:400;color:var(--tx)}.ih small{display:block;font:800 13px/1.25 var(--bd);color:var(--mu)}
+.il{display:grid;gap:1px;margin:0 0 4px}.il span{font:800 13.5px/1.3 var(--bd);color:var(--tx)}.il span.af{color:#9fd0ff}.il span.af::before{content:'+ ';color:#5f7fa8}.il span.fx{color:#ffc98a}
+.cmp{margin:5px 0;border-top:1px solid #ffffff1f;border-bottom:1px solid #ffffff1f;padding:4px 0}.cmp h4{margin:0 0 2px;font:800 13px/1.2 var(--bd);color:var(--mu)}
+.cr{display:grid;grid-template-columns:1fr auto auto 52px;gap:8px;align-items:baseline;font:800 13.5px/1.35 var(--bd);color:var(--tx)}.cr s{text-decoration:none;color:var(--mu)}.cr s::after{content:' \2192'}.cr b{font-weight:800}.cr em{text-align:right}
+.rwd p.dd,#wTip p.dd{margin:0 0 4px}
+#wTip{position:absolute;z-index:8;width:264px;padding:8px 10px;border:2px solid #6a7592;border-radius:10px;background:#0f1118f2;box-shadow:0 8px 24px #000c;pointer-events:none;font:700 13.5px/1.35 var(--bd);color:var(--mu)}
+#wTip .ih .cel{display:none}
+@media(max-width:899px){.rwb{padding:8px}.iv{grid-template-columns:44px 1fr}.ict button{height:44px}}
 .up{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:2px solid var(--ln);background:var(--p2);border-radius:12px;padding:13px 14px;font:16px/1.2 var(--hd);cursor:pointer}
 .up b{font-weight:400;color:var(--gold);white-space:nowrap}.up:disabled{opacity:.5;cursor:default}
 #skills,#uList{display:grid;gap:8px}
@@ -255,7 +315,7 @@ em.d-up::before{border-bottom:7px solid currentColor;border-top:0;vertical-align
 .strow b{font:22px/1 var(--hd);font-weight:400;color:var(--gold)}
 .strow>u{text-decoration:none;flex:0 0 30px;height:30px;border-radius:9px;background:var(--ok);display:grid;place-items:center}.strow>u .ic{width:16px;height:16px}
 .strow:disabled{cursor:default}.strow:disabled>u{background:var(--p3);opacity:.6}
-@media(min-width:560px){.stg{grid-template-columns:1fr 1fr}.cps{grid-template-columns:repeat(3,1fr)}#win .fl.f span{display:inline}}
+@media(min-width:560px){.stg{grid-template-columns:1fr 1fr}.cps{grid-template-columns:repeat(3,1fr)}}
 
 @media(max-width:640px){
   #mm{left:auto;right:8px;top:262px;width:96px;height:96px}#mm.big{width:200px;height:200px}
@@ -330,7 +390,12 @@ em.d-up::before{border-bottom:7px solid currentColor;border-top:0;vertical-align
     </div>
   </div>
   <div class="ov" id="users" hidden><div class="card"><h2>Players</h2><p>Each player keeps their own lot, coins, bag and look on this device.</p><div id="uList"></div><div class="urow"><input id="uName" maxlength="14" placeholder="New player name" aria-label="New player name"><button class="up" id="uAdd">Add</button></div><button class="up" id="uClose">Close</button></div></div>
-  <div class="ov" id="win" hidden><div class="card wide"><div class="nav row" id="wTabs"><button data-t="char" data-ic="tab.char">Character</button><button data-t="bag" data-ic="tab.bag">Bag</button><button id="wClose" aria-label="Close" data-ic="ui.close"></button></div><div id="wBody"></div><div class="det" id="wInfo"></div><div class="acts" id="wActs"></div></div></div>
+  <div class="ov" id="win" hidden>
+    <div class="nav row" id="wTabs"><button data-t="char" data-ic="tab.char">Equipment</button><button data-t="bag" data-ic="tab.bag">Inventory</button><button id="wClose" aria-label="Close" data-ic="ui.close"></button></div>
+    <section class="rw" id="rwE" aria-label="Equipment"><div class="rwt"><span data-ic="ui.char"></span><strong>Equipment</strong><button data-o="bag" aria-label="Inventory (I)" title="Inventory (I)" data-ic="ui.bag"></button><button aria-label="Close equipment" data-ic="ui.close"></button></div><div class="rwb" id="weB"></div><div class="det rwd" id="weD" aria-live="polite"></div><div class="acts" id="weA"></div></section>
+    <section class="rw" id="rwI" aria-label="Inventory"><div class="rwt"><span data-ic="ui.bag"></span><strong>Inventory <span id="wCnt"></span></strong><span id="wCoin"></span><button data-o="char" aria-label="Equipment (C)" title="Equipment (C)" data-ic="ui.char"></button><button aria-label="Close inventory" data-ic="ui.close"></button></div><div class="rwb" id="wiB"></div><div class="det rwd" id="wiD" aria-live="polite"></div><div class="acts" id="wiA"></div></section>
+    <div id="wTip" hidden></div>
+  </div>
   <div class="ov" id="pick" hidden><div class="card">
     <h2>Level up!</h2>
     <p id="pickTxt"></p>
@@ -1398,7 +1463,7 @@ const coinH=n=>`<span class="pr">${icon('ui','coin')}${n}</span>`,
   perkIc=(p,id)=>{const h=p.split(',')[0];return /^G:/.test(p)?icon('cls',id,CLS[id].col):/skills show/.test(p)?icon('stat','xp'):/critical/.test(h)?icon('stat','crit'):/health|heal|hurts/.test(h)?icon('stat','hp'):/speed|stamina|dash|feet/i.test(h)?icon('stat','spd'):icon('stat','dmg')};
 /* ---------- bag: gear in save.inv. it.k=1 locks a piece (bulk selling skips it), it.nw=1 marks one picked up since the bag was last looked at.
    The loot helpers below work with today's data and hand over to lootSlot / lootFx / lootPower / lootCmp / lootEquip / lootUnequip / lootSell when those exist. ---------- */
-const BG={sort:'new',fil:null,ask:0},BGS=[['new','Newest'],['rar','Rarity'],['slot','Slot'],['pow','Power']],SLN={vest:'Armor',boots:'Boots',charm:'Charm',gun:'Weapon',relic:'Relic',w1:'Main gun',w2:'Spare gun'},SLO=['vest','boots','charm','relic'],STK={hp:1,spd:1,dmg:1,crit:1,coin:1,xp:1},slIc=(k,c)=>k==='w1'||k==='w2'?icon('tab','load'):icon('gear',k,c),
+const BG={sort:'new',ask:0},BGS=[['new','Newest'],['rar','Rarity'],['slot','Slot'],['pow','Power']],SLN={vest:'Armor',boots:'Boots',charm:'Charm',gun:'Weapon',relic:'Relic',w1:'Main gun',w2:'Spare gun'},STK={hp:1,spd:1,dmg:1,crit:1,coin:1,xp:1},slIc=(k,c)=>k==='w1'||k==='w2'?icon('tab','load'):icon('gear',k,c),
   ltR=it=>RAR[it.r]||RAR[0],
   ltSlot=it=>{try{if(typeof lootSlot==='function'){const q=lootSlot(it);if(q)return q}}catch(e){}return LT[it.s]?LT[it.s][1]:String(it.s)},
   ltName=it=>{try{const n=lootN(it);if(n&&!/undefined/.test(n))return n}catch(e){}return ltR(it)[0]+' '+(SLN[it.s]||'item')},
@@ -1410,45 +1475,68 @@ const BG={sort:'new',fil:null,ask:0},BGS=[['new','Newest'],['rar','Rarity'],['sl
   gearIc=(it,ex)=>tf(ltIcon(it)+(STK[it.s]?`<u>${icon('stat',it.s)}</u>`:it.set?`<u>${icon('ui','set')}</u>`:'')+(ex||''),ltR(it)[1]),
   lootV=it=>it.s==='gun'?'Pw '+ltPow(it):LT[it.s]?'+'+it.v+(LT[it.s][3][0]==='%'?'%':''):'',
   setRows=it=>{if(!it.set||typeof setInfo!=='function')return '';const I=setInfo(it.set);return I?`<div class="setr on"><b>${icon('ui','set')}</b>${I.n} set · wearing ${I.worn}</div>`+I.tiers.map(t=>`<div class="setr${t.on?' on':''}"><b>${t.need}</b>${t.d}</div>`).join(''):''},
-  fxNote=it=>{let f='';try{f=(it.u||it.s==='gun')?lootFx(it).replace(/ ?Part of the .*? set\./,''):''}catch(e){}return (f?note(f):'')+setRows(it)},
-  lootTile=(it,worn)=>gearIc(it,(worn?bdg('check'):'')+(it.k?`<span class="tb tl">${icon('ui','lock')}</span>`:'')+(it.nw?'<span class="nd"></span>':''))+`<span class="ts">${lootV(it)||'&nbsp;'}</span>`,
-  /* compare rows [{label,cur,next,better}]: lootCmp when the data layer has it, else the stat of this piece against the piece worn in its slot */
-  ltCmp=it=>{try{if(typeof lootCmp==='function'){const c=lootCmp(it);if(Array.isArray(c))return c}}catch(e){}const o=[],cur=save.eq[ltSlot(it)],lb=k=>{const t=LT[k][3].replace(/^%?\s*/,'');return t[0].toUpperCase()+t.slice(1)},u=k=>LT[k][3][0]==='%'?'%':'';
-    if(!LT[it.s])return o;const cv=cur&&cur.s===it.s?cur.v:0;o.push({k:it.s,label:lb(it.s),cur:cv+u(it.s),next:it.v+u(it.s),better:it.v>cv?true:it.v<cv?false:null,d:it.v-cv,u:u(it.s)});
-    if(cur&&LT[cur.s]&&cur.s!==it.s)o.push({k:cur.s,label:lb(cur.s),cur:cur.v+u(cur.s),next:0+u(cur.s),better:false,d:-cur.v,u:u(cur.s)});return o},
-  cmpRows=it=>ltCmp(it).map(r=>{const d=r.d!==undefined?r.d:parseFloat(r.next)-parseFloat(r.cur),up=r.better===true||(r.better==null&&d>0),dn=r.better===false||(r.better==null&&d<0);
-    return row(icon('stat',r.k||ltStat(r.label)),`${r.label} <s>${r.cur} to</s> <b>${r.next}</b>`,up||dn?`<em class="${up?'d-up':'d-dn'}">${d===d&&d?r1(Math.abs(d))+(r.u||''):''}</em>`:'')}).join(''),
-  gearDet=(it,worn)=>{const q=ltSlot(it),cur=worn?null:save.eq[q],R=ltR(it),ds=ltDesc(it);
-    return dHead(gearIc(it),ltName(it),`<em class="rt" style="background:${R[1]}">${R[0]}</em> ${it.s==='gun'?'Gun':SLN[q]||''}${it.lv?' · Lv '+it.lv+' · Power '+ltPow(it):''}${worn?' · wearing':it.k?' · locked':''}`)+
-      (worn?row(icon('stat',STK[it.s]?it.s:ltStat(ds)),(LT[it.s]?lootD(it):ds)||'No stats.')+fxNote(it):(cmpRows(it)||(ds?row(icon('stat',ltStat(ds)),ds):''))+fxNote(it)+(ltCan(it)?note(cur?'Against what you wear: '+ltName(cur)+'.':'Nothing worn in this slot yet.'):note('This cannot be worn from here.')))},
   bagNew=()=>save.inv.some(i=>i.nw),bagSeen=()=>{let c=0;for(const it of save.inv)if(it.nw){delete it.nw;c=1}if(c)persist()},
   ltWear=i=>{const it=save.inv[i],q=ltSlot(it);if(typeof lootEquip==='function')return lootEquip(i,q);const cur=save.eq[q];save.inv.splice(i,1);if(cur)save.inv.push(cur);delete it.nw;save.eq[q]=it},
   ltOff=q=>{if(typeof lootUnequip==='function')return lootUnequip(q);const it=save.eq[q];if(!it||save.inv.length>=30)return;save.inv.push(it);delete save.eq[q]},
   ltSellI=i=>{if(typeof lootSell==='function')return lootSell(i);save.coins+=ltR(save.inv[i])[2];save.inv.splice(i,1)},
-  bagBulk=mx=>save.inv.filter(i=>!i.k&&(i.r||0)<=mx),bagSum=L=>L.reduce((a,i)=>a+ltR(i)[2],0);
+  bagBulk=mx=>save.inv.filter(i=>!i.k&&(i.r||0)<=mx);
 {const a0=addLoot;addLoot=function(it){const ok=a0(it);if(ok&&it&&save.inv.includes(it))it.nw=1;return ok}}
-/* one bag view for the menu and the window. tb: toolbar box or null, fix: only this slot (no toolbar, no bulk selling), mk: tile/button maker,
-   gs/ss: read and write the selection (an index into save.inv, or 'e'+slot for a worn piece), eqw: wraps anything that changes what is worn. Returns the detail HTML. */
-function bagView(tb,box,act,mk,gs,ss,eqw,fix){box.className='opts gg';const n=save.inv.length,fil=fix||BG.fil,slots=SLO.concat([...new Set(save.inv.map(ltSlot))].filter(q=>!SLO.includes(q))),S=gs();
-  if(tb){tb.className='tools';for(const [k,nm] of [[null,'All']].concat(slots.map(q=>[q,SLN[q]||q[0].toUpperCase()+q.slice(1)])))mk(tb,'fl f'+(BG.fil===k?' on':''),k?slIc(k,'#c9ced6')+`<span>${nm}</span>`:icon('ui','bag')+`<b class="capn${n>=30?' full':n>=26?' warn':''}">${n}/30</b>`,()=>{BG.fil=k;BG.ask=0;ss(null)}).title=k?'Show only: '+nm:'Show everything. '+n+' of 30 bag spaces used';
-    const so=BGS.find(q=>q[0]===BG.sort)||BGS[0];mk(tb,'fl so',so[1],()=>{BG.sort=BGS[(BGS.indexOf(so)+1)%BGS.length][0]}).title='Sort order: '+so[1]+'. Tap to change.';}
-  for(const q of fil?[fil]:Object.keys(save.eq)){const it=save.eq[q];if(it)mk(box,'opt g'+(S==='e'+q?' on':''),lootTile(it,1),()=>{BG.ask=0;ss('e'+q)}).title=ltName(it)+', '+ltDesc(it)+', wearing'}
-  const ix=save.inv.map((_,i)=>i).filter(i=>!fil||ltSlot(save.inv[i])===fil),I=save.inv,so=q=>{const p=slots.indexOf(ltSlot(q));return p<0?99:p};
-  ix.sort((a,b)=>BG.sort==='rar'?(I[b].r-I[a].r)||(ltPow(I[b])-ltPow(I[a]))||b-a:BG.sort==='slot'?(so(I[a])-so(I[b]))||(I[b].r-I[a].r)||b-a:BG.sort==='pow'?(ltPow(I[b])-ltPow(I[a]))||b-a:b-a);
-  for(const i of ix){const it=I[i];mk(box,'opt g'+(S===i?' on':''),lootTile(it),()=>{BG.ask=0;ss(i);if(it.nw){delete it.nw;persist()}}).title=ltName(it)+', '+ltDesc(it)+(it.k?', locked':'')}
-  if(!box.children.length)box.innerHTML=`<p class="emp">${fix||!n?'Nothing here yet. Gear drops from Bruisers, bosses and loot chests, or comes in supply crates from the Shop.':'No gear of this kind in the bag.'}</p>`;
-  if(typeof S==='string'&&S[0]==='e'&&save.eq[S.slice(1)]&&(!fil||fil===S.slice(1))){const q=S.slice(1);act('Take off',()=>eqw(()=>{ltOff(q);ss(null);sfx.good()}),n>=30);return gearDet(save.eq[q],1)}
-  if(typeof S==='number'&&I[S]&&ix.includes(S)){const i=S,it=I[i],q=ltSlot(it);
-    if(it.s==='gun'){for(const [w,nm] of [['w1','Equip as Main'],['w2','As Spare']])act(nm,()=>eqw(()=>{if(lootEquip(i,w)){ss('e'+w);sfx.good()}}),0,w==='w2'?1:0)}
-    else if(ltCan(it))act('Wear it',()=>eqw(()=>{ltWear(i);ss(save.eq[q]===it?'e'+q:null);sfx.good()}));
-    act(it.k?'Unlock to sell':'Sell '+coinH('+'+ltR(it)[2]),()=>{ltSellI(i);ss(null);persist();sfx.gem()},!!it.k);
-    act(icon('ui','lock')+(it.k?'Unlock':'Lock'),()=>{if(it.k)delete it.k;else it.k=1;persist();sfx.good()},0,1);return gearDet(it)}
-  if(!fix){const A=bagBulk(0),B=bagBulk(1),sell=L=>{save.coins+=bagSum(L);save.inv=save.inv.filter(i=>!L.includes(i));BG.ask=0;ss(null);persist();sfx.gem()};
-    if(BG.ask&&B.length){act('Keep them',()=>{BG.ask=0},0,1);act('Yes, sell '+B.length+' '+coinH('+'+bagSum(B)),()=>sell(B),0,2)}
-    else{act('Sell Worn '+coinH('+'+bagSum(A)),()=>sell(A),!A.length);act('Sell up to Sturdy '+coinH('+'+bagSum(B)),()=>{BG.ask=1},B.length<=A.length)}
-    if(BG.ask&&B.length)return dHead('','Sell '+B.length+' pieces?','Worn and Sturdy gear')+note('This sells every Worn and Sturdy piece in the bag that is not locked. It cannot be undone.');
-    return dHead('','Bag '+n+' of 30',n>=30?'Full':n>=26?'Almost full':'Gear you are not wearing')+(typeof setsWorn==='function'?setsWorn().bonuses.map(b=>`<div class="setr on"><b>${icon('ui','set')}</b>${b}</div>`).join(''):'')+note(n>=30?'The bag is full. Gear you pick up now is sold on the spot, so sell or wear something.':n>=26?'Only '+(30-n)+' spaces left. When the bag is full, new gear is sold on the spot.':n?'Tap a piece to compare it with what you wear. Lock the ones you want to keep: selling in bulk skips them.':'Gear drops from Bruisers, bosses and loot chests, or comes in supply crates from the Shop.')}
-  return note(box.querySelector('.opt')?'Tap a piece of gear to compare it with what you wear.':'Nothing fits this slot yet.')}
+/* ---------- equipment and inventory windows, shared pieces ----------
+   WSLL / WSLR are the paper doll's two slot columns, top to bottom: this is the full slot layout. A slot that LSLOT does not have (yet) is drawn as a disabled ghost,
+   'neck' falls back to the old 'charm' slot, and any slot in LSLOT that is not listed here gets a cell in a row under the doll.
+   Fashion (looks only): fsList / fsSet use fashList(slot) / fashSet(slot,id) when the data layer has them, else save.hat / save.back / save.face. */
+const WSLL=['head','vest','pants','boots','w1'],WSLR=['cloak','neck','ring','relic','w2'],WSLN={w1:'Main',w2:'Spare',head:'Head',vest:'Shirt',cloak:'Cloak',pants:'Pants',boots:'Shoes',ring:'Ring',neck:'Necklace',charm:'Necklace',relic:'Relic'},
+  WARM=['head','vest','cloak','pants','boots'],WACC=['ring','neck','charm','relic'],WCAT=[['all','All',()=>icon('ui','bag')],['wpn','Weapons',()=>icon('tab','load')],['arm','Armour',()=>icon('gear','vest','#c9ced6')],['acc','Accessories',()=>icon('gear','charm','#c9ced6')],['itm','Items',()=>icon('item','med')]],
+  WFSL=['fhead','fback','ftail','fface'],WFSN={fhead:'Head',fback:'Back',ftail:'Tail',fface:'Face'},WFSK={fhead:['hat',HAT],fback:['back',BACK],fface:['face',FACE]},
+  WN={char:0,bag:0,pos:{},usr:{},cat:'all',fit:null,mode:'gear',ck:null,ct:0,drag:null,nc:0},
+  wFloat=()=>matchMedia('(min-width:900px)').matches,
+  wSlotId=q=>q==='neck'&&!LSLOT.includes('neck')&&LSLOT.includes('charm')?'charm':q,
+  slName=q=>WSLN[q]||(typeof LSLOTN!=='undefined'&&LSLOTN[q])||String(q),
+  wCat=it=>{const q=ltSlot(it);return it.s==='gun'?'wpn':WARM.includes(q)?'arm':WACC.includes(q)?'acc':'oth'},
+  wFits=(it,q)=>it.s==='gun'?q==='w1'||q==='w2':ltSlot(it)===q,
+  wGun=q=>q==='w1'||q==='w2',
+  fsSlots=()=>typeof FSLOT!=='undefined'&&Array.isArray(FSLOT)?FSLOT:WFSL,
+  fsName=q=>(typeof FSLOTN!=='undefined'&&FSLOTN[q])||WFSN[q]||String(q),
+  fsList=q=>{if(typeof fashList==='function'){try{return fashList(q)||[]}catch(e){return []}}const k=WFSK[q];if(!k)return null;return Object.keys(k[1]).map(id=>({id,n:k[1][id].n,owned:true,on:save[k[0]]===id,col:k[1][id].col}))},
+  fsSet=(q,id)=>{if(typeof fashSet==='function'){try{fashSet(q,id)}catch(e){}}else{const k=WFSK[q];if(!k||!k[1][id])return;save[k[0]]=id;persist()}try{wmDraw()}catch(e){}},
+  fsCur=q=>{const L=fsList(q);return L&&L.find(o=>o.on)||null},
+  fsIcon=(q,o)=>o&&o.id!=='none'?icon('look',o.id,o.col):q==='ftail'?icon('ui','tail','#8791a8'):icon('look',{fhead:'hat',fback:'back',fface:'face'}[q]||q,'#8791a8'),
+  ltVal=it=>{try{const v=+lootVal(it);if(v===v)return v}catch(e){}return ltR(it)[2]},
+  /* the inside of an item cell: icon, power in the corner, lock / set / new marks */
+  cellH=it=>ltIcon(it)+`<b>${ltPow(it)}</b>`+(it.k?`<i class="ck">${icon('ui','lock')}</i>`:'')+(it.set?`<i class="cs">${icon('ui','set')}</i>`:'')+(it.nw?'<i class="cw"></i>':''),
+  cellA=it=>ltName(it)+', '+ltR(it)[0]+', power '+ltPow(it)+(it.k?', locked':'')+(it.nw?', new':''),
+  /* everything an item says about itself; o.worn: it is on, o.cmp: add the rows against what is worn (o.sl: which weapon slot) */
+  itDet=(it,o)=>{o=o||{};const R=ltR(it),q=ltSlot(it),L=[];let n=1;
+    try{if(it.s==='gun'){n=2;L.push('+'+gunDmg(it)+'% damage','+'+Math.round((it.rt-1)*100)+'% attack speed');for(const a of it.af||[])L.push(GAF[a[0]][0]+': '+GAF[a[0]][2](a[1]))}else{L.push('+'+it.v+LT[it.s][3]);for(const a of it.af||[])L.push(afTxt(a).slice(1))}}catch(e){L.length=0;n=1;const d=ltDesc(it);if(d)L.push(d)}
+    let u=null;try{u=it.u&&UNQ[it.u]}catch(e){}
+    return `<div class="ih"><span class="cel" style="--rc:${R[1]}">${ltIcon(it)}</span><div><strong style="color:${R[1]}">${ltName(it)}</strong><small>${R[0]} · ${it.s==='gun'?(GUN[it.g]&&GUN[it.g].melee?'Melee weapon':'Gun'):LT[it.s]?slName(q):'Unknown item'}${it.lv?' · Lv '+it.lv:''} · Power ${ltPow(it)}${o.worn?' · worn':''}${it.k?' · locked':''}</small></div></div>`+
+      (L.length?'<div class="il">'+L.map((t,i)=>`<span${i<n?'':' class="af"'}>${i<n?t:t.replace(/^\+/,'')}</span>`).join('')+(u?`<span class="fx">${it.s==='gun'?u.n+': ':''}${u.fx}</span>`:'')+'</div>':'')+(o.cmp?cmpH(it,o.sl):'')+setRows(it)},
+  cmpH=(it,sl)=>{let rows=null;try{rows=lootCmp(it,sl)}catch(e){}if(!Array.isArray(rows)||!rows.length)return LT[it.s]?'':note('This cannot be worn.');const cur=save.eq[it.s==='gun'?(sl==='w2'?'w2':'w1'):ltSlot(it)],c1=t=>{t=String(t);return t[0].toUpperCase()+t.slice(1)};
+    return `<div class="cmp"><h4>${cur?'Against '+ltName(cur)+(it.s==='gun'?' ('+slName(sl==='w2'?'w2':'w1')+')':''):'Nothing worn in this slot yet'}</h4>`+rows.map(r=>{if(typeof r.cur==='number'&&typeof r.next==='number'){const d=r1(r.next-r.cur);return `<div class="cr"><span>${c1(r.label)}</span><s>${r.cur}</s><b>${r.next}</b>${d?`<em class="${d>0?'d-up':'d-dn'}">${Math.abs(d)}</em>`:'<em></em>'}</div>`}
+      if(r.cur===r.next)return '';const g=r.next&&!r.cur,l=r.cur&&!r.next;return `<div class="cr"><span>${c1(r.label)}</span><s>${r.cur?'yes':'no'}</s><b>${r.next?'yes':'no'}</b><em class="${g?'d-up':l?'d-dn':''}">${g?'new':l?'lost':'changes'}</em></div>`}).join('')+'</div>'},
+  /* the paper doll: a pixel figure in the colours of the outfit, with the hat, back piece and face piece that are on */
+  dollH=()=>{const o=OUT[save.outfit]||OUT.courier,hc=fsCur('fhead'),bc=fsCur('fback'),fc=fsCur('fface'),hi=hc?hc.id:'none',H=hc&&hc.col||'#4a3426',bi=bc?bc.id:'none',B=bc&&bc.col||o.pack,fi=fc?fc.id:'none',F=fc&&fc.col||'#22252b',SK='#e2b48c',HR='#3a2a26',BT='#22252b';let s='';
+    const r=(x,y,w,h,c,op)=>{s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"${op?` opacity="${op}"`:''}/>`};
+    r(4,29,10,1,'#000',.35);
+    if(bi==='cape'||bi==='cloak'){r(4,13,10,12,B);r(4,13,10,12,'#000',.25)}else if(bi==='wings'){r(0,12,4,7,B);r(14,12,4,7,B);r(1,19,2,2,B);r(15,19,2,2,B)}else if(bi==='jet'){r(4,12,3,9,B);r(11,12,3,9,B);r(5,21,1,2,'#ff9d2e');r(12,21,1,2,'#ff9d2e')}else if(bi==='shield'){r(3,12,12,9,B);r(3,12,12,9,'#000',.2)}else if(bi!=='none'){r(4,12,10,8,B);r(4,12,10,8,'#000',.2)}
+    r(5,12,8,9,o.top);r(7,12,1,9,o.st);r(10,12,1,9,o.st);r(5,20,8,1,o.pack);
+    r(3,12,2,7,o.top);r(13,12,2,7,o.top);r(3,19,2,2,SK);r(13,19,2,2,SK);
+    r(5,21,3,6,o.pants);r(10,21,3,6,o.pants);r(8,21,2,2,o.pants);r(4,27,4,2,BT);r(10,27,4,2,BT);
+    r(6,6,6,6,SK);r(7,8,1,2,BT);r(10,8,1,2,BT);r(8,11,2,1,'#b9825e');
+    if(hi==='none'||hi==='phones'||hi==='mohawk'||!HAT[hi]){r(6,5,6,1,HR);r(5,6,1,3,HR);r(12,6,1,3,HR)}
+    if(hi==='hard'){r(6,3,6,1,H);r(5,4,8,2,H);r(4,6,10,1,H)}else if(hi==='cap'){r(6,4,6,2,H);r(6,6,9,1,H)}else if(hi==='wide'){r(6,3,6,3,H);r(3,6,12,1,H)}else if(hi==='phones'){r(6,4,6,1,H);r(5,5,1,2,H);r(12,5,1,2,H);r(4,7,2,3,H);r(12,7,2,3,H)}
+    else if(hi==='toque'){r(5,0,8,3,H);r(6,3,6,3,H);r(6,5,6,1,'#c9ced6')}else if(hi==='crown'){r(6,5,6,1,H);r(6,3,1,2,H);r(8,3,2,2,H);r(11,3,1,2,H)}else if(hi==='beanie'){r(6,3,6,3,H);r(8,2,2,1,'#fff');r(5,6,8,1,H)}else if(hi==='mohawk'){r(8,1,2,5,H)}else if(hi!=='none'){r(6,3,6,3,H)}
+    if(fi==='shades'){r(6,8,6,2,F)}else if(fi==='visor'){r(6,8,6,1,F)}else if(fi==='mask'){r(6,10,6,2,F)}else if(fi==='beard'){r(6,10,6,2,F);r(7,12,4,1,F)}else if(fi==='paint'){r(6,10,2,1,F);r(10,10,2,1,F)}else if(fi!=='none'){r(6,9,6,1,F)}
+    r(11,6,1,6,'#000',.12);r(11,12,2,9,'#000',.16);r(12,21,1,6,'#000',.16);
+    return `<svg viewBox="0 0 18 30" shape-rendering="crispEdges" role="img" aria-label="Your hero">${s}</svg>`},
+  /* derived numbers for the status column, from the same sums a run starts with (startLevel, applyEq, clsApply, wmSync, giMod). S: stat points to price. */
+  wDer=S=>{const o=save.st;let e;save.st=S;try{e=eqSnap()}finally{save.st=o}const m=CLS[clsId()].m||{},g=save.gear||0,X=EQX,pc=v=>r1(v*100)+'%',pp=v=>(v<0?'-':'+')+r1(Math.abs(v)*100)+'%',me=GUN[save.gun]?wmEff(save.gun):{},
+      gun=n=>{const id=save[n?'gun2':'gun'],it=save.eq['w'+(n+1)],gi=it&&it.s==='gun'&&it.g===id?it:null,st=wmStats(id);if(!st)return null;let d=st.dmg*(1+.1*g)*(hasA('brake')?1.1:1)*(1+e.dmg)*(m.dmg||1),k=(hasA('mag')?1.15:1)*(m.rate||1),c=0;if(gi){d*=gi.dm;k*=gi.rt;for(const a of gi.af||[]){if(a[0]==='rld')k*=1+a[1]/100;if(a[0]==='crt')c+=a[1]/100}}return {n:GUN[id].n,d,k,r:st.rate*k,c,dps:d*st.rate*k*(st.melee?1:st.shots),pw:gi?ltPow(gi):0}},a=gun(0),b=gun(1),L=[];
+    L.push(['Max health',100+10*g+e.hp+(m.hp||0),v=>''+Math.round(v)],['Damage',(1+.1*g)*(hasA('brake')?1.1:1)*(1+e.dmg)*(m.dmg||1)-1,pp],['Attack speed',a?a.k-1:0,pp],['Critical chance',(hasA('laser')?.24:.12)+e.crit+(m.crit||0)+(me.crit||0)+(a?a.c:0),pc],
+      ['Move speed',64*(1+e.spd)*(m.spd||1)*(me.mv||1),v=>''+r1(v)],['Damage reduction',X.armor||0,pc],['Dodge chance',X.dodge||0,pc],['Health regen',X.regen||0,v=>r1(v)+'/s'],['Pickup range',42*(1+(e.mag||0)),v=>''+Math.round(v)],['Coin drops',e.coin*2.5,pp],['Experience',e.xp,pp]);
+    if(X.elite)L.push(['Elite and boss damage',X.elite,pp]);if(X.dash)L.push(['Dash recharge',X.dash,pp]);
+    for(const [nm,w] of [['Main',a],['Spare',b]])if(w){L.push([nm+' damage a second',w.dps,v=>''+Math.round(v)]);if(w.pw)L.push([nm+' gun power',w.pw,v=>''+v])}return L},
+  wDerH=(A,B)=>A.map((q,i)=>{const t=q[2](q[1]),t2=B&&B[i]?B[i][2](B[i][1]):t;return `<div class="dr"><span>${q[0]}</span>${t2!==t?`<em>to ${t2}</em>`:''}<b>${t}</b></div>`}).join('');
 /* where the menu hero stands on screen: centred in the space the panel leaves free (read by the menu camera in render) */
 const mView={w:1,x:.24,y:0,d:160};
 function menuFit(){const m=$('menu');if(m.hidden)return;const s=stage.getBoundingClientRect(),p=m.querySelector('.sheet').getBoundingClientRect(),w=s.width,h=s.height;if(!w||!h||!p.width)return;
@@ -1461,10 +1549,13 @@ function paintMenu(){{const c=stageCur(),e=$('mObj');$('mLot').textContent=c.n;$
   for(const b of $('tabs').children){b.setAttribute('aria-selected',b.dataset.t===tab);if(b.dataset.t==='bag')b.classList.toggle('nw',tab!=='bag'&&bagNew())}
   const box=$('opts'),sub=$('sub'),mb=$('mods'),ac=$('acts'),D=$('menuTxt'),fa=document.activeElement,fp=fa&&[sub,box,mb,ac].includes(fa.parentNode)?fa.parentNode:null,fi=fp?[...fp.children].indexOf(fa):-1,sc=box.parentNode.scrollTop;
   box.textContent=sub.textContent=mb.textContent=ac.textContent='';mb.hidden=true;box.hidden=false;box.className='opts';sub.className='sub';let info='',dk='std';
-  const act=(label,fn,dis,alt)=>el(ac,'ab'+(alt===2?' wn':alt?' nb':''),label,fn,dis),gear=k=>{dk='gear';info=bagView(k?null:sub,box,act,el,()=>sel,v=>sel=v,fn=>{fn();persist()},k)};
+  const act=(label,fn,dis,alt)=>el(ac,'ab'+(alt===2?' wn':alt?' nb':''),label,fn,dis),gear=()=>{dk='gear';const I=save.inv,n=I.length;let bs=[];try{bs=setsWorn().bonuses}catch(e){}box.className='opts ig';
+    for(const it of I){const b=el(box,'cel',cellH(it),()=>winGo('bag',null,it));b.style.setProperty('--rc',ltR(it)[1]);b.setAttribute('aria-label',cellA(it));b.title=ltName(it)}for(let i=n;i<30;i++){const d=document.createElement('div');d.className='cel';box.appendChild(d)}
+    info=dHead('','Inventory '+n+' of 30',n>=30?'Full':n>=26?'Almost full':'Gear you are not wearing')+bs.map(b=>`<div class="setr on"><b>${icon('ui','set')}</b>${b}</div>`).join('')+note('Tap a piece to open it in the Inventory window: compare, equip, lock and sell there. The Equipment window shows what you wear.');
+    act(icon('ui','bag')+'Open inventory',()=>winGo('bag'));act(icon('ui','char')+'Equipment',()=>winGo('char'),0,1)};
   if(tab==='load'){const wpn=slotSel==='w1'||slotSel==='w2',me=slotSel==='w1'?'gun':'gun2',ot=me==='gun'?'gun2':'gun',cur=wpn?(typeof sel==='string'&&GUN[sel]?sel:save[me]):null;
-    if(!(wpn&&wmSel))for(const [k,n] of SLOTS){const it=save.eq[k],ic=k==='w1'?tf(icon('gun',save.gun)):k==='w2'?tf(icon('gun',save.gun2)):k==='item'?tf(icon('item',save.item)+`<u>${save.bag[save.item]||0}</u>`):it?gearIc(it):`<span class="tf mt">${icon('gear',k,'#8791a8')}</span>`;
-      el(sub,'sl'+(slotSel===k?' on':''),ic+`<span>${n}</span>`,()=>{slotSel=k;sel=null;wmSel=wmOpt=null;BG.ask=0;wmPreview(null);pv.gun=null;heroPv()})}
+    if(!(wpn&&wmSel)){sub.className='sub c4';for(const [k,n] of [['w1','Main'],['w2','Spare'],['item','Item'],['gear','Gear']]){const it=save.eq[k],ic=k==='gear'?tf(icon('ui','char'),0,`<u>${LSLOT.filter(q=>!wGun(q)&&save.eq[q]).length}</u>`):k==='w1'?tf(icon('gun',save.gun)):k==='w2'?tf(icon('gun',save.gun2)):k==='item'?tf(icon('item',save.item)+`<u>${save.bag[save.item]||0}</u>`):it?gearIc(it):`<span class="tf mt">${icon('gear',k,'#8791a8')}</span>`;
+      el(sub,'sl'+(slotSel===k?' on':''),ic+`<span>${n}</span>`,()=>{if(k==='gear'){winGo('char');return}slotSel=k;sel=null;wmSel=wmOpt=null;BG.ask=0;wmPreview(null);pv.gun=null;heroPv()})}}
     if(wpn&&!wmSel){dk='wpn';const g=GUN[cur],lv=glv(cur),c=glCost(cur),st=wmStats(cur),bs=cur!==save[me]?wmStats(save[me]):null;
       for(const id in GUN){if(GUN[id].drop)continue;const q=GUN[id],e=id===save.gun?'Main':id===save.gun2?'Spare':'';el(box,'opt'+(id===cur?' on':''),tile(tf(icon('gun',id),0,e?bdg('check'):''),q.n,(e?e+' · ':'')+'Lv '+(glv(id)+1)),()=>{sel=id;pv.gun=id;heroPv()})}
       info=dHead(tf(icon('gun',cur)),g.n,`Level ${lv+1} of ${GLMAX+1} · ${Math.round(st.dps)} damage a second`)+statRows(st,bs)+note(g.d+(bs?' Compared with your '+GUN[save[me]].n+'.':''));
@@ -1516,28 +1607,122 @@ for(const b of $('tabs').children)b.addEventListener('click',()=>{if(tab==='bag'
 for(const e of document.querySelectorAll('[data-ic]')){const q=e.dataset.ic.split('.');e.insertAdjacentHTML('afterbegin',icon(q[0],q[1]))}
 {const s0=showEnd;showEnd=function(...a){s0(...a);setTimeout(()=>{const g=ctRunXp();if(g&&g.done&&g.xp&&CLS[g.cls]&&!$('endStats').querySelector('.cx'))$('endStats').insertAdjacentHTML('beforeend',`<span class="cp cx">${icon('cls',g.cls,CLS[g.cls].col)}<b>+${g.xp}</b>class xp${g.lv1>g.lv0?' · level '+g.lv1+'!':''}</span>`)},0)}}
 $('mStage').addEventListener('click',()=>{audio();if(tab==='bag')bagSeen();tab='stage';sel=null;ctV=ctN=null;wmSel=wmOpt=null;BG.ask=0;wmPreview(null);if(pv.gun){pv.gun=null;heroPv()}paintMenu()});
-/* one window for the character sheet (C) and the bag (I); a run pauses while it is open */
+/* Equipment (C) and Inventory (I). From 900px they are two floating windows, dragged by the title bar; C and I open and close each, Escape closes the one on top.
+   Below that they are one sheet with two tabs. A run pauses while any of them is open.
+   wSel is what the detail shows: {t:'i',it} a piece in the bag, {t:'e',q} a gear slot, {t:'f',q} a fashion slot, {t:'c',k} a consumable. WN.fit filters the bag to one slot. */
 let winTab='char',wSel=null,wSlot=null,wPrev='run';
-function openWin(t){if(state!=='menu'&&state!=='run'&&state!=='ready'&&state!=='pause')return;if(!$('win').hidden&&winTab===t){closeWin();return}if(!$('win').hidden&&winTab==='bag')bagSeen();winTab=t;wSel=null;BG.ask=0;
-  if($('win').hidden){if(state==='run'||state==='ready'){wPrev=state;state='pause';joy=null;joyPaint();for(const k in keys)keys[k]=0}$('win').hidden=false}paintWin()}
-function closeWin(){if($('win').hidden)return;$('win').hidden=true;if(winTab==='bag')bagSeen();BG.ask=0;if(state==='pause')state=wPrev;if(state==='menu')paintMenu()}
-const wel=(box,cls,html,fn,dis)=>{const b=document.createElement('button');b.className=cls;b.innerHTML=html;b.disabled=!!dis;b.addEventListener('click',()=>{audio();fn();paintWin();hud()});box.appendChild(b);return b},
-  wEq=fn=>{fn();persist()},dv=(box,cls)=>{const d=document.createElement('div');d.className=cls;box.appendChild(d);return d};
-function paintWin(){const B=$('wBody'),A=$('wActs');B.textContent=A.textContent='';for(const b of $('wTabs').children)b.setAttribute('aria-selected',b.dataset.t===winTab);let info='';const act=(l,fn,dis,alt)=>wel(A,'ab'+(alt===2?' wn':alt?' nb':''),l,fn,dis),run=state!=='menu';
-  if(winTab==='char'){const S=save.st,free=ptsFree(),e=eqSnap(),c=60+30*(save.sp||0);
-    dv(B,'cap').innerHTML=`${icon('ui','plus')}<span>Points to spend</span><b>${free}</b>`;const st=dv(B,'stg');
-    for(const [k,n,d] of STATS)wel(st,'strow',`${icon('stat',k)}<div><strong>${n}</strong>${d}</div><b>${S[k]||0}</b><u>${icon('ui','plus')}</u>`,()=>wEq(()=>{S[k]=(S[k]||0)+1;sfx.good()}),free<1).setAttribute('aria-label',n+', '+(S[k]||0)+' points. '+d+'. Add a point');
-    dv(B,'cps').innerHTML=[['hp','Health',100+10*save.gear+e.hp],['dmg','Damage','+'+Math.round(e.dmg*100+10*save.gear)+'%'],['spd','Speed','+'+Math.round(e.spd*100)+'%'],['crit','Critical',Math.round((.12+e.crit)*100)+'%'],['coin','Coin drops','+'+(eqv('coin')+4*(S.luk||0))+'%'],['xp','Experience','+'+eqv('xp')+'%']].map(q=>`<span class="cp">${icon('stat',q[0])}<span>${q[1]}</span><b>${q[2]}</b></span>`).join('');
-    const sl=dv(B,'sub c3');for(const [k,n] of SLOTS.slice(2,6)){const it=save.eq[k];wel(sl,'sl'+(wSlot===k?' on':''),(it?gearIc(it):`<span class="tf mt">${icon('gear',k,'#8791a8')}</span>`)+`<span>${n}</span>`,()=>{wSlot=wSlot===k&&!it?null:k;wSel=it?'e'+k:null})}
-    if(wSlot)info=bagView(null,dv(B,'opts gg'),act,wel,()=>wSel,v=>wSel=v,wEq,wSlot);
-    if(!A.children.length){info=note('Tap + to spend a point. You get 3 points for every lot you clear. Tap a slot to see the gear that fits it.');act('Buy a point '+coinH(c),()=>{save.coins-=c;save.sp=(save.sp||0)+1;persist();sfx.lvl()},save.coins<c);act('Reset points',()=>wEq(()=>{save.st={}}),!STATS.some(q=>S[q[0]]),1)}}
-  else{const cs=dv(B,'opts v c3');for(const k in ITM)wel(cs,'opt'+(wSel==='c'+k?' on':''),tile(tf(icon('item',k),0,(k===save.item?bdg('check'):'')+`<u>${save.bag[k]||0}</u>`),ITM[k].n,k===save.item?'Carrying':'Item'),()=>{wSel='c'+k;BG.ask=0});
-    const tb=dv(B,'tools'),ls=dv(B,'opts gg');
-    if(typeof wSel==='string'&&wSel[0]==='c'){bagView(tb,ls,()=>0,wel,()=>null,v=>wSel=v,wEq);const k=wSel.slice(1),it=ITM[k],n=save.bag[k]||0;info=dHead(tf(icon('item',k)),it.n,k===save.item?'Carrying':'Consumable')+pips(icon('ui','bag'),n,9,n+' of 9 in the bag')+note(it.d);
-      if(run)act('Use now',()=>{save.item=k;closeWin();useItem()},!n);act(k===save.item?'Carrying':'Carry this',()=>{save.item=k;persist();sfx.good()},k===save.item);act(n>=9?'Bag holds 9':'Buy 1 '+coinH(it.c),()=>{save.coins-=it.c;save.bag[k]=n+1;persist();sfx.lvl()},save.coins<it.c||n>=9)}
-    else info=bagView(tb,ls,act,wel,()=>wSel,v=>wSel=v,wEq)}
-  $('wInfo').innerHTML=info}
-for(const b of $('wTabs').children)b.addEventListener('click',()=>{if(b.dataset.t){if(winTab==='bag'&&b.dataset.t!=='bag')bagSeen();winTab=b.dataset.t;wSel=null;BG.ask=0;paintWin()}else closeWin()});
+const WID={char:'rwE',bag:'rwI'};
+function openWin(t,keep){if(state!=='menu'&&state!=='run'&&state!=='ready'&&state!=='pause')return;const wn=$('win'),fl=wFloat();if(wn.hidden)WN.char=WN.bag=0;
+  if(WN[t]&&!keep&&(fl||winTab===t)){wShut(fl?t:null);return}
+  if(!wn.hidden&&!fl&&winTab==='bag'&&t!=='bag')bagSeen();
+  if(wn.hidden){if(state==='run'||state==='ready'){wPrev=state;state='pause';joy=null;joyPaint();for(const k in keys)keys[k]=0}wn.hidden=false;if(!keep){wSel=null;wSlot=null;WN.fit=null}}
+  if(!WN[t]&&fl){const o=t==='bag'?'char':'bag';if(!WN.usr[t])delete WN.pos[t];if(WN[o]&&!WN.usr[o])delete WN.pos[o]}
+  WN[t]=1;winTab=t;BG.ask=0;paintWin()}
+/* close one window, or all of them when t is not given */
+function wShut(t){const wn=$('win');if(wn.hidden)return;if(WN.bag&&(!t||t==='bag'))bagSeen();BG.ask=0;if(t){WN[t]=0;const o=t==='bag'?'char':'bag';if(WN[o]){winTab=o;paintWin();return}}
+  WN.char=WN.bag=0;wn.hidden=true;wTipHide();if(state==='pause')state=wPrev;if(state==='menu')paintMenu()}
+function closeWin(all){if($('win').hidden)return;wShut(all||!wFloat()?null:winTab)}
+/* open the windows on a slot or a piece (from the menu) */
+function winGo(t,q,it){if($('win').hidden)WN.char=WN.bag=0;wSel=it?{t:'i',it}:q?{t:'e',q}:null;wSlot=q||null;WN.fit=q||null;WN.cat='all';WN.mode='gear';if(q&&wFloat()&&!WN.bag)openWin('bag',1);if(!WN[t]||winTab!==t)openWin(t,1);else paintWin()}
+const wel=(box,cls,html,fn,dis)=>{const b=document.createElement('button');b.className=cls;b.innerHTML=html;b.disabled=!!dis;b.addEventListener('click',()=>{if(performance.now()<WN.nc)return;audio();fn();paintWin();hud()});box.appendChild(b);return b},
+  wEq=fn=>{fn();persist();if(state==='menu')try{heroPv()}catch(e){}},
+  /* status points count at once, also in the middle of a run (the same applyEq the gear uses) */
+  wSt=fn=>{const live=state!=='menu'&&!!W,o=live?eqSnap():null;fn();if(live)applyEq(o,eqSnap());persist()},dv=(box,cls,html)=>{const d=document.createElement('div');d.className=cls;if(html)d.innerHTML=html;box.appendChild(d);return d},
+  wAct=A=>(l,fn,dis,alt)=>{const b=wel(A,'ab'+(alt===2?' wn':alt?' nb':''),l,fn,dis);b.dataset.f=A.id+A.children.length;return b},
+  wTipHide=()=>{const t=$('wTip');if(t)t.hidden=true},
+  wTipOn=(e,html)=>{e.addEventListener('pointerenter',ev=>{if(ev.pointerType!=='mouse'||WN.drag)return;const t=$('wTip'),wn=$('win').getBoundingClientRect(),r=e.getBoundingClientRect();t.innerHTML=typeof html==='function'?html():html;t.hidden=false;
+      let x=r.right-wn.left+8,y=r.top-wn.top;if(x+t.offsetWidth>wn.width-4)x=r.left-wn.left-t.offsetWidth-8;t.style.left=Math.max(4,x)+'px';t.style.top=clamp(y,4,Math.max(4,wn.height-t.offsetHeight-4))+'px'});e.addEventListener('pointerleave',wTipHide)},
+  /* dragging with a mouse: src is {t:'i',it} or {t:'e',q}; it starts after 6px, so a plain click still selects */
+  wDragOn=(e,src)=>e.addEventListener('pointerdown',ev=>{if(ev.pointerType!=='mouse'||ev.button)return;WN.drag={src,x:ev.clientX,y:ev.clientY,on:0,html:e.innerHTML}}),
+  wWear=(it,q)=>{const i=save.inv.indexOf(it);if(i<0)return false;let ok=false;wEq(()=>{try{ok=it.s==='gun'?lootEquip(i,q==='w2'?'w2':'w1'):ltCan(it)&&ltWear(i)!==false}catch(e){ok=false}});
+    if(ok&&save.inv.indexOf(it)<0){const s=it.s==='gun'?(q==='w2'?'w2':'w1'):ltSlot(it);wSel={t:'e',q:s};wSlot=s;if(WN.fit)WN.fit=s;sfx.good()}else ok=false;return ok},
+  wOff=q=>{const it=save.eq[q];if(!it)return false;let ok=false;wEq(()=>{try{ok=ltOff(q)!==false&&save.eq[q]!==it}catch(e){}});if(ok){wSel={t:'i',it};sfx.good()}return ok};
+addEventListener('pointermove',ev=>{const d=WN.drag;if(!d)return;const wn=$('win');if(!d.on){if(Math.hypot(ev.clientX-d.x,ev.clientY-d.y)<6)return;d.on=1;wTipHide();const g=document.createElement('div');g.id='wGhost';g.innerHTML=d.html;wn.appendChild(g);d.g=g;wn.classList.add('dg');
+    for(const e of wn.querySelectorAll('[data-drop]')){const k=e.dataset.drop;e.classList.toggle('dok',d.src.t==='i'?k!=='inv'&&wFits(d.src.it,k):k==='inv')}}
+  const r=wn.getBoundingClientRect();d.g.style.left=ev.clientX-r.left-24+'px';d.g.style.top=ev.clientY-r.top-24+'px'});
+addEventListener('pointerup',ev=>{const d=WN.drag;if(!d)return;WN.drag=null;if(!d.on)return;const wn=$('win');d.g.remove();wn.classList.remove('dg');WN.nc=performance.now()+250;
+  const e=document.elementFromPoint(ev.clientX,ev.clientY),t=e&&e.closest&&e.closest('[data-drop]'),k=t&&t.dataset.drop;
+  if(k){audio();if(d.src.t==='i'&&k!=='inv'){if(wFits(d.src.it,k))wWear(d.src.it,k)}else if(d.src.t==='e'&&k==='inv'){if(save.inv.length<30)wOff(d.src.q)}}paintWin();hud()});
+addEventListener('pointercancel',()=>{const d=WN.drag;if(d){WN.drag=null;if(d.g)d.g.remove();$('win').classList.remove('dg')}});
+function paintWin(){const wn=$('win');if(wn.hidden)return;const fl=wFloat(),fa=document.activeElement,fk=fa&&wn.contains(fa)&&fa.dataset?fa.dataset.f:null;wTipHide();wn.classList.toggle('wfl',fl);wn.classList.toggle('wsh',!fl);
+  if(!WN.char&&!WN.bag)WN[winTab]=1;if(!WN[winTab])winTab=WN.char?'char':'bag';if(wSel&&wSel.t==='i'&&!save.inv.includes(wSel.it))wSel=null;
+  const n=save.inv.length,cap=`<b class="capn${n>=30?' full':n>=26?' warn':''}">${n}/30</b>`;$('wCnt').innerHTML=cap;$('wCoin').innerHTML=coinH(save.coins);
+  for(const b of $('wTabs').children)if(b.dataset.t)b.setAttribute('aria-selected',b.dataset.t===winTab);
+  for(const t of ['char','bag']){const e=$(WID[t]),on=fl?!!WN[t]:winTab===t;e.hidden=!on;e.classList.toggle('top',winTab===t);if(on){const B=e.querySelector('.rwb'),sc=B.scrollTop;(t==='char'?paintEq:paintInv)();B.scrollTop=sc}if(!fl)e.style.left=e.style.top=''}
+  if(fl)wLay();if(fk){const t=wn.querySelector('[data-f="'+fk+'"]');if(t&&!t.disabled)t.focus({preventScroll:true})}}
+/* where the floating windows sit: where they were dragged to, else side by side in the middle; always inside the stage */
+function wLay(){const wn=$('win'),SW=wn.clientWidth,SH=wn.clientHeight,E=$('rwE'),I=$('rwI'),g=12,P0=WN.pos,mid=e=>({x:(SW-e.offsetWidth)/2,y:Math.max(0,(SH-e.offsetHeight)/2)});
+  if(WN.char&&WN.bag){if(!P0.char&&!P0.bag){const w=E.offsetWidth+g+I.offsetWidth,x=Math.max(0,(SW-w)/2);P0.char={x,y:mid(E).y};P0.bag={x:x+E.offsetWidth+g,y:mid(E).y}}
+    else if(!P0.bag){const x=P0.char.x+E.offsetWidth+g;P0.bag={x:x+I.offsetWidth<=SW?x:P0.char.x-g-I.offsetWidth,y:P0.char.y}}else if(!P0.char){const x=P0.bag.x-g-E.offsetWidth;P0.char={x:x>=0?x:P0.bag.x+I.offsetWidth+g,y:P0.bag.y}}}
+  for(const t of ['char','bag'])if(WN[t]){const e=$(WID[t]),p=P0[t]||(P0[t]=mid(e));p.x=clamp(p.x,0,Math.max(0,SW-e.offsetWidth));p.y=clamp(p.y,0,Math.max(0,SH-e.offsetHeight));e.style.left=Math.round(p.x)+'px';e.style.top=Math.round(p.y)+'px'}}
+function paintEq(){const B=$('weB'),D=$('weD'),A=$('weA'),act=wAct(A);B.textContent=A.textContent='';const S=save.st,free=ptsFree(),c=60+30*(save.sp||0),cid=clsId(),C=CLS[cid],I=cid!=='none'?ctInfo(cid):null,n=save.inv.length,fash=WN.mode==='fash';let info='';
+  const wrap=dv(B,'eqb'),Lc=dv(wrap,''),Rc=dv(wrap,''),md=dv(Lc,'pmode');
+  for(const [k,nm] of [['gear','Gear'],['fash','Fashion']]){const b=wel(md,'',nm,()=>{WN.mode=k;wSel=null;wSlot=null;WN.fit=null});b.setAttribute('aria-pressed',WN.mode===k);b.dataset.f='md'+k}
+  const pd=dv(Lc,'pd'),cl=dv(pd,'pc'),pm=dv(pd,'pm'),cr=dv(pd,'pc');
+  const slot=(box,q0)=>{const q=wSlotId(q0),has=LSLOT.includes(q),it=has?save.eq[q]:null,gid=wGun(q)?save[q==='w1'?'gun':'gun2']:null,on=wSlot===q,w=dv(box,'ps'+(on?' on':'')),
+      b=wel(w,'cel'+(on?' on':'')+(it?'':gid&&GUN[gid]?' bs':' mt'),it?cellH(it):gid&&GUN[gid]?icon('gun',gid):slIc(q,'#8791a8'),()=>{const now=performance.now();
+        if(it&&WN.ck===q&&now-WN.ct<450){WN.ck=null;if(save.inv.length<30)wOff(q);return}WN.ck=q;WN.ct=now;if(on&&!(wSel&&wSel.t==='i')){wSlot=null;wSel=null;WN.fit=null}else{wSlot=q;wSel={t:'e',q};WN.fit=q;WN.cat='all';BG.ask=0}},!has);
+    if(it)b.style.setProperty('--rc',ltR(it)[1]);b.dataset.f='s'+q;b.dataset.drop=q;b.setAttribute('aria-label',slName(q0)+' slot: '+(it?cellA(it):gid&&GUN[gid]?GUN[gid].n:has?'empty':'not available yet'));
+    if(it){if(!on)wTipOn(b,()=>itDet(it,{worn:1}));wDragOn(b,{t:'e',q})}w.insertAdjacentHTML('beforeend',`<span>${slName(q0)}</span>`)},
+    fslot=(box,q)=>{const L=fsList(q),cur=L&&L.find(o=>o.on),on=wSel&&wSel.t==='f'&&wSel.q===q,w=dv(box,'ps'+(on?' on':'')),b=wel(w,'cel'+(on?' on':'')+(cur&&cur.id!=='none'?' bs':' mt'),fsIcon(q,cur),()=>{wSel=on?null:{t:'f',q}},!L);
+      b.dataset.f='f'+q;b.setAttribute('aria-label','Fashion '+fsName(q)+': '+(cur?cur.n:L?'nothing':'not available yet'));w.insertAdjacentHTML('beforeend',`<span>${fsName(q)}</span>`)};
+  if(fash){const F=fsSlots();F.forEach((q,i)=>fslot(i%2?cr:cl,q))}else{for(const q of WSLL)slot(cl,q);for(const q of WSLR)slot(cr,q)}
+  pm.innerHTML=dollH()+`<strong>${C.n}</strong><small>${I?'Class level '+I.lv:'No class yet'}</small>`;
+  if(!fash){const known=WSLL.concat(WSLR).map(wSlotId),ex=LSLOT.filter(q=>!known.includes(q));if(ex.length){const x=dv(Lc,'px');for(const q of ex)slot(x,q)}}
+  /* status: base stats with + on the left, derived numbers on the right */
+  const sw=dv(Rc,'stw'),sb=dv(sw,''),sd=dv(sw,''),cur=wDer(S),der=dv(sd,'');dv(sb,'sth',`Status points<b>${free}</b>`);sd.insertAdjacentHTML('afterbegin','<div class="sth">Totals</div>');der.id='wDer';der.innerHTML=wDerH(cur);
+  for(const [k,nm,d] of STATS){const r=dv(sb,'sbr',`${icon('stat',k)}<div><strong>${nm}</strong>${d}</div><b>${S[k]||0}</b>`),b=wel(r,'',icon('ui','plus','#ffffff'),()=>wSt(()=>{S[k]=(S[k]||0)+1;sfx.good()}),free<1);b.dataset.f='p'+k;b.setAttribute('aria-label',nm+', '+(S[k]||0)+' points. '+d+'. Add a point');
+    const on=()=>{if(b.disabled)return;const e=$('wDer');if(e)e.innerHTML=wDerH(cur,wDer(Object.assign({},S,{[k]:(S[k]||0)+1})))},off=()=>{const e=$('wDer');if(e)e.innerHTML=wDerH(cur)};b.addEventListener('pointerenter',on);b.addEventListener('focus',on);b.addEventListener('pointerleave',off);b.addEventListener('blur',off)}
+  {const bs=dv(sb,'stbs'),b1=wel(bs,'stb ok','Buy a point '+coinH(c),()=>{save.coins-=c;save.sp=(save.sp||0)+1;persist();sfx.lvl()},save.coins<c),b2=wel(bs,'stb','Reset',()=>wSt(()=>{save.st={}}),!STATS.some(q=>S[q[0]]));b1.dataset.f='bp';b2.dataset.f='br';b2.setAttribute('aria-label','Reset status points')}
+  {let bs=[];try{bs=setsWorn().bonuses}catch(e){}dv(sb,'pst',`<h4>${icon('ui','set')}Set bonuses</h4>`+(bs.length?bs.map(b=>`<div class="setr on">${b}</div>`).join(''):'<div class="setr">None active. Wear 2 or more pieces of one set.</div>'))}
+  dv(sd,'dr h','<span>Before skills picked in a run and class tree nodes.</span>');
+  /* detail */
+  if(wSel&&wSel.t==='f'){const q=wSel.q,L=(fsList(q)||[]).filter(o=>o.owned),cur=L.find(o=>o.on);D.innerHTML=`<div class="ih"><div><strong>Fashion: ${fsName(q)}</strong><small>${cur&&cur.id!=='none'?cur.n:'Nothing on'} · looks only</small></div></div>`;const g=dv(D,'ig');g.style.gridTemplateColumns='repeat(auto-fill,48px)';
+    if(!L.some(o=>o.id==='none')){const b=wel(g,'cel mt'+(cur?'':' on'),icon('pet','none'),()=>{fsSet(q,'none');sfx.good()});b.setAttribute('aria-label','None');b.dataset.f='fo-none'}
+    for(const o of L){const b=wel(g,'cel'+(o.id==='none'?' mt':' bs')+(o.on?' on':''),o.id==='none'?icon('pet','none'):icon('look',o.id,o.col),()=>{fsSet(q,o.id);sfx.good()});b.setAttribute('aria-label',o.n+(o.on?', wearing':''));b.title=o.n;b.dataset.f='fo-'+o.id}
+    if(!L.length)D.insertAdjacentHTML('beforeend',note('No pieces for this slot yet.'));return}
+  const q=wSlot,it=q&&save.eq[q],fitN=q?save.inv.filter(i=>wFits(i,q)).length:0,find=()=>act(icon('ui','bag')+'Find gear ('+fitN+')',()=>{WN.fit=q;WN.cat='all';if(!WN.bag||!wFloat())openWin('bag',1)},0,1);
+  if(q&&it){info=itDet(it,{worn:1});act(n>=30?'Bag is full':'Take off',()=>wOff(q),n>=30);find()}
+  else if(q&&wGun(q)){const id=save[q==='w1'?'gun':'gun2'],g=GUN[id],st=g&&wmStats(id);info=g?`<div class="ih"><span class="cel bs">${icon('gun',id)}</span><div><strong>${g.n}</strong><small>${slName(q)} weapon · base level ${glv(id)+1}${st?' · '+Math.round(st.dps)+' damage a second':''}</small></div></div>`+note((g.d||'')+' No dropped gun is fitted here. Change the base weapon in the menu under Loadout, or put a gun from the bag in this slot.'):note('No weapon here.');find()}
+  else if(q){info=`<div class="ih"><span class="cel mt">${slIc(q,'#8791a8')}</span><div><strong>${slName(q)}</strong><small>Empty slot</small></div></div>`+note(fitN?fitN+' piece'+(fitN>1?'s':'')+' in the bag fit'+(fitN>1?'':'s')+' here.':'Nothing in the bag fits here yet.');find()}
+  else info=note(fash?'Fashion changes how you look and nothing else. Tap a slot to pick a piece.':'Tap a slot to see what is worn there and the gear that fits it. Tap twice quickly, or drag the piece into the bag, to take it off. Tap + to spend status points: you get 3 for every stage you clear.');
+  D.innerHTML=info}
+function paintInv(){const B=$('wiB'),D=$('wiD'),A=$('wiA'),act=wAct(A);B.textContent=A.textContent='';const I=save.inv,n=I.length,run=state!=='menu',cat=WN.cat,fit=cat==='itm'?null:WN.fit;let info='';
+  const tb=dv(B,'itb'),ttl=document.createElement('strong');tb.appendChild(ttl);ttl.innerHTML=(WCAT.find(q=>q[0]===cat)||WCAT[0])[1]+` <b class="capn${n>=30?' full':n>=26?' warn':''}">${n}/30</b>`+coinH(save.coins);
+  if(fit){const b=wel(ttl,'chip',slIc(fit,'#c9ced6')+'Fits '+slName(fit)+' '+icon('ui','close'),()=>{WN.fit=null});b.setAttribute('aria-label','Showing gear that fits '+slName(fit)+'. Show everything');b.dataset.f='chip'}
+  if(cat!=='itm'){const so=BGS.find(q=>q[0]===BG.sort)||BGS[0],b=wel(tb,'tbt',icon('ui','sort')+so[1],()=>{BG.sort=BGS[(BGS.indexOf(so)+1)%BGS.length][0]});b.title='Sort order: '+so[1]+'. Tap to change.';b.setAttribute('aria-label','Sort order: '+so[1]+'. Change');b.dataset.f='sort';
+    const b2=wel(tb,'tbt',icon('ui','sell')+'Bulk sell',()=>{BG.ask=BG.ask?0:1;wSel=null},!bagBulk(1).length);b2.dataset.f='bulk'}
+  const iv=dv(B,'iv'),ct=dv(iv,'ict'),g=dv(iv,'ig');ct.setAttribute('role','tablist');
+  for(const [k,nm,ic] of WCAT){const b=wel(ct,'',ic(),()=>{WN.cat=k;WN.fit=null;BG.ask=0;if(wSel&&(wSel.t==='c')!==(k==='itm'))wSel=null});b.setAttribute('role','tab');b.setAttribute('aria-selected',cat===k);b.setAttribute('aria-label',nm);b.title=nm;b.dataset.f='c'+k}
+  let cells=0;
+  if(cat==='itm'){for(const k in ITM){const on=wSel&&wSel.t==='c'&&wSel.k===k,c=save.bag[k]||0,b=wel(g,'cel bs'+(on?' on':''),icon('item',k)+`<b>${c}</b>`+(k===save.item?'<i class="cf">F</i>':''),()=>{wSel={t:'c',k};BG.ask=0;if(save.item!==k){save.item=k;persist();sfx.good()}});b.setAttribute('aria-label',ITM[k].n+', '+c+' in the bag'+(k===save.item?', on the F key':''));b.dataset.f='i'+k;wTipOn(b,`<div class="ih"><div><strong>${ITM[k].n}</strong><small>Consumable · ${c} of 9</small></div></div>`+note(ITM[k].d));cells++}}
+  else{g.dataset.drop='inv';const so=q=>{const p=LSLOT.indexOf(ltSlot(q));return p<0?99:p},ix=I.map((_,i)=>i).filter(i=>(cat==='all'||wCat(I[i])===cat)&&(!fit||wFits(I[i],fit)));
+    ix.sort((a,b)=>BG.sort==='rar'?((I[b].r||0)-(I[a].r||0))||(ltPow(I[b])-ltPow(I[a]))||b-a:BG.sort==='slot'?(so(I[a])-so(I[b]))||((I[b].r||0)-(I[a].r||0))||b-a:BG.sort==='pow'?(ltPow(I[b])-ltPow(I[a]))||b-a:b-a);
+    for(const i of ix){const it=I[i],on=wSel&&wSel.t==='i'&&wSel.it===it,b=wel(g,'cel'+(on?' on':''),cellH(it),()=>{BG.ask=0;if(it.nw){delete it.nw;persist()}if(on&&it.s!=='gun'&&LT[it.s]){wWear(it);return}wSel={t:'i',it}});
+      b.style.setProperty('--rc',ltR(it)[1]);b.setAttribute('aria-label',cellA(it));b.dataset.f='g'+i;if(!on)wTipOn(b,()=>itDet(it));wDragOn(b,{t:'i',it});cells++}}
+  for(;cells<30;cells++)dv(g,'cel');
+  /* detail */
+  const A0=bagBulk(0),B0=bagBulk(1),sell=L=>{save.coins+=L.reduce((a,i)=>a+ltVal(i),0);save.inv=save.inv.filter(i=>!L.includes(i));BG.ask=0;wSel=null;persist();sfx.gem()};
+  if(BG.ask&&cat!=='itm'&&B0.length){const L=BG.ask===2?A0:BG.ask===3?B0:null,v=L&&L.reduce((a,i)=>a+ltVal(i),0);
+    if(L&&L.length){info=`<div class="ih"><div><strong>Sell ${L.length} piece${L.length>1?'s':''}?</strong><small>${BG.ask===2?'All Worn gear':'All Worn and Sturdy gear'} that is not locked</small></div></div>`+note('You get '+v+' coins. This cannot be undone. Locked pieces and what you wear are kept.');act('Keep them',()=>{BG.ask=0},0,1);act('Yes, sell '+L.length+' '+coinH('+'+v),()=>sell(L),0,2)}
+    else{info='<div class="ih"><div><strong>Bulk sell</strong><small>Locked pieces are always kept</small></div></div>'+note('Pick what to sell. You are asked once more before anything goes.');act('Worn ('+A0.length+') '+coinH('+'+A0.reduce((a,i)=>a+ltVal(i),0)),()=>{BG.ask=2},!A0.length);act('Up to Sturdy ('+B0.length+') '+coinH('+'+B0.reduce((a,i)=>a+ltVal(i),0)),()=>{BG.ask=3});act('Cancel',()=>{BG.ask=0},0,1)}}
+  else if(wSel&&wSel.t==='c'&&ITM[wSel.k]){const k=wSel.k,it=ITM[k],c=save.bag[k]||0;info=`<div class="ih"><span class="cel bs">${icon('item',k)}</span><div><strong>${it.n}</strong><small>Consumable · ${k===save.item?'on the F key':'not carried'}</small></div></div>`+pips(icon('ui','bag'),c,9,c+' of 9 in the bag')+note(it.d+' Tapping an item puts it on the Item button (F).');
+    if(run)act('Use now',()=>{save.item=k;closeWin(1);useItem()},!c);act(c>=9?'Bag holds 9':'Buy 1 '+coinH(it.c),()=>{save.coins-=it.c;save.bag[k]=c+1;persist();sfx.lvl()},save.coins<it.c||c>=9)}
+  else if(wSel&&wSel.t==='i'&&cat!=='itm'){const it=wSel.it,sl=wSlot==='w2'?'w2':'w1',v=ltVal(it);info=itDet(it,{cmp:1,sl});
+    if(it.s==='gun'){act('Equip as Main',()=>wWear(it,'w1'));act('As Spare',()=>wWear(it,'w2'),0,1)}else if(LT[it.s])act('Equip',()=>wWear(it));
+    act(it.k?'Locked':'Sell '+coinH('+'+v),()=>{const i=save.inv.indexOf(it);if(i>=0){try{ltSellI(i)}catch(e){save.inv.splice(i,1);save.coins+=v}wSel=null;persist();sfx.gem()}},!!it.k,1);
+    act(icon('ui','lock')+(it.k?'Unlock':'Lock'),()=>{if(it.k)delete it.k;else it.k=1;persist();sfx.good()},0,1)}
+  else info=cat==='itm'?note('Tap an item to carry it on the Item button (F). You can hold 9 of each.'):`<div class="ih"><div><strong>Inventory ${n} of 30</strong><small>${n>=30?'Full':n>=26?'Almost full':fit?'Gear that fits: '+slName(fit):'Gear you are not wearing'}</small></div></div>`+
+    note(n>=30?'The bag is full. New gear now pushes out the weakest piece, which is sold on the spot. Sell or wear something.':n>=26?'Only '+(30-n)+' spaces left. When the bag is full, the weakest piece is sold to make room.':n?'Tap a piece to compare it with what you wear. Tap it again to equip it, or drag it onto a slot. Lock the ones you want to keep: bulk selling skips them.':'Gear drops from Bruisers, bosses and loot chests, or comes in supply crates from the Shop.');
+  D.innerHTML=info}
+for(const b of $('wTabs').children)b.addEventListener('click',()=>{audio();if(b.dataset.t){if(winTab!==b.dataset.t)openWin(b.dataset.t,1)}else closeWin(1)});
+for(const t of ['char','bag']){const e=$(WID[t]),h=e.querySelector('.rwt');let d=null;
+  e.addEventListener('pointerdown',()=>{if(wFloat()&&winTab!==t&&WN[t]){winTab=t;for(const k in WID)$(WID[k]).classList.toggle('top',k===t)}},true);
+  h.addEventListener('pointerdown',ev=>{if(!wFloat()||ev.button||ev.target.closest('button'))return;const p=WN.pos[t];if(!p)return;d={x:ev.clientX-p.x,y:ev.clientY-p.y};try{h.setPointerCapture(ev.pointerId)}catch(x){}});
+  h.addEventListener('pointermove',ev=>{if(!d)return;WN.pos[t]={x:ev.clientX-d.x,y:ev.clientY-d.y};WN.usr[t]=1;wLay()});
+  for(const k of ['pointerup','pointercancel'])h.addEventListener(k,()=>{d=null});
+  for(const b of h.querySelectorAll('button'))b.addEventListener('click',()=>{audio();if(b.dataset.o)openWin(b.dataset.o,!WN[b.dataset.o]);else wShut(t)})}
+addEventListener('resize',()=>{if(!$('win').hidden)paintWin()});
 $('bChar').addEventListener('click',()=>{audio();openWin('char')});$('bBag').addEventListener('click',()=>{audio();openWin('bag')});
 function toMenu(){save.coins+=runC;runC=0;persist();pv={};buildLevel(exL(),true);P={st:100,x:0,z:0,hp:100,max:100,inv:0,a:Math.PI,mv:0};zs=[];bullets=[];gems=[];coinsD=[];runC=0;runLoot=[];dead=[];splats=[];spits=[];clearParts();kills=0;time=0;xp=0;plv=1;state='menu';joy=null;joyPaint();buildHero(save.outfit,save.hat,save.gun);$('end').hidden=true;$('pick').hidden=true;$('win').hidden=true;$('boss').hidden=true;$('menu').hidden=false;stage.classList.add('m');paintMenu()}
 $('toMenu').addEventListener('click',toMenu);
