@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slush Sort</title>
+<meta name="claude:search" content="Slush Sort is a colour-sorting pour puzzle from Thira Games, styled after mobile game ads. Tap a cup, then tap another to pour its top slush layer across; you can only pour onto the same colour or into an empty cup. Fill every cup with a single colour to win. Endless levels, each checked by a solver so it can always be finished, with undo and one extra cup per level.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: satisfying and calm, "so satisfying!" ad energy
+   IDEA: a winter slushie stand with cups to sort by flavour
+   PICTURE: the live row of glass cups with icy coloured layers
+   COLOUR and TYPE: deep winter blue counter, bright candy slush colours; Lilita One + Nunito
+   LAYOUT: slim brand bar, level and moves on top, cups centred, undo and +cup at the bottom */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:480px;max-width:1040px;margin:0 auto;overflow:hidden;background:#24365e;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0009;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0009;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+.tools{position:absolute;bottom:16px;left:0;right:0;display:flex;justify-content:center;gap:12px;z-index:1}
+.tool{border:0;border-radius:999px;background:#ffffff;color:#1f3346;font:17px/1 'Lilita One',system-ui;padding:12px 18px;cursor:pointer;box-shadow:0 4px 0 #9fb4c8;display:flex;gap:8px;align-items:center}
+.tool b{background:#2f7fe0;color:#fff;border-radius:999px;padding:3px 8px;font-weight:400;font-size:14px}
+.tool:disabled{opacity:.45;cursor:default}
+.tool:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 #9fb4c8}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.toast{position:absolute;left:0;right:0;top:64px;text-align:center;pointer-events:none;z-index:1}
+.toast span{display:inline-block;background:#e8452f;border-radius:999px;padding:8px 16px;font:16px/1.2 'Lilita One',system-ui;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s}
+.toast span.on{opacity:1;transform:none}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730aa;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+@media(max-width:420px){.pill{padding:8px 10px;font-size:15px}.tool{padding:11px 14px;font-size:15px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Slush Sort</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="Slush cups. Tap a cup, then tap another cup to pour."></canvas>
+  <div class="hud">
+    <span class="pill" id="hLv">Level 1</span>
+    <span class="pill" id="hMoves">0 moves</span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+  </div>
+  <div class="toast"><span id="toast"></span></div>
+  <div class="tools">
+    <button class="tool" id="undo">↶ Undo <b id="undoN">5</b></button>
+    <button class="tool" id="extra">+ Cup <b id="extraN">1</b></button>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>So satisfying</h2>
+    <p>Tap a cup, then tap another to pour the top slush across. You can only pour onto the same colour or into an empty cup. Make every cup one colour.</p>
+    <button class="play" id="go">Play level 1</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle">Sorted!</h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Next level</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),cx=cv.getContext('2d'),stage=$('stage');
+const CAP=4;
+const COLS=['#ff4d5e','#ff9a2b','#ffd23d','#8ee04a','#2fbf71','#1fc8c8','#4fb3ff','#3a5bff','#9b5de5','#ff6fd0','#9a5a34','#f2f5fa'];
+let save={level:1};try{const s=JSON.parse(localStorage.getItem('tg-slushsort')||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem('tg-slushsort',JSON.stringify(save))}catch(e){}};
+let rs=1;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
+let level=save.level,tubes=[],sel=-1,moves=0,hist=[],undos=5,extras=1,state='intro',anim=null,muted=false,fx=[],done=new Set();
+/* ---------- rules ---------- */
+const topRun=t=>{if(!t.length)return 0;const c=t[t.length-1];let n=0;for(let i=t.length-1;i>=0&&t[i]===c;i--)n++;return n};
+const canPour=(a,b)=>a!==b&&tubes[a].length&&tubes[b].length<CAP&&(!tubes[b].length||tubes[b][tubes[b].length-1]===tubes[a][tubes[a].length-1]);
+const isDone=t=>t.length===CAP&&t.every(c=>c===t[0]);
+const solved=ts=>ts.every(t=>!t.length||isDone(t));
+/* ---------- solver: DFS over canonical states, used to vet every generated level ---------- */
+function solvable(start,limit=60000){const seen=new Set();let nodes=0;
+  const key=ts=>ts.map(t=>t.join('')).sort().join('|');
+  const dfs=ts=>{if(solved(ts))return true;if(++nodes>limit)return false;const k=key(ts);if(seen.has(k))return false;seen.add(k);
+    for(let a=0;a<ts.length;a++){const A=ts[a];if(!A.length||isDone(A))continue;const c=A[A.length-1],run=topRun(A);
+      // pouring a whole single-colour cup into an empty cup is pointless
+      for(let b=0;b<ts.length;b++){if(a===b)continue;const B=ts[b];if(B.length>=CAP)continue;if(B.length&&B[B.length-1]!==c)continue;if(!B.length&&run===A.length)continue;
+        const n=Math.min(run,CAP-B.length),nt=ts.map(t=>t.slice());for(let i=0;i<n;i++)nt[b].push(nt[a].pop());if(dfs(nt))return true}}
+    return false};
+  return dfs(start.map(t=>t.slice()))}
+function gen(L){rs=L*6151+29;const n=Math.min(12,3+Math.floor((L+1)/2)),empty=L>=12?2:2;
+  for(let tries=0;tries<60;tries++){const pool=[];for(let c=0;c<n;c++)for(let k=0;k<CAP;k++)pool.push(c);
+    for(let i=pool.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
+    const ts=[];for(let i=0;i<n;i++)ts.push(pool.slice(i*CAP,i*CAP+CAP));for(let i=0;i<empty;i++)ts.push([]);
+    if(ts.some(isDone))continue;if(solvable(ts))return ts}
+  // fallback: a guaranteed-solvable gentle shuffle
+  const ts=[];for(let c=0;c<n;c++)ts.push([c,c,c,c]);ts.push([],[]);for(let k=0;k<n;k++){const a=k,b=(k+1)%n;const x=ts[a].pop(),y=ts[b].pop();ts[a].push(y);ts[b].push(x)}return ts}
+/* ---------- game flow ---------- */
+function start(L){level=L;tubes=gen(L);sel=-1;moves=0;hist=[];undos=5;extras=1;anim=null;fx=[];done=new Set(tubes.map((t,i)=>isDone(t)?i:-1));state='play';$('intro').hidden=true;$('end').hidden=true;hud()}
+function hud(){$('hLv').textContent=`Level ${level}`;$('hMoves').textContent=`${moves} move${moves===1?'':'s'}`;$('undoN').textContent=undos;$('extraN').textContent=extras;
+  $('undo').disabled=!undos||!hist.length||state!=='play';$('extra').disabled=!extras||state!=='play'}
+function tap(i){if(state!=='play'||anim)return;audio();
+  if(sel<0){if(tubes[i].length&&!isDone(tubes[i])){sel=i;sfx.pick()}return}
+  if(i===sel){sel=-1;return}
+  if(canPour(sel,i))pour(sel,i);else{if(tubes[i].length&&!isDone(tubes[i])){sel=i;sfx.pick()}else{sfx.no();shake=[sel,.3];sel=-1}}}
+function pour(a,b){const A=tubes[a],B=tubes[b],c=A[A.length-1],n=Math.min(topRun(A),CAP-B.length);
+  hist.push(tubes.map(t=>t.slice()));moves++;sel=-1;anim={a,b,c,n,t:0};sfx.pour();hud()}
+function finishPour(){const {a,b,n}=anim;for(let i=0;i<n;i++)tubes[b].push(tubes[a].pop());anim=null;
+  if(isDone(tubes[b])&&!done.has(b)){done.add(b);sfx.done();sparkle(b)}
+  if(solved(tubes)){state='over';save.level=Math.max(save.level,level+1);persist();sfx.win();confetti();
+    $('endTitle').textContent=['Sorted!','So satisfying!','Perfect pour!'][level%3];$('endTxt').textContent=`Level ${level} in ${moves} moves.`;$('next').textContent=`Level ${level+1}`;setTimeout(()=>$('end').hidden=false,900)}
+  else if(!anyMove())toastMsg('No moves left. Undo, add a cup or restart.');
+  hud()}
+function anyMove(){for(let a=0;a<tubes.length;a++)for(let b=0;b<tubes.length;b++)if(canPour(a,b)&&!(isDone(tubes[a])))return true;return false}
+let toastT=0;function toastMsg(t){$('toast').textContent=t;$('toast').classList.add('on');toastT=2.4}
+$('undo').addEventListener('click',()=>{if(!undos||!hist.length||anim||state!=='play')return;tubes=hist.pop();undos--;moves=Math.max(0,moves-1);sel=-1;done=new Set(tubes.map((t,i)=>isDone(t)?i:-1));sfx.pick();hud()});
+$('extra').addEventListener('click',()=>{if(!extras||anim||state!=='play')return;extras--;tubes.push([]);hist=hist.map(h=>[...h,[]]);sfx.done();hud()});
+$('go').addEventListener('click',()=>start(level));$('next').addEventListener('click',()=>start(level+1));$('reset').addEventListener('click',()=>{if(state!=='intro')start(level)});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+/* ---------- layout and input ---------- */
+let L={};
+function layout(w,h){const n=tubes.length,top=70,bottom=100,availH=h-top-bottom;
+  // pick the row count (1-3) that gives the biggest cups
+  const size=r=>Math.min(64,(w-24)/(Math.ceil(n/r)*1.55),availH/r/(3.9*1.25));let rows=1;for(let r=2;r<=3;r++)if(size(r)>size(rows)+.5)rows=r;
+  const per=Math.ceil(n/rows),tw=size(rows),th=tw*3.6,gapX=tw*.55,gapY=th*.32;
+  const totalH=rows*th+(rows-1)*gapY,y0=top+(availH-totalH)/2+tw*.6;const pos=[];
+  for(let r=0;r<rows;r++){const cnt=r<rows-1?per:n-per*(rows-1),rowW=cnt*tw+(cnt-1)*gapX,x0=(w-rowW)/2;for(let k=0;k<cnt;k++)pos.push({x:x0+k*(tw+gapX),y:y0+r*(th+gapY)})}
+  L={tw,th,pos}}
+cv.addEventListener('pointerdown',e=>{if(!L.pos)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  for(let i=0;i<L.pos.length;i++){const p=L.pos[i];if(x>p.x-L.tw*.25&&x<p.x+L.tw*1.25&&y>p.y-L.tw&&y<p.y+L.th+L.tw*.3){tap(i);return}}if(sel>=0)sel=-1});
+addEventListener('keydown',e=>{if(state!=='play')return;const k=parseInt(e.key,10);if(k>=1&&k<=9&&k<=tubes.length)tap(k-1);if(e.key==='0'&&tubes.length>=10)tap(9);if(e.key==='Escape')sel=-1;if((e.ctrlKey||e.metaKey)&&e.key==='z')$('undo').click()});
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const sfx={pick:()=>tone(660,.06,'triangle',.04,880),no:()=>tone(160,.15,'square',.05,110),pour:()=>{tone(300,.35,'sine',.05,700);tone(1200,.3,'triangle',.012,1800)},
+  done:()=>[784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.12,'sine',.06),i*60)),win:()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.14,'square',.05),i*90))};
+/* ---------- effects ---------- */
+let shake=null;
+function sparkle(i){const p=L.pos[i];if(!p)return;for(let k=0;k<16;k++){const a=Math.random()*6.28,s=60+Math.random()*120;fx.push({x:p.x+L.tw/2,y:p.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,t:0,d:.7,c:'#fff7c2',r:2+Math.random()*2})}}
+function confetti(){const w=stage.clientWidth;for(let k=0;k<90;k++){const a=-Math.PI/2+(Math.random()-.5)*2.4,s=250+Math.random()*350;fx.push({x:w/2,y:stage.clientHeight*.6,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,d:1.8,c:COLS[k%COLS.length],r:3+Math.random()*3,sq:1})}}
+/* ---------- drawing ---------- */
+function cupPath(x,y,w,h){const r=w/2;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x,y+h-r);cx.arc(x+r,y+h-r,r,Math.PI,0,true);cx.lineTo(x+w,y);}
+function drawCup(i,t,p,lift,rot){const {tw,th}=L,u=(th-tw*.25)/CAP;
+  cx.save();cx.translate(p.x+tw/2,p.y+th/2-lift);cx.rotate(rot||0);cx.translate(-tw/2,-th/2);
+  // liquid, clipped to the cup shape
+  cx.save();cupPath(2,0,tw-4,th-2);cx.closePath();cx.clip();
+  const arr=t.cells;let y=th-2;
+  for(let k=0;k<arr.length;k++){const hh=u*arr[k].h;if(hh<=0)continue;const c=COLS[arr[k].c];
+    const g=cx.createLinearGradient(0,0,tw,0);g.addColorStop(0,shade(c,-25));g.addColorStop(.35,c);g.addColorStop(1,shade(c,-40));cx.fillStyle=g;cx.fillRect(0,y-hh,tw,hh+1);
+    cx.fillStyle='#ffffff55';for(let s=0;s<3;s++){const sx=((k*37+s*53)%100)/100*(tw-10)+5,sy=y-hh*((s*29%100)/100);cx.fillRect(sx,sy,2,2)}
+    y-=hh}
+  if(y<th-2){const c=COLS[arr[arr.length-1].c];cx.fillStyle=shade(c,35);cx.beginPath();cx.ellipse(tw/2,y,tw/2-2,Math.max(2,tw*.08),0,0,7);cx.fill()}
+  cx.restore();
+  // glass
+  cx.lineWidth=3;cx.strokeStyle='#e6f3ffcc';cupPath(1,0,tw-2,th);cx.stroke();
+  cx.strokeStyle='#ffffff55';cx.lineWidth=3;cx.beginPath();cx.moveTo(tw*.22,th*.08);cx.lineTo(tw*.22,th*.78);cx.stroke();
+  cx.fillStyle='#e6f3ffcc';cx.beginPath();cx.ellipse(tw/2,0,tw/2+2,Math.max(3,tw*.09),0,0,7);cx.fill();cx.fillStyle='#24365e';cx.beginPath();cx.ellipse(tw/2,0,tw/2-2,Math.max(2,tw*.06),0,0,7);cx.fill();
+  if(t.done){cx.fillStyle='#ffc23d';cx.beginPath();cx.roundRect(-3,-tw*.22,tw+6,tw*.26,6);cx.fill();cx.fillStyle='#fff';cx.font=`${tw*.24}px 'Lilita One',system-ui`;cx.textAlign='center';cx.fillText('★',tw/2,-tw*.02)}
+  cx.restore()}
+function shade(hex,p){const n=parseInt(hex.slice(1),16),f=c=>Math.max(0,Math.min(255,c+p));return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+// turn a tube's colour list into drawable cells, merging equal neighbours
+const cellsOf=arr=>{const o=[];for(const c of arr){if(o.length&&o[o.length-1].c===c)o[o.length-1].h++;else o.push({c,h:1})}return o};
+const flakes=Array.from({length:50},()=>({x:Math.random(),y:Math.random(),r:.8+Math.random()*1.8,s:8+Math.random()*20}));
+function draw(dt,t){
+  const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  const bg=cx.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#1b2a4c');bg.addColorStop(1,'#33508a');cx.fillStyle=bg;cx.fillRect(0,0,w,h);
+  cx.fillStyle='#fff';for(const f of flakes){f.y+=f.s*dt/h;if(f.y>1)f.y=0;cx.globalAlpha=.4;cx.beginPath();cx.arc(f.x*w,f.y*h,f.r,0,7);cx.fill()}cx.globalAlpha=1;
+  if(!tubes.length)return;layout(w,h);const {tw,th,pos}=L;
+  // counter shelf under each row
+  const rowsY=[...new Set(pos.map(p=>p.y))];cx.fillStyle='#0003';for(const y of rowsY){cx.beginPath();cx.roundRect(w*.06,y+th+4,w*.88,10,5);cx.fill()}
+  if(anim){anim.t+=dt/.55;if(anim.t>=1){finishPour()}}
+  for(let i=0;i<tubes.length;i++){let arr=tubes[i].slice();let lift=i===sel?tw*.55:0,rot=0,p=pos[i];
+    if(anim){const k=Math.min(1,anim.t),f=Math.min(1,Math.max(0,(k-.25)/.6));
+      if(i===anim.a){arr=arr.slice(0,arr.length-Math.round(anim.n*f));const pa=pos[anim.a],pb=pos[anim.b],e=Math.min(1,k/.25),back=Math.max(0,(k-.85)/.15);
+        const side=pb.x>=pa.x?-1:1,tx=pb.x+side*tw*.9,ty=pb.y-th*.55,m=e*(1-back);p={x:pa.x+(tx-pa.x)*m,y:pa.y+(ty-pa.y)*m};rot=-side*1.15*m;
+        // keep the partially-poured amount smooth
+        const rem=anim.n*f;arr=tubes[i].slice(0,tubes[i].length-Math.floor(rem));const frac=rem-Math.floor(rem);const cells=cellsOf(arr);if(frac>0&&cells.length)cells[cells.length-1].h-=frac;
+        drawCup(i,{cells,done:false},p,0,rot);
+        if(f>0&&f<1){const sx=p.x+tw/2+Math.sin(rot)*th*.5,sy=p.y+th/2-Math.cos(rot)*th*.5;cx.strokeStyle=COLS[anim.c];cx.lineWidth=Math.max(3,tw*.12);cx.lineCap='round';cx.beginPath();cx.moveTo(sx,sy);cx.quadraticCurveTo(sx,pb.y-10,pb.x+tw/2,pb.y+th*.5);cx.stroke()}
+        continue}
+      if(i===anim.b){const rem=anim.n*f,cells=cellsOf(arr);const whole=Math.floor(rem),frac=rem-whole;for(let q=0;q<whole;q++)cells.length&&cells[cells.length-1].c===anim.c?cells[cells.length-1].h++:cells.push({c:anim.c,h:1});
+        if(frac>0){cells.length&&cells[cells.length-1].c===anim.c?cells[cells.length-1].h+=frac:cells.push({c:anim.c,h:frac})}drawCup(i,{cells,done:false},p,0,0);continue}}
+    if(shake&&shake[0]===i){p={x:p.x+Math.sin(t*60)*4*shake[1]/.3,y:p.y}}
+    drawCup(i,{cells:cellsOf(arr),done:isDone(tubes[i])},p,lift,rot);
+    cx.fillStyle='#ffffff66';cx.font="12px 'Lilita One',system-ui";cx.textAlign='center';if(tubes.length<=10)cx.fillText(i===9?'0':String(i+1),p.x+tw/2,p.y+th+26)}
+  if(shake){shake[1]-=dt;if(shake[1]<=0)shake=null}
+  for(const q of fx){q.t+=dt;q.vy+=(q.sq?600:200)*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=q.c;if(q.sq){cx.save();cx.translate(q.x,q.y);cx.rotate(q.t*8);cx.fillRect(-q.r,-q.r/2,q.r*2,q.r);cx.restore()}else{cx.beginPath();cx.arc(q.x,q.y,q.r,0,7);cx.fill()}}cx.globalAlpha=1;fx=fx.filter(q=>q.t<q.d);
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(dt,now/1000);requestAnimationFrame(loop)}
+$('go').textContent=`Play level ${level}`;tubes=gen(level);hud();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
