@@ -3709,9 +3709,14 @@ function exClean(){const R=RS;if(!R)return;for(const m of R.om)if(m)scene.remove
     q.x=x;q.y=y+Math.random()*6;q.z=z;q.vx=Math.cos(a)*v+ax;q.vz=Math.sin(a)*v+az;q.vy=60+Math.random()*120;q.r=Math.random()*6;q.w=(Math.random()-.5)*16;q.s=s0*(.6+Math.random()*.7);q.t=0;q.d=.7+Math.random()*.6;
     gC.set(cs[i%cs.length]);q.cr=gC.r;q.cg=gC.g;q.cb=gC.b}}
   /* boss: a rotating rune ring under it (brighter and faster once it is enraged) plus a light that follows it; on the night stages the light is the hero's lantern until a boss shows up */
-  const bRing=mk(SHOCK,MB('#ff3b2b',{transparent:true,opacity:.7,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.7,s:60,cast:false}),
-    bRing2=mk(new T.RingGeometry(.9,1,6,1).rotateX(-Math.PI/2),MB('#ff8a5a',{transparent:true,opacity:.6,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.8,s:70,cast:false}),
+  const bRing=mk(new T.RingGeometry(.9,1,40).rotateX(-Math.PI/2),MB('#ff3b2b',{transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.7,s:60,cast:false}),
+    bRing2=mk(new T.RingGeometry(.9,1,6,1).rotateX(-Math.PI/2),MB('#ff8a5a',{transparent:true,opacity:.4,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.8,s:70,cast:false}),
     aL=new T.PointLight(0xff4a2a,0,420,1.4);scene.add(bRing,bRing2,aL);bRing.visible=bRing2.visible=false;
+  /* champions: a gold voxel crown over the head and a gold aura on the ground. Boss: dizzy stars while it staggers */
+  const vgeo2=l=>{const P=[],N=[];for(const b of l){const g=new T.BoxGeometry(b[3],b[4],b[5]).toNonIndexed();g.translate(b[0],b[1],b[2]);P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array)}const G2=new T.BufferGeometry();G2.setAttribute('position',new T.Float32BufferAttribute(P,3));G2.setAttribute('normal',new T.Float32BufferAttribute(N,3));return G2},
+    CRW=vgeo2([[0,0,0,7,1.6,7],[-3,1.8,-3,1.2,2.2,1.2],[3,1.8,-3,1.2,2.2,1.2],[-3,1.8,3,1.2,2.2,1.2],[3,1.8,3,1.2,2.2,1.2],[0,2.4,-3,1.2,3.2,1.2],[0,2.4,3,1.2,3.2,1.2],[-3,2.4,0,1.2,3.2,1.2],[3,2.4,0,1.2,3.2,1.2],[0,.1,3.6,1.6,1.2,.4]]),
+    chC=inst(CRW,new T.MeshStandardMaterial({color:'#ffc23d',emissive:'#a86a00',emissiveIntensity:.8,metalness:.5,roughness:.35,flatShading:true}),64,false),
+    chA=inst(DISC,glowMat('#ffc23d',.55),64,false),bStar=inst(OCT,MB('#ffe45c',{fog:false}),6,false);let smT=0;
   const vig=document.querySelector('#stage .vig'),lowV=document.createElement('div');lowV.style.cssText='position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,transparent 42%,#c0182ad0 100%)';vig&&vig.after(lowV);
   let ART=AT[0],aBase=[1.3,2.5],lnT=6,lnV=0,emT=0,ltT=0;
   /* ground dressing per stage, flat so it never blocks a lane: oil stains, bricks, lantern strings, puddles, rail tracks, flower beds */
@@ -3757,6 +3762,9 @@ function exClean(){const R=RS;if(!R)return;for(const m of R.om)if(m)scene.remove
     let i=0,j=0;const sm=zSh.instanceMatrix.array,rm=zRg.instanceMatrix.array,rc=zRg.instanceColor.array;
     if(on)for(const z of zs){if(z.hp<=0)continue;const D=ZT[z.t],r=z.r*1.25;let o=i*16;sm.fill(0,o,o+16);sm[o]=r;sm[o+5]=1;sm[o+10]=r;sm[o+12]=z.x;sm[o+13]=1.05;sm[o+14]=z.z;sm[o+15]=1;i++;
       const c=TCc[z.t];if(c&&j<MAXZ){const pu=z.t==='x'?.15*Math.sin(t*14+(z.ph||0)):.06*Math.sin(t*4+z.x*.1),R2=z.r*1.9*(1+pu);o=j*16;rm.fill(0,o,o+16);rm[o]=R2;rm[o+5]=1;rm[o+10]=R2;rm[o+12]=z.x;rm[o+13]=1.3;rm[o+14]=z.z;rm[o+15]=1;rc[j*3]=c.r;rc[j*3+1]=c.g;rc[j*3+2]=c.b;j++}}
+    let ci=0;if(on)for(const z of zs){if(z.hp<=0||!z.ch||ci>=64)continue;const D=ZT[z.t],S=D.vs*(z.sz||1),y=36*S+6+Math.sin(t*3+z.x)*1.2;dmy.rotation.set(0,t*1.5+z.x,0);dmy.position.set(z.x,y,z.z);dmy.scale.setScalar(.9+.3*S);dmy.updateMatrix();chC.setMatrixAt(ci,dmy.matrix);
+      dmy.rotation.set(0,0,0);dmy.position.set(z.x,1.2,z.z);dmy.scale.set(z.r*6*(1+.12*Math.sin(t*5+z.z)),1,z.r*6*(1+.12*Math.sin(t*5+z.z)));dmy.updateMatrix();chA.setMatrixAt(ci++,dmy.matrix)}
+    chC.count=chA.count=ci;chC.instanceMatrix.needsUpdate=chA.instanceMatrix.needsUpdate=true;
     zSh.count=i;zRg.count=j;zSh.instanceMatrix.needsUpdate=zRg.instanceMatrix.needsUpdate=zRg.instanceColor.needsUpdate=true;
     const hv=on&&state!=='lose';hRing.visible=hTick.visible=hv;if(hv){hRing.position.set(P.x,1.6,P.z);hRing.scale.setScalar(15+Math.sin(t*5)*1.2);hTick.position.set(P.x+Math.sin(P.a)*21,1.8,P.z+Math.cos(P.a)*21);hTick.rotation.set(Math.PI/2,P.a,0)}
     /* gibs */
@@ -3765,9 +3773,13 @@ function exClean(){const R=RS;if(!R)return;for(const m of R.om)if(m)scene.remove
       ca[g*3]=q.cr;ca[g*3+1]=q.cg;ca[g*3+2]=q.cb;g++}}
     gM.count=g;gM.instanceMatrix.needsUpdate=true;if(g)gM.instanceColor.needsUpdate=true;
     /* boss presence and the night lantern */
-    const B=L&&L.boss,bo=on&&B&&B.on&&B.hp>0;bRing.visible=bRing2.visible=!!bo;const night=ART.rim[1]>=1.1;
-    if(bo){const rg=B.hp<B.max*.4,sc=B.J&&B.J.g?B.J.g.scale.x:2.5,R1=sc*26;bRing.position.set(B.x,1.7,B.z);bRing.scale.setScalar(R1*(1+.05*Math.sin(t*(rg?9:3))));bRing2.position.set(B.x,1.8,B.z);bRing2.scale.setScalar(R1*1.25);bRing2.rotation.y=t*(rg?1.6:.5);
-      bRing.material.color.set(rg?'#ff2a1a':'#ff5a3a');aL.color.set(rg?0xff2a1a:0xff5a3a);aL.position.set(B.x,60,B.z);aL.intensity=(rg?3600:2400)*(1+.15*Math.sin(t*(rg?11:4)));
+    const B=L&&L.boss,bo=on&&B&&B.on&&B.hp>0;bRing.visible=bRing2.visible=!!bo;if(!bo)bStar.count=0;const night=ART.rim[1]>=1.1;
+    if(bo){const rg=B.hp<B.max*.4,sc=B.J&&B.J.g?B.J.g.scale.x:2.5,R1=sc*20;bRing.position.set(B.x,1.7,B.z);bRing.scale.setScalar(R1*(1+.05*Math.sin(t*(rg?9:3))));bRing2.position.set(B.x,1.8,B.z);bRing2.scale.setScalar(R1*1.25);bRing2.rotation.y=t*(rg?1.6:.5);
+      const sg=B.stg>0,tw=(B.ft||0)>80,hy=sc*36+14;
+      bRing.material.color.set(sg?(Math.sin(t*30)>0?'#ffe45c':'#fff6c0'):tw?'#8a9ab0':rg?'#ff2a1a':'#ff5a3a');aL.color.set(sg?0xffe45c:tw?0xa0b0d0:rg?0xff2a1a:0xff5a3a);
+      /* staggered: five stars circle its head. Tired: breath puffs and a slow, dim pulse */
+      if(sg){for(let k=0;k<5;k++){const q=t*4+k*1.2566;dmy.rotation.set(t*3,t*5+k,0);dmy.position.set(B.x+Math.cos(q)*sc*7,hy+Math.sin(t*6+k)*3,B.z+Math.sin(q)*sc*7);dmy.scale.setScalar(3.2);dmy.updateMatrix();bStar.setMatrixAt(k,dmy.matrix)}bStar.count=5;bStar.instanceMatrix.needsUpdate=true}else bStar.count=0;
+      if(tw&&run&&(smT-=dt)<=0){smT=.45;smoke(B.x+Math.sin(B.a||0)*sc*4,hy-6,B.z+Math.cos(B.a||0)*sc*4,1,10);spark(B.x+(Math.random()-.5)*sc*6,hy,B.z+(Math.random()-.5)*sc*6,'#9fd8ff',1,4,.6,-.3,1.4)}aL.position.set(B.x,60,B.z);aL.intensity=(sg?4200:tw?1500:rg?3600:2400)*(1+.15*Math.sin(t*(sg?25:tw?1.5:rg?11:4)));
       if(run&&(emT-=dt)<=0){emT=rg?.05:.1;const a=Math.random()*6.283;spark(B.x+Math.cos(a)*R1*.8,3,B.z+Math.sin(a)*R1*.8,rg?'#ff3a1a':'#ff8a4a',1,8,.9,.7,1.8)}}
     else if(on&&night){aL.color.set(0xffe0b0);aL.position.set(P.x,46,P.z);aL.intensity=2600}else aL.intensity=0;
     /* loot: the ground glow breathes, and elite and legendary drops give off rising sparkles */
