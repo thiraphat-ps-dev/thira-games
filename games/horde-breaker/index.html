@@ -2895,9 +2895,7 @@ function update(dt){
     for(let i=0;i<n;i++){const z=zs[i];if(z.hp<=0)continue;if(z.idle&&zIdle(z,dt,i))continue;z.hit=Math.max(0,z.hit-dt*6);z.at=Math.max(0,z.at-dt*3.5);if(z.slow>0)z.slow-=dt;if(z.burn>0){z.burn-=dt;if((z.bt=(z.bt||0)-dt)<=0){z.bt=.5;spark(z.x,14,z.z,'#ff8a2b',2,40,.35,1.2);hurt(z,W.dmg*.3*W.fire);if(z.hp<=0)continue}}const k=z.slow>0?slowK:1;
       if(z.kx||z.kz){z.x+=z.kx*dt;z.z+=z.kz*dt;const f=Math.exp(-8*dt);z.kx*=f;z.kz*=f;if(Math.abs(z.kx)+Math.abs(z.kz)<1)z.kx=z.kz=0}
       const tg=z.g&&GN&&!B.on,gx=tg?GN.x:P.x,gz=tg?GN.z:P.z,dx=gx-z.x,dz=gz-z.z,d=Math.hypot(dx,dz)||1,reach=tg?d-Math.hypot(Math.max(0,Math.abs(dx)-L.genO.hw),Math.max(0,Math.abs(dz)-L.genO.hd))+z.r+3:z.r+6;if((frame+i)%8===0)route(z,gx,gz);
-      let ux=dx/d,uz=dz/d;if(z.wp){const wx=z.wx-z.x,wz=z.wz-z.z,wd=Math.hypot(wx,wz);if(wd<5)z.wp=0;else{ux=wx/wd;uz=wz/wd}}
-      /* in the crawl each chaser curves in from its own side while far away, so a horde fans out round the hero instead of queueing in one blob */
-      if(L.crawl&&!z.wp&&d>170){const f=Math.min(1,(d-170)/200)*Math.sin(z.ph*7.3)*.4,c=Math.cos(f),sn=Math.sin(f),vx=ux*c-uz*sn;uz=ux*sn+uz*c;ux=vx}z.a=Math.atan2(ux,uz);
+      let ux=dx/d,uz=dz/d;if(z.wp){const wx=z.wx-z.x,wz=z.wz-z.z,wd=Math.hypot(wx,wz);if(wd<5)z.wp=0;else{ux=wx/wd;uz=wz/wd}}z.a=Math.atan2(ux,uz);
       if(z.born>0)z.born-=dt;
       else if((zr=zAI(z,dt,k,d,dx,dz,ux,uz,tg))){if(zr===3)return;if(zr===2)continue}
       else if(z.t==='s'){z.ft-=dt;if(d>100){const st=z.spd*k*dt;z.x+=ux*st;z.z+=uz*st}else if(d<70){const st=z.spd*.6*k*dt;z.x-=dx/d*st;z.z-=dz/d*st}if(z.ft<=0&&d<170&&spits.length<80){z.ft=2.6;z.at=1;spits.push({x:z.x,z:z.z,vx:dx/d*78,vz:dz/d*78,life:2.6})}}
