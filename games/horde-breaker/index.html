@@ -743,6 +743,10 @@ const stgOf=id=>STAGES.find(s=>s.id===id),stgOpen=(s,t=0)=>(!s.req||!!save.stg[s
 function stageCur(){const p=save.pk,s=p&&stgOf(p.id);let S=null,t=0;if(s&&stgOpen(s,p.t)){S=s;t=p.t}
   else{out:for(t=0;t<3;t++)for(const q of STAGES)if(stgOpen(q,t)&&!(save.stg[q.id]&&save.stg[q.id].t>=t)){S=q;break out}if(!S){S=STAGES[STAGES.length-1];t=2}}
   return {id:S.id,tier:t,n:S.n,tn:TIER[t][0],lv:S.lv+TIER[t][1],S}}
+/* stage difficulty past the first two stage levels: monster health grows by DIF.g a level up to level 15 and DIF.g2 after (in place of the flat +5%), monster damage by DIF.d a level, and each tier adds its own multipliers.
+   Half of the measured gap for now (full would be g 1.14, g2 1.04, d .05, Hard 1.6 / 1.3, Nightmare 2.5 / 1.6) */
+const DIF={g:1.07,g2:1.02,d:.025,tH:[1,1.3,1.75],tD:[1,1.15,1.3]},difT=()=>{try{return stageCur().tier|0}catch(e){return 0}},
+  difHp=L=>L<3?1:Math.pow(DIF.g,Math.min(L,15)-1)*Math.pow(DIF.g2,Math.max(0,L-15))/(1+.05*(L-1))*DIF.tH[difT()],difDm=L=>L<3?1:(1+DIF.d*(L-2))*DIF.tD[difT()];
 const exL=()=>stageCur().lv,stgDrops=s=>['Guns: '+s.drops.guns.map(g=>GUN[g].n).join(', '),'Outfits: '+(s.drops.gear||[]).map(k=>LT[k][0]).join(', '),'Set: '+s.drops.set.map(k=>SETS[k].n).join(', '),'Boss items: '+s.drops.u.map(k=>UNQ[k].n).join(', '),'Boss gun effect: '+UNQ[s.drops.gu].n];
 function stageList(){return STAGES.map(s=>{const e=save.stg[s.id];return {id:s.id,n:s.n,d:s.d,lv:s.lv,theme:TH[s.th].n,mons:s.mons.filter((k,i,a)=>a.indexOf(k)===i).concat(s.jug?['a']:[]).map(k=>(ZT[k].n||ZNAME[k])+(ZT[k].jr?' ('+ZT[k].jr+')':'')),boss:BOSSN[s.boss],drops:stgDrops(s),req:s.req,unlocked:stgOpen(s),clears:e?e.c:0,tier:e?e.t:-1,
   tiers:TIER.map((q,t)=>({n:q[0],d:q[3],lv:s.lv+q[1],unlocked:stgOpen(s,t),cleared:!!e&&e.t>=t}))}})}
@@ -2742,7 +2746,7 @@ function bossPhase(b){const n=b.hp<b.max/3?3:b.hp<b.max*2/3?2:1;if(n<=(b.ph||1))
   wave(b.x,b.z,150,'#ffe45c',.6);flare(b.x,40,b.z,'#ffe45c',170,.5);pop(b.x,b.z,80,n>2?'Stagger! It is furious now':'Stagger! Hit it now','#ffe45c');
   wave(P.x,P.z,160,'#ffffff',.45);blast(P.x,P.z,160,0,240);drop(clamp(P.x+(b.x>P.x?-40:40),-A+20,A-20),P.z,'heal');
   const t=(()=>{try{return lvl.crawl?stageCur().tier:0}catch(e){return 0}})();for(let i=0;i<t;i++){const m=stageCur().S.mons,o=bossAdd(m.find(k=>k==='w'||k==='r'||k==='c')||m[0],lvl.hp*.6);if(o)exChamp(o,t)}}
-function damage(d){if(state!=='run'||P.inv>0||petBlock())return;if(G.melee)d*=.7;d*=1-.12*(W.armor||0);if(W.thorns){wave(P.x,P.z,40,'#4ab8ff',.25);blast(P.x,P.z,40,W.dmg*1.5*W.thorns,170)}P.inv=.4;P.hp-=d;shk=.3;flashV=1;sfx.hurt();if(P.hp<=0){P.hp=0;lose()}}
+function damage(d){if(state!=='run'||P.inv>0||petBlock())return;if(lvl&&lvl.dmK)d*=lvl.dmK;if(G.melee)d*=.7;d*=1-.12*(W.armor||0);if(W.thorns){wave(P.x,P.z,40,'#4ab8ff',.25);blast(P.x,P.z,40,W.dmg*1.5*W.thorns,170)}P.inv=.4;P.hp-=d;shk=.3;flashV=1;sfx.hurt();if(P.hp<=0){P.hp=0;lose()}}
 function slash(a){const R=W.range,arc=G.arc,full=arc>6.2,B=lvl.boss,m=1+.4*(Math.min(W.shots,9)-1);let nb=0;
   for(const z of zs){if(z.hp<=0)continue;const dx=z.x-P.x,dz=z.z-P.z,d=Math.hypot(dx,dz)||1;if(d>R+z.r)continue;if(!full){let da=Math.atan2(dx,dz)-a;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>arc/2)continue}
     const cr=Math.random()<W.crit,kb=KBv/ZT[z.t].s;z.kx+=dx/d*kb;z.kz+=dz/d*kb;hurt(z,W.dmg*m*(cr?2.2:1));if(W.frost)z.slow=2.2;if(W.fire)z.burn=3;spark(z.x,13,z.z,cr?'#ffe45c':G.col,3,90,.25,.6);xsHit(z,null,cr);
@@ -4583,8 +4587,8 @@ function exRoute(L,pl,st,bare,force){const S=stageCur().S,ti=pl.ti,th=TH[ti],tk=
   if(!force&&zones.some(z=>!ok(z.in.x,z.in.z)||!ok(z.out.x,z.out.z)||!ok(z.cx,z.cz)))return null;
   for(const z of zones){z.sp=z.sp.filter(s=>s.el||ok(s.x,s.z));z.spn=z.spn.filter(s=>ok(s.x,s.z))}
   if(!force&&zones.some(z=>z.spn.length<3))return null;
-  return {obs,barrels,traps,th,ti,obj:'route',route:{zones,gates,warp,wt,ti,rooms:R},crane:{t:6},gen:null,cart:null,sx,sz,plan:pl,sup:null,nests:nests.length?nests:null,left:nests.length,zone:null,dur:1e9,hp:16*(1+(L<3?.18:.05)*(L-1))*(st===2?1.25:1)*.6,elite:null,eliteDone:true,jugDone:true,gd:1,
-    boss:{on:false,x:0,z:0,a:0,hp:2200*(1+(L<3?.3:.2)*(L-1))*bossFor(L).hpK,max:0,hit:0,fall:0,thr:2,sum:5,bite:0}}}
+  return {obs,barrels,traps,th,ti,obj:'route',route:{zones,gates,warp,wt,ti,rooms:R},crane:{t:6},gen:null,cart:null,sx,sz,plan:pl,sup:null,nests:nests.length?nests:null,left:nests.length,zone:null,dur:1e9,hp:16*(1+(L<3?.18:.05)*(L-1))*(st===2?1.25:1)*.6*difHp(L),dmK:difDm(L),elite:null,eliteDone:true,jugDone:true,gd:1,
+    boss:{on:false,x:0,z:0,a:0,hp:2200*(1+(L<3?.3:.2)*(L-1))*bossFor(L).hpK*difHp(L),max:0,hit:0,fall:0,thr:2,sum:5,bite:0}}}
 /* gates, warp, spawn hatches, the buildings behind the walls and the ground dressing; called from buildObj once the level group exists */
 const exC=new T.Color(),EXG=['#f4f6f8','#e9c04b','#e8c9a0','#e9c04b','#d6cfc0','#f4f6f8','#c9a36a','#ffd84a'];
 function exBuild(L){const r=L.route;if(!r)return;const g=L.g,ti=r.ti,GW=100,Z=r.zones,inZ=(x,z,m)=>Z.some(q=>x>q.x0-m&&x<q.x1+m&&z>q.z0-m&&z<q.z1+m);
