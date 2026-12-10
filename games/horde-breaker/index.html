@@ -1169,7 +1169,8 @@ const HS=.6,LG=6,HB={hips:[null,0,40,0],torso:['hips',0,42,0],head:['torso',0,64
   /* class kits: suit, vest, stripe, hard hat and pad colours (they recolour the default Courier outfit) and the shoulder pad size; the class pieces are added in heroVox on any outfit */
   HCL={tank:{suit:'#2f4d70',vest:'#35608f',st:'#bfe3ff',hat:'#4ab8ff',pad:'#7fb8e8',big:2},scout:{suit:'#33503c',vest:'#2f8a45',st:'#c8ffd0',hat:'#59d96b',pad:'#3a5a44',big:0},
     demo:{suit:'#4a392f',vest:'#b5531a',st:'#ffd070',hat:'#ff8a2b',pad:'#5a3a22',big:1},medic:{suit:'#3b4a5e',vest:'#eef2f5',st:'#ff7aa8',hat:'#ff7aa8',pad:'#f4f6f8',big:1},
-    storm:{suit:'#262f48',vest:'#34507e',st:'#bff4ff',hat:'#6ad8ff',pad:'#45618f',big:1},hunt:{suit:'#4a3c2a',vest:'#6b5a3a',st:'#e0c48a',hat:'#c9a36a',pad:'#5a4630',big:1}},
+    storm:{suit:'#262f48',vest:'#34507e',st:'#bff4ff',hat:'#6ad8ff',pad:'#45618f',big:1},hunt:{suit:'#4a3c2a',vest:'#6b5a3a',st:'#e0c48a',hat:'#c9a36a',pad:'#5a4630',big:1},
+    eng:{suit:'#3a3f4a',vest:'#d99a1f',st:'#ffe08a',hat:'#ffc23d',pad:'#5a5f6a',big:1},blade:{suit:'#2a1e22',vest:'#8a2a22',st:'#ffb08a',hat:'#ff6a4a',pad:'#3a2a2e',big:0}},
   /* class mastery tints: one unlocks at class level 10, 20 and 30 and recolours that class's look (its kit colours and class pieces).
      save.ctint[cls] = 0 (off) .. 3; ctTint(cls) is the tint in use, 0 when off, unknown or not unlocked (reads save.ct directly, so it is safe before the tree code runs) */
   CTINT=[{n:'No tint'},{n:'Ash',lv:10,sw:'#9aa0aa'},{n:'Gilded',lv:20,sw:'#e8b84a'},{n:'Eclipse',lv:30,sw:'#9a5ae0'}],tcC=new T.Color(),tcH={h:0,s:0,l:0},tcM=new Map(),
@@ -1441,6 +1442,27 @@ function heroVox(L,gk,tl,ci,raw){const fl=id=>!!(OUT[id]&&OUT[id].full),own=s=>s
     for(const z of [-2,0]){Hp.box(-11,27,z,-10,39,z,w).paint(-11,39,z,-10,39,z,dk(w,1.2)).box(-11,25,z,-10,26,z,bl).set(-11,24,z,bl)}Hp.box(-12,34,-3,-9,34,1,ld).box(-12,30,-3,-9,30,1,ld);
     Hp.box(9,26,-4,10,26,3,ir).box(9,33,-4,10,33,3,ir).box(9,27,-4,10,32,-4,ir).box(9,27,3,10,32,3,ir).box(9,29,-1,10,30,0,'#5a4630').box(9,28,-1,10,28,0,dk(ir,.7));
     for(const z of [-3,-1,1])Hp.set(9,27,z,bl).set(10,27,z,bl).set(9,32,z+1,bl).set(10,32,z+1,bl);Hp.box(9,34,0,9,36,0,'#5a5f6a').set(9,37,0,'#3a3f4a')}
+  /* Tinker: a jeweller's loupe over one eye, tool harness with a wrench and a screwdriver, a little drone docked on the left shoulder, a wrist computer on the right arm,
+     a hammer and a spanner on the belt, hazard tape round the thighs */
+  else if(ci==='eng'){const am='#ffc23d',st='#c8ccd6',gm='#5a5f6a',dg='#3a3f4a',lt='#5a4630',bk='#22252b';
+    if(!eyeC&&!hood&&!seal){H.box(5,64,1,5,65,4,dg).box(2,63,5,4,66,5,gm).paint(3,63,5,3,63,5,am);gl('head',3,64,6,3,65,6,'#bfeaff')}
+    for(const x of [-6,4])C.box(x,44,4,x+1,56,4,lt).set(x,49,5,st).set(x+1,49,5,st);
+    C.box(-8,47,5,-8,52,5,st).box(-9,53,5,-7,54,5,st).set(-8,54,5,bk).box(-9,46,5,-7,46,5,st).set(-8,46,5,bk).box(3,47,5,3,49,5,st).box(3,50,5,3,52,5,am).set(3,53,5,dk(am,.7));
+    C.cbox(-15,58,-2,-11,60,1,gm,1).paint(-15,60,-2,-11,60,1,dk(gm,1.25)).box(-16,61,-3,-16,61,2,dg).box(-10,61,-3,-10,61,2,dg).box(-17,62,-4,-15,62,-3,'#8d96a3').box(-11,62,-4,-9,62,-3,'#8d96a3').box(-17,62,2,-15,62,3,'#8d96a3').box(-11,62,2,-9,62,3,'#8d96a3');gl('torso',-14,59,2,-12,59,2,am);gl('torso',-13,61,-1,-13,61,0,'#ff3b30');
+    B.foreR.box(8,30,-3,13,34,2,gm).paint(8,30,-3,13,30,2,dg).paint(8,34,-3,13,34,2,dg);gl('foreR',14,31,-2,14,33,1,'#7fe6ff');gl('foreR',14,32,-2,14,32,-2,am);B.foreL.box(-14,32,-3,-9,33,2,am).paint(-14,32,-3,-9,32,2,bk);
+    Hp.box(9,27,1,9,36,1,'#8a6238').box(9,25,-2,10,27,3,'#8d96a3').paint(9,25,3,10,27,3,dk('#8d96a3',.7)).box(9,37,0,9,37,2,lt);
+    Hp.box(-10,27,0,-10,35,0,st).box(-10,36,-1,-10,38,1,st).set(-10,37,0,'#6b4a2a').box(-10,25,-1,-10,26,1,st).set(-10,25,0,'#6b4a2a');
+    for(const q of [-1,1]){const t0=q<0?-7:1,TH=B[q<0?'thighL':'thighR'];for(let x=0;x<6;x++)TH.box(t0+x,30,-3,t0+x,31,2,(x+(q<0?0:1))%2?bk:am)}}
+  /* Duelist: a red scarf with one tail down the front, a cheek scar, a steel pauldron on the left shoulder, a sash of throwing knives, a parrying vambrace,
+     a red waist sash and a sheathed sword slung low on the left hip */
+  else if(ci==='blade'){const rd='#ff6a4a',rr='#c23a2a',sl='#8d96a3',bl='#e8eef2',dl='#2a1e22',go='#e0c060',lt='#4a2a22';
+    C.box(-6,55,-4,5,57,4,rd).paint(-6,55,-4,5,55,4,rr).box(-6,44,5,-5,54,5,rd).paint(-6,44,5,-5,44,5,rr).set(-6,43,5,rr).set(-5,42,5,rd);
+    if(!lowF)H.set(-4,64,4,'#a8584a').set(-4,63,4,'#a8584a').set(-3,62,4,'#a8584a');
+    C.cbox(-17,54,-4,-9,59,3,sl,1).paint(-17,57,-4,-9,57,3,rd).paint(-17,54,-4,-9,54,3,dk(sl,.7)).box(-15,60,-2,-11,60,1,sl).set(-13,61,0,go);
+    for(let i=0;i<12;i++)C.box(-8+i,55-i,4,-7+i,55-i,4,lt);for(const i of [2,5,8]){const x=-7+i,y=55-i;C.box(x,y+1,5,x,y+3,5,bl).set(x,y+4,5,dk(bl,.8)).set(x,y,5,dl)}
+    B.foreL.box(-14,31,-3,-9,38,2,sl).paint(-14,38,-3,-9,38,2,rd).paint(-14,31,-3,-9,31,2,dk(sl,.7)).box(-15,33,-1,-15,37,0,bl).set(-15,38,-1,bl);
+    Hp.box(-8,35,-4,7,36,3,rd).paint(-8,35,-4,7,35,3,rr).box(4,28,4,5,34,4,rd).set(4,27,4,rr).set(5,27,4,rr);
+    for(let i=0;i<15;i++){const y=35-i,z=1-Math.round(i*.55);Hp.box(-10,y,z,-9,y,z,i===0?go:i===14?go:dl)}Hp.box(-11,37,0,-8,37,2,go).box(-10,38,2,-9,40,3,rr).box(-10,41,3,-9,41,3,go)}
   };if(kc)for(const M of 'talh')if(M==='h'?!(HO&&fl(oT)):!fl({t:oT,a:oA,l:oL}[M]))cls(M);
   /* tails hang off their own bone at the belt and sway (see the render wrapper at the end of the crawl code) */
   {const Q=B.tail;
