@@ -39,8 +39,8 @@ Goal: no two stages play the same, and stage 8 is not the end of the game.
 ## Phase 5: Polish and reach
 
 - **Audio:** a music pass with a calm theme, a fight theme and a boss theme, plus layered sound effects.
-- **Controls:** gamepad support and remappable keys.
-- **Offline and install:** works offline as an installable app (PWA).
+- **Controls (done):** gamepad support (standard mapping): the left stick or D-pad moves, A jump, B dash, X swap, Y item, LB / RB active skills, RT class ability, LT or L3 run, R3 the Vanguard Frame, Back inventory, Start pause. In menus, cards and windows the stick moves a focus ring over the buttons and A presses, B goes back. A toast says when a controller connects. Remappable keys in Settings, under Controls (saved per player in save.set.keys, with Reset to default); the HUD key hints and the pause card follow the bindings.
+- **Offline and install (done):** an installable PWA (manifest.webmanifest, icon-192.png, icon-512.png). sw.js caches the page, three.js and the Google Fonts after the first visit, so the game plays offline. The page is network first, so a deploy shows on the next online load; bump VER in sw.js when the icons, the manifest or a CDN version changes.
 - **Accessibility:** colorblind-safe threat colors and larger text options.
 - **Phones:** a real-device performance pass and a lower-end quality preset.
 
