@@ -625,8 +625,8 @@ const STAGES=[
   {id:'dock',n:'Fogbound Dock',d:'Spitters and bloaters foul the ground while leapers jump the containers, and stalkers move unseen in the fog.',th:3,lv:7,mons:['w','s','s','o','l','y'],boss:3,drops:{guns:['rail','flare'],set:['tide'],u:['fork','soles'],gu:'overt'},req:'market'},
   {id:'rail',n:'Switchyard',d:'Boomers, twins and brutes charge down the tracks behind riot shields, with wardens shielding the pack from behind.',th:4,lv:9,mons:['r','x','g','t','b','v'],boss:0,drops:{guns:['mini','nail'],set:['iron'],u:['stompers','signpost'],gu:'rivet'},req:'dock'},
   {id:'scrap',n:'Scrap Cathedral',d:'Burrowers come up through the junk under a rain of lobbed scrap, and splitters bud copies when you chip at them.',th:6,lv:11,mons:['c','u','u','k','b','x','i'],boss:2,drops:{guns:['cannon','scatter'],set:['scrap'],u:['greaves','ball'],gu:'sledge'},req:'rail'},
-  {id:'roof',n:'Overgrown Rooftops',d:'Leapers and bloaters in the planters, gravecallers that raise what you kill, and stalkers in the green.',th:5,lv:13,mons:['l','l','o','n','h','c','w','y'],boss:1,drops:{guns:['smg','flare','katana'],set:['shift','lantern','iron'],u:['carapace','egg'],gu:'corro'},req:'scrap'},
-  {id:'depot',n:'Midnight Depot',d:'The last stop: shields, twins, gravecallers, menders and a Juggernaut guarding the way out.',th:7,lv:15,mons:['g','n','t','s','r','k','f'],boss:3,drops:{guns:['rail','cannon','mini','hammer'],set:['hazard','tide','scrap'],u:['tailcoat','baton'],gu:'overt'},req:'roof',jug:1}];
+  {id:'roof',n:'Overgrown Rooftops',d:'Leapers and bloaters in the planters, gravecallers that raise what you kill, and stalkers in the green.',th:5,lv:13,mons:['l','l','o','n','h','c','w','y'],boss:1,drops:{guns:['smg','flare','katana'],set:['bloom','bloom','bloom','shift','lantern','iron'],u:['carapace','egg'],gu:'corro'},req:'scrap'},
+  {id:'depot',n:'Midnight Depot',d:'The last stop: shields, twins, gravecallers, menders and a Juggernaut guarding the way out.',th:7,lv:15,mons:['g','n','t','s','r','k','f'],boss:3,drops:{guns:['rail','cannon','mini','hammer'],set:['watch','watch','watch','hazard','tide','scrap'],u:['tailcoat','baton'],gu:'overt'},req:'roof',jug:1}];
 /* sets: 2 / 3 / 4 pieces worn (the two weapon slots count). The first two tiers are stats, the last is an ability. */
 const SETS={
   shift:{n:'Night Shift',t:['+10% move speed','+15% coin drops','Overtime: every 20th kill starts a 3 second frenzy (double attack speed)']},
@@ -681,6 +681,9 @@ Object.assign(LT,{hhat:['Hard Hat','head',8,' max health','hp'],visor:['Visor','
   nregen:['Herb Pendant','neck',.5,' health a second','regen'],nmag:['Magnet Pendant','neck',10,'% pickup range','mag']});
 const LTS={};for(const k in LT)if(GSL.includes(LT[k][1]))(LTS[LT[k][1]]=LTS[LT[k][1]]||[]).push(k);
 const ltS=k=>(LT[k]&&LT[k][4])||k;
+/* two late sets, each the main set of its stage: Greenhouse (Overgrown Rooftops) and Night Watch (Midnight Depot) */
+Object.assign(SETS,{bloom:{n:'Greenhouse',c:['#3f7a3a','#f2c84b'],t:['+8% attack speed','Getting hit stings zombies within 46 for 50% damage','Overgrowth: every 6th kill sprouts thorny vines (radius 45, 3 seconds) that slow zombies and deal 100% damage a second','+30 max health']},
+  watch:{n:'Night Watch',c:['#1f2a44','#ffd84a'],t:['+25% critical damage','+1 health for each kill','Searchlight: every 4 seconds the toughest elite, champion or boss within 180 is lit up and takes 40% more damage for 4 seconds','+12% damage to elites and bosses']}});
 /* sets: c = [main, trim] colours of the look, and a 4th tier at 6 pieces */
 {const X={shift:[['#2b3a55','#ffe45c'],'+10% attack speed'],hazard:[['#ff8a2b','#22252b'],'+40 max health'],lantern:[['#c9352b','#ffd23d'],'+25% critical damage'],tide:[['#2f8f9a','#bfeaff'],'+2 health a second'],iron:[['#59606c','#d94f3d'],'+12% damage'],scrap:[['#8a5a32','#e8e2d0'],'+8% dodge chance']};
   for(const k in X){SETS[k].c=X[k][0];SETS[k].t.push(X[k][1])}}
@@ -747,7 +750,7 @@ function stageCur(){const p=save.pk,s=p&&stgOf(p.id);let S=null,t=0;if(s&&stgOpe
    About three quarters of the measured gap (full would be g 1.14, g2 1.04, d .05, Hard 1.6 / 1.3, Nightmare 2.5 / 1.6) */
 const DIF={g:1.11,g2:1.03,d:.06,d2:.02,tH:[1,1.45,2.1],tD:[1,1.22,1.45]},difT=()=>{try{return stageCur().tier|0}catch(e){return 0}},
   difHp=L=>L<3?1:Math.pow(DIF.g,Math.min(L,15)-1)*Math.pow(DIF.g2,Math.max(0,L-15))/(1+.05*(L-1))*DIF.tH[difT()],difDm=L=>L<3?1:(1+DIF.d*(Math.min(L,15)-2)+DIF.d2*Math.max(0,L-15))*DIF.tD[difT()];
-const exL=()=>stageCur().lv,stgDrops=s=>['Guns: '+s.drops.guns.map(g=>GUN[g].n).join(', '),'Outfits: '+(s.drops.gear||[]).map(k=>LT[k][0]).join(', '),'Set: '+s.drops.set.map(k=>SETS[k].n).join(', '),'Boss items: '+s.drops.u.map(k=>UNQ[k].n).join(', '),'Boss gun effect: '+UNQ[s.drops.gu].n];
+const exL=()=>stageCur().lv,stgDrops=s=>['Guns: '+s.drops.guns.map(g=>GUN[g].n).join(', '),'Outfits: '+(s.drops.gear||[]).map(k=>LT[k][0]).join(', '),'Set: '+[...new Set(s.drops.set)].map(k=>SETS[k].n).join(', '),'Boss items: '+s.drops.u.map(k=>UNQ[k].n).join(', '),'Boss gun effect: '+UNQ[s.drops.gu].n];
 function stageList(){return STAGES.map(s=>{const e=save.stg[s.id];return {id:s.id,n:s.n,d:s.d,lv:s.lv,theme:TH[s.th].n,mons:s.mons.filter((k,i,a)=>a.indexOf(k)===i).concat(s.jug?['a']:[]).map(k=>(ZT[k].n||ZNAME[k])+(ZT[k].jr?' ('+ZT[k].jr+')':'')),boss:BOSSN[s.boss],drops:stgDrops(s),req:s.req,unlocked:stgOpen(s),clears:e?e.c:0,tier:e?e.t:-1,
   tiers:TIER.map((q,t)=>({n:q[0],d:q[3],lv:s.lv+q[1],unlocked:stgOpen(s,t),cleared:!!e&&e.t>=t}))}})}
 function stagePick(id,tier){const s=stgOf(id),t=clamp(tier|0,0,2);if(!s||!stgOpen(s,t))return false;save.pk={id,t};persist();let m=false;try{m=state==='menu'}catch(e){}if(m){buildLevel(exL(),true);try{paintMenu()}catch(e){}}return true}
@@ -778,13 +781,13 @@ eqv=k=>{let v=0;for(const q in save.eq){const i=save.eq[q];if(!i||i.s==='gun')co
 const giOk=k=>{const e=save.eq&&save.eq[k==='gun'?'w1':k==='gun2'?'w2':'-'];return !!e&&e.s==='gun'&&e.g===save[k]},
   setCount=()=>{const c={};for(const q of LSLOT){const it=save.eq[q];if(!it||!it.set||!SETS[it.set])continue;if(it.s==='gun'&&!giOk(q==='w1'?'gun':'gun2'))continue;c[it.set]=(c[it.set]||0)+1}return c};
 function setsWorn(){const counts=setCount(),bonuses=[];for(const k in counts)for(let t=0;t<SNEED.length;t++)if(counts[k]>=SNEED[t]&&SETS[k].t[t])bonuses.push(SETS[k].n+' ('+SNEED[t]+'): '+SETS[k].t[t]);return {counts,bonuses}}
-function setInfo(id){const s=SETS[id];if(!s)return null;const n=setCount()[id]||0,pieces=[];for(const q of STAGES)if(q.drops.set[0]===id&&q.drops.set.length===1){for(const g of q.drops.guns)pieces.push(GUN[g].n);for(const u of q.drops.u)pieces.push(UNQ[u].n)}
+function setInfo(id){const s=SETS[id];if(!s)return null;const n=setCount()[id]||0,pieces=[];for(const q of STAGES)if(q.drops.set[0]===id){for(const g of q.drops.guns)pieces.push(GUN[g].n);for(const u of q.drops.u)pieces.push(UNQ[u].n)}
   pieces.push('any outfit piece','any gun');return {id,n:s.n,worn:n,pieces,tiers:s.t.map((d,i)=>({need:SNEED[i],d,on:n>=SNEED[i]}))}}
 /* extra numbers for eqSnap (set stat tiers, pickup range); everything else that gear does lives in EQX, rebuilt by eqxRe() */
-function exSnap(s){const c=setCount();s.mag=eqv('mag')/100;if(c.shift>=2)s.spd+=.1;if(c.shift>=3)s.coin+=15/250;if(c.hazard>=2)s.hp+=25;if(c.lantern>=2)s.crit+=.06;if(c.lantern>=3)s.xp+=.15;if(c.tide>=2)s.mag+=.2;if(c.iron>=2)s.dmg+=.08;if(c.hazard>=6)s.hp+=40;if(c.iron>=6)s.dmg+=.12;return s}
+function exSnap(s){const c=setCount();s.mag=eqv('mag')/100;if(c.shift>=2)s.spd+=.1;if(c.shift>=3)s.coin+=15/250;if(c.hazard>=2)s.hp+=25;if(c.lantern>=2)s.crit+=.06;if(c.lantern>=3)s.xp+=.15;if(c.tide>=2)s.mag+=.2;if(c.iron>=2)s.dmg+=.08;if(c.hazard>=6)s.hp+=40;if(c.iron>=6)s.dmg+=.12;if(c.bloom>=6)s.hp+=30;return s}
 function eqxRe(){const e={u:{},set:setCount(),gi:EQX.gi,dodge:eqv('dodge')/100,armor:eqv('armor')/100,regen:eqv('regen'),elite:eqv('elite')/100,dash:eqv('dash')/100,rate:eqv('rate')/100,cdmg:eqv('cdmg')/100,vamp:eqv('vamp'),thorns:eqv('thorns')/100},c=e.set;
   for(const q of LSLOT.slice(2)){const it=save.eq[q];if(it&&it.u&&UNQ[it.u])e.u[it.u]=1}
-  if(c.hazard>=3)e.armor+=.1;if(c.tide>=3)e.regen+=1;if(c.iron>=3)e.elite+=.15;if(c.scrap>=2)e.dodge+=.05;if(c.scrap>=3)e.dash+=.2;if(e.u.tailcoat)e.dodge+=.1;if(c.shift>=6)e.rate+=.1;if(c.lantern>=6)e.cdmg+=.25;if(c.tide>=6)e.regen+=2;if(c.scrap>=6)e.dodge+=.08;
+  if(c.hazard>=3)e.armor+=.1;if(c.tide>=3)e.regen+=1;if(c.iron>=3)e.elite+=.15;if(c.scrap>=2)e.dodge+=.05;if(c.scrap>=3)e.dash+=.2;if(e.u.tailcoat)e.dodge+=.1;if(c.shift>=6)e.rate+=.1;if(c.lantern>=6)e.cdmg+=.25;if(c.tide>=6)e.regen+=2;if(c.scrap>=6)e.dodge+=.08;if(c.bloom>=2)e.rate+=.08;if(c.bloom>=3)e.thorns+=.5;if(c.watch>=2)e.cdmg+=.25;if(c.watch>=3)e.vamp+=1;if(c.watch>=6)e.elite+=.12;
   e.dodge=Math.min(.4,e.dodge);e.armor=Math.min(.5,e.armor);e.dash=Math.min(.5,e.dash);EQX=e}
 function exApply(o,n){try{if(W.mag)W.mag*=(1+(n.mag||0))/(1+(o.mag||0))}catch(e){}eqxRe()}
 /* a gun instance in hand: its rolls go on top of the base gun, its level and its fitted parts. giSet(null) takes them off again. */
@@ -4759,16 +4762,23 @@ function exKill(z){const R=RS,U=EQX.u,gi=EQX.gi;if(z.ch&&!z.chd){z.chd=1;exChamp
   if(U.locket&&Math.random()<.25&&R.pat.filter(p=>p.k==='mist').length<4){exPat(z.x,z.z,30,4,'mist');wave(z.x,z.z,30,'#7dff8a',.4)}
   if(U.egg&&R.killN%12===0){wave(z.x,z.z,70,'#c8ff5a',.45);flare(z.x,12,z.z,'#c8ff5a',110,.35);spark(z.x,8,z.z,'#c8ff5a',14,150,.6,1.4);blast(z.x,z.z,70,W.dmg*2.5,120)}
   if(EQX.set.shift>=4&&R.killN%20===0){furyT=Math.max(furyT,3);pop(P.x,P.z,60,'Overtime!','#ffd84a');wave(P.x,P.z,50,'#ffd84a',.4)}
+  if(EQX.set.bloom>=4&&R.killN%6===0){exPat(z.x,z.z,45,3,'vine');wave(z.x,z.z,45,'#5fd65a',.35);spark(z.x,6,z.z,'#9be07a',8,90,.5,1.2)}
   if(EQX.set.scrap>=4&&Math.random()<.2){wave(z.x,z.z,40,'#c9ced6',.3);spark(z.x,10,z.z,'#c9ced6',8,130,.4,1);blast(z.x,z.z,40,W.dmg*1.5,90)}
   if(gi&&gi.u==='overt'){const o=exNear(z.x,z.z,90,1,z)[0];if(o){exArc(z.x,z.z,o.x,o.z,'#6ad8ff');spark(o.x,14,o.z,'#bfeaff',5,80,.3,1);hurt(o,W.dmg*1.5)}}
   exDp--}
+/* Night Watch searchlight: the lit target takes 40% more damage */
+{const z0=zHit;zHit=function(z,d){d=z0(z,d);return z.wl>time&&d<1e5?d*1.4:d}}
+{const b0=hurtBoss;hurtBoss=function(d,...a){if(lvl&&lvl.boss&&lvl.boss.wl>time)d*=1.4;return b0(d,...a)}}
 /* once a frame in a run: timers, ground patches, orbiting things */
 function exFx(dt){const R=RS,U=EQX.u,S=EQX.set,B=lvl.boss;if(EQX.regen&&P.hp>0)P.hp=Math.min(P.max,P.hp+EQX.regen*dt);{const k=1+(EQX.rate||0),o=R.rk||1;if(k!==o){W.rate*=k/o;R.rk=k}}
+  if(S.watch>=4&&(R.slT=(R.slT||0)-dt)<=0){R.slT=4;let b=null,bv=0;for(const o of zs){if(o.hp<=0||o.idle||!(o.el||o.ch||ZT[o.t].hp>=8))continue;if((o.x-P.x)**2+(o.z-P.z)**2>180*180)continue;if(o.max>bv){bv=o.max;b=o}}
+    if(B&&B.on&&B.hp>0&&(B.x-P.x)**2+(B.z-P.z)**2<180*180)b=B;if(b){b.wl=time+4;R.slO=b;wave(b.x,b.z,40,'#ffd84a',.45);flare(b.x,30,b.z,'#ffd84a',70,.3);tone(1200,.12,'sine',.025,900)}else R.slT=.5}
+  {const o=R.slO;if(o&&o.wl>time&&(o===B?B.hp>0:o.hp>0)&&(R.slG=(R.slG||0)-dt)<=0){R.slG=.3;glow(o.x,1.4,o.z,'#ffd84a',(o===B?26:o.r)*3,.36)}}
   R.still=P.mv>.05||P.dash>0?0:R.still+dt;if(U.plate&&R.still>=1&&frame%24===0)wave(P.x,P.z,20,'#c9ced6',.4);
   {const d=P.dash>0;if(d){if(U.stompers&&(R.fd-=dt)<=0){R.fd=.045;exPat(P.x,P.z,20,3,'fire')}}else if(R.dsh){if(U.soles){bolt(P.x,P.z);blast(P.x,P.z,50,W.dmg*2,150)}if(U.greaves){R.ram=time+3;wave(P.x,P.z,22,'#ff8a2b',.3)}}R.dsh=d}
   if(U.treads&&P.mv>.05&&(R.trT-=dt)<=0){R.trT=.32;exPat(P.x,P.z,17,2.6,'acid')}
-  if(R.pat.length){const tk=(R.pT-=dt)<=0;if(tk)R.pT=.25;for(const p of R.pat){p.t-=dt;if((p.g-=dt)<=0){p.g=.3;glow(p.x,1.4,p.z,p.k==='fire'?'#ff7a2a':p.k==='mist'?'#7dff8a':'#b6f03a',p.r*2.4,.36);if(p.k==='fire')spark(p.x,3,p.z,'#ffb04a',1,30,.5,1.6)}
-      if(p.k==='mist'){if((P.x-p.x)**2+(P.z-p.z)**2<p.r*p.r&&P.hp>0)P.hp=Math.min(P.max,P.hp+5*dt)}else if(tk){const k=p.k==='fire'?1.2:.7;exDp++;for(const o of zs)if(o.hp>0&&(o.x-p.x)**2+(o.z-p.z)**2<(p.r+o.r)**2)hurt(o,W.dmg*k*.25);exDp--}}R.pat=R.pat.filter(p=>p.t>0)}
+  if(R.pat.length){const tk=(R.pT-=dt)<=0;if(tk)R.pT=.25;for(const p of R.pat){p.t-=dt;if((p.g-=dt)<=0){p.g=.3;glow(p.x,1.4,p.z,p.k==='fire'?'#ff7a2a':p.k==='mist'?'#7dff8a':p.k==='vine'?'#3fbf4a':'#b6f03a',p.r*2.4,.36);if(p.k==='vine')spark(p.x+(Math.random()-.5)*p.r,2,p.z+(Math.random()-.5)*p.r,'#9be07a',1,20,.6,1.4);if(p.k==='fire')spark(p.x,3,p.z,'#ffb04a',1,30,.5,1.6)}
+      if(p.k==='mist'){if((P.x-p.x)**2+(P.z-p.z)**2<p.r*p.r&&P.hp>0)P.hp=Math.min(P.max,P.hp+5*dt)}else if(tk){const k=p.k==='fire'?1.2:p.k==='vine'?1:.7;exDp++;for(const o of zs)if(o.hp>0&&(o.x-p.x)**2+(o.z-p.z)**2<(p.r+o.r)**2){hurt(o,W.dmg*k*.25);if(p.k==='vine')o.slow=Math.max(o.slow||0,.6)}exDp--}}R.pat=R.pat.filter(p=>p.t>0)}
   if(U.signpost&&(R.sgn-=dt)<=0){if(exNear(P.x,P.z,110,1).length||(B.on&&B.hp>0&&(B.x-P.x)**2+(B.z-P.z)**2<1e4)){R.sgn=9;wave(P.x,P.z,80,'#e8452f',.45);wave(P.x,P.z,50,'#ffffff',.3);spark(P.x,6,P.z,'#ff8a7a',18,160,.6,1.4);shk=Math.max(shk,.3);sfx.thud();blast(P.x,P.z,80,W.dmg*3,200);if(B.on&&(B.x-P.x)**2+(B.z-P.z)**2<1e4)hurtBoss(W.dmg*3)}else R.sgn=.2}
   if(U.fork&&(R.frk-=dt)<=0){let bz=null;for(const o of zs)if(o.hp>0&&(o.x-P.x)**2+(o.z-P.z)**2<4e4&&(!bz||o.hp>bz.hp))bz=o;const ob=B.on&&B.hp>0&&(B.x-P.x)**2+(B.z-P.z)**2<4e4;if(bz||ob){R.frk=4;if(ob){bolt(B.x,B.z);hurtBoss(W.dmg*4)}else{bolt(bz.x,bz.z);hurt(bz,W.dmg*4)}sfx.zap()}else R.frk=.2}
   if(S.tide>=4&&(R.tid-=dt)<=0){const l=exNear(P.x,P.z,100,60);if(l.length){R.tid=8;wave(P.x,P.z,100,'#6ad8ff',.6);wave(P.x,P.z,70,'#bfeaff',.4);for(const o of l){const dx=o.x-P.x,dz=o.z-P.z,d=Math.hypot(dx,dz)||1;o.kx+=dx/d*220;o.kz+=dz/d*220;o.slow=3}}else R.tid=.2}
