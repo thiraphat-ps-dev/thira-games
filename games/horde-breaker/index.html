@@ -3769,7 +3769,7 @@ function zBossX(B,dt,L,hpNow){const dx=P.x-B.x,dz=P.z-B.z,d=Math.hypot(dx,dz)||1
    Brute = charger (lit lane 0.8 s, straight charge, stunned when it misses), riot shield also stops shots for whatever stands behind it,
    crawler = grabber (the hero moves 35% slower while one holds on; a jump or dash throws them off), burrowers tunnel in on stages,
    and being surrounded now hurts: with nine or more zombies pressed around the hero the breather after each hit shrinks (down to half), hits land up to 70% harder (never more than 30% of full health from the bonus)
-   and the hero slows a little; dash, jump or clearing the ring ends it. The Foreman and Mother Brood gain real phases (see zBoss0 / zBoss1).
+   and the hero slows a little (half as strong on the first two stage levels); dash, jump or clearing the ring ends it. The Foreman and Mother Brood gain real phases (see zBoss0 / zBoss1).
    Self-contained: wraps zAI, zHit, zReset, zBoss, bossPhase, hurtBoss, exDeploy, damage, update and render. */
 let hSlow=1;const ZJ={sw:0,n:0,tk:0,gr:0,imm:0,pt:0,tg:[],rings:[],fl:null,gl:[]};
 for(const [k,v] of [['b','charger'],['g','blocker'],['c','grabber'],['u','ambusher']])ZT[k].jr=v;
@@ -3862,7 +3862,7 @@ function zBoss1(B,dt,L,hpNow){const dx=P.x-B.x,dz=P.z-B.z,d=Math.hypot(dx,dz)||1
     {const act=P.dash>0||P.jmp>0;if(act&&!ZJ.act&&!mech)zjFree();ZJ.act=act}
     if((ZJ.tk-=dt)<=0){ZJ.tk=.15;let n=0,g=0;if(!mech)for(const z of zs){if(z.hp<=0||z.idle||z.born>0||z.t==='q')continue;const ex=z.x-P.x;if(ex>48||ex<-48)continue;const ez=z.z-P.z,r=z.r+11,e2=ex*ex+ez*ez;if(e2<(r+17)*(r+17)){n++;if(e2<r*r&&z.t==='c'&&!(z.gb>time))g++}}
       if(g&&!ZJ.gr&&!(P.jmp>0)&&!(P.dash>0)&&pops.length<24)pop(P.x,P.z,44,'Grabbed! Jump or dash','#c9a8ff');ZJ.n=n;ZJ.gr=P.jmp>0||P.dash>0?0:g}
-    const want=time<ZJ.imm||mech?0:clamp((ZJ.n-8)/12,0,1),s0=ZJ.sw;ZJ.sw+=clamp(want-ZJ.sw,-1.6*dt,.9*dt);if(ZJ.sw>=.5&&s0<.5&&time>ZJ.pt){ZJ.pt=time+5;pop(P.x,P.z,60,'Swarmed! Dash or jump out','#ff5a4a');tone(240,.25,'sawtooth',.05,120)}
+    const want=time<ZJ.imm||mech?0:clamp((ZJ.n-8)/12,0,1)*(lvl.L<3?.5:1),s0=ZJ.sw;ZJ.sw+=clamp(want-ZJ.sw,-1.6*dt,.9*dt);if(ZJ.sw>=.4&&s0<.4&&time>ZJ.pt){ZJ.pt=time+5;pop(P.x,P.z,60,'Swarmed! Dash or jump out','#ff5a4a');tone(240,.25,'sawtooth',.05,120)}
     hSlow=Math.max(.5,(ZJ.gr?.65:1)*(1-.2*ZJ.sw));
     for(const q of ZJ.tg)q.t+=dt;if(ZJ.tg.length)ZJ.tg=ZJ.tg.filter(q=>q.t<q.d);
     if(ZJ.rings.length){for(const q of ZJ.rings){q.r+=q.v*dt;if(!q.hit){const e=Math.hypot(P.x-q.x,P.z-q.z)-q.r;if(e>-7&&e<7){q.hit=1;damage(q.dm)}}}ZJ.rings=ZJ.rings.filter(q=>q.r<q.max)}
