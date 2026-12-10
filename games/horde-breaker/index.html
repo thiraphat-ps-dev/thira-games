@@ -517,6 +517,21 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;margin:0 2
   .stage #mm{top:56px;left:8px;width:84px;height:84px}.stage .zoom{display:none}.stage .combo{top:50px}
   .stage .skbar{left:8px;transform:none;bottom:8px;max-width:calc(100% - 260px)}.stage .autob{left:8px;top:148px;bottom:auto}.stage .mini{font-size:10px;letter-spacing:-.2px;padding:0 2px}.stage .dash{font-size:15px}
   .stage .dash{right:14px;bottom:14px;width:60px;height:60px}.stage .mini.jp{right:24px;bottom:91px;width:42px;height:42px}.stage .mini.rn{right:72px;bottom:72px;width:42px;height:42px}.stage .mini.it{right:91px;bottom:24px;width:42px;height:42px}.stage .mini.cl{right:38px;bottom:140px;width:37px;height:37px}.stage .mini.ac.a2{right:82px;bottom:127px;width:37px;height:37px}.stage .mini.sw{right:117px;bottom:97px;width:37px;height:37px}.stage .mini.ac.a1{right:137px;bottom:56px;width:37px;height:37px}}
+
+/* ---------- menu v2: the same glass panels as the HUD; Play is the one loud thing. Phones upright start folded: title, hero, stage card and a big Play, with only the tab row of the sheet showing (tap a tab to open it, the grip or the open tab to fold it) ---------- */
+.menu .who,.menu .mlot,.sheet{background:linear-gradient(180deg,#1c2130f0,#10131bee);border:1px solid #ffffff1f;box-shadow:0 10px 30px #0008,inset 0 1px 0 #ffffff12;backdrop-filter:blur(8px)}
+.menu .play{background:linear-gradient(180deg,#ff7350,#e2382a);box-shadow:0 5px 0 #a02a19,0 12px 34px #ff4a2a66;letter-spacing:.5px}
+.menu .play:hover{filter:brightness(1.08)}
+.logo h1{text-shadow:0 6px 24px #000a}.logo h1 b{color:var(--gold)}
+.sheet .grip{display:none}
+@media(min-aspect-ratio:11/10) and (min-width:720px){.menu .mbar{background:linear-gradient(180deg,#1c2130f0,#10131bee);border:1px solid #ffffff1f;box-shadow:0 10px 30px #0008}.menu .mlot{background:none;border:0;box-shadow:none;backdrop-filter:none}}
+@media(max-width:640px) and (orientation:portrait){
+  .sheet .grip{display:block;flex:none;align-self:center;width:54px;height:16px;margin:-4px 0 -2px;border:0;background:none;cursor:pointer;position:relative}.sheet .grip::before{content:'';position:absolute;left:12px;right:12px;top:6px;height:4px;border-radius:2px;background:#ffffff40}
+  .menu.fold .sheet{height:auto}.menu.fold .pane{display:none}.menu.fold .nav button[aria-selected=true]{background:none;color:var(--mu)}
+  .menu.fold .logo{display:block;position:absolute;left:0;right:0;top:64px;text-align:center;pointer-events:none}.menu.fold .logo h1{font-size:46px}
+  .menu.fold .mlot{top:auto;bottom:188px}
+  .menu.fold #go{left:10px;right:10px;bottom:104px;justify-content:center;font-size:30px;padding:18px 22px;border-radius:18px}
+}
 </style>
 </head>
 <body>
@@ -559,7 +574,7 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;margin:0 2
       <button class="mlot" id="mStage" aria-label="Choose a stage"><span class="mobj" id="mObj"></span><span class="mlt"><strong id="mLot"></strong><span id="mInfo"></span></span></button>
       <button class="play" id="go" data-ic="ui.play"><span>Play</span></button>
     </div>
-    <div class="sheet">
+    <div class="sheet"><button class="grip" id="grip" aria-label="Fold the menu"></button>
       <div class="nav" id="tabs"><button data-t="load" data-ic="tab.load">Loadout</button><button data-t="look" data-ic="tab.look">Look</button><button data-t="cls" data-ic="tab.cls">Class</button><button data-t="pet" data-ic="tab.pet">Pets</button><button data-t="bag" data-ic="tab.bag">Bag</button><button data-t="shop" data-ic="tab.shop">Shop</button></div>
       <div class="pane">
         <div class="mbody"><div class="sub" id="sub"></div><div class="opts" id="opts"></div><div class="opts" id="mods" hidden></div></div>
@@ -2576,6 +2591,7 @@ const WSLL=['head','vest','pants','boots','w1'],WSLR=['cloak','neck','ring','rel
 const mView={w:1,x:.24,y:0,d:160};
 function menuFit(){const m=$('menu');if(m.hidden)return;const s=stage.getBoundingClientRect(),p=m.querySelector('.sheet').getBoundingClientRect(),w=s.width,h=s.height;if(!w||!h||!p.width)return;
   if(p.left-s.left>w*.3){mView.w=1;mView.x=.5-(p.left-s.left)/2/w;mView.y=0;return}
+  if(m.classList.contains('fold')){const a=m.querySelector('.logo').getBoundingClientRect().bottom-s.top,b=m.querySelector('.mlot').getBoundingClientRect().top-s.top,zh=Math.max(120,b-a);mView.w=0;mView.x=0;mView.y=.5-(a+zh*.56)/h;mView.d=clamp(48*h/(.89*zh*.74),90,300);return}
   const a=m.querySelector('.mlot').getBoundingClientRect().bottom-s.top,b=p.top-s.top,g=$('go').getBoundingClientRect(),zh=Math.max(80,b-a);
   mView.w=0;mView.x=.5-Math.min(.5,((g.left-s.left)*.5+16)/w);mView.y=.5-(a+zh*.5)/h;mView.d=clamp(48*h/(.89*zh),90,300)}
 addEventListener('resize',menuFit);
@@ -4548,7 +4564,7 @@ function render(dt){
   const b=L.boss;if(b.on)anBoss(b,dt,t);
   const kz=(w/h<.75?1.3:1)*zm,sk2=calm?0:shk*shk*24*shkK;
   {const ld=state==='run'?18*P.mv:0;goal.set(P.x+(P.mx||0)*ld,0,P.z+(P.mz||0)*ld)}tgt.lerp(goal,1-Math.pow(.002,dt));
-  if(state==='menu'){const V=mView,wide=V.w;cam.setViewOffset(w,h,w*V.x,h*V.y,w,h);cam.position.set(Math.sin(t*.25)*6,wide?30:36,wide?92:V.d);cam.lookAt(0,18,0)}
+  if(state==='menu'){const V=mView,wide=V.w;cam.setViewOffset(w,h,w*V.x,h*V.y,w,h);cam.position.set(Math.sin(t*.25)*6,wide?31:36,wide?112:V.d);cam.lookAt(0,18,0)}
   else{if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.set(tgt.x+(Math.random()-.5)*sk2,285*kz,tgt.z+170*kz);cam.lookAt(tgt.x,0,tgt.z-6)}
   sun.position.set(tgt.x-200,300,tgt.z+120);sun.target.position.set(tgt.x,0,tgt.z);
   if(!R.shadowMap.autoUpdate&&sun.castShadow&&(rF^=1))R.shadowMap.needsUpdate=true;
@@ -5697,6 +5713,11 @@ function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;cal
 {const e=$('hGoal'),g=e&&e.parentElement;let t=0;if(g)new MutationObserver(()=>{g.classList.remove('quiet');clearTimeout(t);t=setTimeout(()=>g.classList.add('quiet'),8000)}).observe(e,{childList:true,characterData:true,subtree:true})}
 /* HUD v2: the experience bar lives in the player panel */
 {const x=document.querySelector('.xp'),b=document.querySelector('.pl .bars');if(x&&b)b.appendChild(x)}
+/* menu v2: phones upright start with the sheet folded; any tab unfolds it, the open tab or the grip folds it again */
+{const m=$('menu'),ph=()=>matchMedia('(max-width:640px) and (orientation:portrait)').matches;if(m&&ph())m.classList.add('fold');
+  $('tabs').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!ph())return;if(m.classList.contains('fold'))m.classList.remove('fold');else if(t.getAttribute('aria-selected')==='true')m.classList.add('fold')},true);
+  $('grip').addEventListener('click',()=>m.classList.toggle('fold'));$('mStage').addEventListener('click',()=>m.classList.remove('fold'),true);
+  new MutationObserver(()=>requestAnimationFrame(menuFit)).observe(m,{attributes:true,attributeFilter:['class']});requestAnimationFrame(menuFit)}
 requestAnimationFrame(loop);
 }
 }
