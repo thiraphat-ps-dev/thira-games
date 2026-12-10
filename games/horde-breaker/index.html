@@ -816,8 +816,8 @@ function stageCur(){const p=save.pk,s=p&&stgOf(p.id);let S=null,t=0;if(s&&stgOpe
   else{out:for(t=0;t<3;t++)for(const q of STAGES)if(stgOpen(q,t)&&!(save.stg[q.id]&&save.stg[q.id].t>=t)){S=q;break out}if(!S){S=STAGES[STAGES.length-1];t=2}}
   return {id:S.id,tier:t,n:S.n,tn:TIER[t][0],lv:S.lv+TIER[t][1],S}}
 /* stage difficulty past the first two stage levels: monster health grows by DIF.g a level up to level 15 and DIF.g2 after (in place of the flat +5%), monster damage by DIF.d a level up to 15 and DIF.d2 after, and each tier adds its own multipliers.
-   About three quarters of the measured gap (full would be g 1.14, g2 1.04, d .05, Hard 1.6 / 1.3, Nightmare 2.5 / 1.6) */
-const DIF={g:1.11,g2:1.03,d:.06,d2:.02,tH:[1,1.45,2.1],tD:[1,1.22,1.45]},difT=()=>{try{return stageCur().tier|0}catch(e){return 0}},
+   Full strength of the measured gap, with damage a little above it because the player asked for a harder game */
+const DIF={g:1.14,g2:1.04,d:.06,d2:.02,tH:[1,1.6,2.5],tD:[1,1.3,1.6]},difT=()=>{try{return stageCur().tier|0}catch(e){return 0}},
   difHp=L=>L<3?1:Math.pow(DIF.g,Math.min(L,15)-1)*Math.pow(DIF.g2,Math.max(0,L-15))/(1+.05*(L-1))*DIF.tH[difT()],difDm=L=>L<3?1:(1+DIF.d*(Math.min(L,15)-2)+DIF.d2*Math.max(0,L-15))*DIF.tD[difT()];
 const exL=()=>stageCur().lv,stgDrops=s=>['Guns: '+s.drops.guns.map(g=>GUN[g].n).join(', '),'Outfits: '+(s.drops.gear||[]).map(k=>LT[k][0]).join(', '),'Set: '+[...new Set(s.drops.set)].map(k=>SETS[k].n).join(', '),'Boss items: '+s.drops.u.map(k=>UNQ[k].n).join(', '),'Boss gun effect: '+UNQ[s.drops.gu].n];
 function stageList(){return STAGES.map(s=>{const e=save.stg[s.id];return {id:s.id,n:s.n,d:s.d,lv:s.lv,theme:TH[s.th].n,mons:s.mons.filter((k,i,a)=>a.indexOf(k)===i).concat(s.jug?['a']:[]).map(k=>(ZT[k].n||ZNAME[k])+(ZT[k].jr?' ('+ZT[k].jr+')':'')),boss:BOSSN[s.boss],drops:stgDrops(s),req:s.req,unlocked:stgOpen(s),clears:e?e.c:0,tier:e?e.t:-1,
@@ -4689,11 +4689,11 @@ function exFlood(obs,sx,sz){const H=A,N=Math.ceil(2*H/10),g=new Uint8Array(N*N),
   return (x,z)=>g[ci(x,z)]===2}
 /* horde size (settings): hzK scales how many are alive at once, hzQ (fixed when a map is laid out) scales kill quotas and packs, and per-kill
    experience, coins and pickups shrink by the same factor so a stage pays what it did. In a bigger horde each zombie has a little less health. Low quality always plays the Normal size. */
-const HZK=[1,2.4,3.2],HZQ=[1,1.8,2.4],hzI=()=>lowQ||!save.set?0:save.set.hz|0,hzK=()=>HZK[hzI()]||1;let hzQ=1;
+const HZK=[1.8,2.6,3.4,4.4],HZQ=[1.4,1.8,2.4,3],hzI=()=>!save.set?0:Math.min(3,save.set.hz|0),hzK=()=>lowQ?1:HZK[hzI()]||1;let hzQ=1;
 /* room shapes [width, depth, kind]; kill quota of a zone (30% lower on the first map of stage 1, so a first run warms up); how many awake zombies the waves keep up */
 const EXS=[[1000,700,'yard'],[1200,650,'street'],[900,900,'plaza'],[1000,800,'ell'],[800,800,'yard'],[1150,750,'yard'],[700,1000,'street']],
   exQ=(L,i,ar)=>Math.round(hzQ*Math.min(260,80+36*L)*(i?1:.6)*clamp(ar/75e4,.85,1.15)*(L<3&&(RS?RS.map:1)===1?.7:1)),exCap=L=>Math.min(MAXZ-120,Math.round(hzK()*(L<3?140:Math.min(170,140+4*(L-2)))));
-function genRoute(L,pl,st){hzQ=HZQ[hzI()]||1;if(L<3)hzQ=1+(hzQ-1)*.6;for(let a=0;a<14;a++){const d=exRoute(L,pl,st,a>=11,false);if(d)return d}return exRoute(L,pl,st,true,true)}
+function genRoute(L,pl,st){hzQ=lowQ?1:HZQ[hzI()]||1;if(L<3)hzQ=1+(hzQ-1)*.6;for(let a=0;a<14;a++){const d=exRoute(L,pl,st,a>=11,false);if(d)return d}return exRoute(L,pl,st,true,true)}
 function exRoute(L,pl,st,bare,force){const S=stageCur().S,ti=pl.ti,th=TH[ti],tk=th.trap,kinds=(RKIND[ti]||th.kinds).filter(k=>k!=='bus'),wt=11,obs=[],barrels=[],traps=[],zones=[],gates=[],nests=[];
   const nz=L<6?3:3+(rnd()<.5?1:0);let R=null;
   /* rooms: each next one sits against the north, east or west side of the one before, sharing at least 500 of wall */
@@ -4794,7 +4794,7 @@ function exBuild(L){const r=L.route;if(!r)return;const g=L.g,ti=r.ti,GW=100,Z=r.
     for(const q of r.gates)for(const s of [-1,1])for(let i=-((q.gw/22)|0);i<=((q.gw/22)|0);i++)F(q.h?q.x+i*22:q.x+s*40,q.h?q.z+s*40:q.z+i*22,q.h?11:36,q.h?36:11,lc);
     if(fl.length){const im=new T.InstancedMesh(BOX,M('#ffffff'),fl.length);fl.forEach((b,i)=>{dmy.rotation.set(0,0,0);dmy.position.set(b[0],.8+b[5]/2,b[1]);dmy.scale.set(b[2],b[5],b[3]);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix);im.setColorAt(i,exC.set(b[4]))});im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;g.add(im)}}}
 /* ---- zombies that wait ---- */
-function exDeploy(i){const r=lvl.route,z=r&&r.zones[i];if(!z||z.dep)return;z.dep=1;z.tot=0;const ct=stageCur().tier,ch=new Set();for(const s of z.sp){const o=spawn(s.t,s.x,s.z,s.el?lvl.hp/.6:lvl.hp);if(!o)continue;o.idle=1;o.born=0;o.zn=i;o.pk=s.pk;o.a=rnd()*6.283;o.g=false;o.wd=rnd()*.8;o.dm*=lvl.L<3?.6:.75;if(hzQ>1&&!s.el){o.hp=o.max*=.72}if(s.el)o.el=1;else if((ct||lvl.L>=3)&&!ch.has(s.pk)){ch.add(s.pk);if(Math.random()<(ct>1?.6:ct?.35:.1))exChamp(o,ct||1)}z.tot++}}
+function exDeploy(i){const r=lvl.route,z=r&&r.zones[i];if(!z||z.dep)return;z.dep=1;z.tot=0;const ct=stageCur().tier,ch=new Set();for(const s of z.sp){const o=spawn(s.t,s.x,s.z,s.el?lvl.hp/.6:lvl.hp);if(!o)continue;o.idle=1;o.born=0;o.zn=i;o.pk=s.pk;o.a=rnd()*6.283;o.g=false;o.wd=rnd()*.8;o.dm*=lvl.L<3?.6:.85;if(s.el)o.el=1;else if((ct||lvl.L>=3)&&!ch.has(s.pk)){ch.add(s.pk);if(Math.random()<(ct>1?.6:ct?.35:.1))exChamp(o,ct||1)}z.tot++}}
 /* Hard and Nightmare: champions. One zombie in many packs is bigger, gold-tinted and tougher and has a trait (two on Nightmare):
    Swift runs faster, Armored has far more health, Volatile leaves a blast that lands a moment after it dies. Champions drop coins and often gear. */
 const CHMP={swift:'Swift',tough:'Armored',vol:'Volatile'};
@@ -4811,7 +4811,7 @@ function exWave(z,zi,n){const S=stageCur().S,m=S.mons,L=lvl.L,far=z.spn.filter(p
   far.sort((p,q)=>(p.x-P.x)**2+(p.z-P.z)**2-(q.x-P.x)**2-(q.z-P.z)**2);if(far.length>4)far.length=4;const a=far[(Math.random()*Math.min(3,far.length))|0],ang=p=>Math.atan2(p.x-P.x,p.z-P.z),base=m.find(k=>k==='w'||k==='r'||k==='c')||m[0];let b=null,bd=-1;for(const p of far){if(p===a)continue;let d=Math.abs(ang(p)-ang(a));if(d>Math.PI)d=6.283-d;if(d>bd&&d<2.6){bd=d;b=p}}const K=hzK();
   const pts=[a];if(b)pts.push(b);for(const p of far){if(pts.length>=(K>1?4:3))break;if(pts.includes(p))continue;let d=Math.abs(ang(p)-ang(a));if(d>Math.PI)d=6.283-d;if(K>1||d<2.2)pts.push(p)}const smax=Math.round((2+(n>30?1:0)+(L>=10?1:0))*(K>1?K*1.4:1));let k=0,sp=0;
   for(let t=0;t<n*6&&k<n;t++){const p=pts[k%pts.length],q=Math.random()*6.283,rg=K>1&&t%5<3,r=rg?300+Math.random()*130:10+Math.random()*(50+26*(K-1)),x=(rg?P.x:p.x)+Math.cos(q)*r*(rg?1.25:1),y=(rg?P.z:p.z)+Math.sin(q)*r;if(x<z.x0+24||x>z.x1-24||y<z.z0+24||y>z.z1-24||inObs(x,y))continue;
-    let ty=m[(Math.random()*m.length)|0];if(ty!=='w'&&ty!=='r'&&ty!=='c'&&++sp>smax)ty=base;if(ty!==base){let gc=0;for(const o of zs)if(o.t===ty&&o.hp>0&&!o.idle)gc++;if(gc>=(ty==='n'?2:ty==='k'?3:5)*K)ty=base}if(ty==='u'&&burrows.length<Math.round(8*K)){burrows.push({x,z:y,t:0,k:0,hp:lvl.hp*(hzQ>1?.72:1),zn:zi,dk:L<3?.6:.75});z.tot++;k++;continue}const o=spawn(ty,x,y,lvl.hp);if(!o)break;o.zn=zi;o.g=false;o.dm*=L<3?.6:.75;if(hzQ>1){o.hp=o.max*=.72}z.tot++;k++}
+    let ty=m[(Math.random()*m.length)|0];if(ty!=='w'&&ty!=='r'&&ty!=='c'&&++sp>smax)ty=base;if(ty!==base){let gc=0;for(const o of zs)if(o.t===ty&&o.hp>0&&!o.idle)gc++;if(gc>=(ty==='n'?2:ty==='k'?3:5)*K)ty=base}if(ty==='u'&&burrows.length<Math.round(8*K)){burrows.push({x,z:y,t:0,k:0,hp:lvl.hp,zn:zi,dk:L<3?.6:.85});z.tot++;k++;continue}const o=spawn(ty,x,y,lvl.hp);if(!o)break;o.zn=zi;o.g=false;o.dm*=L<3?.6:.85;z.tot++;k++}
   if(k){for(const p of pts){p.fl=1;wave(p.x,p.z,36,'#ff8a7a',.4);smoke(p.x,3,p.z,4,14)}tone(130,.2,'sawtooth',.03,60)}return k}
 /* ---- one map of the expedition ---- */
 function exMap(){const L=lvl,R=RS;L.crawl=1;R.pat=[];R.ph='';R.tr=0;R.zc=0;R.tk=0;R.lx=null;R.deck=[];R.mkn=0;spawnT=0;surgeT=99;if(R.ch){scene.remove(R.ch);R.ch=null}
@@ -5184,7 +5184,7 @@ function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;cal
   const seg=(k,l,o)=>`<div class="srow"><span id="sl-${k}">${l}</span><div class="seg" role="group" aria-labelledby="sl-${k}" data-k="${k}">${o.map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('')}</div></div>`,
     rng=(k,l)=>`<div class="srow"><label for="s-${k}">${l}</label><span class="sv"><input type="range" id="s-${k}" data-k="${k}" min="0" max="100" step="5"><output id="so-${k}"></output></span></div>`;
   stage.insertAdjacentHTML('beforeend','<div class="ov" id="sets" hidden><div class="card sets" role="dialog" aria-modal="true" aria-labelledby="setH"><h2 id="setH">Settings</h2>'+rng('mus','Music')+rng('sfx','Effects')
-    +seg('shk','Screen shake',[[0,'Off'],[1,'Low'],[2,'Full']])+seg('dmg','Damage numbers',[[0,'Off'],[1,'On']])+seg('gq','Graphics',[['auto','Auto'],['low','Low'],['high','High']])+seg('hz','Horde size',[[0,'Normal'],[1,'Large'],[2,'Massive']])+seg('rm','Reduced motion',[[0,'Off'],[1,'On']])
+    +seg('shk','Screen shake',[[0,'Off'],[1,'Low'],[2,'Full']])+seg('dmg','Damage numbers',[[0,'Off'],[1,'On']])+seg('gq','Graphics',[['auto','Auto'],['low','Low'],['high','High']])+seg('hz','Horde size',[[0,'Normal'],[1,'Large'],[2,'Massive'],[3,'Swarm']])+seg('rm','Reduced motion',[[0,'Off'],[1,'On']])
     +'<p class="snote">Auto lowers detail when the game runs slow, and keeps hordes at Normal size while it does. Horde size takes effect on the next map. Reduced motion turns off shake and flashes and shows fewer particles. Saved for this player.</p><button class="play" id="sDone"><span>Done</span></button></div></div>'
     +'<div class="achT" id="achT" role="status" hidden></div><div class="ov" id="achs" hidden><div class="card wide achc" role="dialog" aria-modal="true" aria-labelledby="achH"><div class="achh"><span class="achI">'+icon('ui','trophy')+'</span><div><h2 id="achH">Achievements</h2><span id="achSum"></span></div><button id="achX" aria-label="Close">'+icon('ui','close')+'</button></div><div class="achl" id="achL"></div></div></div>');
   let back=null;
