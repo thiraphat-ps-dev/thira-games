@@ -3407,7 +3407,10 @@ function update(dt){
     /* boss focus: the boss is the target whenever it is in range, unless a zombie is right on top of the hero */
     if(B.on&&B.hp>0){const d=(B.x-P.x)**2+(B.z-P.z)**2-400;if(d<td||(d<W.range*W.range&&td>48*48)){td=d;tg=B}}
     if(L.nests)for(const q of L.nests)if(q.hp>0){const d=(q.x-P.x)**2+(q.z-P.z)**2-256;if(d<td){td=d;tg=q}}
-    cool-=dt;if(tg){const a=Math.atan2(tg.x-P.x,tg.z-P.z);P.a=a;const iv=1/(G.rate*W.rate*(furyT>0?2:1));let n=0;while(cool<=0&&n++<4){cool+=iv;shoot(a)}}if(cool<0)cool=0;if(state!=='run')return;
+    cool-=dt;if(tg){const a=Math.atan2(tg.x-P.x,tg.z-P.z);P.a=a;const iv=1/(G.rate*W.rate*(furyT>0?2:1));let n=0;while(cool<=0&&n++<4){cool+=iv;shoot(a)}}
+    /* nothing in range: face the way the hero walks */
+    else if(P.mv>.05){let d=Math.atan2(P.mx||0,P.mz||0)-P.a;d-=Math.round(d/6.283185)*6.283185;P.a+=d*Math.min(1,dt*12)}
+    if(cool<0)cool=0;if(state!=='run')return;
     /* nails */
     for(const b of bullets){const sx=b.vx*dt,sz=b.vz*dt;b.x+=sx;b.z+=sz;b.life-=dt;if(Math.abs(b.x)>A||Math.abs(b.z)>A||inObs(b.x,b.z)){b.life=0;continue}
       if(B.on&&B.hp>0&&(B.x-b.x)**2+(B.z-b.z)**2<484){hurtBoss(W.dmg);spark(b.x,30,b.z,G.col,2,80,.3,.6);b.life=0;if(state!=='run')return;continue}
