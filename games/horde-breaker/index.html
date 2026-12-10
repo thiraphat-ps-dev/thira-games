@@ -3588,7 +3588,7 @@ function ctTick(dt){const c=CT.r,B=lvl.boss,bIn=(x,z,r)=>B.on&&B.hp>0&&(B.x-x)**
     const m=14,k=(W-2*m)/Math.max(x1-x0,z1-z0),ox=m+(W-2*m-(x1-x0)*k)/2-x0*k,oz=m+(W-2*m-(z1-z0)*k)/2-z0*k,X=x=>x*k+ox,Z=z=>z*k+oz,dot=(x,z,s,c)=>{g.fillStyle=c;g.beginPath();g.arc(X(x),Z(z),s,0,6.3);g.fill()};
     g.clearRect(0,0,W,W);
     if(r){const zc=RS?Math.min(RS.zc,r.zones.length-1):0;r.zones.forEach((z,i)=>{g.fillStyle=i<zc?'#2f4438':i===zc?'#454c66':'#20242f';g.fillRect(X(z.x0),Z(z.z0),(z.x1-z.x0)*k,(z.z1-z.z0)*k);g.lineWidth=i===zc?4:2;g.strokeStyle=i===zc?'#ff9d2e':'#59617a';g.strokeRect(X(z.x0),Z(z.z0),(z.x1-z.x0)*k,(z.z1-z.z0)*k)});
-      r.gates.forEach((q,i)=>{g.fillStyle=r.zones[i].open?'#6affb0':'#ff5a4a';g.fillRect(X(q.x)-6,Z(q.z)-6,12,12)});const w=r.warp;dot(w.x,w.z,w.on?11+Math.sin(time*6)*2:8,w.on?'#6ad8ff':'#7d869c');g.lineWidth=3;g.strokeStyle='#0c0e14';g.stroke()}
+      const w=r.warp;dot(w.x,w.z,w.on?11+Math.sin(time*6)*2:8,w.on?'#6ad8ff':'#7d869c');g.lineWidth=3;g.strokeStyle='#0c0e14';g.stroke()}
     else{g.fillStyle='#20242f';g.fillRect(X(-A),Z(-A),2*A*k,2*A*k);g.lineWidth=3;g.strokeStyle='#59617a';g.strokeRect(X(-A),Z(-A),2*A*k,2*A*k)}
     for(const o of zs)if(o.hp>0&&!o.ck)dot(o.x,o.z,o.el?6:3,o.idle?'#a35d55':'#ff5a4a');if(L.boss.on)dot(L.boss.x,L.boss.z,9,'#ff3b6b');
     for(const it of items)if(it.it&&RAR[it.it.r])dot(it.x,it.z,4,RAR[it.it.r][1]);
@@ -4426,14 +4426,15 @@ function loop(now){tune(now-last);const dt=Math.min(.05,(now-last)/1000);last=no
    An expedition is 3 maps in one run: exStage 1 and 2 are route maps (genRoute), 3 is the boss arena (the old generator with obj 'arena').
    Route map: 3 or 4 big open rooms (700 to 1200 a side: yards, a boulevard, a plaza, an L) that touch along at least 500; the gate between two rooms is 400 to 600 wide
    and is the only thing that closes; the world (A) is sized to fit the rooms.
-   Every room has a kill quota. Zombies stand in packs (z.idle) until the hero comes close or hurts one; once the room is engaged, waves keep rising
+   No gates close: the rooms are open from the start and the hero walks between them freely (R.zc is the furthest room reached; its packs and the next room's are deployed).
+   Every room has a kill quota that only drives its waves and the clear heal. Zombies stand in packs (z.idle) until the hero comes close or hurts one; once the room is engaged, waves keep rising
    from its spawn hatches (the ones nearest the hero, but never within 170 of him, and from two directions at most 150 degrees apart) until the quota is met. Then the gate opens
-   (or, with nothing killed for 25 seconds, it opens anyway); the last room also needs its elite dead and opens the warp instead.
+   (or, with nothing killed for 25 seconds, it counts as clear anyway). The warp in the last room opens once its elite is dead.
    Collision rule: everything that blocks is at least 16 high (bullets fly at 13) and blocks walking and bullets alike; kerbs, markings, spawn hatches
    and other low dressing block nothing.
    Hooks into the old code: genLevel, buildLevel (prop kinds), buildObj, objDone, lotPlan, bossFor, zBossBuild, hurt (coins, gems, pickups), the zombie loop (idle), win, lose, showEnd. */
-Object.assign(GOAL,{route:'Kill enough in each zone to open its gate, then take the warp',arena:'Beat the boss and open its chest'});Object.assign(OBJN,{route:'Expedition',arena:'Boss map'});
-Object.assign(OBJH,{route:'Every zone has a kill count. Fill it to open the gate and follow the pointer to the warp. Weapons and outfits drop on the ground: walk over them.',arena:'The boss is on its way. Beat it, then open its chest.'});
+Object.assign(GOAL,{route:'Fight through the zones to the warp, beat the elite there and take it',arena:'Beat the boss and open its chest'});Object.assign(OBJN,{route:'Expedition',arena:'Boss map'});
+Object.assign(OBJH,{route:'The zones are open: go where you like and follow the pointer to the warp. Beat the elite beside it to open it. Weapons and outfits drop on the ground: walk over them.',arena:'The boss is on its way. Beat it, then open its chest.'});
 const rsNew=()=>({map:1,ph:'',pt:0,tr:0,zc:0,tk:0,pat:[],hitN:0,shotN:0,killN:0,still:0,orbs:0,orbT:0,tempo:1,steam:0,ram:0,hcd:0,hz4:0,sgn:4,frk:2,tid:4,fcd:0,lcd:0,vcd:0,pT:0,trT:0,dsh:0,fd:0,ball:null,om:[],ch:null,first:false,nm:'',deck:[],mkn:0,gf:0});
 /* ---- new prop kinds for the route maps: EXP[kind]=[half width, half depth, boxes [colour, x, y, z, sx, sy, sz]] in prop units (drawn 1.7x like the old props) ---- */
 const EXP={booth:[8,7,[['#e8e2d0',0,8,0,14,16,12],['#d94f3d',0,17,0,17,2,15],['#9fd6ff',0,10,6.1,9,5,.4],['#3a3f4a',0,3,6.2,14,1,.4]]],
@@ -4643,6 +4644,7 @@ function exWave(z,zi,n){const S=stageCur().S,m=S.mons,L=lvl.L,far=z.spn.filter(p
 /* ---- one map of the expedition ---- */
 function exMap(){const L=lvl,R=RS;L.crawl=1;R.pat=[];R.ph='';R.tr=0;R.zc=0;R.tk=0;R.lx=null;R.deck=[];R.mkn=0;spawnT=0;surgeT=99;if(R.ch){scene.remove(R.ch);R.ch=null}
   if(L.route){let qt=0;for(const z of L.route.zones){z.eng=0;z.kt=0;z.kc=0;z.wv=0;z.nw=0;qt+=z.q}exDeploy(0);exDeploy(1);
+    for(const q of L.route.gates){const k=L.obs.indexOf(q);if(k>=0)L.obs.splice(k,1);if(q.m)q.m.visible=false}
     /* this map's drops: 2 or 3 guns and 3 or 4 pieces of gear (one more piece on Hard, one more of each on Nightmare), handed out at set kill counts; now and then a fashion piece */
     const t=stageCur().tier,d=R.deck,at=()=>4+((Math.random()*(qt*.95-4))|0);for(let n=2+(Math.random()<.5?1:0)+(t>1?1:0);n>0;n--)d.push([at(),'g']);for(let n=3+(Math.random()<.75?1:0)+(t>0?1:0);n>0;n--)d.push([at(),'l']);if(Math.random()<.15)d.push([at(),'f']);d.sort((a,b)=>a[0]-b[0])}
   else{L.dur=time+6;L.gd=1;L.eliteDone=true;L.jugDone=true;R.addT=2;wave(P.x,P.z,60,'#6ad8ff',.6);{const hh=Math.round(Math.min(P.max-P.hp,P.max*.5));if(hh>0){P.hp+=hh;pop(P.x,P.z,46,'Boss warp +'+hh+' health','#7dff9a')}}flare(P.x,20,P.z,'#6ad8ff',90,.5)}
@@ -4656,19 +4658,19 @@ function exTick(dt){const L=lvl,R=RS;if(!R||!L.crawl)return;spawnT=0;surgeT=99;
   {const f=G.burn?1:0;if(f!==R.gf){W.fire=(W.fire||0)+f-R.gf;R.gf=f}}
   for(const b of bullets)if(b.ret===1&&b.life<b.l0*.5){b.ret=2;b.vx=-b.vx;b.vz=-b.vz;b.a+=Math.PI;b.h=null}
   if(L.route){const r=L.route,Z=r.zones,zc=R.zc,z=Z[zc],last=zc===Z.length-1,w=r.warp,wt=r.wt;
-    {let ok=false;for(let i=0;i<=zc;i++){const q=Z[i];if(P.x>q.x0-1&&P.x<q.x1+1&&P.z>q.z0-1&&P.z<q.z1+1){ok=true;break}}if(ok){R.lx=P.x;R.lz=P.z}else if(R.lx!=null){P.x=R.lx;P.z=R.lz}}
+    {let ok=-1;for(let i=0;i<Z.length;i++){const q=Z[i];if(P.x>q.x0-1&&P.x<q.x1+1&&P.z>q.z0-1&&P.z<q.z1+1){ok=i;break}}if(ok>=0){R.lx=P.x;R.lz=P.z;if(ok>R.zc){R.zc=ok;exDeploy(ok);exDeploy(ok+1);R.tk=0;return}}else if(R.lx!=null){P.x=R.lx;P.z=R.lz}}
     if(!z.eng&&P.x>z.x0&&P.x<z.x1&&P.z>z.z0&&P.z<z.z1&&Math.hypot(P.x-z.in.x,P.z-z.in.z)>(zc?120:210)){z.eng=time+.001;z.kt=time;z.nw=time+2.5}
     for(const q of Z)for(const s of q.spn)if(s.fl>0){s.fl=Math.max(0,s.fl-dt*.8);s.gl.scale.setScalar(46+110*s.fl)}
-    if((R.tk-=dt)<=0){R.tk=.25;let al=0,aw=0,el=0;for(const o of zs)if(o.hp>0){if(!o.idle)aw++;if(o.zn===zc){al++;if(o.el)el=1;if(!z.open){o.x=clamp(o.x,z.x0+wt+o.r+1,z.x1-wt-o.r-1);o.z=clamp(o.z,z.z0+wt+o.r+1,z.z1-wt-o.r-1)}}}
+    if((R.tk-=dt)<=0){R.tk=.25;let al=0,aw=0,el=0;for(const o of zs)if(o.hp>0){if(!o.idle)aw++;if(o.zn===zc){al++;if(o.el)el=1}}
       if(L.nests)for(const q of L.nests)if(q.zn===zc&&q.hp>0&&z.eng&&q.t>1e8)q.t=2;
       const left=Math.max(0,z.q-z.kc);
       /* waves: bigger and closer together as the fight goes on, up to the crowd the stage allows */
       if(z.eng&&!z.open&&left>0&&time>=z.nw){const K=hzK(),n=Math.min(exCap(L.L)-aw,Math.round(left+110*K-al),Math.round((24+3*z.wv+L.L/2)*K),Math.round(50*K));if(n>=3&&exWave(z,zc,n))z.wv++;z.nw=time+Math.max(K>1?.8:1,(K>1?1.6:2)-.12*z.wv)}
-      if(!left&&!z.qt)z.qt=time;if(!z.open&&((!left&&(!(last&&el)||time-z.qt>45))||(z.eng&&time-z.kt>25&&time-z.eng>25))){z.open=1;{const hh=Math.round(Math.min(P.max-P.hp,P.max*.3));if(hh>0){P.hp+=hh;pop(P.x,P.z,40,'Zone clear +'+hh+' health','#7dff9a')}}for(const o of zs)if(o.zn===zc&&o.hp>0){if(o.idle)exWake(o);if(!o.rush){o.rush=1;o.spd*=1.2}}
-        if(last){w.on=1;w.ring.material.color.set('#6ad8ff');w.gl.material.color.set('#6ad8ff');w.gl.material.opacity=.8;w.beam.visible=true;for(const t of w.tops)t.material.color.set('#bff4ff');wave(w.x,w.z,90,'#6ad8ff',.6);flare(w.x,30,w.z,'#6ad8ff',120,.5);pop(w.x,w.z,60,'Warp open!','#8fe8ff');sfx.good()}
-        else{const q=r.gates[zc],k=L.obs.indexOf(q);if(k>=0)L.obs.splice(k,1);q.m.visible=false;q.ok.visible=true;wave(q.x,q.z,110,'#6affb0',.5);flare(q.x,16,q.z,'#6affb0',120,.4);pop(q.x,q.z,50,'Gate open!','#6affb0');pop(P.x,P.z,64,'Zone clear: the rest are coming for you','#ffd34a');sfx.good();R.zc++;exDeploy(R.zc+1)}}
-      const q=last?w:r.gates[zc];R.mk=last?{x:w.x,z:w.z,tx:w.on?(R.map===2?'Warp to the boss':'Warp to map '+(R.map+1)):left?'Warp: '+left+' to go':'Warp: beat the elite',bad:!w.on}:{x:q.x,z:q.z,tx:'Gate: '+left+' to go',bad:false};
-      R.hT='Map '+R.map+'/3 · Zone '+(zc+1)+': '+Math.min(z.kc,z.q)+'/'+z.q;R.hP=(zc+Math.min(1,z.kc/z.q))/Z.length}
+      if(!left&&!z.qt)z.qt=time;if(last&&!w.on&&z.eng&&!el){w.on=1;z.open=1;w.ring.material.color.set('#6ad8ff');w.gl.material.color.set('#6ad8ff');w.gl.material.opacity=.8;w.beam.visible=true;for(const t of w.tops)t.material.color.set('#bff4ff');wave(w.x,w.z,90,'#6ad8ff',.6);flare(w.x,30,w.z,'#6ad8ff',120,.5);pop(w.x,w.z,60,'Warp open!','#8fe8ff');sfx.good()}
+      if(!last&&!z.open&&((!left)||(z.eng&&time-z.kt>25&&time-z.eng>25))){z.open=1;{const hh=Math.round(Math.min(P.max-P.hp,P.max*.3));if(hh>0){P.hp+=hh;pop(P.x,P.z,40,'Zone clear +'+hh+' health','#7dff9a')}}for(const o of zs)if(o.zn===zc&&o.hp>0){if(o.idle)exWake(o);if(!o.rush){o.rush=1;o.spd*=1.2}}
+        pop(P.x,P.z,64,'Zone clear: the rest are coming for you','#ffd34a');sfx.good()}
+      R.mk={x:w.x,z:w.z,tx:w.on?(R.map===2?'Warp to the boss':'Warp to map '+(R.map+1)):last?'Warp: beat the elite':'Warp',bad:!w.on&&last};
+      R.hT='Map '+R.map+'/3 · Zone '+(zc+1)+' of '+Z.length;R.hP=(zc+(w.on?1:0))/Z.length}
     L.mk=R.mk;L.hT=R.hT;L.hP=R.hP;
     w.ring.rotation.y+=dt*(w.on?2.4:.3);if(w.on){w.ring.scale.setScalar(22+Math.sin(time*5)*2.5);w.beam.material.opacity=.24+Math.sin(time*7)*.08;if(frame%6===0)spark(w.x+(Math.random()-.5)*36,2,w.z+(Math.random()-.5)*36,'#8fe8ff',1,10,.8,1.6,1.3)}
     if(w.on&&!R.tr&&(P.x-w.x)**2+(P.z-w.z)**2<22*22){R.tr=.5;P.inv=2.5;wave(w.x,w.z,120,'#ffffff',.5);flare(P.x,20,P.z,'#bff4ff',140,.5);tone(520,.4,'sine',.05,1400)}
@@ -4694,7 +4696,7 @@ function exOpen(){const R=RS,c=R.ch,x=c.position.x,z=c.position.z,S=stageCur().S
   boom(x,z,30,true);wave(x,z,130,'#ffc23d',.7);flare(x,24,z,'#fff2b0',160,.6);spark(x,10,z,'#ffe45c',30,170,1,1.8,2.2);bits(x,10,z,'#7a5230',10,110);pop(x,z,60,'Boss chest!','#ffc23d');
   const a0=Math.atan2(P.x-x,P.z-z)+Math.PI;list.forEach((it,i)=>{const a=a0+(i-(list.length-1)/2)*1.05,m=lootDrop(x+Math.sin(a)*10,z+Math.cos(a)*10,it,1);if(m){m.fx=m.x;m.fz=m.z;const o={x:x+Math.sin(a)*66,z:z+Math.cos(a)*66};pushOut(o,9);m.tx=o.x;m.tz=o.z;m.fu=0}})}
 /* ---- loot on the ground: a small model of what it is, a beam and ring in the rarity colour and a name tag; walked over to pick up ---- */
-function exIn(o){const r=lvl.route;if(!r||!RS)return o;const Z=r.zones,m=r.wt+12;for(let i=0;i<=RS.zc&&i<Z.length;i++){const q=Z[i];if(o.x>q.x0+m&&o.x<q.x1-m&&o.z>q.z0+m&&o.z<q.z1-m)return o}const q=Z[Math.min(RS.zc,Z.length-1)];o.x=clamp(o.x,q.x0+m,q.x1-m);o.z=clamp(o.z,q.z0+m,q.z1-m);return o}
+function exIn(o){const r=lvl.route;if(!r||!RS)return o;const Z=r.zones,m=r.wt+12;for(let i=0;i<Z.length;i++){const q=Z[i];if(o.x>q.x0+m&&o.x<q.x1-m&&o.z>q.z0+m&&o.z<q.z1-m)return o}const q=Z[Math.min(RS.zc,Z.length-1)];o.x=clamp(o.x,q.x0+m,q.x1-m);o.z=clamp(o.z,q.z0+m,q.z1-m);return o}
 /* from = [x,z] where it pops out of (a kill); without it the item simply appears (chests slide theirs out themselves) */
 /* the ground holds 44 pieces. One more sends the least valuable piece lying there (lowest rarity, then oldest; never one still sliding out of a chest) straight to the bag, with its line in the pickup feed;
    if the new piece is the least valuable it goes to the bag itself. Nothing is lost, and the better pieces stay on the ground to be seen. */
@@ -5313,8 +5315,8 @@ function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;cal
         else if(!(z.mcT>time)){z.mcT=time+.45;z.kx+=dx/d*(big?70:150);z.kz+=dz/d*(big?70:150);hurt(z,md*(big?1.5:5));if(z.hp<=0){m.stomp++;if(pops.length<20&&m.stomp%10===0)pop(P.x,P.z,150,m.stomp+' crushed','#9fe8ff',1)}}}}
     /* the Frame is solid: the crowd pressing in from behind cannot squeeze the front rank in underneath it (a leaper in mid-jump still lands on it) */
     for(const z of zs){if(z.hp<=0||z.jp||z.born>0)continue;const dx=z.x-P.x,dz=z.z-P.z,rr=MCF+z.r*.6;if(dx>=rr||dx<=-rr||dz>=rr||dz<=-rr)continue;const d2=dx*dx+dz*dz;if(d2>=rr*rr)continue;if(d2<.01){z.x=P.x+Math.sin(z.a+Math.PI)*rr;z.z=P.z+Math.cos(z.a+Math.PI)*rr}else{const k=rr/Math.sqrt(d2);z.x=P.x+dx*k;z.z=P.z+dz*k}}
-    /* aim like the gun does (nearest in range, the boss first unless something is on top of the hero; packs behind a gate that is still shut are left alone), but the torso has to turn there before the cannon fires */
-    {let tg=null,td=MCR*MCR;const zc=RS&&L.route?RS.zc:99;for(const z of zs){if(z.hp<=0||z.zn>zc)continue;const d=(z.x-P.x)**2+(z.z-P.z)**2-z.r*z.r;if(d<td){td=d;tg=z}}
+    /* aim like the gun does (nearest in range, the boss first unless something is on top of the hero; ), but the torso has to turn there before the cannon fires */
+    {let tg=null,td=MCR*MCR;for(const z of zs){if(z.hp<=0)continue;const d=(z.x-P.x)**2+(z.z-P.z)**2-z.r*z.r;if(d<td){td=d;tg=z}}
       if(B.on&&B.hp>0){const d=(B.x-P.x)**2+(B.z-P.z)**2-400;if(d<td||(d<MCR*MCR&&td>60*60)){td=d;tg=B}}if(L.nests)for(const q of L.nests)if(q.hp>0){const d=(q.x-P.x)**2+(q.z-P.z)**2-256;if(d<td){td=d;tg=q}}
       const want=tg?Math.atan2(tg.x-P.x,tg.z-P.z):m.la,d=aW(want-m.ta);m.ta=aW(m.ta+clamp(d,-3.2*dt,3.2*dt));P.a=m.ta;if(tg&&Math.abs(d)<.14&&m.fcd<=0&&m.bt<=0&&m.dsh<=0){m.fcd=.62;mcFire(want);if(state!=='run'||!m.on)return}}
     m.en-=1.8*dt;if(m.en<=0)mcBurst(1)}
