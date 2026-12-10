@@ -342,6 +342,31 @@ div.cel{cursor:default;border-color:#262b3a;background:#0e1016}div.cel:hover{fil
 .autob{position:absolute;left:12px;bottom:42px;z-index:1;display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 6px;border-radius:10px;border:2px solid #ffffff26;background:#12141ce8;color:var(--mu);font:14px/1 var(--hd);cursor:pointer}.autob .ic{width:20px;height:20px}.autob.on{border-color:var(--ok);color:#fff;background:#1f3a2be8}.autob small{font:800 11px/1 var(--bd);opacity:.7}
 .stage.m .autob{display:none}#pick .ap{margin-top:6px;background:var(--p3);box-shadow:0 4px 0 #1b1f2a}#pick .ap.on{background:var(--ok)}
 @media(max-width:640px){.autob{left:auto;right:8px;bottom:auto;top:364px;height:30px;padding:0 8px 0 4px;font-size:13px}.autob small{display:none}}
+/* ---------- systems: lobby trophy and gear buttons, settings card, achievement list ---------- */
+.stage:not(.m) #achB,.stage:not(.m) #setB,.stage.m #mute{display:none}
+.stage.rm .hint i,.stage.rm .boss.stg,.stage.rm .hgo{animation:none}
+#sets,#achs{z-index:5}
+.achT{position:absolute;left:50%;top:62px;transform:translateX(-50%);z-index:6;max-width:calc(100% - 24px);padding:9px 16px;border-radius:14px;background:#12141cf2;border:2px solid #ffc23d99;color:var(--gold);font:17px/1.3 var(--hd);text-align:center;white-space:pre-line;pointer-events:none;box-shadow:0 8px 24px #0008}
+.sets{gap:10px}.sets h2{margin-bottom:2px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;text-align:left;font:700 15.5px/1.3 var(--bd);min-height:40px}
+.sv{display:flex;align-items:center;gap:8px}.sv input{width:min(180px,44vw);accent-color:var(--ac);height:28px}.sv output{min-width:42px;text-align:right;color:var(--mu);font-size:14px}
+.seg{display:flex;gap:3px;background:var(--p2);border:2px solid var(--ln);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;border-radius:9px;min-width:52px;min-height:34px;padding:0 10px;font:15px/1 var(--hd);color:var(--mu);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ac);color:var(--ink)}
+.sets .snote{font-size:13px;line-height:1.4;text-align:left}
+#psSet{padding:10px 14px}#psSet .ic{width:24px;height:24px}
+.achc{max-height:min(680px,100%);gap:8px}
+.achh{display:flex;align-items:center;gap:10px}.achh>div{flex:1}.achh h2{font-size:28px;text-align:left}.achI .ic{width:40px;height:40px}
+#achSum{display:block;color:var(--mu);font:700 14px/1.3 var(--bd)}
+#achX{flex:none;width:42px;height:42px;border-radius:12px;background:var(--p3);border:2px solid var(--ln);display:grid;place-items:center;cursor:pointer;padding:0}
+.achl{overflow-y:auto;display:grid;gap:6px;padding-right:2px;min-height:0}
+.achl h3{margin:6px 0 0;font:16px/1.2 var(--hd);font-weight:400;color:var(--mu)}
+.ach{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;background:var(--p2);border:2px solid var(--ln);border-radius:12px;padding:8px 10px}
+.ach .aI .ic{width:32px;height:32px}.ach:not(.on) .aI{opacity:.5}.ach.on{border-color:#ffc23d80}
+.ach strong{display:block;font:17px/1.15 var(--hd);font-weight:400}.ach .aD{display:block;color:var(--mu);font-size:13.5px;line-height:1.3}
+.abar{height:6px;border-radius:3px;background:#0006;margin-top:5px;overflow:hidden}.abar i{display:block;height:100%;background:var(--ac)}.ach.on .abar i{background:var(--ok)}
+.arw{text-align:right;font:15px/1.2 var(--hd);font-weight:400;color:var(--tx);white-space:nowrap}.ach.on .arw{color:var(--ok)}.arw small{display:block;margin-top:2px;color:var(--gold);font:700 12.5px/1.3 var(--bd);white-space:normal;max-width:130px}
+@media(max-width:480px){.ach{grid-template-columns:28px 1fr;padding:8px}.ach .aI .ic{width:24px;height:24px}.arw{grid-column:2;text-align:left}.arw small{display:inline;margin-left:6px;max-width:none}.sv input{width:150px}}
 /* ---------- UI pass: pause card, key caps, first-run guide, toast lane ---------- */
 #reset{display:none}.stage.m #pauseB{display:none}
 kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;margin:0 2px 2px 0;padding:0 6px;border-radius:6px;background:var(--p3);border:1px solid #ffffff2e;border-bottom-width:3px;color:var(--tx);font:800 12.5px/1 var(--bd);vertical-align:middle}
@@ -768,8 +793,19 @@ function fixPet(){if(!save.pets||typeof save.pets!=='object'||Array.isArray(save
 function petOwn(id){return !!(PET[id]&&save.pets[id])}
 function petBuy(id){const p=PET[id];if(!p||save.pets[id]||save.coins<p.c)return false;save.coins-=p.c;save.pets[id]=1;persist();return true}
 function petSet(id){if(id!=='none'&&!petOwn(id))return false;save.pet=id;persist();buildPet(id);return true}
+/* ---------- save version and migration ----------
+   save.v is the save format version (a save from before versions has none and counts as 0). saveMig() runs first thing in fixSave():
+   add one `if(v<N){...;v=N}` step per format change, oldest first, so any old save walks up to SAVE_V. A save from a newer build keeps its v.
+   It also repairs the fields it owns on every load. v1: save.set (settings) and save.ach (achievement progress: u unlocked ids, n event counts,
+   m best values, s sets of keys). */
+const SAVE_V=1,SET0=()=>({mus:.5,sfx:.8,shk:2,dmg:1,gq:'auto',rm:matchMedia('(prefers-reduced-motion: reduce)').matches?1:0});
+function saveMig(){let v=+save.v||0;const ob=o=>o&&typeof o==='object'&&!Array.isArray(o);
+  if(v<1){save.set=SET0();save.ach={u:{},n:{},m:{},s:{}};v=1}
+  save.v=Math.max(v,SAVE_V);
+  const d=SET0(),q=save.set=ob(save.set)?save.set:d,num=(k,a,b)=>{q[k]=Number.isFinite(+q[k])?clamp(+q[k],a,b):d[k]};num('mus',0,1);num('sfx',0,1);num('shk',0,2);q.shk=Math.round(q.shk);q.dmg=q.dmg?1:0;q.rm=q.rm?1:0;if(!['auto','low','high'].includes(q.gq))q.gq='auto';
+  const A=save.ach=ob(save.ach)?save.ach:{};for(const k of ['u','n','m','s'])if(!ob(A[k]))A[k]={};for(const k in A.s)if(!ob(A.s[k]))delete A.s[k]}
 /* everything is unlocked; coins go on gun levels, attachments, gear and bag items */
-function fixSave(){const chk=(k,t,d)=>{if(!t[save[k]]||(t[save[k]].drop&&!giOk(k)))save[k]=d};chk('outfit',OUT,'courier');chk('hat',HAT,'hard');chk('back',BACK,'pack');chk('face',FACE,'none');chk('gun',GUN,'nail');
+function fixSave(){saveMig();const chk=(k,t,d)=>{if(!t[save[k]]||(t[save[k]].drop&&!giOk(k)))save[k]=d};chk('outfit',OUT,'courier');chk('hat',HAT,'hard');chk('back',BACK,'pack');chk('face',FACE,'none');chk('gun',GUN,'nail');
   fixPet();
   if(!GUN[save.gun2]||(GUN[save.gun2].drop&&!giOk('gun2'))||save.gun2===save.gun)save.gun2=save.gun==='blade'?'nail':'blade';if(!ITM[save.item])save.item='med';save.inv=(Array.isArray(save.inv)?save.inv:[]).filter(i=>i&&LT[i.s]&&RAR[i.r]).slice(0,30);save.eq=save.eq&&typeof save.eq==='object'?save.eq:{};save.st=save.st&&typeof save.st==='object'?save.st:{};for(const k in save.eq)if(!save.eq[k]||!LT[save.eq[k].s]||!RAR[save.eq[k].r])delete save.eq[k];save.own={};for(const t of [OUT,HAT,BACK,FACE,GUN])for(const k in t)save.own[k]=1;save.att=save.att.filter(a=>ATT[a]&&save.oa[a]).slice(0,2)}
 fixSave();
@@ -875,7 +911,7 @@ const wmList=(id,s)=>{const o=wmOpts(id,s),c=wmCfg(id);return o?Object.keys(o).m
 function wmStats(id,over){if(!GUN[id])return null;const e=wmEff(id,over),lv=GUN[id].drop?2:glv(id),r=v=>Math.round(v*100)/100,dmg=e.dmg*(1+.12*lv),rate=e.rate*gRate(lv);
   return {id,lv,melee:!!e.melee,dmg:r(dmg),rate:r(rate),shots:e.shots,dps:r(dmg*rate*(e.melee?1:e.shots)),range:e.range,spread:r(e.spread),jit:r(e.jit||0),pierce:e.pierce,bspd:Math.round(e.spd),boom:e.boom,kb:Math.round(e.kb),arc:e.arc?r(e.arc):0,move:r(e.mv),crit:r(.12+e.crit),armor:e.armor,len:r(e.len),col:e.col}}
 function wmPreview(id,s,k){let m=true;try{m=state==='menu'}catch(x){}if(!id||!(wmOpts(id,s)||{})[k]){delete pv.wm;wmDraw();return null}pv.wm={id,slot:s,opt:k};if(m)pv.gun=id;wmDraw();return wmStats(id,{[s]:k})}
-const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let calm=matchMedia('(prefers-reduced-motion: reduce)').matches,shkK=1;
 /* ---------- renderer ---------- */
 const R=new T.WebGLRenderer({canvas:cv,antialias:(devicePixelRatio||1)<2,powerPreference:'high-performance'});
 let pr=Math.min(1.5,devicePixelRatio||1),lowQ=0,fEma=16,fN=0,rF=0;R.setPixelRatio(pr);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.08;
@@ -1389,7 +1425,7 @@ function buildLevel(L,menu){
   sky.set(th.sky);scene.fog.color.set(th.sky);hemi.color.set(th.h[0]);hemi.groundColor.set(th.h[1]);hemi.intensity=th.h[2];sun.color.set(th.s[0]);sun.intensity=th.s[1];outM.color.set(th.out);if(th.gnd)gndM.color.set(th.gnd);
   const ownM=(c,o,add)=>new T.MeshBasicMaterial(Object.assign({color:c,transparent:true,opacity:o,depthWrite:false},add?{map:GLOW,blending:T.AdditiveBlending,fog:false}:{})),own=m=>{m.userData.own=1;return m};
   const put=(im,i,x,y,z,sx,sy,sz,ry=0)=>{dmy.rotation.set(0,ry,0);dmy.position.set(x,y,z);dmy.scale.set(sx,sy,sz);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix)};
-  g.add(mk(new T.PlaneGeometry(2*A,2*A).rotateX(-Math.PI/2),th.gnd?gndM:asphM,{y:.3,cast:false,recv:true}));
+  {const gp=mk(new T.PlaneGeometry(2*A,2*A).rotateX(-Math.PI/2),th.gnd?gndM:asphM,{y:.3,cast:false,recv:true});gp.userData.vx=1;g.add(gp)}
   for(let i=0;i<34;i++){const w=50+rnd()*90,h=50+rnd()*90;const gx=(rnd()*2-1)*(A-w/2-6),gz=(rnd()*2-1)*(A-h/2-6);g.add(mk(BOX,th.pad?dk(th.pad,.8):'#c9c2b4',{x:gx,y:.5,z:gz,sx:w+5,sy:.7,sz:h+5,cast:false,recv:true}),mk(BOX,th.pad?M(th.pad):grassM,{x:gx,y:.62,z:gz,sx:w,sy:.7,sz:h,cast:false,recv:true}))}
   for(const s of [-1,1]){g.add(mk(BOX,'#cfc8ba',{x:s*(A+3),y:2.5,sx:6,sy:5,sz:2*A+12,recv:true}),mk(BOX,'#cfc8ba',{z:s*(A+3),y:2.5,sx:2*A+12,sy:5,sz:6,recv:true}),
     mk(BOX,fenceM,{x:s*(A+3),y:20.5,sx:.6,sy:31,sz:2*A+6,cast:false}),mk(BOX,fenceM,{z:s*(A+3),y:20.5,sx:2*A+6,sy:31,sz:.6,cast:false}),mk(BOX,'#8d96a3',{x:s*(A+3),y:36.5,sx:2.2,sy:2.2,sz:2*A+8,cast:false}),mk(BOX,'#8d96a3',{z:s*(A+3),y:36.5,sx:2*A+8,sy:2.2,sz:2.2,cast:false}))}
@@ -1593,7 +1629,7 @@ function useItem(){const k=save.item;if(state!=='run'||useCd>0||!(save.bag[k]>0)
   else{let tx=P.x+Math.sin(P.a)*70,tz=P.z+Math.cos(P.a)*70,bd=4e4;for(const z of zs){const d=(z.x-P.x)**2+(z.z-P.z)**2;if(d<bd){bd=d;tx=z.x;tz=z.z}}boom(tx,tz,50,true);blast(tx,tz,85,W.dmg*8+lvl.hp*4,230);const B=lvl.boss;if(B.on&&(B.x-tx)**2+(B.z-tz)**2<8100)hurtBoss(W.dmg*12)}}
 function drop(x,z,k,gid){if(items.length>=14)return;{const o={x,z};pushOut(o,9);x=o.x;z=o.z}const c=k==='loot'?RAR[gid][1]:{heal:'#59d96b',magnet:'#5aa9ff',nuke:'#ff5a3a',fury:'#ffd84a',gun:'#c78bff',bag:'#59d9c8'}[k],g=new T.Group(),e=MS(c,{emissive:c,emissiveIntensity:.6});
   if(k==='heal')g.add(mk(BOX,MS('#ffffff'),{y:9,s:8}),mk(BOX,e,{y:9,sx:8.6,sy:5.4,sz:2.2}),mk(BOX,e,{y:9,sx:2.2,sy:5.4,sz:8.6}),mk(BOX,e,{y:9,sx:5.4,sy:8.6,sz:2.2}));
-  else if(k==='magnet')g.add(mk(new T.TorusGeometry(4.5,1.6,8,16,Math.PI),e,{y:9}),mk(BOX,MS('#ffffff'),{x:-4.5,y:7.4,sx:3.2,sy:3,sz:3.2}),mk(BOX,MS('#ffffff'),{x:4.5,y:7.4,sx:3.2,sy:3,sz:3.2}));
+  else if(k==='magnet')g.add(mk(drop.tg||(drop.tg=new T.TorusGeometry(4.5,1.6,8,16,Math.PI)),e,{y:9}),mk(BOX,MS('#ffffff'),{x:-4.5,y:7.4,sx:3.2,sy:3,sz:3.2}),mk(BOX,MS('#ffffff'),{x:4.5,y:7.4,sx:3.2,sy:3,sz:3.2}));
   else if(k==='nuke')g.add(mk(BALL,MS('#2b2f38'),{y:9,s:5.5}),mk(CYL,e,{y:15,sx:1.6,sy:3,sz:1.6}),mk(BALL,MB('#ffd84a'),{y:17.4,s:1.4}));
   else if(k==='gun'){gid=gid||rndGun();g.add(mk(BOX,MS('#4a3a6b'),{y:7,sx:15,sy:8,sz:9}),mk(BOX,e,{y:7,sx:15.6,sy:2,sz:9.6}),mk(BOX,MS(GUN[gid].col),{y:13,sx:11,sy:2.4,sz:2.4}),mk(BOX,MS('#22252b'),{x:-3,y:10.8,sx:2.2,sy:3,sz:2.2}))}
   else if(k==='loot')g.add(mk(BOX,MS('#6b4a2e'),{y:5,sx:12,sy:8,sz:9}),mk(BOX,e,{y:9.6,sx:12.6,sy:2,sz:9.6}),mk(BOX,MS('#8a6238'),{y:11.8,sx:12,sy:2.4,sz:9}),mk(BOX,MB('#ffe45c'),{y:8,z:4.7,sx:2.4,sy:3,sz:.6}));
@@ -1620,13 +1656,14 @@ function doJump(){if(state!=='run'||P.jmp>0||P.dash>0||P.st<18)return;P.st-=18;P
 function doDash(){if(state!=='run'||dashCd>0||P.dash>0||P.st<22)return;P.st-=22;P.stW=.5;const m=P.mv>.05;P.dx=m?P.mx:Math.sin(P.a);P.dz=m?P.mz:Math.cos(P.a);P.dash=.2;dashCd=2.2-.35*(W.dashB||0);P.inv=Math.max(P.inv,.36);sfx.dash();wave(P.x,P.z,26,'#bff4ff',.25);if(W.dashB){wave(P.x,P.z,54,'#b07aff',.3);blast(P.x,P.z,54,W.dmg*2.5*W.dashB,210)}}
 function pop(x,z,h,txt,c,n){const el=document.createElement('div');el.className=n?'pop n':'pop';el.textContent=txt;el.style.color=c;fx.appendChild(el);pops.push({el,x,z,h,t:0,d:n?.5:1})}
 /* ---------- audio ---------- */
-let ac=null;
+let ac=null,sfxB=null,sfxV=1;
+const aOut=()=>{if(!sfxB){sfxB=ac.createGain();sfxB.connect(ac.destination)}sfxB.gain.value=sfxV;return sfxB};
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
-function tone(f,d,type='square',v=.05,f2){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function tone(f,d,type='square',v=.05,f2){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(aOut());o.start(t);o.stop(t+d)}
 const sfx={shot:()=>tone(820,.04,'square',.014,420),kill:()=>tone(150+rnd()*70,.06,'triangle',.04,70),hurt:()=>tone(220,.2,'sawtooth',.06,80),gem:()=>tone(1200+rnd()*300,.04,'sine',.03),
   good:()=>[660,880,1100].forEach((f,i)=>setTimeout(()=>tone(f,.09,'square',.045),i*55)),zap:()=>tone(1600,.1,'sawtooth',.03,200),thud:()=>tone(90,.25,'triangle',.08,40),
   lvl:()=>[523,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.1,'square',.05),i*70)),win:()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.14,'square',.05),i*90)),lose:()=>[392,330,262].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.06),i*140))};
-let nzB=null;function noise(d,v,f){if(!ac||muted)return;if(!nzB){nzB=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nzB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter(),t=ac.currentTime;src.buffer=nzB;lp.type='lowpass';lp.frequency.setValueAtTime(f,t);lp.frequency.exponentialRampToValueAtTime(80,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(lp).connect(g).connect(ac.destination);src.start(t);src.stop(t+d)}
+let nzB=null;function noise(d,v,f){if(!ac||muted)return;if(!nzB){nzB=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nzB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter(),t=ac.currentTime;src.buffer=nzB;lp.type='lowpass';lp.frequency.setValueAtTime(f,t);lp.frequency.exponentialRampToValueAtTime(80,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(lp).connect(g).connect(aOut());src.start(t);src.stop(t+d)}
 sfx.boom=()=>{if(bT>0)return;bT=.09;noise(.5,.25,1600);tone(120,.4,'sine',.14,36)};sfx.dash=()=>{noise(.16,.08,3000);tone(500,.14,'sine',.05,1200)};
 /* ---------- input ---------- */
 const keys={};let joy=null;
@@ -2124,7 +2161,7 @@ const efAll=[efQ,efD,efR,efT,efH,efB,efCo,efP,efIc];bM.visible=bG.visible=false;
 let efq=[],efd=[],efr=[],efb=[],efp=[],efs=[],efRl=[],efKb=0,efCb=0,efHb=0,efSh=0,efT0=0,efV={},efA=[],efA2=[],efA3=[],nQi=0,nDi=0,nRi=0,nTi=0,nBi=0,nCi=0,nHi=0;
 /* emitters. Q: camera-facing glow, D: ground glow (k=1 holds its size and fades), R: expanding or closing ring (n=1 thin), B: additive beam (k=1 flickers),
    P: solid chunks with gravity, Burst: sparks spread evenly over an arc around heading a, Zig: a jagged bolt. dl = delay before it shows. */
-const efK=()=>lowQ>1?.4:lowQ?.65:1,efn=n=>Math.max(1,Math.round(n*efK())),
+const efK=()=>(lowQ>1?.4:lowQ?.65:1)*(calm?.5:1),efn=n=>Math.max(1,Math.round(n*efK())),
   eQ=(x,y,z,c,r,d,dl=0,vy=0,i=1)=>{if(efq.length<130*efK())efq.push({x,y,z,c:ec(c),r,d,t:-dl,vy,i})},
   eD=(x,y,z,c,r,d,k=0,dl=0,i=1)=>{if(efd.length<150*efK())efd.push({x,y,z,c:ec(c),r,d,k,t:-dl,i})},
   eR=(x,z,c,r0,r1,d,n=0,dl=0,y=2.2,i=.9)=>{if(efr.length<130*efK())efr.push({x,y,z,c:ec(c),r0,r1,d,n,t:-dl,i})},
@@ -3343,7 +3380,7 @@ function render(dt){
   {const o=L.gen||L.cart||L.mk,el=$('obj'),show=!!o&&state!=='menu'&&alive;el.hidden=!show;if(show){let [x,y,ok]=screen(o.x,44,o.z,w,h);if(!ok){x=w-x;y=h}const tx=L.gen?'Generator '+Math.ceil(L.gen.hp/L.gen.max*100)+'%':o.tx?o.tx:o.done?'Cart delivered':o.near?'Cart moving':'Get back to the cart',bad=L.gen?L.gen.hp<L.gen.max*.35:o.tx?o.bad:!o.near&&!o.done;
     if(el.textContent!==tx)el.textContent=tx;el.style.borderColor=bad?'#ff7a4a':'#6affb0';el.style.transform=`translate(${clamp(x,80,Math.max(80,w-80))}px,${clamp(y,150,Math.max(150,h-120))}px) translate(-50%,-100%)`}}
   const b=L.boss;if(b.on)anBoss(b,dt,t);
-  const kz=(w/h<.75?1.3:1)*zm,sk2=calm?0:shk*shk*24;
+  const kz=(w/h<.75?1.3:1)*zm,sk2=calm?0:shk*shk*24*shkK;
   {const ld=state==='run'?18*P.mv:0;goal.set(P.x+(P.mx||0)*ld,0,P.z+(P.mz||0)*ld)}tgt.lerp(goal,1-Math.pow(.002,dt));
   if(state==='menu'){const V=mView,wide=V.w;cam.setViewOffset(w,h,w*V.x,h*V.y,w,h);cam.position.set(Math.sin(t*.25)*6,wide?30:36,wide?92:V.d);cam.lookAt(0,18,0)}
   else{if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.set(tgt.x+(Math.random()-.5)*sk2,285*kz,tgt.z+170*kz);cam.lookAt(tgt.x,0,tgt.z-6)}
@@ -3877,6 +3914,123 @@ function exClean(){const R=RS;if(!R)return;for(const m of R.om)if(m)scene.remove
 }
 /* ---------- end stage crawl, part 2 ---------- */
 buildLevel(exL(),true);P.max=P.hp=100+10*save.gear;paintUp();stage.classList.add('m');paintMenu();
+/* ---------- systems: settings, achievements and music ----------
+   Placed before the UI pass, so its key handler runs before the pause keys. Settings live in save.set (see saveMig): mus / sfx volume 0..1,
+   shk screen shake 0 off / 1 low / 2 full, dmg damage numbers on or off, gq graphics auto / low / high (auto keeps the frame-time tuner),
+   rm reduced motion (no shake or flashes, half the effect particles, no lightning). setApply() applies them live.
+   Achievements: ACH rows {id, g group, n, d, goal, val() -> progress, r: {c coins, f fashion 'cat.id'}}. Progress reads the save, plus events:
+   achEv(type,{n,v,k}) adds n (default 1) to save.ach.n[type], keeps the best v in save.ach.m[type] and adds key k to save.ach.s[type].
+   Events sent here: kill {n, v: kills this expedition}, combo {v}, evo {v: evolutions this run}, boss {k: boss name}, champ, clear {k: 'stage.tier'},
+   cls {k: class that cleared}, fast (a clear under 4 minutes). New content plugs in by calling achEv() and pushing rows to ACH; achChk() unlocks,
+   pays and toasts (it also runs once a second in a run and on the menu).
+   It hooks in by wrapping tune, pop, update, startLevel, win, exChampDie and toMenu. The HUD gets a trophy and a gear button (menu only) and the pause
+   card a Settings button. */
+Object.assign(ICD.ui,{trophy:'ffc23d|/.3o9o/.o3aha5co3/oa.oaha5co.ao/oa.oaha5co.ao/.oaoaha5coao/.2o2aha5co2/.3oa7co/.4oa5co/.5o2aco2/.6oaco/.6oaco/.5oa3co/.4oc6o/.3o9o/',
+  gear:'b3bccb|/.6o4/.2o2.2oa2o.2o2/.oa2o2a4o2a2o/.oa9a3o/.2oa4o2a4o/.o2a3o.2oa3o2/oa4o.4oa4o/oa4o.4oaca2o/.o2a3o.2oac2o2/.2oa4o2a2c2o/.oa8c3ao/.oa2o2a2c3o2ao/.2o2.2oaco.2o2/.6o4/'});
+let gqL=null,achNew=0;
+const acE=()=>save.ach,acN=t=>+acE().n[t]||0,acM=t=>+acE().m[t]||0,acS=t=>Object.keys(acE().s[t]||{}).length,
+  acStg=f=>STAGES.filter(q=>{const e=save.stg&&save.stg[q.id];return e&&e.t>=0&&f(e)}).length,
+  acRar=()=>Math.max(acM('loot'),...save.inv.map(i=>+(i&&i.r)||0),...Object.values(save.eq).map(i=>+(i&&i.r)||0));
+const ACH=[
+  {id:'k100',g:'Kills',n:'Clocked In',d:'Defeat 100 zombies.',goal:100,val:()=>acN('kill'),r:{c:40}},
+  {id:'k1k',g:'Kills',n:'Overtime',d:'Defeat 1,000 zombies.',goal:1000,val:()=>acN('kill'),r:{c:120}},
+  {id:'k20k',g:'Kills',n:'Breaker of Hordes',d:'Defeat 20,000 zombies.',goal:20000,val:()=>acN('kill'),r:{c:800,f:'hat.halo'}},
+  {id:'rk500',g:'Kills',n:'Crowd Control',d:'Defeat 500 zombies in one expedition.',goal:500,val:()=>acM('kill'),r:{c:100}},
+  {id:'rk1200',g:'Kills',n:'Street Sweeper',d:'Defeat 1,200 zombies in one expedition.',goal:1200,val:()=>acM('kill'),r:{c:250}},
+  {id:'ch10',g:'Kills',n:'Champion Hunter',d:'Defeat 10 champions.',goal:10,val:()=>acN('champ'),r:{c:150}},
+  {id:'cb50',g:'Combos and skills',n:'Chain Reaction',d:'Reach a 50 combo.',goal:50,val:()=>acM('combo'),r:{c:60}},
+  {id:'cb150',g:'Combos and skills',n:'Unstoppable',d:'Reach a 150 combo.',goal:150,val:()=>acM('combo'),r:{c:200}},
+  {id:'cb300',g:'Combos and skills',n:'Domino Effect',d:'Reach a 300 combo.',goal:300,val:()=>acM('combo'),r:{c:400,f:'tail.comet'}},
+  {id:'evo',g:'Combos and skills',n:'Evolved',d:'Unlock a skill evolution in a run.',goal:1,val:()=>acM('evo'),r:{c:100}},
+  {id:'evo3',g:'Combos and skills',n:'Mad Science',d:'Unlock 3 evolutions in one run.',goal:3,val:()=>acM('evo'),r:{c:250}},
+  {id:'st1',g:'Stages',n:'Shift Done',d:'Clear your first stage.',goal:1,val:()=>acStg(()=>1),r:{c:50}},
+  {id:'st4',g:'Stages',n:'Halfway Across Town',d:'Clear 4 different stages.',goal:4,val:()=>acStg(()=>1),r:{c:200}},
+  {id:'st8',g:'Stages',n:'Grand Tour',d:'Clear 8 different stages.',goal:8,val:()=>acStg(()=>1),r:{c:400}},
+  {id:'cl25',g:'Stages',n:'Regular Route',d:'Clear 25 expeditions.',goal:25,val:()=>STAGES.reduce((a,q)=>a+(+(save.stg[q.id]||{}).c||0),0),r:{c:300}},
+  {id:'fast',g:'Stages',n:'Express Delivery',d:'Clear a stage in under 4 minutes.',goal:1,val:()=>acN('fast'),r:{c:150}},
+  {id:'hard1',g:'Tiers',n:'Hard Hat',d:'Clear any stage on Hard.',goal:1,val:()=>acStg(e=>e.t>=1),r:{c:150}},
+  {id:'hard8',g:'Tiers',n:'Hardened',d:'Clear 8 stages on Hard.',goal:8,val:()=>acStg(e=>e.t>=1),r:{c:500,f:'back.banner'}},
+  {id:'nm1',g:'Tiers',n:'Bad Dream',d:'Clear any stage on Nightmare.',goal:1,val:()=>acStg(e=>e.t>=2),r:{c:300,f:'face.gasmask'}},
+  {id:'nm8',g:'Tiers',n:'Lights Out',d:'Clear Midnight Depot on Nightmare.',goal:1,val:()=>{const e=save.stg.depot;return e&&e.t>=2?1:0},r:{c:1000,f:'tail.dino'}},
+  {id:'b1',g:'Bosses',n:'Boss Fight',d:'Defeat a boss.',goal:1,val:()=>acN('boss'),r:{c:60}},
+  {id:'b10',g:'Bosses',n:'Repeat Offenders',d:'Defeat 10 bosses.',goal:10,val:()=>acN('boss'),r:{c:250}},
+  {id:'b4',g:'Bosses',n:'Rogues\' Gallery',d:'Defeat 4 different bosses.',goal:4,val:()=>acS('boss'),r:{c:300}},
+  {id:'l2',g:'Loot',n:'Shiny',d:'Own an Elite item.',goal:1,val:()=>acRar()>=2?1:0,r:{c:60}},
+  {id:'l3',g:'Loot',n:'Gold Rush',d:'Own a Legendary item.',goal:1,val:()=>acRar()>=3?1:0,r:{c:250}},
+  {id:'kit',g:'Loot',n:'Kitted Out',d:'Wear gear in every gear slot.',goal:GSL.length,val:()=>GSL.filter(q=>save.eq[q]).length,r:{c:150}},
+  {id:'gear5',g:'Loot',n:'Reinforced',d:'Buy 5 gear upgrades in the shop.',goal:5,val:()=>+save.gear||0,r:{c:120}},
+  {id:'cls',g:'Classes and pets',n:'New Job',d:'Pick a class.',goal:1,val:()=>CLS[save.cls]&&save.cls!=='none'?1:0,r:{c:40}},
+  {id:'cls3',g:'Classes and pets',n:'Career Change',d:'Clear a stage with 3 different classes.',goal:3,val:()=>acS('cls'),r:{c:250}},
+  {id:'mast',g:'Classes and pets',n:'Specialist',d:'Reach mastery level 5 with a class.',goal:5,val:()=>Math.max(0,...Object.values(save.ct||{}).map(c=>+(c&&c.lv)||0)),r:{c:200}},
+  {id:'pet',g:'Classes and pets',n:'Best Friend',d:'Adopt a pet.',goal:1,val:()=>Object.keys(save.pets||{}).length,r:{c:50}},
+  {id:'pet4',g:'Classes and pets',n:'Menagerie',d:'Adopt 4 pets.',goal:4,val:()=>Object.keys(save.pets||{}).length,r:{c:200}}];
+let achBT=0;function achBan(t){const e=$('achT');if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(achBT);achBT=setTimeout(()=>{e.hidden=true},4000)}
+function achEv(t,d={},q){const A=acE();A.n[t]=(+A.n[t]||0)+(d.n===undefined?1:+d.n||0);if(d.v!==undefined&&!(+A.m[t]>=d.v))A.m[t]=d.v;if(d.k!==undefined)(A.s[t]||(A.s[t]={}))[d.k]=1;if(!q)achChk()}
+const achRw=a=>{const r=a.r||{},f=r.f&&r.f.split('.'),e=f&&FTAB[f[0]]&&FTAB[f[0]][f[1]];return [r.c?'+'+r.c+' coins':'',e?e.n+' ('+f[0]+')':''].filter(Boolean).join(' · ')};
+function achChk(){const A=acE(),nw=[];for(const a of ACH){if(A.u[a.id])continue;let v=0;try{v=+a.val()||0}catch(e){}if(v<a.goal)continue;A.u[a.id]=1;nw.push(a);
+    const r=a.r||{};if(r.c)save.coins+=r.c;if(r.f){if(!save.fo||typeof save.fo!=='object')save.fo={};save.fo[r.f]=1}}
+  if(!nw.length)return nw;persist();achNew+=nw.length;$('achB').classList.add('nw');
+  try{const L=nw.length>2?[nw.length+' achievements unlocked!']:nw.map(a=>'Achievement: '+a.n+(a.r&&a.r.c?' · +'+a.r.c+' coins':''));if(state==='run')for(const t of L)pop(P.x,P.z,64,t,'#ffc23d');else achBan(L.join('\n'));sfx.lvl()}catch(e){}
+  if(!$('achs').hidden)achPaint();return nw}
+/* settings applied live: volumes, shake, reduced motion and graphics quality (only re-applied when the choice changed, so auto keeps what the tuner learnt) */
+function gqApply(){const q=save.set.gq;if(q===gqL)return;gqL=q;const d=devicePixelRatio||1;
+  if(q==='low'){pr=Math.min(.75,d);lowQ=2;sun.castShadow=false;R.shadowMap.autoUpdate=false}else{pr=Math.min(1.5,d);lowQ=0;sun.castShadow=true;R.shadowMap.autoUpdate=true;fEma=16;fN=0}
+  R.setPixelRatio(pr);R.shadowMap.needsUpdate=true}
+function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;calm=!!q.rm;shkK=[0,.45,1][q.shk];stage.classList.toggle('rm',calm);gqApply()}
+{const t0=tune;tune=function(ms){if(save.set.gq==='auto')t0(ms)}}
+/* damage numbers: the small number pops from hurt() */
+{const p0=pop;pop=function(x,z,h,txt,c,n){if(n&&typeof txt==='number'&&!save.set.dmg)return;return p0.apply(this,arguments)}}
+/* music: a short four-chord loop scheduled ahead on its own gain bus. Soft in the menu; a pulse, an arpeggio and hats in a run; a driving bass at a boss */
+{let mB=null,hB=null,mNext=0,mStep=0;const CH=[[45,57,60,64,69],[41,53,57,60,65],[48,55,60,64,67],[43,55,59,62,67]],
+    mOut=()=>{if(!mB){mB=ac.createGain();mB.connect(ac.destination)}mB.gain.value=.5*save.set.mus;return mB},
+    mv=(t,m,d,ty,v)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(440*Math.pow(2,(m-69)/12),t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(mOut());o.start(t);o.stop(t+d+.03)},
+    hat=t=>{if(!hB){hB=ac.createBuffer(1,ac.sampleRate*.05|0,ac.sampleRate);const a=hB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)}
+      const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=hB;f.type='highpass';f.frequency.value=6500;g.gain.value=.05;s.connect(f).connect(g).connect(mOut());s.start(t)};
+  function mPlay(t,s){const C=CH[(s>>4)&3],i=s&15,run=state==='run',B=run&&lvl&&lvl.boss,boss=B&&B.on&&B.hp>0;
+    if(boss?i%2===0:i===0||i===8||run&&(i===6||i===14))mv(t,C[0]-(boss&&i%4===2?12:0),run?.2:.6,'triangle',run?.11:.08);
+    if(run?i%2===0:i%4===0)mv(t,C[1+((i>>1)%4)]+(run?0:12),run?.14:.7,run?'square':'sine',run?.014:.028);
+    if(run&&i%4===2)hat(t)}
+  setInterval(()=>{if(!ac||ac.state!=='running'||muted||document.hidden||!(save.set.mus>0)){mNext=0;return}mOut();const now=ac.currentTime;if(mNext<now)mNext=now+.05;
+    while(mNext<now+.3){mPlay(mNext,mStep);mStep=(mStep+1)%64;mNext+=.15}},90)}
+/* event hooks: kills, combo and evolutions are read once a frame after update(); expedition time is counted here (time resets every map) */
+{let lk=0,rT=0,aT=0;
+  {const u0=update;update=function(dt){u0(dt);if(!lvl||!save.ach)return;if(kills!==lk){if(kills>lk)achEv('kill',{n:kills-lk,v:kills},1);lk=kills}
+    if(state==='run'){rT+=dt;if(combo>acM('combo'))achEv('combo',{n:0,v:combo},1);const e=Object.keys(X.evo||{}).length;if(e>acM('evo'))achEv('evo',{n:0,v:e},1)}
+    if((aT-=dt)<=0){aT=1;achChk()}}}
+  {const s0=startLevel;startLevel=function(){s0.apply(this,arguments);lk=kills;rT=0}}
+  {const w0=win;win=function(){const c=stageCur(),cl=clsId(),b=lvl&&lvl.boss;w0.apply(this,arguments);if(b&&b.hp<=0)achEv('boss',{k:b.nm||'boss'},1);achEv('clear',{k:c.id+'.'+c.tier},1);if(cl!=='none')achEv('cls',{k:cl},1);if(rT>0&&rT<240)achEv('fast',{},1);achChk()}}
+  {const c0=exChampDie;exChampDie=function(){c0.apply(this,arguments);achEv('champ',{},1)}}
+  {const m0=toMenu;toMenu=function(){m0.apply(this,arguments);lk=kills;setApply();achChk()}}}
+/* lobby and pause buttons, the settings card and the achievement list */
+{const mkB=(id,ic,lb)=>{const b=document.createElement('button');b.id=id;b.setAttribute('aria-label',lb);b.title=lb;b.innerHTML=icon('ui',ic);return b};
+  $('mute').after(mkB('achB','trophy','Achievements'),mkB('setB','gear','Settings'));
+  const seg=(k,l,o)=>`<div class="srow"><span id="sl-${k}">${l}</span><div class="seg" role="group" aria-labelledby="sl-${k}" data-k="${k}">${o.map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('')}</div></div>`,
+    rng=(k,l)=>`<div class="srow"><label for="s-${k}">${l}</label><span class="sv"><input type="range" id="s-${k}" data-k="${k}" min="0" max="100" step="5"><output id="so-${k}"></output></span></div>`;
+  stage.insertAdjacentHTML('beforeend','<div class="ov" id="sets" hidden><div class="card sets" role="dialog" aria-modal="true" aria-labelledby="setH"><h2 id="setH">Settings</h2>'+rng('mus','Music')+rng('sfx','Effects')
+    +seg('shk','Screen shake',[[0,'Off'],[1,'Low'],[2,'Full']])+seg('dmg','Damage numbers',[[0,'Off'],[1,'On']])+seg('gq','Graphics',[['auto','Auto'],['low','Low'],['high','High']])+seg('rm','Reduced motion',[[0,'Off'],[1,'On']])
+    +'<p class="snote">Auto lowers detail when the game runs slow. Reduced motion turns off shake and flashes and shows fewer particles. Saved for this player.</p><button class="play" id="sDone"><span>Done</span></button></div></div>'
+    +'<div class="achT" id="achT" role="status" hidden></div><div class="ov" id="achs" hidden><div class="card wide achc" role="dialog" aria-modal="true" aria-labelledby="achH"><div class="achh"><span class="achI">'+icon('ui','trophy')+'</span><div><h2 id="achH">Achievements</h2><span id="achSum"></span></div><button id="achX" aria-label="Close">'+icon('ui','close')+'</button></div><div class="achl" id="achL"></div></div></div>');
+  let back=null;
+  function setPaint(){const q=save.set;for(const k of ['mus','sfx']){const v=Math.round(q[k]*100);$('s-'+k).value=v;$('so-'+k).textContent=v+'%'}
+    for(const g of document.querySelectorAll('#sets .seg'))for(const b of g.children)b.setAttribute('aria-pressed',String(b.dataset.v)===String(q[g.dataset.k]))}
+  window.achPaint=function(){const A=acE(),L=$('achL'),gs=[...new Set(ACH.map(a=>a.g))];let n=0,c=0,h='';
+    for(const g of gs){h+=`<h3>${g}</h3>`;for(const a of ACH.filter(a=>a.g===g)){const on=!!A.u[a.id];let v=0;try{v=+a.val()||0}catch(e){}v=Math.min(v,a.goal);if(on){n++;c+=(a.r&&a.r.c)||0}
+      h+=`<div class="ach${on?' on':''}"><span class="aI">${icon('ui',on?'trophy':'lock')}</span><div><strong class="aN"></strong><span class="aD"></span><div class="abar"><i style="width:${on?100:Math.round(v/a.goal*100)}%"></i></div></div><b class="arw">${on?'Done':Math.floor(v).toLocaleString('en')+' / '+a.goal.toLocaleString('en')}<small>${achRw(a)}</small></b></div>`}}
+    L.innerHTML=h;let i=0;for(const g of gs)for(const a of ACH.filter(a=>a.g===g)){const e=L.querySelectorAll('.ach')[i++];e.querySelector('.aN').textContent=a.n;e.querySelector('.aD').textContent=a.d}
+    $('achSum').textContent=n+' of '+ACH.length+' unlocked · '+c.toLocaleString('en')+' coins earned'};
+  const ovOpen=(id,from)=>{back=from||document.activeElement;if(id==='sets')setPaint();else{achChk();achPaint();achNew=0;$('achB').classList.remove('nw')}$(id).hidden=false;($(id).querySelector('#sDone,#achX')).focus({preventScroll:true})},
+    ovClose=id=>{$(id).hidden=true;try{back&&back.focus({preventScroll:true})}catch(e){}back=null};
+  window.setOpen=f=>ovOpen('sets',f);window.achOpen=f=>ovOpen('achs',f);
+  $('setB').addEventListener('click',()=>{audio();ovOpen('sets')});$('achB').addEventListener('click',()=>{audio();ovOpen('achs')});
+  $('sDone').addEventListener('click',()=>ovClose('sets'));$('achX').addEventListener('click',()=>ovClose('achs'));
+  for(const id of ['sets','achs'])$(id).addEventListener('click',e=>{if(e.target.id===id)ovClose(id)});
+  for(const k of ['mus','sfx'])$('s-'+k).addEventListener('input',e=>{save.set[k]=clamp(+e.target.value/100,0,1);setApply();setPaint();persist();if(k==='sfx'){audio();sfx.gem()}});
+  $('sets').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save.set[k]=k==='gq'?b.dataset.v:+b.dataset.v;setApply();setPaint();persist()});
+  /* Escape closes the top card; other keys do not reach the game while one is open */
+  addEventListener('keydown',e=>{const o=!$('achs').hidden?'achs':!$('sets').hidden?'sets':null;if(!o)return;if(e.key==='Escape'){e.preventDefault();ovClose(o)}else if(e.target.tagName==='INPUT')return;e.stopImmediatePropagation()},true);
+  /* the pause card is made by the UI pass below: add its Settings button once this script has run */
+  queueMicrotask(()=>{const p=$('pause'),e=p&&p.querySelector('.endb');if(!e)return;const b=document.createElement('button');b.className='up';b.id='psSet';b.innerHTML=icon('ui','gear')+'<span>Settings</span>';e.after(b);b.addEventListener('click',()=>ovOpen('sets',b))});
+  setApply();achChk()}
 /* ---------- UI pass: pause card, first-run guide, toast lane, keyboard shortcuts ----------
    Pause: P or Escape (or the HUD button) stops a run and shows Resume / Restart / Menu with the controls; the run also pauses when the tab is hidden.
    The old HUD restart button lives in the pause card now, so a stray tap can no longer throw a run away. */
