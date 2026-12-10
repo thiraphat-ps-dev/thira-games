@@ -3910,12 +3910,17 @@ buildLevel(exL(),true);P.max=P.hp=100+10*save.gear;paintUp();stage.classList.add
   function hintPaint(){const h=$('hint'),o=lvl&&(OBJH[lvl.obj]||''),tr=lvl&&lvl.th&&TRH[lvl.th.trap]||'';h.classList.toggle('hfirst',!!first);
     h.innerHTML='<i></i><strong>'+(OBJN&&lvl&&OBJN[lvl.obj]||'Goal')+'</strong><span class="hob">'+o+(tr?' '+tr:'')+'</span>'+(first?ctlH(1):'')+'<em class="hgo">'+(touch()?'Drag to start':'Move to start')+'</em>'}
   /* toast lane: messages that pop over the hero stack upwards instead of piling on one spot; a repeat just restarts, and at most 3 show */
-  {const p0=pop;pop=function(x,z,h,txt,c,n){if(!n&&P&&x===P.x&&z===P.z){const same=pops.find(q=>q.hero&&q.el.textContent===String(txt));if(same){same.t=0;same.x=x;same.z=z;return}
+  {const p0=pop;pop=function(x,z,h,txt,c,n){if(P&&x===P.x&&z===P.z){const same=pops.find(q=>q.hero&&q.el.textContent===String(txt));if(same){same.t=0;same.x=x;same.z=z;return}
       p0(x,z,h,txt,c,n);const q=pops[pops.length-1];if(q&&q.el.textContent===String(txt)){q.hero=1;q.el.classList.add('toast')}for(const q of pops.filter(q=>q.hero).slice(0,-3))q.t=Math.max(q.t,.92);return}
     /* champions waking or falling together read as one line, not a stack */
     const ck=/ champion!$/.test(txt)?'cw':txt==='Champion down!'?'cd':null;if(ck){const q=pops.find(q=>q.ck===ck&&q.t<.7);if(q){q.n=(q.n||1)+1;q.t=Math.min(q.t,.2);q.el.textContent=ck==='cw'?q.n+' champions!':'Champions down x'+q.n;return}p0(x,z,h,txt,c,n);const r=pops[pops.length-1];if(r)r.ck=ck;return}
     p0(x,z,h,txt,c,n)}}
-  {const r0=render;render=function(dt){r0(dt);const hs=pops.filter(q=>q.hero);for(let i=0;i<hs.length;i++){const k=hs.length-1-i;if(k)hs[i].el.style.transform='translateY('+(-k*30)+'px) '+hs[i].el.style.transform}}}
+  /* screen-space layout: hero messages stack up from one anchor (newest at the bottom), other text pops are nudged up until they no longer overlap anything already placed; damage numbers stay where they are */
+  {const r0=render;render=function(dt){r0(dt);if(!pops.length||!lvl)return;const w=stage.clientWidth,h=stage.clientHeight,box=[],pl=(p,x,y)=>{const e=Math.min(1,p.t*7);p.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) scale(${.5+.5*e})`};
+    const hs=pops.filter(q=>q.hero);if(hs.length){let [ax,ay]=screen(P.x,58,P.z,w,h);ax=clamp(ax,140,Math.max(140,w-140));let y=ay-Math.min(1,hs[hs.length-1].t*4)*14;
+      for(let i=hs.length-1;i>=0;i--){const q=hs[i],hh=q.el.offsetHeight||26,ww=q.el.offsetWidth||120;y-=hh/2;const x=clamp(ax,ww/2+8,Math.max(ww/2+8,w-ww/2-8));pl(q,x,y);box.push([x-ww/2,y-hh/2,x+ww/2,y+hh/2]);y-=hh/2+4}}
+    for(const q of pops){if(q.hero||q.el.classList.contains('n')&&!q.ck)continue;let [x,y]=screen(q.x,q.h+q.t*40,q.z,w,h);const hh=q.el.offsetHeight||26,ww=q.el.offsetWidth||100;x=clamp(x,ww/2+8,Math.max(ww/2+8,w-ww/2-8));
+      for(let k=0;k<12;k++){const b=box.find(b=>x+ww/2>b[0]&&x-ww/2<b[2]&&y+hh/2>b[1]&&y-hh/2<b[3]);if(!b)break;y=b[1]-hh/2-3}pl(q,x,y);box.push([x-ww/2,y-hh/2,x+ww/2,y+hh/2])}}}
   /* end card: gear found in the run that beats what is worn gets an Upgrade tag, so it is clear what to equip before the next stage */
   {const e0=showEnd;showEnd=function(){e0.apply(this,arguments);try{const L=$('endLoot').querySelectorAll('.lt');let n=0;runLoot.forEach((it,i)=>{if(it.sold||!L[i]||!save.inv.includes(it))return;const q=it.s==='gun'?'w1':ltSlot(it),c=save.eq[q];if(lootPower(it)>(c?lootPower(c):0)+.5){n++;L[i].insertAdjacentHTML('beforeend','<em class="ltu">Upgrade</em>')}});
     if(n)$('endLoot').insertAdjacentHTML('beforeend',`<span class="ltn">${n===1?'1 piece beats':n+' pieces beat'} what you wear. Equip ${n===1?'it':'them'} from the menu or with ${touch()?'the Character button':'<kbd>C</kbd>'} in the next run.</span>`)}catch(e){}}}
