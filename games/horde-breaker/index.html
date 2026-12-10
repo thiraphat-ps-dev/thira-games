@@ -342,6 +342,31 @@ div.cel{cursor:default;border-color:#262b3a;background:#0e1016}div.cel:hover{fil
 .autob{position:absolute;left:12px;bottom:42px;z-index:1;display:flex;align-items:center;gap:6px;height:34px;padding:0 10px 0 6px;border-radius:10px;border:2px solid #ffffff26;background:#12141ce8;color:var(--mu);font:14px/1 var(--hd);cursor:pointer}.autob .ic{width:20px;height:20px}.autob.on{border-color:var(--ok);color:#fff;background:#1f3a2be8}.autob small{font:800 11px/1 var(--bd);opacity:.7}
 .stage.m .autob{display:none}#pick .ap{margin-top:6px;background:var(--p3);box-shadow:0 4px 0 #1b1f2a}#pick .ap.on{background:var(--ok)}
 @media(max-width:640px){.autob{left:auto;right:8px;bottom:auto;top:364px;height:30px;padding:0 8px 0 4px;font-size:13px}.autob small{display:none}}
+/* ---------- systems: lobby trophy and gear buttons, settings card, achievement list ---------- */
+.stage:not(.m) #achB,.stage:not(.m) #setB,.stage.m #mute{display:none}
+.stage.rm .hint i,.stage.rm .boss.stg,.stage.rm .hgo{animation:none}
+#sets,#achs{z-index:5}
+.achT{position:absolute;left:50%;top:62px;transform:translateX(-50%);z-index:6;max-width:calc(100% - 24px);padding:9px 16px;border-radius:14px;background:#12141cf2;border:2px solid #ffc23d99;color:var(--gold);font:17px/1.3 var(--hd);text-align:center;white-space:pre-line;pointer-events:none;box-shadow:0 8px 24px #0008}
+.sets{gap:10px}.sets h2{margin-bottom:2px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;text-align:left;font:700 15.5px/1.3 var(--bd);min-height:40px}
+.sv{display:flex;align-items:center;gap:8px}.sv input{width:min(180px,44vw);accent-color:var(--ac);height:28px}.sv output{min-width:42px;text-align:right;color:var(--mu);font-size:14px}
+.seg{display:flex;gap:3px;background:var(--p2);border:2px solid var(--ln);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;border-radius:9px;min-width:52px;min-height:34px;padding:0 10px;font:15px/1 var(--hd);color:var(--mu);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ac);color:var(--ink)}
+.sets .snote{font-size:13px;line-height:1.4;text-align:left}
+#psSet{padding:10px 14px}#psSet .ic{width:24px;height:24px}
+.achc{max-height:min(680px,100%);gap:8px}
+.achh{display:flex;align-items:center;gap:10px}.achh>div{flex:1}.achh h2{font-size:28px;text-align:left}.achI .ic{width:40px;height:40px}
+#achSum{display:block;color:var(--mu);font:700 14px/1.3 var(--bd)}
+#achX{flex:none;width:42px;height:42px;border-radius:12px;background:var(--p3);border:2px solid var(--ln);display:grid;place-items:center;cursor:pointer;padding:0}
+.achl{overflow-y:auto;display:grid;gap:6px;padding-right:2px;min-height:0}
+.achl h3{margin:6px 0 0;font:16px/1.2 var(--hd);font-weight:400;color:var(--mu)}
+.ach{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;background:var(--p2);border:2px solid var(--ln);border-radius:12px;padding:8px 10px}
+.ach .aI .ic{width:32px;height:32px}.ach:not(.on) .aI{opacity:.5}.ach.on{border-color:#ffc23d80}
+.ach strong{display:block;font:17px/1.15 var(--hd);font-weight:400}.ach .aD{display:block;color:var(--mu);font-size:13.5px;line-height:1.3}
+.abar{height:6px;border-radius:3px;background:#0006;margin-top:5px;overflow:hidden}.abar i{display:block;height:100%;background:var(--ac)}.ach.on .abar i{background:var(--ok)}
+.arw{text-align:right;font:15px/1.2 var(--hd);font-weight:400;color:var(--tx);white-space:nowrap}.ach.on .arw{color:var(--ok)}.arw small{display:block;margin-top:2px;color:var(--gold);font:700 12.5px/1.3 var(--bd);white-space:normal;max-width:130px}
+@media(max-width:480px){.ach{grid-template-columns:28px 1fr;padding:8px}.ach .aI .ic{width:24px;height:24px}.arw{grid-column:2;text-align:left}.arw small{display:inline;margin-left:6px;max-width:none}.sv input{width:150px}}
 /* ---------- UI pass: pause card, key caps, first-run guide, toast lane ---------- */
 #reset{display:none}.stage.m #pauseB{display:none}
 kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;margin:0 2px 2px 0;padding:0 6px;border-radius:6px;background:var(--p3);border:1px solid #ffffff2e;border-bottom-width:3px;color:var(--tx);font:800 12.5px/1 var(--bd);vertical-align:middle}
@@ -671,7 +696,7 @@ function stageList(){return STAGES.map(s=>{const e=save.stg[s.id];return {id:s.i
   tiers:TIER.map((q,t)=>({n:q[0],d:q[3],lv:s.lv+q[1],unlocked:stgOpen(s,t),cleared:!!e&&e.t>=t}))}})}
 function stagePick(id,tier){const s=stgOf(id),t=clamp(tier|0,0,2);if(!s||!stgOpen(s,t))return false;save.pk={id,t};persist();let m=false;try{m=state==='menu'}catch(e){}if(m){buildLevel(exL(),true);try{paintMenu()}catch(e){}}return true}
 /* ---- making items ---- */
-const lootCtx=()=>{const c=stageCur();let lv=c.lv,q=TIER[c.tier][2];if(exLive()&&lvl&&lvl.crawl){lv=lvl.L+RS.map-1;q+=.02*(RS.map-1)}return {lv,q,S:c.S}},
+const lootCtx=()=>{const c=stageCur();let lv=c.lv,q=TIER[c.tier][2]+(c.q||0);if(exLive()&&lvl&&lvl.crawl){lv=lvl.L+RS.map-1;q+=.02*(RS.map-1)}return {lv,q,S:c.S}},
   gearV=(k,r,lv,q)=>{const v=LT[k][2]*RM[r]*lvK(lv)*q*GSC;return v<10?r1(v):Math.round(v)},afV=(k,r,lv,q)=>{const v=AFX[k][1]*(.8+.25*Math.min(r,3))*(1+.03*((lv||1)-1))*q*GSC;return v<10?r1(v):Math.round(v)},
   rollAf=(skip,n,r,lv)=>{const ks=Object.keys(AFX).filter(k=>k!==skip),o=[];while(o.length<n&&ks.length){const k=ks.splice((Math.random()*ks.length)|0,1)[0];o.push([k,afV(k,r,lv,.85+.3*Math.random())])}return o};
 mkLoot=function(r,o){const c=Object.assign(lootCtx(),o),sl=c.sl||pick(GSL),fv=c.S&&c.S.drops.gear?c.S.drops.gear.filter(q=>LT[q][1]===sl):[],k=fv.length&&Math.random()<.65?pick(fv):pick(LTS[sl]),it={s:k,r,v:gearV(k,r,c.lv,.9+.2*Math.random()),lv:c.lv},n=Math.min(r,3);
@@ -768,8 +793,19 @@ function fixPet(){if(!save.pets||typeof save.pets!=='object'||Array.isArray(save
 function petOwn(id){return !!(PET[id]&&save.pets[id])}
 function petBuy(id){const p=PET[id];if(!p||save.pets[id]||save.coins<p.c)return false;save.coins-=p.c;save.pets[id]=1;persist();return true}
 function petSet(id){if(id!=='none'&&!petOwn(id))return false;save.pet=id;persist();buildPet(id);return true}
+/* ---------- save version and migration ----------
+   save.v is the save format version (a save from before versions has none and counts as 0). saveMig() runs first thing in fixSave():
+   add one `if(v<N){...;v=N}` step per format change, oldest first, so any old save walks up to SAVE_V. A save from a newer build keeps its v.
+   It also repairs the fields it owns on every load. v1: save.set (settings) and save.ach (achievement progress: u unlocked ids, n event counts,
+   m best values, s sets of keys). */
+const SAVE_V=1,SET0=()=>({mus:.5,sfx:.8,shk:2,dmg:1,gq:'auto',rm:matchMedia('(prefers-reduced-motion: reduce)').matches?1:0});
+function saveMig(){let v=+save.v||0;const ob=o=>o&&typeof o==='object'&&!Array.isArray(o);
+  if(v<1){save.set=SET0();save.ach={u:{},n:{},m:{},s:{}};v=1}
+  save.v=Math.max(v,SAVE_V);
+  const d=SET0(),q=save.set=ob(save.set)?save.set:d,num=(k,a,b)=>{q[k]=Number.isFinite(+q[k])?clamp(+q[k],a,b):d[k]};num('mus',0,1);num('sfx',0,1);num('shk',0,2);q.shk=Math.round(q.shk);q.dmg=q.dmg?1:0;q.rm=q.rm?1:0;if(!['auto','low','high'].includes(q.gq))q.gq='auto';
+  const A=save.ach=ob(save.ach)?save.ach:{};for(const k of ['u','n','m','s'])if(!ob(A[k]))A[k]={};for(const k in A.s)if(!ob(A.s[k]))delete A.s[k]}
 /* everything is unlocked; coins go on gun levels, attachments, gear and bag items */
-function fixSave(){const chk=(k,t,d)=>{if(!t[save[k]]||(t[save[k]].drop&&!giOk(k)))save[k]=d};chk('outfit',OUT,'courier');chk('hat',HAT,'hard');chk('back',BACK,'pack');chk('face',FACE,'none');chk('gun',GUN,'nail');
+function fixSave(){saveMig();const chk=(k,t,d)=>{if(!t[save[k]]||(t[save[k]].drop&&!giOk(k)))save[k]=d};chk('outfit',OUT,'courier');chk('hat',HAT,'hard');chk('back',BACK,'pack');chk('face',FACE,'none');chk('gun',GUN,'nail');
   fixPet();
   if(!GUN[save.gun2]||(GUN[save.gun2].drop&&!giOk('gun2'))||save.gun2===save.gun)save.gun2=save.gun==='blade'?'nail':'blade';if(!ITM[save.item])save.item='med';save.inv=(Array.isArray(save.inv)?save.inv:[]).filter(i=>i&&LT[i.s]&&RAR[i.r]).slice(0,30);save.eq=save.eq&&typeof save.eq==='object'?save.eq:{};save.st=save.st&&typeof save.st==='object'?save.st:{};for(const k in save.eq)if(!save.eq[k]||!LT[save.eq[k].s]||!RAR[save.eq[k].r])delete save.eq[k];save.own={};for(const t of [OUT,HAT,BACK,FACE,GUN])for(const k in t)save.own[k]=1;save.att=save.att.filter(a=>ATT[a]&&save.oa[a]).slice(0,2)}
 fixSave();
@@ -875,7 +911,7 @@ const wmList=(id,s)=>{const o=wmOpts(id,s),c=wmCfg(id);return o?Object.keys(o).m
 function wmStats(id,over){if(!GUN[id])return null;const e=wmEff(id,over),lv=GUN[id].drop?2:glv(id),r=v=>Math.round(v*100)/100,dmg=e.dmg*(1+.12*lv),rate=e.rate*gRate(lv);
   return {id,lv,melee:!!e.melee,dmg:r(dmg),rate:r(rate),shots:e.shots,dps:r(dmg*rate*(e.melee?1:e.shots)),range:e.range,spread:r(e.spread),jit:r(e.jit||0),pierce:e.pierce,bspd:Math.round(e.spd),boom:e.boom,kb:Math.round(e.kb),arc:e.arc?r(e.arc):0,move:r(e.mv),crit:r(.12+e.crit),armor:e.armor,len:r(e.len),col:e.col}}
 function wmPreview(id,s,k){let m=true;try{m=state==='menu'}catch(x){}if(!id||!(wmOpts(id,s)||{})[k]){delete pv.wm;wmDraw();return null}pv.wm={id,slot:s,opt:k};if(m)pv.gun=id;wmDraw();return wmStats(id,{[s]:k})}
-const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let calm=matchMedia('(prefers-reduced-motion: reduce)').matches,shkK=1;
 /* ---------- renderer ---------- */
 const R=new T.WebGLRenderer({canvas:cv,antialias:(devicePixelRatio||1)<2,powerPreference:'high-performance'});
 let pr=Math.min(1.5,devicePixelRatio||1),lowQ=0,fEma=16,fN=0,rF=0;R.setPixelRatio(pr);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.08;
@@ -1389,7 +1425,7 @@ function buildLevel(L,menu){
   sky.set(th.sky);scene.fog.color.set(th.sky);hemi.color.set(th.h[0]);hemi.groundColor.set(th.h[1]);hemi.intensity=th.h[2];sun.color.set(th.s[0]);sun.intensity=th.s[1];outM.color.set(th.out);if(th.gnd)gndM.color.set(th.gnd);
   const ownM=(c,o,add)=>new T.MeshBasicMaterial(Object.assign({color:c,transparent:true,opacity:o,depthWrite:false},add?{map:GLOW,blending:T.AdditiveBlending,fog:false}:{})),own=m=>{m.userData.own=1;return m};
   const put=(im,i,x,y,z,sx,sy,sz,ry=0)=>{dmy.rotation.set(0,ry,0);dmy.position.set(x,y,z);dmy.scale.set(sx,sy,sz);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix)};
-  g.add(mk(new T.PlaneGeometry(2*A,2*A).rotateX(-Math.PI/2),th.gnd?gndM:asphM,{y:.3,cast:false,recv:true}));
+  {const gp=mk(new T.PlaneGeometry(2*A,2*A).rotateX(-Math.PI/2),th.gnd?gndM:asphM,{y:.3,cast:false,recv:true});gp.userData.vx=1;g.add(gp)}
   for(let i=0;i<34;i++){const w=50+rnd()*90,h=50+rnd()*90;const gx=(rnd()*2-1)*(A-w/2-6),gz=(rnd()*2-1)*(A-h/2-6);g.add(mk(BOX,th.pad?dk(th.pad,.8):'#c9c2b4',{x:gx,y:.5,z:gz,sx:w+5,sy:.7,sz:h+5,cast:false,recv:true}),mk(BOX,th.pad?M(th.pad):grassM,{x:gx,y:.62,z:gz,sx:w,sy:.7,sz:h,cast:false,recv:true}))}
   for(const s of [-1,1]){g.add(mk(BOX,'#cfc8ba',{x:s*(A+3),y:2.5,sx:6,sy:5,sz:2*A+12,recv:true}),mk(BOX,'#cfc8ba',{z:s*(A+3),y:2.5,sx:2*A+12,sy:5,sz:6,recv:true}),
     mk(BOX,fenceM,{x:s*(A+3),y:20.5,sx:.6,sy:31,sz:2*A+6,cast:false}),mk(BOX,fenceM,{z:s*(A+3),y:20.5,sx:2*A+6,sy:31,sz:.6,cast:false}),mk(BOX,'#8d96a3',{x:s*(A+3),y:36.5,sx:2.2,sy:2.2,sz:2*A+8,cast:false}),mk(BOX,'#8d96a3',{z:s*(A+3),y:36.5,sx:2*A+8,sy:2.2,sz:2.2,cast:false}))}
@@ -1593,7 +1629,7 @@ function useItem(){const k=save.item;if(state!=='run'||useCd>0||!(save.bag[k]>0)
   else{let tx=P.x+Math.sin(P.a)*70,tz=P.z+Math.cos(P.a)*70,bd=4e4;for(const z of zs){const d=(z.x-P.x)**2+(z.z-P.z)**2;if(d<bd){bd=d;tx=z.x;tz=z.z}}boom(tx,tz,50,true);blast(tx,tz,85,W.dmg*8+lvl.hp*4,230);const B=lvl.boss;if(B.on&&(B.x-tx)**2+(B.z-tz)**2<8100)hurtBoss(W.dmg*12)}}
 function drop(x,z,k,gid){if(items.length>=14)return;{const o={x,z};pushOut(o,9);x=o.x;z=o.z}const c=k==='loot'?RAR[gid][1]:{heal:'#59d96b',magnet:'#5aa9ff',nuke:'#ff5a3a',fury:'#ffd84a',gun:'#c78bff',bag:'#59d9c8'}[k],g=new T.Group(),e=MS(c,{emissive:c,emissiveIntensity:.6});
   if(k==='heal')g.add(mk(BOX,MS('#ffffff'),{y:9,s:8}),mk(BOX,e,{y:9,sx:8.6,sy:5.4,sz:2.2}),mk(BOX,e,{y:9,sx:2.2,sy:5.4,sz:8.6}),mk(BOX,e,{y:9,sx:5.4,sy:8.6,sz:2.2}));
-  else if(k==='magnet')g.add(mk(new T.TorusGeometry(4.5,1.6,8,16,Math.PI),e,{y:9}),mk(BOX,MS('#ffffff'),{x:-4.5,y:7.4,sx:3.2,sy:3,sz:3.2}),mk(BOX,MS('#ffffff'),{x:4.5,y:7.4,sx:3.2,sy:3,sz:3.2}));
+  else if(k==='magnet')g.add(mk(drop.tg||(drop.tg=new T.TorusGeometry(4.5,1.6,8,16,Math.PI)),e,{y:9}),mk(BOX,MS('#ffffff'),{x:-4.5,y:7.4,sx:3.2,sy:3,sz:3.2}),mk(BOX,MS('#ffffff'),{x:4.5,y:7.4,sx:3.2,sy:3,sz:3.2}));
   else if(k==='nuke')g.add(mk(BALL,MS('#2b2f38'),{y:9,s:5.5}),mk(CYL,e,{y:15,sx:1.6,sy:3,sz:1.6}),mk(BALL,MB('#ffd84a'),{y:17.4,s:1.4}));
   else if(k==='gun'){gid=gid||rndGun();g.add(mk(BOX,MS('#4a3a6b'),{y:7,sx:15,sy:8,sz:9}),mk(BOX,e,{y:7,sx:15.6,sy:2,sz:9.6}),mk(BOX,MS(GUN[gid].col),{y:13,sx:11,sy:2.4,sz:2.4}),mk(BOX,MS('#22252b'),{x:-3,y:10.8,sx:2.2,sy:3,sz:2.2}))}
   else if(k==='loot')g.add(mk(BOX,MS('#6b4a2e'),{y:5,sx:12,sy:8,sz:9}),mk(BOX,e,{y:9.6,sx:12.6,sy:2,sz:9.6}),mk(BOX,MS('#8a6238'),{y:11.8,sx:12,sy:2.4,sz:9}),mk(BOX,MB('#ffe45c'),{y:8,z:4.7,sx:2.4,sy:3,sz:.6}));
@@ -1620,13 +1656,14 @@ function doJump(){if(state!=='run'||P.jmp>0||P.dash>0||P.st<18)return;P.st-=18;P
 function doDash(){if(state!=='run'||dashCd>0||P.dash>0||P.st<22)return;P.st-=22;P.stW=.5;const m=P.mv>.05;P.dx=m?P.mx:Math.sin(P.a);P.dz=m?P.mz:Math.cos(P.a);P.dash=.2;dashCd=2.2-.35*(W.dashB||0);P.inv=Math.max(P.inv,.36);sfx.dash();wave(P.x,P.z,26,'#bff4ff',.25);if(W.dashB){wave(P.x,P.z,54,'#b07aff',.3);blast(P.x,P.z,54,W.dmg*2.5*W.dashB,210)}}
 function pop(x,z,h,txt,c,n){const el=document.createElement('div');el.className=n?'pop n':'pop';el.textContent=txt;el.style.color=c;fx.appendChild(el);pops.push({el,x,z,h,t:0,d:n?.5:1})}
 /* ---------- audio ---------- */
-let ac=null;
+let ac=null,sfxB=null,sfxV=1;
+const aOut=()=>{if(!sfxB){sfxB=ac.createGain();sfxB.connect(ac.destination)}sfxB.gain.value=sfxV;return sfxB};
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
-function tone(f,d,type='square',v=.05,f2){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function tone(f,d,type='square',v=.05,f2){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(aOut());o.start(t);o.stop(t+d)}
 const sfx={shot:()=>tone(820,.04,'square',.014,420),kill:()=>tone(150+rnd()*70,.06,'triangle',.04,70),hurt:()=>tone(220,.2,'sawtooth',.06,80),gem:()=>tone(1200+rnd()*300,.04,'sine',.03),
   good:()=>[660,880,1100].forEach((f,i)=>setTimeout(()=>tone(f,.09,'square',.045),i*55)),zap:()=>tone(1600,.1,'sawtooth',.03,200),thud:()=>tone(90,.25,'triangle',.08,40),
   lvl:()=>[523,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.1,'square',.05),i*70)),win:()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.14,'square',.05),i*90)),lose:()=>[392,330,262].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.06),i*140))};
-let nzB=null;function noise(d,v,f){if(!ac||muted)return;if(!nzB){nzB=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nzB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter(),t=ac.currentTime;src.buffer=nzB;lp.type='lowpass';lp.frequency.setValueAtTime(f,t);lp.frequency.exponentialRampToValueAtTime(80,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(lp).connect(g).connect(ac.destination);src.start(t);src.stop(t+d)}
+let nzB=null;function noise(d,v,f){if(!ac||muted)return;if(!nzB){nzB=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=nzB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const src=ac.createBufferSource(),g=ac.createGain(),lp=ac.createBiquadFilter(),t=ac.currentTime;src.buffer=nzB;lp.type='lowpass';lp.frequency.setValueAtTime(f,t);lp.frequency.exponentialRampToValueAtTime(80,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(lp).connect(g).connect(aOut());src.start(t);src.stop(t+d)}
 sfx.boom=()=>{if(bT>0)return;bT=.09;noise(.5,.25,1600);tone(120,.4,'sine',.14,36)};sfx.dash=()=>{noise(.16,.08,3000);tone(500,.14,'sine',.05,1200)};
 /* ---------- input ---------- */
 const keys={};let joy=null;
@@ -2124,7 +2161,7 @@ const efAll=[efQ,efD,efR,efT,efH,efB,efCo,efP,efIc];bM.visible=bG.visible=false;
 let efq=[],efd=[],efr=[],efb=[],efp=[],efs=[],efRl=[],efKb=0,efCb=0,efHb=0,efSh=0,efT0=0,efV={},efA=[],efA2=[],efA3=[],nQi=0,nDi=0,nRi=0,nTi=0,nBi=0,nCi=0,nHi=0;
 /* emitters. Q: camera-facing glow, D: ground glow (k=1 holds its size and fades), R: expanding or closing ring (n=1 thin), B: additive beam (k=1 flickers),
    P: solid chunks with gravity, Burst: sparks spread evenly over an arc around heading a, Zig: a jagged bolt. dl = delay before it shows. */
-const efK=()=>lowQ>1?.4:lowQ?.65:1,efn=n=>Math.max(1,Math.round(n*efK())),
+const efK=()=>(lowQ>1?.4:lowQ?.65:1)*(calm?.5:1),efn=n=>Math.max(1,Math.round(n*efK())),
   eQ=(x,y,z,c,r,d,dl=0,vy=0,i=1)=>{if(efq.length<130*efK())efq.push({x,y,z,c:ec(c),r,d,t:-dl,vy,i})},
   eD=(x,y,z,c,r,d,k=0,dl=0,i=1)=>{if(efd.length<150*efK())efd.push({x,y,z,c:ec(c),r,d,k,t:-dl,i})},
   eR=(x,z,c,r0,r1,d,n=0,dl=0,y=2.2,i=.9)=>{if(efr.length<130*efK())efr.push({x,y,z,c:ec(c),r0,r1,d,n,t:-dl,i})},
@@ -2911,6 +2948,94 @@ function zBoss(B,dt,L,hpNow){const dx=P.x-B.x,dz=P.z-B.z,d=Math.hypot(dx,dz)||1,
     if(B.bp){B.bp.t-=dt;if(B.bp.t<=0){smoke(B.x,3,B.z,6,30);B.x=B.bp.x;B.z=B.bp.z;B.bp=null;B.bl=rage?5:8;flare(B.x,40,B.z,'#6ad8ff',160,.4);wave(B.x,B.z,60,'#6ad8ff',.4)}}
     B.sum-=dt;if(B.sum<=0){B.sum=10;wave(B.x,B.z,90,'#7dff5a',.5);brood('w',3+(Lv>>1),60,1.2)}}
   return 0}
+/* ---------- four more bosses, so every stage has its own: The Brakeman (Switchyard), The Rust Abbot (Scrap Cathedral), Old Bloom (Overgrown Rooftops),
+   The Night Porter (Midnight Depot). They keep the shared boss rules (breaks at 2/3 and 1/3, tiring after 80 s, the add cap) and bring their own moves.
+   B.m is the move in progress and B.mt its clock; B.jy lifts the figure (a pounce) and B.ug sinks it (a burrow). ---------- */
+BOSSN.push('The Brakeman','The Rust Abbot','Old Bloom','The Night Porter');
+ZB.push({nm:'The Brakeman',sc:2.7,gl:'#ff4a3a'},{nm:'The Rust Abbot',sc:2.6,gl:'#ff9a3a'},{nm:'Old Bloom',sc:2.5,gl:'#7dff5a'},{nm:'The Night Porter',sc:2.6,gl:'#ffd23d'});
+for(const [id,k] of [['rail',4],['scrap',5],['roof',6],['depot',7]]){const s=STAGES.find(q=>q.id===id);if(s)s.boss=k}
+for(const [u,k] of [['stompers',4],['signpost',4],['greaves',5],['ball',5],['carapace',6],['egg',6],['tailcoat',7],['baton',7]])if(UNQ[u])UNQ[u].b=k;
+/* the voxel figure and the prop in its hand */
+function zBossLook(k){let p;const sg=[];
+  if(k===4){/* The Brakeman: a soot-faced rail hand in striped overalls and an engineer cap, a red signal lamp on a pole */
+    const K='#8a9a8a',OV='#2f4a6f',ST='#c9d4e0',IR='#22252b';p=figParts({skin:K,shirt:OV,sleeve:'#3a3f4a',hand:IR,pants:OV,shoe:'#17151c',W:9.4,H:6,D:5.4,hs:4.6,leg:2.6,arm:4,aw:2.8,lw:3.2});zface(p,{e1:1.8,e2:1.4,eye:'#ff5a3a'});const h=p.head,c=p.chest;
+    v(h,OV,5,1.8,5,0,5.2,-.1);for(const x of [-1.6,0,1.6])v(h,ST,.4,1.82,5.05,x,5.2,-.1);v(h,'#17151c',4.8,.5,1.8,0,4.4,2.9);v(h,'#3a3532',3,.7,.5,0,1.9,2.45);
+    for(const x of [-3.9,-2.1,2.1,3.9])v(c,ST,.35,6,.2,x,3,2.8);v(c,OV,5,3.6,.6,0,3.2,2.95);for(const x of [-1.8,1.8])v(c,'#ffd23d',.8,.8,.4,x,4.6,3.35);v(c,'#d94f3d',4.4,1.2,.6,0,5.6,2.9);
+    v(c,'#5a371f',9.6,1,5.6,0,.6,0);v(c,'#8d96a3',.8,2.6,.4,3.4,-.4,2.95);v(c,'#8d96a3',1.8,.8,.4,3.4,.8,2.95);v(c,'#3a3f4a',10,1.6,5.8,0,5.6,0);
+    v(sg,IR,.6,5,.6,0,1.5,0);v(sg,IR,3.8,.6,3.8,0,4.2,0);v(sg,'#ff4a3a',3.2,3.4,3.2,0,6.1,0);v(sg,IR,3.8,.6,3.8,0,8,0);for(const x of [-1.7,1.7])for(const z of [-1.7,1.7])v(sg,IR,.5,3.4,.5,x,6.1,z);v(sg,IR,.6,1.4,.6,0,9,0)}
+  else if(k===5){/* The Rust Abbot: a tall robed figure of welded junk, a riveted pot helm with a tall mitre, a pipe crook with a bell */
+    const K='#8a7a6a',RB='#6b3f2a',RU='#7a4a2b',ST='#59606c';p=figParts({skin:K,shirt:RB,sleeve:RB,hand:ST,pants:'#4a2f22',shoe:'#17151c',W:7.4,H:7,D:5,hs:4.4,leg:2.8,arm:4.2,aw:2.2,lw:3});zface(p,{e1:1.4,e2:1.4,eye:'#ffb03a'});const h=p.head,c=p.chest;
+    v(h,RU,4.9,1.6,4.9,0,4,0);v(h,'#8a5a3a',3.6,3.4,2.6,0,6.4,0);v(h,'#c9a23a',.6,3.45,2.7,0,6.4,0);v(h,'#c9a23a',3.65,.5,2.7,0,6.6,0);for(const x of [-1.8,1.8])v(h,'#c9ced6',.6,.6,.4,x,4.2,2.5);
+    v(c,'#4a2f22',3,7,.5,0,3.5,2.6);for(let i=0;i<6;i++)v(c,'#8d96a3',.8,.8,.5,-3+i*1.2,5.6-i*.7,2.85);for(const s of [-1,1])v(c,ST,2.8,1.4,5.4,s*4.2,6.6,0);v(c,ST,2.4,2.2,.5,-2,1.6,2.7);v(c,'#c9ced6',.5,.5,.3,-1.4,2.2,2.95);
+    v(c,RB,8,3.8,5.6,0,-1.7,0);v(c,'#4a2f22',8.05,.5,5.65,0,-3.4,0);
+    v(sg,RU,.7,12,.7,0,3,0);v(sg,RU,3.2,.7,.7,1.3,9.3,0);v(sg,RU,.7,2,.7,2.6,8.6,0);v(sg,'#c9a23a',2.4,2.4,2.4,2.6,6.4,0);v(sg,'#c9a23a',3.2,.6,3.2,2.6,5.3,0);v(sg,'#7a5a1a',.6,.8,.6,2.6,4.7,0)}
+  else if(k===6){/* Old Bloom: a mossy giant of bark and roots, flowers on its head and shoulders, glowing spore sacs, a thorned vine club */
+    const K='#6f8f4a',MO='#3f8a3a',BK='#5a4630',PK='#ff7ad0';p=figParts({skin:K,shirt:'#4f6f35',sleeve:BK,hand:dk(K,.8),pants:'#4a3a28',shoe:'#2b2219',W:10,H:6,D:6,hs:4.2,leg:2.4,arm:4,aw:3,lw:3.4});zface(p,{e1:1.6,e2:1.6,eye:'#e8ff7a'});const h=p.head,c=p.chest;
+    v(h,MO,5.2,1.2,5.2,0,4.4,0);v(h,PK,2.6,1,2.6,0,5.4,0);v(h,PK,1,1,4,0,5.4,0);v(h,PK,4,1,1,0,5.4,0);v(h,'#ffe45c',1,1,1,0,6.1,0);v(h,MO,3.6,1.2,.6,0,.6,2.35);
+    v(c,BK,10.2,1.2,6.2,0,.6,0);v(c,MO,4,2.4,.5,2.4,4.6,3.1);v(c,MO,3,1.6,.5,-3,1.8,3.1);v(c,'#c8ff5a',2,2,.6,-1.6,3.6,3.2);v(c,'#c8ff5a',1.4,1.4,.6,1.8,2.2,3.2);v(c,'#2f6f2a',.6,5,.4,3.6,3.2,3.3);
+    for(const s of [-1,1]){v(c,MO,3.4,1.6,4.4,s*4,6.6,0);v(c,'#ff9ad8',1.8,1.6,1.8,s*4,7.8,.6);v(c,'#ffe45c',.8,.7,.8,s*4,8.8,.6)}
+    v(sg,BK,.9,11,.9,0,3,0);for(const y of [-1,1.5,4,6.5]){v(sg,'#e8e2d0',2.6,.4,.4,0,y,0);v(sg,'#e8e2d0',.4,.4,2.6,0,y+1.2,0)}v(sg,MO,3,.8,3,0,8.6,0);v(sg,PK,2.6,2.6,2.6,0,10.2,0);v(sg,'#ffe45c',1,1,1,0,11.8,0)}
+  else{/* The Night Porter: a gaunt night porter in a long green greatcoat with brass buttons and cap badge, a lamp on the belt, a huge brass key */
+    const K='#c9c2b0',CT='#1f3a33',BR='#c9a23a';p=figParts({skin:K,shirt:CT,sleeve:CT,hand:'#f4f6f8',pants:'#17201d',shoe:'#111418',W:6.4,H:7,D:4,hs:4.4,leg:3.4,arm:4.2,aw:1.8,lw:2.2});zface(p,{e1:1.6,e2:1.6,eye:'#ffe45c'});const h=p.head,c=p.chest;
+    v(h,CT,5,1.4,5,0,4.9,-.2);v(h,'#17151c',4.8,.5,1.8,0,4.3,2.8);v(h,BR,1.2,1,.4,0,5,2.45);v(h,BR,5.05,.4,5.05,0,4.3,-.2);
+    for(const y of [1.4,3,4.6])for(const x of [-1.2,1.2])v(c,BR,.7,.7,.4,x,y,2.1);v(c,'#2f5a4f',6.6,1.2,4.4,0,6.6,0);v(c,CT,6.6,4,4.4,0,-1.8,-.1);v(c,BR,6.65,.4,4.45,0,-3.6,-.1);v(c,'#ffe45c',1.4,1.8,1.4,2.6,.4,2.5);v(c,'#3a2a26',6.5,.8,4.2,0,1,0);
+    v(sg,BR,.7,10,.7,0,3,0);for(const x of [-1.6,1.6])v(sg,BR,.7,3.6,.7,x,8,0);for(const y of [6.2,9.8])v(sg,BR,3.9,.7,.7,0,y,0);v(sg,BR,2,.7,.7,1,-1.6,0);v(sg,BR,.7,1.4,.7,1.7,-.6,0);v(sg,BR,1.4,.7,.7,.7,.2,0)}
+  return {p,sg}}
+{const b0=zBossBuild;zBossBuild=function(b,L){const k=bossFor(L).k;if(!(k>=4&&ZB[k]))return b0(b,L);const D=ZB[k];b.k=k;b.nm=D.nm;
+  b.J.g.traverse(o=>{if(o.userData.vx)o.geometry.dispose()});while(b.g.children.length)b.g.remove(b.g.children[0]);
+  const q=zBossLook(k),p=q.p,J=b.J=mkFig(p),o=p.o;b.sign=new T.Group();b.sign.position.set((o.W/2+o.aw+.9)*U,1.6*U,3.6*o.arm/3.4*U);{const m=new T.Mesh(vfine(q.sg,4),VM);m.castShadow=true;m.userData.vx=1;b.sign.add(m)}
+  J.torso.add(b.sign);J.g.scale.setScalar(D.sc);b.g.add(J.g,mk(DISC,glowMat(D.gl,.5),{y:1.2,s:130,cast:false}))}}
+/* the moves of the four new bosses */
+function zBossX(B,dt,L,hpNow){const dx=P.x-B.x,dz=P.z-B.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,rage=(B.ph||1)>=3,Lv=L.L,cx=x=>clamp(x,-A+12,A-12),
+    step=sp=>{B.x=clamp(B.x+ux*sp*dt,-A+30,A-30);B.z=clamp(B.z+uz*sp*dt,-A+30,A-30);B.st=(B.st||0)-dt;if(B.st<=0){B.st=.6;wave(B.x,B.z,48,'#ffb070',.35);smoke(B.x,3,B.z,2,22);shk=Math.max(shk,.07)}},
+    bite=dm=>{B.bite-=dt;if(B.bite<=0){B.bite=1;B.sw=1;wave(B.x,B.z,70,'#ff5a3a',.3);damage(dm)}},brood=(t,n,r,k)=>{n=Math.min(n,bossCap(Lv)-zs.length);for(let i=0;i<n;i++)spawn(t,clamp(B.x+(Math.random()*2-1)*r,-A+8,A-8),clamp(B.z+(Math.random()*2-1)*r,-A+8,A-8),hpNow*k)},
+    lead=s=>[cx(P.x+(P.mx||0)*P.mv*s),cx(P.z+(P.mz||0)*P.mv*s)],near=r=>(P.x-B.x)**2+(P.z-B.z)**2<r*r;
+  B.m=B.m||0;B.mt=(B.mt||0)+dt;
+  if(B.k===4){/* The Brakeman: lights up signal lanes that a ghost train then runs down end to end, lobs boomer barrels, whistles up boomers and runners */
+    B.a=Math.atan2(dx,dz);if(d>44)step(28);else{bite(24);if(state!=='run')return 3}
+    B.thr-=dt;if(B.thr<=0){B.thr=rage?2.3:3.2;B.sw=1;B.n=(B.n||0)+1;
+      if(B.n%2){const hz=Math.random()<.5,dir=Math.random()<.5?-1:1,offs=rage?[-80,0,80]:[0,Math.random()<.5?-80:80];sfx.thud();tone(196,.7,'square',.03,185);
+        for(const o of offs)for(let i=0;i<11;i++){const s=dir*(i-5)*46,x=hz?P.x+s:P.x+o,z=hz?P.z+o:P.z+s;zLob(cx(x),cx(z),cx(x),cx(z),1.1+i*.06,24,22,0,0)}}
+      else{const n=rage?5:3,t=lead(24);for(let i=0;i<n;i++)zLob(B.x,B.z,cx(t[0]+(i?(Math.random()*2-1)*60:0)),cx(t[1]+(i?(Math.random()*2-1)*60:0)),1.15+i*.12,30,18,46,0)}
+      flare(B.x,40,B.z,'#ff4a3a',90,.3)}
+    B.sum-=dt;if(B.sum<=0){B.sum=8;wave(B.x,B.z,110,'#ff4a3a',.5);brood('x',2,50,1);brood('r',2+(Lv>>2),50,1)}}
+  else if(B.k===5){/* The Rust Abbot: rains scrap in a ring around the hero, sinks into the junk and bursts up under a marked spot, raises crawlers */
+    if(B.m===0){B.a=Math.atan2(dx,dz);if(d>44)step(26);else{bite(22);if(state!=='run')return 3}
+      B.thr-=dt;if(B.thr<=0){B.thr=rage?2:2.9;B.sw=1;const n=rage?9:6,a0=Math.random()*6.283,t=lead(26);zLob(B.x,B.z,t[0],t[1],1.1,26,18,50,0);
+        for(let i=0;i<n;i++){const a=a0+i*6.283/n,r=55+(i%2)*30;zLob(B.x,B.z,cx(t[0]+Math.cos(a)*r),cx(t[1]+Math.sin(a)*r),1.2+i*.1,24,16,50,0)}flare(B.x,40,B.z,'#ff9a3a',90,.3)}
+      B.bu=(B.bu==null?5:B.bu)-dt;if(B.bu<=0&&d>70){B.m=1;B.mt=0;B.sw=1;const t=lead(30);B.tx=t[0];B.tz=t[1];zMark(B.tx,B.tz,1.7,62);sfx.thud();smoke(B.x,3,B.z,6,40);bits(B.x,4,B.z,'#7a4a2b',6,70)}}
+    else if(B.m===1){B.ug=Math.min(1,B.mt/.5);if(B.mt>.5){B.m=2;B.mt=0;B.sx=B.x;B.sz=B.z}}
+    else if(B.m===2){const u=Math.min(1,B.mt/.8);B.x=B.sx+(B.tx-B.sx)*u;B.z=B.sz+(B.tz-B.sz)*u;if((frame&3)===0){smoke(B.x,1,B.z,2,14);bits(B.x,2,B.z,'#7a4a2b',1,40,.4)}
+      if(B.mt>1.2){B.m=3;B.mt=0;wave(B.x,B.z,62,'#ff9a3a',.4);smoke(B.x,3,B.z,8,60);bits(B.x,6,B.z,'#8a5a3a',10,120);shk=Math.max(shk,.4);sfx.thud();if(near(62)){damage(26);if(state!=='run')return 3}brood('c',3,40,1)}}
+    else{B.ug=Math.max(0,1-B.mt/.35);if(B.mt>.6){B.m=0;B.mt=0;B.ug=0;B.bu=rage?6:9}}
+    B.sum-=dt;if(B.sum<=0){B.sum=9;wave(B.x,B.z,100,'#ff9a3a',.5);brood('c',3+(Lv>>2),50,1)}}
+  else if(B.k===6){/* Old Bloom: thorn lanes burst from its roots in a star, it pounces on a marked spot and leaves spore pools, leapers drop in */
+    if(B.m===0){B.a=Math.atan2(dx,dz);if(d>44)step(27);else{bite(22);if(state!=='run')return 3}
+      B.thr-=dt;if(B.thr<=0){B.thr=rage?2.6:3.6;B.sw=1;const n=rage?6:4,a0=Math.atan2(dx,dz);
+        for(let j=0;j<n;j++){const a=a0+j*6.283/n;for(let i=0;i<6;i++){const r=34+i*34,x=cx(B.x+Math.sin(a)*r),z=cx(B.z+Math.cos(a)*r);zLob(x,z,x,z,.9+i*.08,20,18,0,0)}}flare(B.x,30,B.z,'#7dff5a',100,.3)}
+      B.pj=(B.pj==null?5:B.pj)-dt;if(B.pj<=0&&d>80&&d<300){B.m=1;B.mt=0;B.sw=1;const t=lead(20);B.tx=t[0];B.tz=t[1];B.sx=B.x;B.sz=B.z;zMark(B.tx,B.tz,1.15,56);B.a=Math.atan2(B.tx-B.x,B.tz-B.z)}}
+    else if(B.m===1){if(B.mt>.55){B.m=2;B.mt=0}}
+    else if(B.m===2){const u=Math.min(1,B.mt/.6);B.x=B.sx+(B.tx-B.sx)*u;B.z=B.sz+(B.tz-B.sz)*u;B.jy=Math.sin(u*Math.PI)*70;
+      if(u>=1){B.jy=0;B.m=3;B.mt=0;wave(B.x,B.z,56,'#7dff5a',.4);smoke(B.x,3,B.z,8,50);shk=Math.max(shk,.45);sfx.thud();
+        for(let i=0;i<3&&pools.length<36;i++){const a=Math.random()*6.283;pools.push({x:cx(B.x+Math.cos(a)*44),z:cx(B.z+Math.sin(a)*44),r:24,t:5,d:5})}if(near(56)){damage(26);if(state!=='run')return 3}}}
+    else if(B.mt>.7){B.m=0;B.mt=0;B.pj=rage?6:8.5}
+    B.sum-=dt;if(B.sum<=0){B.sum=9;wave(B.x,B.z,110,'#7dff5a',.5);brood('l',2+(Lv>>3),60,1)}}
+  else{/* The Night Porter: rings of lamp shot fired all round (the gaps turn each time), a chain of strikes that follows the hero, shield guards and a gravecaller */
+    B.a=Math.atan2(dx,dz);if(d>44)step(25);else{bite(22);if(state!=='run')return 3}
+    B.thr-=dt;if(B.thr<.6&&!B.tg){B.tg=1;flare(B.x,50,B.z,'#ffd23d',110,.6);tone(660,.3,'sine',.03,990)}
+    const ring=o=>{const n=rage?16:12;for(let i=0;i<n&&spits.length<80;i++){const a=o+i*6.283/n;spits.push({x:B.x+Math.sin(a)*18,z:B.z+Math.cos(a)*18,vx:Math.sin(a)*74,vz:Math.cos(a)*74,life:3.4})}};
+    if(B.thr<=0){B.thr=rage?2.4:3.2;B.tg=0;B.sw=1;B.ro=(B.ro||0)+.13;ring(B.ro);if(rage)B.r2=.45}
+    if(B.r2>0){B.r2-=dt;if(B.r2<=0)ring(B.ro+3.1416/16)}
+    B.lc0=(B.lc0==null?4:B.lc0)-dt;if(B.lc0<=0){B.lc0=rage?6:8.5;B.lc=rage?6:5;B.lt=0;flare(B.x,60,B.z,'#6ad8ff',120,.4)}
+    if(B.lc>0){B.lt-=dt;if(B.lt<=0){B.lt=.42;B.lc--;const t=lead(14);zLob(t[0],t[1],t[0],t[1],.85,26,16,0,1)}}
+    B.sum-=dt;if(B.sum<=0){B.sum=11;wave(B.x,B.z,100,'#ffd23d',.5);brood('g',2,60,1);if(zs.filter(z=>z.t==='n'&&z.hp>0).length<2)brood('n',1,60,1)}}
+  return 0}
+{const z0=zBoss;zBoss=function(B,...a){return B.k>=4?zBossX(B,...a):z0(B,...a)}}
+/* a break cancels a move in progress: the Abbot surfaces where it is, Old Bloom drops out of its pounce */
+{const p0=bossPhase;bossPhase=function(b){const n=b.ph||1;p0(b);if((b.ph||1)>n&&b.k>=4){b.m=0;b.mt=0;b.jy=0;b.ug=0;b.lc=0;b.bu=4;b.pj=4}}}
+/* pounce height, burrow depth and Old Bloom's crouch on top of the shared boss animation */
+{const a0=anBoss;anBoss=function(b,dt,t){a0(b,dt,t);if(!(b.k>=4)||!b.J)return;if(state!=='run'||b.hp<=0){b.jy=0;b.ug=0}b.g.position.y+=(b.jy||0)-(b.ug||0)*95;
+  if(state==='run'&&b.k===6&&b.m===1){const q=Math.min(1,b.mt/.5),s=b.J.sc;b.J.g.scale.set(s*(1+.15*q),s*(1-.18*q),s*(1+.15*q))}}}
 /* show the right name on the boss bar and goal line without editing the HUD code */
 {const h0=hud;hud=function(){h0();const L=lvl;if(!L||state==='menu')return;const b=L.boss,e=L.elite,n=b.on?b.k&&b.nm:e&&e.t!=='e'&&ZT[e.t].n;if(n){const el=$('hBossN');if(el&&el.textContent!==n)el.textContent=n}
   if(b.on&&b.k){const el=$('hGoal'),s='Beat '+b.nm+' to clear the lot';if(el&&el.textContent!==s)el.textContent=s}}}
@@ -3343,7 +3468,7 @@ function render(dt){
   {const o=L.gen||L.cart||L.mk,el=$('obj'),show=!!o&&state!=='menu'&&alive;el.hidden=!show;if(show){let [x,y,ok]=screen(o.x,44,o.z,w,h);if(!ok){x=w-x;y=h}const tx=L.gen?'Generator '+Math.ceil(L.gen.hp/L.gen.max*100)+'%':o.tx?o.tx:o.done?'Cart delivered':o.near?'Cart moving':'Get back to the cart',bad=L.gen?L.gen.hp<L.gen.max*.35:o.tx?o.bad:!o.near&&!o.done;
     if(el.textContent!==tx)el.textContent=tx;el.style.borderColor=bad?'#ff7a4a':'#6affb0';el.style.transform=`translate(${clamp(x,80,Math.max(80,w-80))}px,${clamp(y,150,Math.max(150,h-120))}px) translate(-50%,-100%)`}}
   const b=L.boss;if(b.on)anBoss(b,dt,t);
-  const kz=(w/h<.75?1.3:1)*zm,sk2=calm?0:shk*shk*24;
+  const kz=(w/h<.75?1.3:1)*zm,sk2=calm?0:shk*shk*24*shkK;
   {const ld=state==='run'?18*P.mv:0;goal.set(P.x+(P.mx||0)*ld,0,P.z+(P.mz||0)*ld)}tgt.lerp(goal,1-Math.pow(.002,dt));
   if(state==='menu'){const V=mView,wide=V.w;cam.setViewOffset(w,h,w*V.x,h*V.y,w,h);cam.position.set(Math.sin(t*.25)*6,wide?30:36,wide?92:V.d);cam.lookAt(0,18,0)}
   else{if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.set(tgt.x+(Math.random()-.5)*sk2,285*kz,tgt.z+170*kz);cam.lookAt(tgt.x,0,tgt.z-6)}
@@ -3877,6 +4002,123 @@ function exClean(){const R=RS;if(!R)return;for(const m of R.om)if(m)scene.remove
 }
 /* ---------- end stage crawl, part 2 ---------- */
 buildLevel(exL(),true);P.max=P.hp=100+10*save.gear;paintUp();stage.classList.add('m');paintMenu();
+/* ---------- systems: settings, achievements and music ----------
+   Placed before the UI pass, so its key handler runs before the pause keys. Settings live in save.set (see saveMig): mus / sfx volume 0..1,
+   shk screen shake 0 off / 1 low / 2 full, dmg damage numbers on or off, gq graphics auto / low / high (auto keeps the frame-time tuner),
+   rm reduced motion (no shake or flashes, half the effect particles, no lightning). setApply() applies them live.
+   Achievements: ACH rows {id, g group, n, d, goal, val() -> progress, r: {c coins, f fashion 'cat.id'}}. Progress reads the save, plus events:
+   achEv(type,{n,v,k}) adds n (default 1) to save.ach.n[type], keeps the best v in save.ach.m[type] and adds key k to save.ach.s[type].
+   Events sent here: kill {n, v: kills this expedition}, combo {v}, evo {v: evolutions this run}, boss {k: boss name}, champ, clear {k: 'stage.tier'},
+   cls {k: class that cleared}, fast (a clear under 4 minutes). New content plugs in by calling achEv() and pushing rows to ACH; achChk() unlocks,
+   pays and toasts (it also runs once a second in a run and on the menu).
+   It hooks in by wrapping tune, pop, update, startLevel, win, exChampDie and toMenu. The HUD gets a trophy and a gear button (menu only) and the pause
+   card a Settings button. */
+Object.assign(ICD.ui,{trophy:'ffc23d|/.3o9o/.o3aha5co3/oa.oaha5co.ao/oa.oaha5co.ao/.oaoaha5coao/.2o2aha5co2/.3oa7co/.4oa5co/.5o2aco2/.6oaco/.6oaco/.5oa3co/.4oc6o/.3o9o/',
+  gear:'b3bccb|/.6o4/.2o2.2oa2o.2o2/.oa2o2a4o2a2o/.oa9a3o/.2oa4o2a4o/.o2a3o.2oa3o2/oa4o.4oa4o/oa4o.4oaca2o/.o2a3o.2oac2o2/.2oa4o2a2c2o/.oa8c3ao/.oa2o2a2c3o2ao/.2o2.2oaco.2o2/.6o4/'});
+let gqL=null,achNew=0;
+const acE=()=>save.ach,acN=t=>+acE().n[t]||0,acM=t=>+acE().m[t]||0,acS=t=>Object.keys(acE().s[t]||{}).length,
+  acStg=f=>STAGES.filter(q=>{const e=save.stg&&save.stg[q.id];return e&&e.t>=0&&f(e)}).length,
+  acRar=()=>Math.max(acM('loot'),...save.inv.map(i=>+(i&&i.r)||0),...Object.values(save.eq).map(i=>+(i&&i.r)||0));
+const ACH=[
+  {id:'k100',g:'Kills',n:'Clocked In',d:'Defeat 100 zombies.',goal:100,val:()=>acN('kill'),r:{c:40}},
+  {id:'k1k',g:'Kills',n:'Overtime',d:'Defeat 1,000 zombies.',goal:1000,val:()=>acN('kill'),r:{c:120}},
+  {id:'k20k',g:'Kills',n:'Breaker of Hordes',d:'Defeat 20,000 zombies.',goal:20000,val:()=>acN('kill'),r:{c:800,f:'hat.halo'}},
+  {id:'rk500',g:'Kills',n:'Crowd Control',d:'Defeat 500 zombies in one expedition.',goal:500,val:()=>acM('kill'),r:{c:100}},
+  {id:'rk1200',g:'Kills',n:'Street Sweeper',d:'Defeat 1,200 zombies in one expedition.',goal:1200,val:()=>acM('kill'),r:{c:250}},
+  {id:'ch10',g:'Kills',n:'Champion Hunter',d:'Defeat 10 champions.',goal:10,val:()=>acN('champ'),r:{c:150}},
+  {id:'cb50',g:'Combos and skills',n:'Chain Reaction',d:'Reach a 50 combo.',goal:50,val:()=>acM('combo'),r:{c:60}},
+  {id:'cb150',g:'Combos and skills',n:'Unstoppable',d:'Reach a 150 combo.',goal:150,val:()=>acM('combo'),r:{c:200}},
+  {id:'cb300',g:'Combos and skills',n:'Domino Effect',d:'Reach a 300 combo.',goal:300,val:()=>acM('combo'),r:{c:400,f:'tail.comet'}},
+  {id:'evo',g:'Combos and skills',n:'Evolved',d:'Unlock a skill evolution in a run.',goal:1,val:()=>acM('evo'),r:{c:100}},
+  {id:'evo3',g:'Combos and skills',n:'Mad Science',d:'Unlock 3 evolutions in one run.',goal:3,val:()=>acM('evo'),r:{c:250}},
+  {id:'st1',g:'Stages',n:'Shift Done',d:'Clear your first stage.',goal:1,val:()=>acStg(()=>1),r:{c:50}},
+  {id:'st4',g:'Stages',n:'Halfway Across Town',d:'Clear 4 different stages.',goal:4,val:()=>acStg(()=>1),r:{c:200}},
+  {id:'st8',g:'Stages',n:'Grand Tour',d:'Clear 8 different stages.',goal:8,val:()=>acStg(()=>1),r:{c:400}},
+  {id:'cl25',g:'Stages',n:'Regular Route',d:'Clear 25 expeditions.',goal:25,val:()=>STAGES.reduce((a,q)=>a+(+(save.stg[q.id]||{}).c||0),0),r:{c:300}},
+  {id:'fast',g:'Stages',n:'Express Delivery',d:'Clear a stage in under 4 minutes.',goal:1,val:()=>acN('fast'),r:{c:150}},
+  {id:'hard1',g:'Tiers',n:'Hard Hat',d:'Clear any stage on Hard.',goal:1,val:()=>acStg(e=>e.t>=1),r:{c:150}},
+  {id:'hard8',g:'Tiers',n:'Hardened',d:'Clear 8 stages on Hard.',goal:8,val:()=>acStg(e=>e.t>=1),r:{c:500,f:'back.banner'}},
+  {id:'nm1',g:'Tiers',n:'Bad Dream',d:'Clear any stage on Nightmare.',goal:1,val:()=>acStg(e=>e.t>=2),r:{c:300,f:'face.gasmask'}},
+  {id:'nm8',g:'Tiers',n:'Lights Out',d:'Clear Midnight Depot on Nightmare.',goal:1,val:()=>{const e=save.stg.depot;return e&&e.t>=2?1:0},r:{c:1000,f:'tail.dino'}},
+  {id:'b1',g:'Bosses',n:'Boss Fight',d:'Defeat a boss.',goal:1,val:()=>acN('boss'),r:{c:60}},
+  {id:'b10',g:'Bosses',n:'Repeat Offenders',d:'Defeat 10 bosses.',goal:10,val:()=>acN('boss'),r:{c:250}},
+  {id:'b4',g:'Bosses',n:'Rogues\' Gallery',d:'Defeat 4 different bosses.',goal:4,val:()=>acS('boss'),r:{c:300}},
+  {id:'l2',g:'Loot',n:'Shiny',d:'Own an Elite item.',goal:1,val:()=>acRar()>=2?1:0,r:{c:60}},
+  {id:'l3',g:'Loot',n:'Gold Rush',d:'Own a Legendary item.',goal:1,val:()=>acRar()>=3?1:0,r:{c:250}},
+  {id:'kit',g:'Loot',n:'Kitted Out',d:'Wear gear in every gear slot.',goal:GSL.length,val:()=>GSL.filter(q=>save.eq[q]).length,r:{c:150}},
+  {id:'gear5',g:'Loot',n:'Reinforced',d:'Buy 5 gear upgrades in the shop.',goal:5,val:()=>+save.gear||0,r:{c:120}},
+  {id:'cls',g:'Classes and pets',n:'New Job',d:'Pick a class.',goal:1,val:()=>CLS[save.cls]&&save.cls!=='none'?1:0,r:{c:40}},
+  {id:'cls3',g:'Classes and pets',n:'Career Change',d:'Clear a stage with 3 different classes.',goal:3,val:()=>acS('cls'),r:{c:250}},
+  {id:'mast',g:'Classes and pets',n:'Specialist',d:'Reach mastery level 5 with a class.',goal:5,val:()=>Math.max(0,...Object.values(save.ct||{}).map(c=>+(c&&c.lv)||0)),r:{c:200}},
+  {id:'pet',g:'Classes and pets',n:'Best Friend',d:'Adopt a pet.',goal:1,val:()=>Object.keys(save.pets||{}).length,r:{c:50}},
+  {id:'pet4',g:'Classes and pets',n:'Menagerie',d:'Adopt 4 pets.',goal:4,val:()=>Object.keys(save.pets||{}).length,r:{c:200}}];
+let achBT=0;function achBan(t){const e=$('achT');if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(achBT);achBT=setTimeout(()=>{e.hidden=true},4000)}
+function achEv(t,d={},q){const A=acE();A.n[t]=(+A.n[t]||0)+(d.n===undefined?1:+d.n||0);if(d.v!==undefined&&!(+A.m[t]>=d.v))A.m[t]=d.v;if(d.k!==undefined)(A.s[t]||(A.s[t]={}))[d.k]=1;if(!q)achChk()}
+const achRw=a=>{const r=a.r||{},f=r.f&&r.f.split('.'),e=f&&FTAB[f[0]]&&FTAB[f[0]][f[1]];return [r.c?'+'+r.c+' coins':'',e?e.n+' ('+f[0]+')':''].filter(Boolean).join(' · ')};
+function achChk(){const A=acE(),nw=[];for(const a of ACH){if(A.u[a.id])continue;let v=0;try{v=+a.val()||0}catch(e){}if(v<a.goal)continue;A.u[a.id]=1;nw.push(a);
+    const r=a.r||{};if(r.c)save.coins+=r.c;if(r.f){if(!save.fo||typeof save.fo!=='object')save.fo={};save.fo[r.f]=1}}
+  if(!nw.length)return nw;persist();achNew+=nw.length;$('achB').classList.add('nw');
+  try{const L=nw.length>2?[nw.length+' achievements unlocked!']:nw.map(a=>'Achievement: '+a.n+(a.r&&a.r.c?' · +'+a.r.c+' coins':''));if(state==='run')for(const t of L)pop(P.x,P.z,64,t,'#ffc23d');else achBan(L.join('\n'));sfx.lvl()}catch(e){}
+  if(!$('achs').hidden)achPaint();return nw}
+/* settings applied live: volumes, shake, reduced motion and graphics quality (only re-applied when the choice changed, so auto keeps what the tuner learnt) */
+function gqApply(){const q=save.set.gq;if(q===gqL)return;gqL=q;const d=devicePixelRatio||1;
+  if(q==='low'){pr=Math.min(.75,d);lowQ=2;sun.castShadow=false;R.shadowMap.autoUpdate=false}else{pr=Math.min(1.5,d);lowQ=0;sun.castShadow=true;R.shadowMap.autoUpdate=true;fEma=16;fN=0}
+  R.setPixelRatio(pr);R.shadowMap.needsUpdate=true}
+function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;calm=!!q.rm;shkK=[0,.45,1][q.shk];stage.classList.toggle('rm',calm);gqApply()}
+{const t0=tune;tune=function(ms){if(save.set.gq==='auto')t0(ms)}}
+/* damage numbers: the small number pops from hurt() */
+{const p0=pop;pop=function(x,z,h,txt,c,n){if(n&&typeof txt==='number'&&!save.set.dmg)return;return p0.apply(this,arguments)}}
+/* music: a short four-chord loop scheduled ahead on its own gain bus. Soft in the menu; a pulse, an arpeggio and hats in a run; a driving bass at a boss */
+{let mB=null,hB=null,mNext=0,mStep=0;const CH=[[45,57,60,64,69],[41,53,57,60,65],[48,55,60,64,67],[43,55,59,62,67]],
+    mOut=()=>{if(!mB){mB=ac.createGain();mB.connect(ac.destination)}mB.gain.value=.5*save.set.mus;return mB},
+    mv=(t,m,d,ty,v)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(440*Math.pow(2,(m-69)/12),t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(mOut());o.start(t);o.stop(t+d+.03)},
+    hat=t=>{if(!hB){hB=ac.createBuffer(1,ac.sampleRate*.05|0,ac.sampleRate);const a=hB.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)}
+      const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=hB;f.type='highpass';f.frequency.value=6500;g.gain.value=.05;s.connect(f).connect(g).connect(mOut());s.start(t)};
+  function mPlay(t,s){const C=CH[(s>>4)&3],i=s&15,run=state==='run',B=run&&lvl&&lvl.boss,boss=B&&B.on&&B.hp>0;
+    if(boss?i%2===0:i===0||i===8||run&&(i===6||i===14))mv(t,C[0]-(boss&&i%4===2?12:0),run?.2:.6,'triangle',run?.11:.08);
+    if(run?i%2===0:i%4===0)mv(t,C[1+((i>>1)%4)]+(run?0:12),run?.14:.7,run?'square':'sine',run?.014:.028);
+    if(run&&i%4===2)hat(t)}
+  setInterval(()=>{if(!ac||ac.state!=='running'||muted||document.hidden||!(save.set.mus>0)){mNext=0;return}mOut();const now=ac.currentTime;if(mNext<now)mNext=now+.05;
+    while(mNext<now+.3){mPlay(mNext,mStep);mStep=(mStep+1)%64;mNext+=.15}},90)}
+/* event hooks: kills, combo and evolutions are read once a frame after update(); expedition time is counted here (time resets every map) */
+{let lk=0,rT=0,aT=0;
+  {const u0=update;update=function(dt){u0(dt);if(!lvl||!save.ach)return;if(kills!==lk){if(kills>lk)achEv('kill',{n:kills-lk,v:kills},1);lk=kills}
+    if(state==='run'){rT+=dt;if(combo>acM('combo'))achEv('combo',{n:0,v:combo},1);const e=Object.keys(X.evo||{}).length;if(e>acM('evo'))achEv('evo',{n:0,v:e},1)}
+    if((aT-=dt)<=0){aT=1;achChk()}}}
+  {const s0=startLevel;startLevel=function(){s0.apply(this,arguments);lk=kills;rT=0}}
+  {const w0=win;win=function(){const c=stageCur(),cl=clsId(),b=lvl&&lvl.boss;w0.apply(this,arguments);if(b&&b.hp<=0)achEv('boss',{k:b.nm||'boss'},1);achEv('clear',{k:c.id+'.'+c.tier},1);if(cl!=='none')achEv('cls',{k:cl},1);if(rT>0&&rT<240)achEv('fast',{},1);achChk()}}
+  {const c0=exChampDie;exChampDie=function(){c0.apply(this,arguments);achEv('champ',{},1)}}
+  {const m0=toMenu;toMenu=function(){m0.apply(this,arguments);lk=kills;setApply();achChk()}}}
+/* lobby and pause buttons, the settings card and the achievement list */
+{const mkB=(id,ic,lb)=>{const b=document.createElement('button');b.id=id;b.setAttribute('aria-label',lb);b.title=lb;b.innerHTML=icon('ui',ic);return b};
+  $('mute').after(mkB('achB','trophy','Achievements'),mkB('setB','gear','Settings'));
+  const seg=(k,l,o)=>`<div class="srow"><span id="sl-${k}">${l}</span><div class="seg" role="group" aria-labelledby="sl-${k}" data-k="${k}">${o.map(([v,t])=>`<button data-v="${v}">${t}</button>`).join('')}</div></div>`,
+    rng=(k,l)=>`<div class="srow"><label for="s-${k}">${l}</label><span class="sv"><input type="range" id="s-${k}" data-k="${k}" min="0" max="100" step="5"><output id="so-${k}"></output></span></div>`;
+  stage.insertAdjacentHTML('beforeend','<div class="ov" id="sets" hidden><div class="card sets" role="dialog" aria-modal="true" aria-labelledby="setH"><h2 id="setH">Settings</h2>'+rng('mus','Music')+rng('sfx','Effects')
+    +seg('shk','Screen shake',[[0,'Off'],[1,'Low'],[2,'Full']])+seg('dmg','Damage numbers',[[0,'Off'],[1,'On']])+seg('gq','Graphics',[['auto','Auto'],['low','Low'],['high','High']])+seg('rm','Reduced motion',[[0,'Off'],[1,'On']])
+    +'<p class="snote">Auto lowers detail when the game runs slow. Reduced motion turns off shake and flashes and shows fewer particles. Saved for this player.</p><button class="play" id="sDone"><span>Done</span></button></div></div>'
+    +'<div class="achT" id="achT" role="status" hidden></div><div class="ov" id="achs" hidden><div class="card wide achc" role="dialog" aria-modal="true" aria-labelledby="achH"><div class="achh"><span class="achI">'+icon('ui','trophy')+'</span><div><h2 id="achH">Achievements</h2><span id="achSum"></span></div><button id="achX" aria-label="Close">'+icon('ui','close')+'</button></div><div class="achl" id="achL"></div></div></div>');
+  let back=null;
+  function setPaint(){const q=save.set;for(const k of ['mus','sfx']){const v=Math.round(q[k]*100);$('s-'+k).value=v;$('so-'+k).textContent=v+'%'}
+    for(const g of document.querySelectorAll('#sets .seg'))for(const b of g.children)b.setAttribute('aria-pressed',String(b.dataset.v)===String(q[g.dataset.k]))}
+  window.achPaint=function(){const A=acE(),L=$('achL'),gs=[...new Set(ACH.map(a=>a.g))];let n=0,c=0,h='';
+    for(const g of gs){h+=`<h3>${g}</h3>`;for(const a of ACH.filter(a=>a.g===g)){const on=!!A.u[a.id];let v=0;try{v=+a.val()||0}catch(e){}v=Math.min(v,a.goal);if(on){n++;c+=(a.r&&a.r.c)||0}
+      h+=`<div class="ach${on?' on':''}"><span class="aI">${icon('ui',on?'trophy':'lock')}</span><div><strong class="aN"></strong><span class="aD"></span><div class="abar"><i style="width:${on?100:Math.round(v/a.goal*100)}%"></i></div></div><b class="arw">${on?'Done':Math.floor(v).toLocaleString('en')+' / '+a.goal.toLocaleString('en')}<small>${achRw(a)}</small></b></div>`}}
+    L.innerHTML=h;let i=0;for(const g of gs)for(const a of ACH.filter(a=>a.g===g)){const e=L.querySelectorAll('.ach')[i++];e.querySelector('.aN').textContent=a.n;e.querySelector('.aD').textContent=a.d}
+    $('achSum').textContent=n+' of '+ACH.length+' unlocked · '+c.toLocaleString('en')+' coins earned'};
+  const ovOpen=(id,from)=>{back=from||document.activeElement;if(id==='sets')setPaint();else{achChk();achPaint();achNew=0;$('achB').classList.remove('nw')}$(id).hidden=false;($(id).querySelector('#sDone,#achX')).focus({preventScroll:true})},
+    ovClose=id=>{$(id).hidden=true;try{back&&back.focus({preventScroll:true})}catch(e){}back=null};
+  window.setOpen=f=>ovOpen('sets',f);window.achOpen=f=>ovOpen('achs',f);
+  $('setB').addEventListener('click',()=>{audio();ovOpen('sets')});$('achB').addEventListener('click',()=>{audio();ovOpen('achs')});
+  $('sDone').addEventListener('click',()=>ovClose('sets'));$('achX').addEventListener('click',()=>ovClose('achs'));
+  for(const id of ['sets','achs'])$(id).addEventListener('click',e=>{if(e.target.id===id)ovClose(id)});
+  for(const k of ['mus','sfx'])$('s-'+k).addEventListener('input',e=>{save.set[k]=clamp(+e.target.value/100,0,1);setApply();setPaint();persist();if(k==='sfx'){audio();sfx.gem()}});
+  $('sets').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;const k=b.parentNode.dataset.k;save.set[k]=k==='gq'?b.dataset.v:+b.dataset.v;setApply();setPaint();persist()});
+  /* Escape closes the top card; other keys do not reach the game while one is open */
+  addEventListener('keydown',e=>{const o=!$('achs').hidden?'achs':!$('sets').hidden?'sets':null;if(!o)return;if(e.key==='Escape'){e.preventDefault();ovClose(o)}else if(e.target.tagName==='INPUT')return;e.stopImmediatePropagation()},true);
+  /* the pause card is made by the UI pass below: add its Settings button once this script has run */
+  queueMicrotask(()=>{const p=$('pause'),e=p&&p.querySelector('.endb');if(!e)return;const b=document.createElement('button');b.className='up';b.id='psSet';b.innerHTML=icon('ui','gear')+'<span>Settings</span>';e.after(b);b.addEventListener('click',()=>ovOpen('sets',b))});
+  setApply();achChk()}
 /* ---------- UI pass: pause card, first-run guide, toast lane, keyboard shortcuts ----------
    Pause: P or Escape (or the HUD button) stops a run and shows Resume / Restart / Menu with the controls; the run also pauses when the tab is hidden.
    The old HUD restart button lives in the pause card now, so a stray tap can no longer throw a run away. */
@@ -3910,12 +4152,17 @@ buildLevel(exL(),true);P.max=P.hp=100+10*save.gear;paintUp();stage.classList.add
   function hintPaint(){const h=$('hint'),o=lvl&&(OBJH[lvl.obj]||''),tr=lvl&&lvl.th&&TRH[lvl.th.trap]||'';h.classList.toggle('hfirst',!!first);
     h.innerHTML='<i></i><strong>'+(OBJN&&lvl&&OBJN[lvl.obj]||'Goal')+'</strong><span class="hob">'+o+(tr?' '+tr:'')+'</span>'+(first?ctlH(1):'')+'<em class="hgo">'+(touch()?'Drag to start':'Move to start')+'</em>'}
   /* toast lane: messages that pop over the hero stack upwards instead of piling on one spot; a repeat just restarts, and at most 3 show */
-  {const p0=pop;pop=function(x,z,h,txt,c,n){if(!n&&P&&x===P.x&&z===P.z){const same=pops.find(q=>q.hero&&q.el.textContent===String(txt));if(same){same.t=0;same.x=x;same.z=z;return}
+  {const p0=pop;pop=function(x,z,h,txt,c,n){if(P&&x===P.x&&z===P.z){const same=pops.find(q=>q.hero&&q.el.textContent===String(txt));if(same){same.t=0;same.x=x;same.z=z;return}
       p0(x,z,h,txt,c,n);const q=pops[pops.length-1];if(q&&q.el.textContent===String(txt)){q.hero=1;q.el.classList.add('toast')}for(const q of pops.filter(q=>q.hero).slice(0,-3))q.t=Math.max(q.t,.92);return}
     /* champions waking or falling together read as one line, not a stack */
     const ck=/ champion!$/.test(txt)?'cw':txt==='Champion down!'?'cd':null;if(ck){const q=pops.find(q=>q.ck===ck&&q.t<.7);if(q){q.n=(q.n||1)+1;q.t=Math.min(q.t,.2);q.el.textContent=ck==='cw'?q.n+' champions!':'Champions down x'+q.n;return}p0(x,z,h,txt,c,n);const r=pops[pops.length-1];if(r)r.ck=ck;return}
     p0(x,z,h,txt,c,n)}}
-  {const r0=render;render=function(dt){r0(dt);const hs=pops.filter(q=>q.hero);for(let i=0;i<hs.length;i++){const k=hs.length-1-i;if(k)hs[i].el.style.transform='translateY('+(-k*30)+'px) '+hs[i].el.style.transform}}}
+  /* screen-space layout: hero messages stack up from one anchor (newest at the bottom), other text pops are nudged up until they no longer overlap anything already placed; damage numbers stay where they are */
+  {const r0=render;render=function(dt){r0(dt);if(!pops.length||!lvl)return;const w=stage.clientWidth,h=stage.clientHeight,box=[],pl=(p,x,y)=>{const e=Math.min(1,p.t*7);p.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) scale(${.5+.5*e})`};
+    const hs=pops.filter(q=>q.hero);if(hs.length){let [ax,ay]=screen(P.x,58,P.z,w,h);ax=clamp(ax,140,Math.max(140,w-140));let y=ay-Math.min(1,hs[hs.length-1].t*4)*14;
+      for(let i=hs.length-1;i>=0;i--){const q=hs[i],hh=q.el.offsetHeight||26,ww=q.el.offsetWidth||120;y-=hh/2;const x=clamp(ax,ww/2+8,Math.max(ww/2+8,w-ww/2-8));pl(q,x,y);box.push([x-ww/2,y-hh/2,x+ww/2,y+hh/2]);y-=hh/2+4}}
+    for(const q of pops){if(q.hero||q.el.classList.contains('n')&&!q.ck)continue;let [x,y]=screen(q.x,q.h+q.t*40,q.z,w,h);const hh=q.el.offsetHeight||26,ww=q.el.offsetWidth||100;x=clamp(x,ww/2+8,Math.max(ww/2+8,w-ww/2-8));
+      for(let k=0;k<12;k++){const b=box.find(b=>x+ww/2>b[0]&&x-ww/2<b[2]&&y+hh/2>b[1]&&y-hh/2<b[3]);if(!b)break;y=b[1]-hh/2-3}pl(q,x,y);box.push([x-ww/2,y-hh/2,x+ww/2,y+hh/2])}}}
   /* end card: gear found in the run that beats what is worn gets an Upgrade tag, so it is clear what to equip before the next stage */
   {const e0=showEnd;showEnd=function(){e0.apply(this,arguments);try{const L=$('endLoot').querySelectorAll('.lt');let n=0;runLoot.forEach((it,i)=>{if(it.sold||!L[i]||!save.inv.includes(it))return;const q=it.s==='gun'?'w1':ltSlot(it),c=save.eq[q];if(lootPower(it)>(c?lootPower(c):0)+.5){n++;L[i].insertAdjacentHTML('beforeend','<em class="ltu">Upgrade</em>')}});
     if(n)$('endLoot').insertAdjacentHTML('beforeend',`<span class="ltn">${n===1?'1 piece beats':n+' pieces beat'} what you wear. Equip ${n===1?'it':'them'} from the menu or with ${touch()?'the Character button':'<kbd>C</kbd>'} in the next run.</span>`)}catch(e){}}}
@@ -3927,6 +4174,110 @@ buildLevel(exL(),true);P.max=P.hp=100+10*save.gear;paintUp();stage.classList.add
   /* skill cards show their number key on desktop */
   {const r0=rollSkills;rollSkills=function(){r0.apply(this,arguments);[...$('skills').children].slice(0,3).forEach((b,i)=>b.insertAdjacentHTML('beforeend',`<kbd class="skk">${i+1}</kbd>`))}}
 }
+  /* ---------- Rift mode and the daily run ----------
+     Self-contained block. The Rift opens once the depot (stage 8) is cleared on any tier: an endless run of floors. Each floor is one map of a random stage (its theme,
+     monsters and drops) with the usual zone quotas; every 5th floor is that stage's boss arena. Each floor rolls 1 or 2 modifiers (RFM). Zombie health, all damage taken,
+     monster level and loot level and quality rise with depth. After each floor the run stops on a choice card (state 'rfc'): press on (one more modifier, better loot),
+     patch up (heal) or gamble (reroll the next floor's modifiers). The best floor reached is saved per class.
+     Daily run: a normal 3-map expedition whose stage, tier, map layouts and 2 modifiers come from the date. The first run of the day is scored, later ones are practice.
+     RF is the live Rift or daily run (null otherwise); RFQ is the mode that Play again / Restart repeat. It hooks in by wrapping fixSave, stageCur, startLevel, exMap, exNext,
+     exTick, exClear, win, lose, showEnd, toMenu, update, hurt, damage, pop and paintMenu; the only edit outside it is the extra loot quality (c.q) read in lootCtx.
+     Save: save.rift = {u: opened by hand (tests), best: {class: floor}, dd: day of the scored daily, ds: its score, db: best daily score}. */
+  const RFM={frenzy:['Frenzy','Zombies move 30% faster.'],hides:['Thick Hides','Zombies have 50% more health.'],heavy:['Heavy Hands','Everything hits you 35% harder.'],vol:['Volatile','Fallen zombies often burst a moment later. Step away from them.'],
+    fog:['Thick Fog','You cannot see far.'],dry:['Bloodless','No healing of any kind.'],glass:['Glass Cannon','You deal 60% more damage but have 40% less health.'],swarm:['Swarm','Every zone needs 30% more kills.'],
+    gild:['Gilded Packs','Most packs are led by a champion.'],regrow:['Regrowth','Wounded zombies heal 3% of their health a second.']};
+  let RF=null,RFQ=null;const FOG0=[scene.fog.near,scene.fog.far];
+  const rfFix=()=>{const r=save.rift&&typeof save.rift==='object'?save.rift:{};save.rift={u:r.u?1:0,best:r.best&&typeof r.best==='object'?r.best:{},dd:typeof r.dd==='string'?r.dd:'',ds:+r.ds||0,db:+r.db||0}};
+  {const f0=fixSave;fixSave=function(...a){const r=f0(...a);rfFix();return r}}rfFix();
+  const rfOpen=()=>!!(save.stg&&save.stg.depot)||!!save.rift.u,riftUnlock=()=>{save.rift.u=1;persist();return true},rfHas=k=>!!RF&&RF.cur.mods.includes(k),
+    rfMN=l=>l.map(k=>RFM[k][0]).join(', ')||'none',rfBest=()=>save.rift.best[clsId()]||0,
+    rfRng=s=>{let a=s>>>0||1;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}},
+    rfMods=(n,boss,skip=[])=>{const ks=Object.keys(RFM).filter(k=>!skip.includes(k)&&!(boss&&k==='swarm')),o=[];while(o.length<n&&ks.length)o.push(ks.splice((Math.random()*ks.length)|0,1)[0]);return o},
+    rfFloor=(f,prev)=>{const boss=f%5===0,l=STAGES.filter(s=>s!==prev),S=l[(Math.random()*l.length)|0];return {S,boss,mods:rfMods(f<3?1:Math.random()<.5?1:2,boss)}},
+    /* depth scaling: monster level 15+floor, tier (champions) from floor 4 and 10, zombie health +7% and damage taken +4% a floor, loot quality up to +0.25 plus 0.03 a modifier */
+    rfCalc=R=>{if(R.mode==='rift'){const f=R.f;R.t=f<4?0:f<10?1:2;R.lv=15+f;R.hpK=1+.07*(f-1);R.dmK=1+.04*(f-1);R.q=Math.min(.25,.012*f)+.03*R.cur.mods.length+(R.push||0)}
+      else{R.lv=R.cur.S.lv+TIER[R.t][1];R.hpK=R.dmK=1;R.q=.03*R.cur.mods.length}return R};
+  /* the day's run: everything comes from a hash of the local date, so it is the same for every player that day */
+  function rfDay(d=new Date()){const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');let h=2166136261;for(const c of 'hb-daily-'+key){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
+    const r=rfRng(h),S=STAGES[(r()*STAGES.length)|0],t=(r()*3)|0,ks=Object.keys(RFM),mods=[];while(mods.length<2){const k=ks[(r()*ks.length)|0];if(!mods.includes(k))mods.push(k)}return {key,seed:h,S,t,mods}}
+  function rfNew(m){if(m==='daily'){const D=rfDay(),scored=save.rift.dd!==D.key;if(scored){save.rift.dd=D.key;save.rift.ds=0;persist()}return rfCalc({mode:m,f:1,cur:{S:D.S,boss:false,mods:D.mods.slice()},t:D.t,seed:D.seed,scored,day:D.key,vq:[],gl:0,push:0})}
+    return rfCalc({mode:m,f:1,cur:rfFloor(1,null),vq:[],gl:0,push:0,b0:rfBest(),coins:0})}
+  const rfScore=w=>kills+150*((RS?RS.map:1)-1)+(w?1000+2*Math.max(0,900-Math.round(time)):0);
+  function riftStart(m='rift'){if(!rfOpen())return false;RFQ=m;startLevel();return true}
+  /* floor modifiers that change the hero: Glass Cannon is put on and taken off with the floor */
+  function rfSet(){if(RF.gl){W.dmg/=1.6;P.max+=RF.gl;RF.gl=0}if(rfHas('glass')){RF.gl=Math.round(P.max*.4);P.max-=RF.gl;P.hp=Math.min(P.hp,P.max);W.dmg*=1.6}RF.vq=[];if(!rfHas('fog')){scene.fog.near=FOG0[0];scene.fog.far=FOG0[1];$('rfFog').hidden=true}}
+  function rfOff(){scene.fog.near=FOG0[0];scene.fog.far=FOG0[1];$('rfc').hidden=true;$('rfFog').hidden=true}
+  function rfEnd(w){if(!RF||RF.end)return;RF.end=1;if(RF.mode==='daily'){RF.sc=rfScore(w);if(RF.scored){save.rift.ds=Math.max(save.rift.ds,RF.sc);RF.rec=RF.sc>save.rift.db;if(RF.rec)save.rift.db=RF.sc}}else RF.rec=RF.f>RF.b0;persist()}
+  const rfReach=()=>{const k=clsId();if(RF.f>(save.rift.best[k]||0)){save.rift.best[k]=RF.f;persist()}};
+  {const c0=stageCur;stageCur=function(){if(!RF)return c0();const S=RF.cur.S,t=RF.t;return {id:S.id,tier:t,n:(RF.mode==='rift'?'Rift '+RF.f:'Daily')+' · '+S.n,tn:TIER[t][0],lv:RF.lv,S,q:RF.q}}}
+  {const s1=startLevel;startLevel=function(...a){if(RF&&!RF.end)rfEnd(false);rfOff();RF=null;if(!RFQ||!rfOpen()){RFQ=null;return s1(...a)}
+    RF=rfNew(RFQ);let r;if(RF.mode==='daily'){const mr=Math.random;Math.random=rfRng(RF.seed);try{r=s1(...a)}finally{Math.random=mr}}else r=s1(...a);rfSet();if(RF.mode==='rift')rfReach();hud();return r}}
+  {const m1=toMenu;toMenu=function(...a){if(RF&&!RF.end)rfEnd(false);rfOff();RF=null;RFQ=null;return m1(...a)}}
+  {const x0=exClear;exClear=function(...a){if(RF)return;return x0(...a)}}
+  /* per map: Rift floors need 60% of a stage map's kills (Swarm adds 30%), extra drops owed on deeper floors, extra drops owed on deeper floors, boss health, and a line naming the modifiers */
+  {const e0=exMap;exMap=function(...a){const r=e0(...a);if(!RF)return r;const L=lvl,R=RS;
+    if(L.route){const fq=(RF.mode==='rift'?.6:1)*(rfHas('swarm')?1.3:1);if(fq!==1){for(const z of L.route.zones)z.q=Math.round(z.q*fq);for(const d of R.deck)d[0]=Math.max(4,Math.round(d[0]*fq))}
+      if(RF.mode==='rift'){let qt=0;for(const z of L.route.zones)qt+=z.q;for(let n=Math.min(3,(RF.f/4)|0);n>0;n--)R.deck.push([4+((Math.random()*(qt*.9-4))|0),RF.f>8&&Math.random()<.3?'g':'l']);R.deck.sort((p,q)=>p[0]-q[0])}}
+    else{L.boss.hp*=RF.hpK;L.boss.max*=RF.hpK}
+    if(RF.cur.mods.length)pop(P.x,P.z,58,'Modifiers: '+rfMN(RF.cur.mods),'#d9b0ff');return r}}
+  {const t0=exTick;exTick=function(...a){const r=t0(...a);if(RF&&RF.mode==='rift'&&lvl){const L=lvl;if(L.hT&&/^Map \d\/3/.test(L.hT))L.hT=L.hT.replace(/^Map \d\/3/,'Floor '+RF.f);if(L.mk&&/^Warp to/.test(L.mk.tx))L.mk.tx='Warp to floor '+(RF.f+1)}return r}}
+  {const p0=pop;pop=function(x,z,h,t,...a){if(RF&&RF.mode==='rift'&&typeof t==='string'&&/^Map \d\/3/.test(t))t='Floor '+RF.f+(RF.cur.boss?' · Boss':'')+' · '+RF.cur.S.n;return p0(x,z,h,t,...a)}}
+  /* a floor is done when its warp is taken (route floor) or its boss chest is emptied (boss floor): stop on the choice card instead */
+  let rfStep=null;
+  {const n0=exNext;exNext=function(...a){if(!RF||RF.mode!=='rift'||RF.go)return n0(...a);rfDone()};
+    rfStep=()=>{const R=RS;R.map=RF.cur.boss?2:RF.f%2?0:1;$('boss').hidden=true;RF.go=1;try{n0()}finally{RF.go=0}}}
+  {const w1=win;win=function(...a){if(RF&&RF.mode==='rift'&&lvl.crawl&&RS&&RS.ph==='done'&&state==='run'){rfDone();return}const r=w1(...a);if(RF&&RF.mode==='daily'&&state==='win')rfEnd(true);return r}}
+  {const l1=lose;lose=function(...a){const r=l1(...a);if(RF&&state==='lose')rfEnd(false);return r}}
+  {const d0=damage;damage=function(d,...a){if(RF)d*=RF.dmK*(rfHas('heavy')?1.35:1);return d0(d,...a)}}
+  {const h0=hurt;hurt=function(z,d,...a){const al=z.hp>0,r=h0(z,d,...a);if(al&&z.hp<=0&&rfHas('vol')&&RF.vq.length<20&&Math.random()<.3){RF.vq.push({x:z.x,z:z.z,t:.8});wave(z.x,z.z,34,'#ff8a2b',.8)}return r}}
+  /* every frame of a Rift or daily run: new zombies get the depth and modifier changes once (z.rf), Regrowth, Bloodless, the Volatile bursts and the fog (scene fog past the hero plus a screen veil around him) */
+  {const u0=update;update=function(dt,...a){if(state==='rfc')return;if(!RF||state!=='run')return u0(dt,...a);const h=P.hp,r=u0(dt,...a);if(!RF||!lvl)return r;
+    if(rfHas('dry')&&P.hp>h&&h>0)P.hp=h;
+    const k=RF.hpK*(rfHas('hides')?1.5:1),fr=rfHas('frenzy'),gi=rfHas('gild'),rg=rfHas('regrow')?.03*dt:0;
+    for(const z of zs){if(z.hp<=0)continue;if(!z.rf){z.rf=1;if(gi&&z.idle&&z.pk&&!z.el&&!z.ch&&!z.pk.rfg){z.pk.rfg=1;if(!zs.some(o=>o.pk===z.pk&&o.ch)&&Math.random()<.6)exChamp(z,Math.max(1,RF.t))}if(k!==1){z.hp*=k;z.max*=k}if(fr)z.spd*=1.3}else if(rg&&z.hp<z.max)z.hp=Math.min(z.max,z.hp+z.max*rg)}
+    if(RF.vq.length){for(const q of RF.vq){q.t-=dt;if(q.t<=0){boom(q.x,q.z,18,false);if((P.x-q.x)**2+(P.z-q.z)**2<36*36)damage(9)}}RF.vq=RF.vq.filter(q=>q.t>0)}
+    if(rfHas('fog')){const d=Math.hypot(cam.position.x-P.x,cam.position.y,cam.position.z-P.z),w=stage.clientWidth,h=stage.clientHeight,m=Math.min(w,h),[x,y]=screen(P.x,10,P.z,w,h),e=$('rfFog');scene.fog.near=d+250;scene.fog.far=d+1100;
+      e.hidden=false;e.style.background=`radial-gradient(circle at ${x|0}px ${y|0}px,transparent ${m*.24|0}px,#${sky.getHexString()}ee ${m*.56|0}px)`}
+    return r}}
+  /* the choice card between floors */
+  fx.insertAdjacentHTML('afterbegin','<div id="rfFog" hidden style="position:absolute;inset:0"></div>');
+  $('end').insertAdjacentHTML('afterend','<div class="ov" id="rfc" hidden><div class="card"><h2 id="rfcT"></h2><p id="rfcX"></p><div id="rfcB"></div></div></div>');
+  document.head.insertAdjacentHTML('beforeend','<style>#rfc .card{width:min(600px,100%)}#rfcX{font-size:15px;line-height:1.4;color:#d3d9e4}#rfcX b{color:#d9b0ff}#rfcB{display:grid;gap:8px}#rfc .sk kbd{margin-left:auto;align-self:center}</style>');
+  function rfDone(){const R=RS;state='rfc';joy=null;joyPaint();for(const k in keys)keys[k]=0;const c=10+4*RF.f;runC+=c;RF.coins+=c;RF.nxt=rfFloor(RF.f+1,RF.cur.S);RF.ex=rfMods(1,RF.nxt.boss,RF.nxt.mods)[0];sfx.good();rfCard(c)}
+  function rfCard(c){const N=RF.nxt,f=RF.f+1,b=$('rfcB'),opt=[['Press on',RF.ex?'Add <b>'+RFM[RF.ex][0]+'</b> to floor '+f+' ('+RFM[RF.ex][1].toLowerCase().replace(/\.$/,'')+'). Better loot there.':'Better loot on floor '+f+'.'],
+      ['Patch up','Heal half your health now ('+Math.ceil(P.hp)+' / '+P.max+').'],['Gamble','Roll new modifiers for floor '+f+'. You see them when it starts.']];
+    $('rfcT').textContent='Floor '+RF.f+' cleared';
+    $('rfcX').innerHTML='+'+c+' coins. Next: <b>floor '+f+'</b> · '+N.S.n+(N.boss?' · boss: '+(BOSSN[N.S.boss]||'boss'):'')+' · monster level '+(15+f)+'.<br>Modifiers: <b>'+rfMN(N.mods)+'</b>'+(N.mods.length?' ('+N.mods.map(k=>RFM[k][1]).join(' ')+')':'');
+    b.textContent='';opt.forEach(([n,d],i)=>{const e=document.createElement('button');e.className='sk';e.innerHTML='<div><strong>'+n+'</strong><span>'+d+'</span></div><kbd>'+(i+1)+'</kbd>';e.addEventListener('click',()=>{audio();rfPick(i)});b.appendChild(e)});
+    $('rfc').hidden=false;b.firstChild.focus({preventScroll:true})}
+  function rfPick(i){if(state!=='rfc'||!RF)return;const N=RF.nxt;RF.push=0;if(i===0){if(RF.ex)N.mods.push(RF.ex);RF.push=.08}else if(i===1){const hh=Math.round(Math.min(P.max-P.hp,P.max*.5));P.hp+=hh;if(hh>0)pop(P.x,P.z,46,'Patched up +'+hh+' health','#7dff9a')}else N.mods=rfMods(Math.random()<.5?1:2,N.boss);
+    $('rfc').hidden=true;RF.f++;RF.cur=N;RF.nxt=null;rfCalc(RF);rfSet();state='run';rfStep();rfReach();try{last=performance.now()}catch(e){}hud()}
+  addEventListener('keydown',e=>{if(state==='rfc'&&'123'.includes(e.key)){const b=$('rfcB').children[+e.key-1];if(b){e.preventDefault();b.click()}}});
+  /* the end card speaks Rift and daily */
+  {const s1=showEnd;showEnd=function(w,rw,...a){const r=s1(w,rw,...a);if(!RF)return r;const cp=$('endStats').querySelectorAll('.cp');
+    if(RF.mode==='rift'){const b=rfBest();$('endTitle').textContent='The Rift took you';if(cp[2])cp[2].innerHTML=icon('ui','portal')+'<b>'+RF.f+'</b>floor';
+      $('endTxt').textContent='You fell on floor '+RF.f+' ('+RF.cur.S.n+'). '+(RF.rec?'New best for '+CLS[clsId()].n+'!':'Best for '+CLS[clsId()].n+': floor '+b+'.')+' '+kills+' zombies down. +'+rw+' coins, and you keep the gear you picked up.';$('next').innerHTML=icon('ui','play')+'Rift again'}
+    else{$('endTitle').textContent=w?'Daily run cleared!':'Daily run over';$('endTxt').textContent='Score '+RF.sc+(RF.scored?(RF.rec?': a new best daily!':'. Best daily: '+save.rift.db+'.'):' (practice, not scored). Today\'s score: '+save.rift.ds+'.')+' '+kills+' zombies down. +'+rw+' coins.';$('next').innerHTML=icon('ui','play')+'Practice again'}
+    return r}}
+  /* the pause card names the floor, not "map n of 3" */
+  new MutationObserver(()=>{if(RF&&RF.mode==='rift'&&!$('pause').hidden){const e=$('psTxt');e.textContent=e.textContent.replace(/^Map \d\/3 · /,'')}}).observe($('pause'),{attributes:true,attributeFilter:['hidden']});
+  /* lobby: two more tiles in the stage list, with their own detail and Play buttons */
+  function rfLobby(){if(tab!=='stage'||state!=='menu')return;const box=$('opts'),n0=box.children.length,sub=$('sub'),ac=$('acts'),D=$('menuTxt'),op=rfOpen(),bf=rfBest(),dy=rfDay(),dd=save.rift.dd===dy.key,last=STAGES[STAGES.length-1];
+    el(box,'opt rft'+(sel==='rift'?' on':''),tile(tf(icon('ui',op?'portal':'lock',op?'#b07aff':'#7d869c')),'The Rift',op?(bf?'Best floor '+bf:'Endless floors'):'Locked'),()=>{sel='rift'});
+    el(box,'opt rft'+(sel==='daily'?' on':''),tile(tf(icon('ui',op?'star':'lock',op?'#ffc23d':'#7d869c'),0,op&&!dd?bdg('new'):''),'Daily run',op?(dd?'Today: '+save.rift.ds:'Not played today'):'Locked'),()=>{sel='daily'});
+    /* once open they come first in the list */
+    if(op)for(const b of [...box.children].slice(n0).reverse())box.prepend(b);
+    if(sel!=='rift'&&sel!=='daily')return;for(const b of box.children)if(!b.classList.contains('rft'))b.classList.remove('on');sub.textContent='';ac.textContent='';
+    const act=(l,fn,dis,alt)=>el(ac,'ab'+(alt?' nb':''),l,fn,dis),lk=op?'':row(icon('ui','lock'),'Clear '+last.n+' on any tier to open it.');
+    if(sel==='rift'){const bs=Object.keys(CLS).filter(k=>save.rift.best[k]).map(k=>row(icon('cls',k,CLS[k].col),CLS[k].n+': best floor '+save.rift.best[k])).join('');
+      D.innerHTML=dHead(tf(icon('ui','portal'),'#b07aff'),'The Rift',op?'Endless floors · '+(bf?'your best: floor '+bf:'no record yet'):'Locked')+note('One map per floor, from any stage. Every 5th floor is a boss. Each floor rolls 1 or 2 modifiers, and zombies get tougher the deeper you go, as does the loot. Between floors choose: press on for better loot, patch up, or gamble on new modifiers.')+lk+bs+row(icon('ui','star'),'Modifiers: '+Object.values(RFM).map(m=>m[0]).join(', '));
+      act(icon('ui','play')+'Enter the Rift',()=>riftStart('rift'),!op)}
+    else{D.innerHTML=dHead(tf(icon('ui','star'),'#ffc23d'),'Daily run · '+dy.key,op?dy.S.n+' · '+TIER[dy.t][0]+' · monster level '+(dy.S.lv+TIER[dy.t][1]):'Locked')+note('The same stage, maps and modifiers for everyone today. Your first run each day is scored: kills, maps reached, and a bonus for clearing it fast. After that you can practice.')+lk+
+        row(icon('ui','star'),'Modifiers: '+dy.mods.map(k=>RFM[k][0]+' ('+RFM[k][1].replace(/\.$/,'')+')').join(', '))+row(icon('obj','boss'),'Boss: '+(BOSSN[dy.S.boss]||'?'))+row(icon('ui','level'),dd?'Today\'s score: '+save.rift.ds:'Scored run not played yet')+(save.rift.db?row(icon('ui','check'),'Best daily score: '+save.rift.db):'');
+      act(icon('ui','play')+(dd?'Practice (not scored)':'Play the daily'),()=>riftStart('daily'),!op)}
+    D.dataset.k='cls'}
+  {const p1=paintMenu;paintMenu=function(...a){const r=p1(...a);try{rfLobby()}catch(e){}return r}}
+  /* ---------- end Rift mode and the daily run ---------- */
 requestAnimationFrame(loop);
 }
 }
