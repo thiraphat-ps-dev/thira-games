@@ -546,7 +546,7 @@ const T=THREE,cv=$('cv'),stage=$('stage'),fx=$('fx');
 let A=860;const MAXZ=1100,MAXB=300,MAXG=400,BSPD=400;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let rs=1;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
-const DEF=()=>({level:1,coins:0,gear:0,outfit:'courier',hat:'hard',back:'pack',face:'none',wear:{head:'hard',face:'none',top:'courier',arms:'courier',legs:'courier',feet:'courier',back:'pack'},pcs:{},gun:'nail',gun2:'blade',own:{},gl:{},oa:{},att:[],bag:{med:2,nade:2,adr:1},item:'med',inv:[],eq:{},st:{},sp:0,pet:'none',pets:{}});
+const DEF=()=>({level:1,coins:0,gear:0,outfit:'courier',hat:'hard',back:'pack',face:'none',wear:{head:'hard',face:'none',top:'courier',arms:'courier',legs:'courier',feet:'courier',back:'pack'},pcs:{},gun:'nail',gun2:'blade',own:{},gl:{},oa:{},att:[],bag:{med:2,nade:2,adr:1},item:'med',inv:[],eq:{},st:{},sp:0,pet:'none',pets:{},pxp:{},pab:{}});
 /* local players: each one has their own save on this device */
 let users={cur:0,list:[{id:'',name:'Player 1'}]},save,pv={};try{const u=JSON.parse(localStorage.getItem('tg-hordebreaker-users')||'null');if(u&&u.list&&u.list[u.cur])users=u}catch(e){}
 const ukey=u=>'tg-hordebreaker'+(u.id?':'+u.id:'');
@@ -858,6 +858,11 @@ const PET={dog:{n:'Scrap the Pup',col:'#c98a4b',c:150,d:'Runs at the zombie clos
 function fixPet(){if(!save.pets||typeof save.pets!=='object'||Array.isArray(save.pets))save.pets={};for(const k in save.pets)if(!PET[k])delete save.pets[k];if(!PET[save.pet]||!save.pets[save.pet])save.pet='none'}
 function petOwn(id){return !!(PET[id]&&save.pets[id])}
 function petBuy(id){const p=PET[id];if(!p||save.pets[id]||save.coins<p.c)return false;save.coins-=p.c;save.pets[id]=1;persist();return true}
+/* pet levels: xp is one per kill with the pet out; level n needs 150·n(n+1)/2 in all (max 10); each level adds 10% to the pet's job. One ability per pet, picked in the pet tab and unlocked by level (PAB) */
+const PAB=[['scav','Scavenger',1,'Picks up the gems and coins it runs past.'],['guard','Bodyguard',4,'When you fall under 30% health it shields you for 2 seconds (once every 25 seconds).'],['howl','Pack Howl',7,'Every 40th kill it lets out a howl that stuns zombies within 90 of it for 2 seconds and hits them for 150% of your gun damage.']],
+  petXp=id=>((save.pxp||{})[id]|0),petLv=id=>{const x=petXp(id);let l=1;while(l<10&&x>=75*l*(l+1))l++;return l},petNext=id=>{const l=petLv(id);return l>=10?null:75*l*(l+1)},
+  petK=()=>PET[save.pet]?1+.1*(petLv(save.pet)-1):1,petAb=()=>{const id=save.pet,a=(save.pab||{})[id],q=PAB.find(p=>p[0]===a);return q&&petLv(id)>=q[2]?a:null};
+function petGain(n){const id=save.pet;if(!PET[id]||!save.pets[id]||n<=0)return;const l0=petLv(id);save.pxp=save.pxp||{};save.pxp[id]=petXp(id)+n;const l=petLv(id);if(l>l0){pop(P.x,P.z,56,PET[id].n+' is level '+l+'!','#ffd84a');sfx.lvl()}}
 function petSet(id){if(id!=='none'&&!petOwn(id))return false;save.pet=id;persist();buildPet(id);return true}
 /* ---------- save version and migration ----------
    save.v is the save format version (a save from before versions has none and counts as 0). saveMig() runs first thing in fixSave():
@@ -1633,7 +1638,7 @@ function buildPet(id){if(pM){scene.remove(pM);pM.traverse(q=>{if(q.userData.vx)q
 function petGo(gx,gz,sp,stop,ease,dt){const dx=gx-pt.x,dz=gz-pt.z,d=Math.hypot(dx,dz);pt.mv=0;if(d>stop+.5){const st=Math.min(d-stop,sp*dt,(d-stop)*ease*dt),ox=pt.x,oz=pt.z;pt.x+=dx/d*st;pt.z+=dz/d*st;pt.a=Math.atan2(dx,dz);pt.mv=Math.min(1,st/(sp*dt)*2);
     if(!pJ.fly){pushOut(pt,4);if(d>stop+8&&Math.hypot(pt.x-ox,pt.z-oz)<st*.3)pt.stuck+=dt;else pt.stuck=Math.max(0,pt.stuck-dt*2)}}return d}
 function petHome(){smoke(pt.x,4,pt.z,3,8);pt.x=P.x-pt.hx*8;pt.z=P.z-pt.hz*8;pt.stuck=0;pt.tg=null;smoke(pt.x,4,pt.z,3,8)}
-function petRun(dt){const id=save.pet;if(!PET[id]||!pM||pKey!==id)return;const B=lvl.boss,dps=W.dmg*G.rate*(G.shots||1),near=(o,r)=>(o.x-pt.x)**2+(o.z-pt.z)**2<r*r;
+function petRun(dt){const id=save.pet;if(!PET[id]||!pM||pKey!==id)return;const B=lvl.boss,dps=W.dmg*G.rate*(G.shots||1)*petK(),near=(o,r)=>(o.x-pt.x)**2+(o.z-pt.z)**2<r*r;
   pt.cd-=dt;pt.at=Math.max(0,pt.at-dt*4);if(P.mv>.05){pt.hx=P.mx;pt.hz=P.mz}
   let gx=P.x-pt.hx*12-pt.hz*10,gz=P.z-pt.hz*12+pt.hx*10,sp=W.spd*1.7,stop=1,ease=4;
   if(id==='dog'){let tg=null,td=75*75;for(const z of zs){if(z.hp<=0||z.born>0)continue;const d=(z.x-P.x)**2+(z.z-P.z)**2;if(d<td){td=d;tg=z}}if(!tg&&B.on&&B.hp>0&&(B.x-P.x)**2+(B.z-P.z)**2<100*100)tg=B;
@@ -1643,12 +1648,16 @@ function petRun(dt){const id=save.pet;if(!PET[id]||!pM||pKey!==id)return;const B
   else if(id==='drone'){gz-=6;if(pt.cd<=0){let tg=null,td=120*120;for(const z of zs){if(z.hp<=0||z.born>0)continue;const d=(z.x-pt.x)**2+(z.z-pt.z)**2;if(d<td){td=d;tg=z}}if(!tg&&B.on&&B.hp>0&&near(B,140))tg=B;
       if(tg){pt.cd=1.2;pt.at=1;const dx=tg.x-pt.x,dz=tg.z-pt.z,l=Math.hypot(dx,dz)||1,mesh=mk(BOX,new T.MeshBasicMaterial({color:'#3ff0e0',transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending}),{x:pt.x+dx/2,y:13,z:pt.z+dz/2,ry:Math.atan2(dx,dz),sx:1.3,sy:1.3,sz:l,cast:false});
         scene.add(mesh);parts.push({k:'slash',mesh,t:0,d:.14,own:1});pt.fa=Math.atan2(dx,dz);spark(tg.x,12,tg.z,'#3ff0e0',3,70,.25,.6);tone(1300,.04,'square',.012,700);if(tg===B)hurtBoss(dps*.144);else hurt(tg,dps*.144)}}}
-  else if(id==='sprout'){if(pt.cd<=0&&P.hp>0&&P.hp<P.max){pt.cd=4;pt.at=1;P.hp=Math.min(P.max,P.hp+2);pop(P.x,P.z,50,'+2','#59d96b');spark(P.x,10,P.z,'#9cff6a',5,50,.5,1.6);tone(660,.09,'sine',.03,990)}}
+  else if(id==='sprout'){if(pt.cd<=0&&P.hp>0&&P.hp<P.max){pt.cd=4;pt.at=1;{const hv=Math.round(2*petK()*10)/10;P.hp=Math.min(P.max,P.hp+hv);pop(P.x,P.z,50,'+'+hv,'#59d96b')};spark(P.x,10,P.z,'#9cff6a',5,50,.5,1.6);tone(660,.09,'sine',.03,990)}}
   else if(id==='icebox'){for(const z of zs){const on=z.hp>0&&near(z,48+z.r);if(on!==!!z.pz){z.pz=on;z.spd*=on?.75:1/.75}if(on&&z.slow<.06)z.slow=.06}}
+  if(pt.xk==null||kills<pt.xk)pt.xk=pt.hk=kills;if(kills>pt.xk){petGain(kills-pt.xk);pt.xk=kills}
+  {const ab=petAb();if(ab==='scav'){for(const l of [gems,coinsD])for(const q of l)if(!q.pull&&near(q,30))q.pull=true}
+    else if(ab==='guard'){if(P.hp>0&&P.hp<P.max*.3&&!(pt.gd>time)){pt.gd=time+25;P.inv=Math.max(P.inv,2);pt.at=1;wave(P.x,P.z,40,'#6ad0ff',.5);flare(P.x,20,P.z,'#6ad0ff',60,.4);pop(P.x,P.z,50,'Bodyguard!','#8fd8ff')}}
+    else if(ab==='howl'&&kills-pt.hk>=40){pt.hk=kills;pt.at=1;wave(pt.x,pt.z,90,'#ffd84a',.5);tone(220,.4,'sawtooth',.03,110);for(const z of zs)if(z.hp>0&&near(z,90+z.r)){z.slow=Math.max(z.slow||0,2);z.kx=z.kz=0;hurt(z,W.dmg*1.5)}if(B.on&&B.hp>0&&near(B,110))hurtBoss(W.dmg*1.5)}}
   petGo(gx,gz,sp,stop,ease,dt);if(id==='drone'&&pt.at>.5&&pt.fa!==undefined)pt.a=pt.fa;
   const dh=Math.hypot(P.x-pt.x,P.z-pt.z);if(dh>(id==='cat'?420:230)||pt.stuck>1)petHome()}
 /* the turtle's shield: called from damage(); true means the hit was swallowed */
-function petBlock(){if(save.pet!=='turtle'||pKey!=='turtle'||pt.cd>0)return false;pt.cd=12;pt.at=1;P.inv=.4;wave(P.x,P.z,34,'#6ad0ff',.35);spark(P.x,14,P.z,'#bfeaff',8,90,.4,1);pop(P.x,P.z,50,'Blocked!','#6ad0ff');tone(520,.12,'triangle',.05,900);return true}
+function petBlock(){if(save.pet!=='turtle'||pKey!=='turtle'||pt.cd>0)return false;pt.cd=12/petK();pt.at=1;P.inv=.4;wave(P.x,P.z,34,'#6ad0ff',.35);spark(P.x,14,P.z,'#bfeaff',8,90,.4,1);pop(P.x,P.z,50,'Blocked!','#6ad0ff');tone(520,.12,'triangle',.05,900);return true}
 function petDraw(dt,t){if(pKey!==save.pet)buildPet(save.pet);if(!pM)return;const J=pJ,menu=state==='menu',run=state==='run';
   if(menu||state==='ready'){pt.x=P.x+(menu?-17:12);pt.z=P.z+(menu?7:8);pt.a=menu?.45:Math.PI;pt.mv=0;pt.cd=0;pt.at=0;pt.tg=null;pt.stuck=0;pt.hx=0;pt.hz=-1}
   anPet(dt,t,J,run);
@@ -2576,10 +2585,13 @@ function paintMenu(){{const c=stageCur(),e=$('mObj');$('mLot').textContent=c.n;$
   else if(tab==='cls'){dk='cls';const k=CLS[sel]?sel:clsId(),q=CLS[k],mine=clsId()===k;for(const id in CLS){const c=CLS[id],on=clsId()===id;el(box,'opt'+(k===id?' on':''),tile(tf(icon('cls',id,c.col),0,on?bdg('check'):''),c.n,(id==='none'?'':'Lv '+ctInfo(id).lv+' · ')+(on?'Your class':c.ab||'No ability')),()=>sel=id).classList.toggle('nw',id!=='none'&&ctInfo(id).pts>0)}
     info=dHead(tf(icon('cls',k,q.col)),q.n,(mine?'Your class · ':'')+(q.ab?'Ability: '+q.ab:'No ability'))+note(q.d)+(q.perks||[]).map(p=>row(perkIc(p,k),p)).join('');act(mine?'Your class':'Play as '+q.n,()=>{clsSet(k);sfx.good()},mine);if(k!=='none'){const I=ctInfo(k),S=ctSummary(k);if(S.length)info+=row(icon('ui','tree'),'Tree: '+S.slice(0,4).join(', ')+(S.length>4?' and '+(S.length-4)+' more':''));act(icon('ui','tree')+'Skill tree'+(I.pts?' ('+I.pts+')':''),()=>{ctV=k;ctN=null},0,I.pts?2:1)}}
   else if(tab==='pet'){const k=sel==='none'||PET[sel]?sel:save.pet;el(box,'opt'+(k==='none'?' on':''),tile(tf(icon('pet','none'),0,save.pet==='none'?bdg('check'):''),'No pet',save.pet==='none'?'Chosen':'Free'),()=>sel='none');
-    for(const id in PET){const q=PET[id],on=save.pet===id,own=petOwn(id);el(box,'opt'+(k===id?' on':''),tile(tf(icon('pet',id,q.col),0,on?bdg('check'):own?'':bdg('lock')),q.n,on?'With you':own?'Owned':coinH(q.c)),()=>sel=id)}
+    for(const id in PET){const q=PET[id],on=save.pet===id,own=petOwn(id);el(box,'opt'+(k===id?' on':''),tile(tf(icon('pet',id,q.col),0,on?bdg('check'):own?'':bdg('lock')),q.n,on?'With you · Lv '+petLv(id):own?'Owned · Lv '+petLv(id):coinH(q.c)),()=>sel=id)}
     if(k==='none'){info=dHead(tf(icon('pet','none')),'No pet',save.pet==='none'?'Chosen':'Free')+note('Go on the run alone.');act(save.pet==='none'?'No pet out':'Leave pet at home',()=>{petSet('none');sfx.good()},save.pet==='none')}
     else{const q=PET[k],own=petOwn(k);info=dHead(tf(icon('pet',k,q.col)),q.n,save.pet===k?'With you':own?'Owned':'Not owned yet')+row(icon('pet',k,q.col),q.d)+row(icon('stat','hp'),'One pet comes with you on a run and cannot be hurt.');
-      if(!own)act('Buy '+coinH(q.c),()=>{if(petBuy(k)){petSet(k);sfx.lvl()}},save.coins<q.c);else if(save.pet!==k)act('Take along',()=>{petSet(k);sfx.good()});else act('Leave at home',()=>{petSet('none');sfx.good()},0,1)}}
+      if(own){const lv=petLv(k),nx=petNext(k);info+=row(icon('ui','train'),'Level '+lv+(nx?' · '+petXp(k)+' / '+nx+' xp (one per kill with it out)':' · max')+(lv>1?' · job +'+(lv-1)*10+'%':''));const cur=(save.pab||{})[k];
+        for(const a of PAB){const ok=lv>=a[2],on=cur===a[0];info+=row(icon('ui',ok?(on?'check':'star'):'lock'),'<b>'+a[1]+'</b>'+(on?' (picked)':ok?'':' · level '+a[2])+': '+a[3])}}
+      if(!own)act('Buy '+coinH(q.c),()=>{if(petBuy(k)){petSet(k);sfx.lvl()}},save.coins<q.c);else if(save.pet!==k)act('Take along',()=>{petSet(k);sfx.good()});else act('Leave at home',()=>{petSet('none');sfx.good()},0,1);
+      if(own)for(const a of PAB){const ok=petLv(k)>=a[2],on=(save.pab||{})[k]===a[0];if(ok&&!on)act('Pick '+a[1],()=>{save.pab=save.pab||{};save.pab[k]=a[0];persist();sfx.good()},0,1)}}}
   else{const u=upLabel(),L=[];for(const k in ITM)L.push([k,ITM[k].n,icon('item',k),coinH(ITM[k].c),save.bag[k]||0]);L.push(['train','Training',icon('ui','train'),u.mx?'Max':coinH(u.c),'Lv '+save.gear],['crate','Supply crate',icon('ui','crate'),coinH(80),'']);if(!L.some(q=>q[0]===sel))sel='med';
     for(const q of L)el(box,'opt'+(sel===q[0]?' on':''),tile(tf(q[2],0,q[4]!==''?`<u>${q[4]}</u>`:''),q[1],q[3]),()=>sel=q[0]);
     if(ITM[sel]){const k=sel,it=ITM[k],n=save.bag[k]||0;info=dHead(tf(icon('item',k)),it.n,k===save.item?'Carrying':'Consumable')+pips(icon('ui','bag'),n,9,n+' of 9 in the bag')+note(it.d);act(n>=9?'Bag holds 9':'Buy 1 '+coinH(it.c),()=>{save.coins-=it.c;save.bag[k]=n+1;persist();sfx.lvl()},save.coins<it.c||n>=9)}
