@@ -1547,7 +1547,7 @@ function vtImg(cells,ang,fit){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,d0=1e9,d1=-1e9;c
 /* a thumbnail is built the first time it is asked for, one at a time between frames; until then the <img> is empty and fills itself in (data-vt) when its picture is ready.
    fb is the pixel icon to show instead when there is nothing to draw (a piece that looks the same as the plain body) */
 const vtRGB=c=>{const n=parseInt(c.slice(1),16);return [n>>16,n>>8&255,n&255]},
-  vtNext=()=>{let r=false;try{r=state==='run'}catch(e){}vtT=1;if(window.requestIdleCallback)requestIdleCallback(vtRun,{timeout:r?400:100});else setTimeout(vtRun,r?120:12)},
+  vtNext=()=>{let r=false;try{r=state==='run'}catch(e){}vtT=1;if(window.requestIdleCallback)requestIdleCallback(vtRun,{timeout:r?1500:100});else setTimeout(vtRun,r?120:12)},
   vtRun=()=>{vtT=0;const q=VTQ.shift();if(!q)return;let u='';try{u=q[1]()||''}catch(e){}VTC.set(q[0],u);for(const e of document.querySelectorAll('img[data-vt="'+q[0]+'"]')){e.onload=null;if(u)e.src=u;else if(VTF[q[0]])e.outerHTML=VTF[q[0]]}if(VTQ.length)vtNext()},
   vtTag=(key,fn,fb)=>{const u=VTC.get(key);if(u==='')return fb||'';if(u===undefined&&!VTQ.some(q=>q[0]===key)){if(fb)VTF[key]=fb;VTQ.push([key,fn]);if(!vtT)vtNext()}
     return '<img class="ic vt" '+(u?'':'data-vt="'+key+'" onload="vtFix(this)" ')+'src="'+(u||VT0)+'" alt="" aria-hidden="true" draggable="false">'};
@@ -4166,8 +4166,9 @@ function render(dt){
   if(L.cart){const c=L.cart;c.g.position.x=c.x;c.ring.material.color.set(c.near||c.done?'#6affb0':'#ff7a4a');c.ring.rotation.y=t*.4}
   {const o=L.gen||L.cart||L.mk,el=$('obj'),show=!!o&&state!=='menu'&&alive;el.hidden=!show;if(show){let [x,y,ok]=screen(o.x,44,o.z,w,h);if(!ok){x=w-x;y=h}const tx=L.gen?'Generator '+Math.ceil(L.gen.hp/L.gen.max*100)+'%':o.tx?o.tx:o.done?'Cart delivered':o.near?'Cart moving':'Get back to the cart',bad=L.gen?L.gen.hp<L.gen.max*.35:o.tx?o.bad:!o.near&&!o.done;
     if(el.textContent!==tx){el.textContent=tx;el._w=0}el.style.borderColor=bad?'#ff7a4a':'#6affb0';
-      /* the marker label stays clear of the HUD: under the top bars, right of the zoom buttons, and off the minimap (left on wide screens, right on phones) and the phone's pickup feed */
-      {const ph=w<=640,hw=(el._w||(el._w=el.offsetWidth||120))/2,yy=clamp(y,ph?196:150,Math.max(150,h-120)),x0=(ph||yy>292?58:150)+hw,x1=w-(ph&&yy<396?(yy<250?140:112):8)-hw;el.style.transform=`translate(${clamp(x,x0,Math.max(x0,x1))}px,${yy}px) translate(-50%,-100%)`}}}
+      /* the marker label stays clear of the HUD: under the top bars, right of the zoom buttons, and off the minimap (left on wide screens, right on phones) and the phone's pickup feed; it drops below any measured HUD box (DV.hb, e.g. the Frame panel) it would still touch */
+      {const ph=w<=640,hw=(el._w||(el._w=el.offsetWidth||120))/2;let yy=clamp(y,ph?196:150,Math.max(150,h-120));const x0=(ph||yy>292?58:150)+hw,x1=w-(ph&&yy<396?(yy<250?140:112):8)-hw,xx=clamp(x,x0,Math.max(x0,x1));
+        if(typeof DV!=='undefined'&&DV.hb)for(const b of DV.hb)if(xx+hw>b[0]&&xx-hw<b[2]&&yy>b[1]&&yy-32<b[3])yy=Math.min(b[3]+34,h-120);el.style.transform=`translate(${xx}px,${yy}px) translate(-50%,-100%)`}}}
   const b=L.boss;if(b.on)anBoss(b,dt,t);
   const kz=(w/h<.75?1.3:1)*zm,sk2=calm?0:shk*shk*24*shkK;
   {const ld=state==='run'?18*P.mv:0;goal.set(P.x+(P.mx||0)*ld,0,P.z+(P.mz||0)*ld)}tgt.lerp(goal,1-Math.pow(.002,dt));
