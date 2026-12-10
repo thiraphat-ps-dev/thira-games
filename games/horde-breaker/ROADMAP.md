@@ -6,7 +6,7 @@ It has 8 stages of 3 maps each (2 route maps plus a boss), 3 difficulty tiers, g
 This roadmap is about where the game goes next.
 The core loop stays the same: dense hordes, quick runs, and better loot.
 
-## Phase 1: Every stage feels different (now)
+## Phase 1: Every stage feels different (done)
 
 Goal: no two stages play the same, and stage 8 is not the end of the game.
 
@@ -16,10 +16,10 @@ Goal: no two stages play the same, and stage 8 is not the end of the game.
 | **Endgame** | Rift mode unlocks after stage 8. It is an endless run of escalating floors with random modifiers, its own best-floor record, and better loot as it goes deeper. A daily seeded run uses the same map and modifiers for everyone that day. |
 | **Systems and quality of life** | A settings panel with music and effects volume, screen shake, damage numbers, graphics quality and reduced motion. Achievements, about 30 of them, with small rewards. Fix the small memory creep between runs. Add a save version and migration. |
 
-## Phase 2: Depth
+## Phase 2: Depth (now)
 
 - **Classes:** 2 new classes with skill trees. Class mastery levels unlock cosmetic tints.
-- **Monsters:** 4 new monster types that need different answers, such as a shielded carrier, a splitter, an ambusher and a healer.
+- **Monsters (done):** 4 new monster types that each need a different answer. The Warden (Switchyard) shields up to 6 zombies from behind the pack, so you push in and kill it. The Splitter (Scrap Cathedral) buds a copy when chipped by small hits, so heavy hits win. The Stalker (Fogbound Dock, Overgrown Rooftops) creeps in unseen and lunges after a short tell, so you keep moving. The Mender (Midnight Depot) tethers to the toughest zombie and heals it, so you go round and get to it.
 - **Gear:** 2 new item sets. Items get a reforge so a near-perfect drop can be finished. An item lock stops it being sold by accident.
 - **Pets:** pets level up, and one pet ability is picked per run.
 
