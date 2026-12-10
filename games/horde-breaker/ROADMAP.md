@@ -1,0 +1,50 @@
+# Horde Breaker roadmap
+
+Horde Breaker is a voxel zombie shooter built as a loot stage-crawl.
+It has 8 stages of 3 maps each (2 route maps plus a boss), 3 difficulty tiers, gear with rarity and sets, classes with skill trees, in-run skills and pets.
+
+This roadmap is about where the game goes next.
+The core loop stays the same: dense hordes, quick runs, and better loot.
+
+## Phase 1: Every stage feels different (now)
+
+Goal: no two stages play the same, and stage 8 is not the end of the game.
+
+| Track | What ships |
+|---|---|
+| **Bosses** | 4 new original bosses, so each of the 8 stages has its own boss with its own attack patterns and phases. |
+| **Endgame** | Rift mode unlocks after stage 8. It is an endless run of escalating floors with random modifiers, its own best-floor record, and better loot as it goes deeper. A daily seeded run uses the same map and modifiers for everyone that day. |
+| **Systems and quality of life** | A settings panel with music and effects volume, screen shake, damage numbers, graphics quality and reduced motion. Achievements, about 30 of them, with small rewards. Fix the small memory creep between runs. Add a save version and migration. |
+
+## Phase 2: Depth
+
+- **Classes:** 2 new classes with skill trees. Class mastery levels unlock cosmetic tints.
+- **Monsters:** 4 new monster types that need different answers, such as a shielded carrier, a splitter, an ambusher and a healer.
+- **Gear:** 2 new item sets. Items get a reforge so a near-perfect drop can be finished. An item lock stops it being sold by accident.
+- **Pets:** pets level up, and one pet ability is picked per run.
+
+## Phase 3: More world
+
+- **Stages 9–12:** a new region with new themes, hazards and bosses, behind a Nightmare clear of stage 8.
+- **Events:** random mid-run events, such as a supply drop defense, a survivor escort or a horde stampede.
+- **Bestiary:** a bestiary that fills in as you kill each monster type, and a lore line for each stage.
+
+## Phase 4: Keep players coming back
+
+- **Weekly challenges:** fixed modifiers and a small reward track.
+- **Local leaderboards:** for Rift depth, daily score and fastest clears.
+- **Cosmetics:** hero outfits, gun skins and kill effects, earned by playing and never bought.
+
+## Phase 5: Polish and reach
+
+- **Audio:** a music pass with a calm theme, a fight theme and a boss theme, plus layered sound effects.
+- **Controls:** gamepad support and remappable keys.
+- **Offline and install:** works offline as an installable app (PWA).
+- **Accessibility:** colorblind-safe threat colors and larger text options.
+- **Phones:** a real-device performance pass and a lower-end quality preset.
+
+## Ongoing
+
+- **Playtests:** a human playtest after every phase. Bot numbers alone do not set balance.
+- **Bot tests:** every change keeps the stage-1 bot win rate and adds no console errors.
+- **Single file:** the game stays one HTML file with no build step.
