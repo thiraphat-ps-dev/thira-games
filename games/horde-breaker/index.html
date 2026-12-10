@@ -40,7 +40,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .bar.hp i{background:linear-gradient(#63e274,#2f9f4b)}.bar.sta{height:8px}.bar.sta i{background:#4ac8ff}
 .bar span{position:absolute;inset:0;display:grid;place-items:center;font:13.5px/1 var(--hd);letter-spacing:.3px;text-shadow:0 1px 2px #000,0 0 3px #000}
 .goal{flex:1 1 140px;max-width:320px;margin-inline:auto;border-radius:14px;padding:7px 14px 9px;font:18px/1.15 var(--hd);text-align:center}.gt{display:flex;align-items:center;justify-content:center;gap:7px}#hObjI:empty{display:none}
-.goal small{display:block;font:800 13px/1.25 var(--bd);color:var(--mu);margin-top:5px}
+.goal small{display:block;font:800 13px/1.25 var(--bd);color:var(--mu);margin-top:5px}.goal.quiet small{display:none}
 .track{height:10px;border-radius:9px;background:#ffffff2e;overflow:hidden;margin-top:5px}
 .track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd98a,var(--gold));border-radius:9px}
 .tr{display:flex;gap:6px;align-items:center;margin-left:auto}
@@ -413,7 +413,7 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;margin:0 2
   .goal{flex:1 1 120px;padding:4px 10px 6px;font-size:15px}.goal small{display:none}.track{height:7px;margin-top:3px}
   .tr #hLv,.tr #hKills{display:none}.pill{min-height:36px;font-size:15px}.btns button{width:36px;height:36px}
   #mm{left:8px;top:56px;width:84px;height:84px}#mm.big{width:180px;height:180px}.zoom{display:none}
-  .boss{top:86px;width:min(300px,42%);padding:4px 10px 6px;font-size:14px}
+  .boss{top:86px;width:min(300px,42%);padding:4px 10px 6px;font-size:14px}.boss small{font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .xp{left:8px;right:290px;bottom:6px;height:18px}.xp span{font-size:12px}
   .skbar{left:8px;transform:none;bottom:30px;flex-wrap:wrap;max-width:calc(100% - 290px)}.skbar i{width:28px;height:28px}
   .autob{left:8px;top:148px;bottom:auto;height:30px}.autob small{display:none}
@@ -439,10 +439,16 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;margin:0 2
 }
 /* phones held upright: HUD in two short rows (player and buttons, then the goal), the auto-pick toggle stays on the level-up card */
 @media(max-width:640px) and (orientation:portrait){
-  .goal small{display:none}.goal{padding:5px 12px 7px;font-size:16px}
+  .goal small{display:none}.goal{padding:3px 10px 5px;font-size:14px}.goal .track{height:5px;margin-top:3px}
+  .hud{gap:5px}.pl{flex:1 1 0;min-width:96px;padding:4px 7px 4px 4px;gap:6px;border-radius:12px}.lvb{flex-basis:28px;height:28px;font-size:16px;border-radius:8px}.bars{gap:3px}.bar{height:15px}.bar.sta{height:5px}.bar span{font-size:11px}
+  .tr{margin-left:0;gap:4px;flex:0 0 auto}.btns{gap:3px}.btns button{width:32px;height:32px}.btns svg{width:18px;height:18px}.pill{min-height:32px;padding:2px 8px 2px 4px;font-size:15px}
+  .boss{top:104px}#mm{top:250px}#feed{top:104px}.stage:has(#boss:not([hidden])) #feed{top:196px}
+  .dash{right:12px;bottom:44px;width:70px;height:70px}.mini{height:40px;font-size:14px}.mini small{display:none}
+  .mini.sw{right:92px;bottom:48px;width:86px}.mini.rn{right:92px;bottom:96px;width:86px}.mini.cl{right:92px;bottom:144px;width:86px}.mini.it{right:12px;bottom:122px;width:70px}.mini.jp{right:12px;bottom:170px;width:70px}.mini.ac.a1{right:12px;bottom:218px;width:70px;height:40px}.mini.ac.a2{right:92px;bottom:192px;width:86px;height:40px}
   .autob{display:none}
   .hint{top:120px;transform:translateX(-50%);max-height:calc(100% - 130px);padding:12px 14px}.hint i{display:none}
 }
+@media(max-width:380px) and (orientation:portrait){#mute{display:none}}
 @media(max-width:420px){.btns{gap:3px}.btns button{width:36px;height:36px}.btns svg{width:20px;height:20px}.pill{min-height:36px}.pl{padding:5px 8px 5px 5px}.lvb{flex-basis:32px;height:32px;font-size:18px}}
 #acts:empty{display:none}
 @media(max-width:640px){#pick .card{gap:8px;padding:12px}#pick h2{font-size:26px}#pickTxt{font-size:14px}.sk{padding:8px 10px;gap:10px}.si{flex-basis:44px;height:44px}.si svg{width:32px;height:32px}.sk strong{font-size:18px}.sk span{font-size:14px;line-height:1.3}#pick .up{padding:10px 12px}
@@ -5528,7 +5534,7 @@ function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;cal
       gib=(z,ux,uz,n,f)=>{const D=ZT[z.t],S=Math.min(2.4,(D.s||1)*(z.sz||1)),m=CN*LF(),cs=[ec(D.k||'#9ccf6f'),ec(D.c||'#6d8fb5'),BLD[1],BLD[0]];for(let i=0;i<n&&cn<m;i++){const a=Math.random()*6.283,v=(40+70*S)*(.3+Math.random())*f;cAdd(z.x,8*S+Math.random()*10,z.z,Math.cos(a)*v+ux*60*f,90+Math.random()*150*f,Math.sin(a)*v+uz*60*f,(1.6+Math.random()*1.6)*Math.min(1.6,S),.8+Math.random()*.6,cs[i&3],0)}},
       /* damage numbers: one that lands beside a fresh one is added to it. k: 0 hit, 1 critical, 2 the hero's own, 3 a heavy hit */
       num=(x,z,h,v,k)=>{if(ctx&&k!==2&&cb++>2)return null;let free=null,old=null,act=0;for(const q of nA){if(!q.on){free=free||q;continue}act++;if(k<2&&q.k!==2&&q.t<.45&&(q.x-x)**2+(q.z-z)**2<80){q.v+=v;q.t=Math.min(q.t,.05);if(k===1||(k===3&&q.k===0))q.k=k;return q}if(q.k!==1&&q.k!==2&&(!old||q.t>old.t))old=q}
-        if(k!==2&&(nb++>2||act>=NN-5&&v<W.dmg*.7))return null;const q=free||(k===0?null:old);if(!q)return null;q.on=1;q.x=x;q.z=z;q.h=h;q.v=v;q.t=0;q.d=k===1?.85:k===2?.8:.65;q.k=k;return q};
+        if(k!==2&&(nb++>2||act>=NN-5&&v<W.dmg*.7||k===0&&act>=6&&stage.clientWidth<=520))return null;const q=free||(k===0?null:old);if(!q)return null;q.on=1;q.x=x;q.z=z;q.h=h;q.v=v;q.t=0;q.d=k===1?.85:k===2?.8:.65;q.k=k;return q};
     function hit(z,b,cr){const g=CW[curGun]||CW.nail,w=g[0];let ux,uz;if(b){ux=Math.sin(b.a);uz=Math.cos(b.a)}else{const dx=z.x-P.x,dz=z.z-P.z,d=Math.hypot(dx,dz)||1;ux=dx/d;uz=dz/d;mh++;if(z.hp<=0)mk++}
       if(z.hp<=0){for(let i=dqn-1;i>=0&&i>dqn-14;i--)if(dq[i].z===z){const e=dq[i];if(!e.s)e.s=g[1];e.ux=ux;e.uz=uz;e.cr=cr;break}
         if(b&&(b.kc=(b.kc||0)+1)%3===0&&b.kc<10)pierce(b)}
@@ -5639,6 +5645,8 @@ function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;cal
         else if(pq){const t=pq.t;if(pq.cf===1){const k=Math.max(.07,1-t*2.6);c.setRGB(k*1.2+(t<.22?1.6*(1-t/.22):0),k*.8+(t<.22?.5*(1-t/.22):0),k*.6)}else if(t<.3){const f=Math.sin(t*95)>0;c.setRGB(f?2.6:.35,f?3.4:.5,f?5:.9)}else c.setRGB(.5,.55,.7);pq=null}
         zu0(V,S,c)}}}
   /* ---------- end combat feel layer ---------- */
+/* the objective line under the goal box hides once it has been up for 8 seconds unchanged, and comes back when it changes */
+{const e=$('hGoal'),g=e&&e.parentElement;let t=0;if(g)new MutationObserver(()=>{g.classList.remove('quiet');clearTimeout(t);t=setTimeout(()=>g.classList.add('quiet'),8000)}).observe(e,{childList:true,characterData:true,subtree:true})}
 requestAnimationFrame(loop);
 }
 }
