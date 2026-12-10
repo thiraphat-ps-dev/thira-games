@@ -810,11 +810,18 @@ function lootEquip(i,sl0){const it=save.inv[i];if(!it||!LT[it.s])return false;co
 function lootUnequip(sl){const it=save.eq[sl];if(!it||save.inv.length>=30)return false;const live=exLive(),o=live?eqSnap():null;delete save.eq[sl];save.inv.push(it);
   if(it.s==='gun'&&(sl==='w1'||sl==='w2')){const n=sl==='w1'?0:1,k=n?'gun2':'gun';if(live&&slot===n&&EQX.gi===it)giSet(null);if(GUN[it.g].drop&&save[k]===it.g){save[k]=gunFree(save[n?'gun':'gun2']);if(live){slotG[n]=save[k];if(slot===n)swapGun(save[k],0)}}save.gsy=[save.gun,save.gun2]}
   if(live)applyEq(o,eqSnap());else eqxRe();if(it.s!=='gun')heroRe();persist();return true}
+/* reforge: pay to reroll one second stat of a piece (its kind and value); the others stay. Each reforge of the same piece costs 1.6x more. Boss items keep their fixed stats; only outside a run */
+const rfCost=it=>Math.round(RAR[it.r][2]*4*Math.pow(1.6,it.rf||0)),rfOk=it=>!!(it&&it.af&&it.af.length&&!it.u&&(it.s==='gun'||LT[it.s])),
+  rfName=(it,a)=>it.s==='gun'?GAF[a[0]][0]:afTxt(a);
+function lootReforge(it,j){if(!rfOk(it)||exLive()||!it.af[j])return false;const c=rfCost(it);if(save.coins<c)return false;const own=it.af.map(a=>a[0]);let ks,nw;
+  if(it.s==='gun'){ks=Object.keys(GAF).filter(k=>!own.includes(k)&&!(GUN[it.g].melee&&k==='prc'));if(!ks.length)return false;const k=pick(ks);nw=[k,GAF[k][1][Math.min(it.r,3)]]}
+  else{ks=Object.keys(AFX).filter(k=>!own.includes(k)&&k!==ltS(it.s));if(!ks.length)return false;const k=pick(ks);nw=[k,afV(k,it.r,it.lv,.85+.3*Math.random())]}
+  save.coins-=c;it.af[j]=nw;it.rf=(it.rf||0)+1;try{eqxRe()}catch(e){}persist();return true}
 function lootSell(i){const it=save.inv[i];if(!it)return 0;const v=lootVal(it);save.inv.splice(i,1);save.coins+=v;persist();return v}
 /* modes: 'power' (default), 'rarity', 'slot', 'level'; ties fall back to power */
 function lootSort(mode){const P2=lootPower,f=mode==='rarity'?(a,b)=>b.r-a.r||P2(b)-P2(a):mode==='slot'?(a,b)=>LSLOT.indexOf(lootSlot(a))-LSLOT.indexOf(lootSlot(b))||P2(b)-P2(a):mode==='level'?(a,b)=>(b.lv||1)-(a.lv||1)||P2(b)-P2(a):(a,b)=>P2(b)-P2(a);save.inv.sort(f);persist();return save.inv}
 /* bag full (30): the weakest piece by power is sold for its price, which may be the new one. addLoot.sold is what went, or null. */
-addLoot=function(it){addLoot.sold=null;if(save.inv.length<30){save.inv.push(it);return true}let m=-1,mp=lootPower(it);save.inv.forEach((q,i)=>{const p=lootPower(q);if(p<mp){mp=p;m=i}});
+addLoot=function(it){addLoot.sold=null;if(save.inv.length<30){save.inv.push(it);return true}let m=-1,mp=lootPower(it);save.inv.forEach((q,i)=>{if(q.k)return;const p=lootPower(q);if(p<mp){mp=p;m=i}});
   if(m<0){save.coins+=lootVal(it);addLoot.sold=it;return false}const q=save.inv.splice(m,1)[0];save.coins+=lootVal(q);addLoot.sold=q;save.inv.push(it);return true};
 /* save upkeep: stage progress (old saves: every stage below the old lot number counts as cleared on Normal), item fields, weapon slots.
    A gun instance in w1 / w2 decides that slot's weapon; picking another base weapon for the slot afterwards sends the instance back to the bag. */
@@ -2678,6 +2685,7 @@ function paintInv(){const B=$('wiB'),D=$('wiD'),A=$('wiA'),act=wAct(A);B.textCon
       b.style.setProperty('--rc',ltR(it)[1]);b.setAttribute('aria-label',cellA(it));b.dataset.f='g'+i;if(!on)wTipOn(b,()=>itDet(it));wDragOn(b,{t:'i',it});cells++}}
   for(;cells<30;cells++)dv(g,'cel');
   /* detail */
+  const rfActs=it=>{if(!rfOk(it))return;const c=rfCost(it),run=exLive();it.af.forEach((a,j)=>act('Reforge '+rfName(it,a)+' '+coinH(c),()=>{if(lootReforge(it,j)){sfx.lvl();const b=it.af[j];try{dvFeed('rf'+Math.random(),'<span>Reforged: '+rfName(it,b)+'</span>',RAR[it.r][1])}catch(e){}}},run||save.coins<c,1));if(run)info+=note('Reforge from the lobby, between runs.');else if(it.rf)info+=note('Reforged '+it.rf+' time'+(it.rf>1?'s':'')+'. The next one costs '+c+' coins.')};
   const A0=bagBulk(0),B0=bagBulk(1),sell=L=>{save.coins+=L.reduce((a,i)=>a+ltVal(i),0);save.inv=save.inv.filter(i=>!L.includes(i));BG.ask=0;wSel=null;persist();sfx.gem()};
   if(BG.ask&&cat!=='itm'&&B0.length){const L=BG.ask===2?A0:BG.ask===3?B0:null,v=L&&L.reduce((a,i)=>a+ltVal(i),0);
     if(L&&L.length){info=`<div class="ih"><div><strong>Sell ${L.length} piece${L.length>1?'s':''}?</strong><small>${BG.ask===2?'All Worn gear':'All Worn and Sturdy gear'} that is not locked</small></div></div>`+note('You get '+v+' coins. This cannot be undone. Locked pieces and what you wear are kept.');act('Keep them',()=>{BG.ask=0},0,1);act('Yes, sell '+L.length+' '+coinH('+'+v),()=>sell(L),0,2)}
@@ -2687,7 +2695,8 @@ function paintInv(){const B=$('wiB'),D=$('wiD'),A=$('wiA'),act=wAct(A);B.textCon
   else if(wSel&&wSel.t==='i'&&cat!=='itm'){const it=wSel.it,sl=wSlot==='w2'?'w2':'w1',v=ltVal(it);info=itDet(it,{cmp:1,sl});
     if(it.s==='gun'){act('Equip as Main',()=>wWear(it,'w1'));act('As Spare',()=>wWear(it,'w2'),0,1)}else if(LT[it.s])act('Equip',()=>wWear(it));
     act(it.k?'Locked':'Sell '+coinH('+'+v),()=>{const i=save.inv.indexOf(it);if(i>=0){try{ltSellI(i)}catch(e){save.inv.splice(i,1);save.coins+=v}wSel=null;persist();sfx.gem()}},!!it.k,1);
-    act(icon('ui','lock')+(it.k?'Unlock':'Lock'),()=>{if(it.k)delete it.k;else it.k=1;persist();sfx.good()},0,1)}
+    act(icon('ui','lock')+(it.k?'Unlock':'Lock'),()=>{if(it.k)delete it.k;else it.k=1;persist();sfx.good()},0,1);rfActs(it)}
+  else if(wSel&&wSel.t==='e'&&rfOk(save.eq[wSel.q])&&cat!=='itm'){const it=save.eq[wSel.q];info=itDet(it,{worn:1});rfActs(it)}
   else info=cat==='itm'?note('Tap an item to carry it on the Item button (F). You can hold 9 of each.'):`<div class="ih"><div><strong>Inventory ${n} of 30</strong><small>${n>=30?'Full':n>=26?'Almost full':fit?'Gear that fits: '+slName(fit):'Gear you are not wearing'}</small></div></div>`+
     note(n>=30?'The bag is full. New gear now pushes out the weakest piece, which is sold on the spot. Sell or wear something.':n>=26?'Only '+(30-n)+' spaces left. When the bag is full, the weakest piece is sold to make room.':n?'Tap a piece to compare it with what you wear. Tap it again to equip it, or drag it onto a slot. Lock the ones you want to keep: bulk selling skips them.':'Gear drops from Bruisers, bosses and loot chests, or comes in supply crates from the Shop.');
   D.innerHTML=info}
