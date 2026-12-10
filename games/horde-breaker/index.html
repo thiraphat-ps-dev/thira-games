@@ -1168,7 +1168,21 @@ const HS=.6,LG=6,HB={hips:[null,0,40,0],torso:['hips',0,42,0],head:['torso',0,64
   VGL=new T.MeshBasicMaterial({vertexColors:true}),VSM={'#e2b48c':1,'#cf9f78':.99},
   /* class kits: suit, vest, stripe, hard hat and pad colours (they recolour the default Courier outfit) and the shoulder pad size; the class pieces are added in heroVox on any outfit */
   HCL={tank:{suit:'#2f4d70',vest:'#35608f',st:'#bfe3ff',hat:'#4ab8ff',pad:'#7fb8e8',big:2},scout:{suit:'#33503c',vest:'#2f8a45',st:'#c8ffd0',hat:'#59d96b',pad:'#3a5a44',big:0},
-    demo:{suit:'#4a392f',vest:'#b5531a',st:'#ffd070',hat:'#ff8a2b',pad:'#5a3a22',big:1},medic:{suit:'#3b4a5e',vest:'#eef2f5',st:'#ff7aa8',hat:'#ff7aa8',pad:'#f4f6f8',big:1}};
+    demo:{suit:'#4a392f',vest:'#b5531a',st:'#ffd070',hat:'#ff8a2b',pad:'#5a3a22',big:1},medic:{suit:'#3b4a5e',vest:'#eef2f5',st:'#ff7aa8',hat:'#ff7aa8',pad:'#f4f6f8',big:1},
+    storm:{suit:'#262f48',vest:'#34507e',st:'#bff4ff',hat:'#6ad8ff',pad:'#45618f',big:1},hunt:{suit:'#4a3c2a',vest:'#6b5a3a',st:'#e0c48a',hat:'#c9a36a',pad:'#5a4630',big:1}},
+  /* class mastery tints: one unlocks at class level 10, 20 and 30 and recolours that class's look (its kit colours and class pieces).
+     save.ctint[cls] = 0 (off) .. 3; ctTint(cls) is the tint in use, 0 when off, unknown or not unlocked (reads save.ct directly, so it is safe before the tree code runs) */
+  CTINT=[{n:'No tint'},{n:'Ash',lv:10,sw:'#9aa0aa'},{n:'Gilded',lv:20,sw:'#e8b84a'},{n:'Eclipse',lv:30,sw:'#9a5ae0'}],tcC=new T.Color(),tcH={h:0,s:0,l:0},tcM=new Map(),
+  tintC=(c,n)=>{if(!n||typeof c!=='string'||c[0]!=='#')return c;const q=n+c;let o=tcM.get(q);if(o)return o;tcC.set(c).getHSL(tcH);let {h,s,l}=tcH;
+    if(n===1){s*=.16;l=l*.86+.04}else if(n===2){h=.115;s=s<.08?.32:Math.max(.62,s);l=l*.94+.04}else{h=.775;s=s<.08?.24:Math.max(.55,s*.9);l*=.84}
+    o='#'+tcC.setHSL(h,s,Math.min(1,l)).getHexString();tcM.set(q,o);return o},
+  tintKit=(k,n)=>{if(!n)return k;const o={};for(const q in k)o[q]=tintC(k[q],n);return o},
+  /* a view of the hero's bones (and its glow writer) that passes every colour through tint n */
+  tintView=(B,gl,n)=>{if(!n)return [B,gl];const f=c=>tintC(c,n),o={};for(const k in B){const v=B[k],w={m:v.m,set:(x,y,z,c)=>(v.set(x,y,z,f(c)),w)};
+    for(const fn of ['box','cbox','paint'])w[fn]=(...a)=>(a[6]=f(a[6]),v[fn](...a),w);o[k]=w}return [o,(k,...a)=>(a[6]=f(a[6]),gl(k,...a))]};
+function ctTint(id){const t=save&&save.ctint,c=save&&save.ct&&save.ct[id],n=t&&typeof t==='object'&&!Array.isArray(t)?Math.round(+t[id])||0:0;
+  return HCL[id]&&n>0&&n<CTINT.length&&c&&typeof c==='object'&&(+c.lv||1)>=CTINT[n].lv?n:0}
+function ctTintSet(id,n){if(!save.ctint||typeof save.ctint!=='object'||Array.isArray(save.ctint))save.ctint={};save.ctint[id]=n|0;persist();heroRe()}
 let hR=null,hKey='',hLQ=false;
 function heroRig(){const root=new T.Group(),R={root};root.scale.setScalar(HS);for(const k in HB){const b=HB[k],pp=b[0]?HB[b[0]]:[0,0,0,0],g=new T.Group();g.position.set(b[1]-pp[1],b[2]-pp[2],b[3]-pp[3]);g.userData.by=g.position.y;(b[0]?R[b[0]]:root).add(g);R[k]=g}R.torso.rotation.order='YXZ';return R}
 /* polished fine-block surface for the hero: blocks on the edge of a panel (open on two or more sides) are a fifth darker so every part gets an outline,
@@ -1183,7 +1197,7 @@ function vClip(V,ok){const m=V.m,a={m,set(x,y,z,c){ok(x,y,z)&&m.set(VK(x,y,z),c)
   box(x0,y0,z0,x1,y1,z1,c){for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)ok(x,y,z)&&m.set(VK(x,y,z),c);return a},
   cbox(x0,y0,z0,x1,y1,z1,c,ch,v){Vox().cbox(x0,y0,z0,x1,y1,z1,c,ch,v).m.forEach((c,q)=>{ok((q&127)-64,((q>>7)&255)-64,(q>>15)-64)&&m.set(q,c)});return a},
   paint(x0,y0,z0,x1,y1,z1,c){for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++){const k=VK(x,y,z);ok(x,y,z)&&m.has(k)&&m.set(k,c)}return a}};return a}
-function heroVox(L,gk,tl,ci,raw){const fl=id=>!!(OUT[id]&&OUT[id].full),own=s=>s&&s[0]==='@'&&OUT[s.slice(1)]?s.slice(1):'',oT=OUT[L.top]?L.top:'courier',oA=OUT[L.arms]?L.arms:oT,oL=OUT[L.legs]?L.legs:oT,oF=OUT[L.feet]?L.feet:oT,oi=oT,HO=own(L.head),FOF=own(L.face),BO=own(L.back),kc=HCL[ci]||null;
+function heroVox(L,gk,tl,ci,raw){const fl=id=>!!(OUT[id]&&OUT[id].full),own=s=>s&&s[0]==='@'&&OUT[s.slice(1)]?s.slice(1):'',oT=OUT[L.top]?L.top:'courier',oA=OUT[L.arms]?L.arms:oT,oL=OUT[L.legs]?L.legs:oT,oF=OUT[L.feet]?L.feet:oT,oi=oT,HO=own(L.head),FOF=own(L.face),BO=own(L.back),tn=ctTint(ci),kc=HCL[ci]?tintKit(HCL[ci],tn):null;
   /* head, face and back pieces are a HAT / FACE / BACK id, or '@outfit' for the piece that outfit brings itself (HO, FOF, BO). The gear look only shows on slots that wear no full-outfit piece.
      Fit rules: a sealed helmet or a hood hides face pieces and class scarves, the riot helmet's visor hides eyewear, a long apron is cut short over armoured legs */
   let hi=HO?'none':L.head,fc=FOF?'none':L.face,bk=BO?'none':L.back;if(gk){gk=Object.assign({},gk);if(fl(oT))gk.v=0;if(fl(oL))gk.p=0;if(fl(oF))gk.b=0}const gh=gk&&gk.h&&L.head==='none'?gk.h:null;if(gh)hi=gh[0];
@@ -1393,7 +1407,7 @@ function heroVox(L,gk,tl,ci,raw){const fl=id=>!!(OUT[id]&&OUT[id].full),own=s=>s
     if(p){Hp.paint(-7,33,-3,6,36,2,dk(p,.78));for(const k of ['thighL','thighR'])B[k].paint(-8,20,-3,7,39,2,p).paint(-8,20,-3,7,21,2,dk(p,.78));for(const k of ['shinL','shinR'])B[k].paint(-8,9,-3,7,19,1,p)}
     if(sb)for(const k of ['shinL','shinR'])B[k].paint(-8,1,-4,7,7,5,sb).paint(-8,8,-4,7,8,5,dk(sb,1.3)).paint(-8,0,-4,7,0,5,dk(sb,.6))}
   /* class pieces, in the class colours, on top of whatever is worn */
-  const cls=M=>{const [B,gl]=view(M),C=B.torso,H=B.head,Hp=B.hips;
+  const cls=M=>{const [B,gl]=tintView(...view(M),tn),C=B.torso,H=B.head,Hp=B.hips;
   if(ci==='tank'){const p=kc.pad,d=dk(p,.7);C.box(-8,45,4,7,54,4,p).paint(-8,45,4,7,45,4,d).paint(-8,54,4,7,54,4,dk(p,1.12)).box(-4,46,5,3,53,5,d);gl('torso',-3,47,6,2,52,6,'#4ab8ff');
     if(!lowF)H.box(-5,59,5,4,61,5,p).box(-6,59,1,-6,61,5,p).box(5,59,1,5,61,5,p).paint(-5,59,5,4,59,5,d);
     for(const q of [-1,1]){const t0=q<0?-7:1,xo=q<0?t0-1:t0+6;B[q<0?'thighL':'thighR'].box(t0,27,3,t0+5,37,3,p).box(xo,26,-3,xo,37,3,p).paint(t0,27,3,t0+5,27,3,d).paint(xo,26,-3,xo,26,3,d)}}
@@ -1407,6 +1421,26 @@ function heroVox(L,gk,tl,ci,raw){const fl=id=>!!(OUT[id]&&OUT[id].full),own=s=>s
     C.box(-4,46,4,3,53,4,w).box(-1,47,5,0,52,5,pk).box(-3,49,5,2,50,5,pk);B.upperL.box(-15,44,-4,-10,46,3,w).paint(-15,45,-4,-15,45,3,pk).box(-15,45,-1,-15,45,0,pk);
     Hp.cbox(6,26,-9,11,34,-4,w,1).paint(6,33,-9,11,34,-4,'#d5dbe2').box(8,28,-10,9,32,-10,pk).box(7,30,-10,10,30,-10,pk);
     for(const x of [-6,-4,3,5]){Hp.box(x,35,4,x,36,4,'#c9ced6');gl('hips',x,37,4,x,39,4,x%2?pk:'#7fe6ff')}}
+  /* Stormcaller: insulated collar with a lit seam, an antenna earpiece, a chest plate with a lit bolt, copper coils on both forearms, a capacitor cell on the left hip, charge stripes on the thighs */
+  else if(ci==='storm'){const n='#26304a',nl='#4a6a9a',cu='#c87a3a',cd='#8a4f22',ar='#6ad8ff',hi='#bff4ff';
+    if(!lowF){H.box(-5,59,5,4,61,5,n).box(-6,59,1,-6,61,5,n).box(5,59,1,5,61,5,n).paint(-5,59,5,4,59,5,dk(n,.8)).set(-4,60,6,cu).set(3,60,6,cu);gl('head',-3,61,6,2,61,6,ar)}
+    if(!hood&&!seal){H.box(5,62,-3,6,64,-1,'#3a3f4a').set(6,63,0,'#5a6070').box(6,65,-2,6,74,-2,'#8d96a3').set(6,70,-2,cu).set(6,67,-2,cu);gl('head',6,75,-2,6,76,-2,hi)}
+    C.box(-6,45,4,5,54,4,n).paint(-6,45,4,5,45,4,nl).paint(-6,54,4,5,54,4,nl).paint(-6,45,4,-6,54,4,nl).paint(5,45,4,5,54,4,nl).set(-5,53,5,cu).set(4,53,5,cu).set(-5,46,5,cu).set(4,46,5,cu);
+    for(const [x0,x1,y] of [[1,2,53],[0,1,52],[-1,0,51],[-2,1,50],[0,1,49],[-1,0,48],[-2,-1,47],[-2,-2,46]])gl('torso',x0,y,5,x1,y,5,y===50?hi:ar);
+    for(const q of [-1,1]){const f0=q<0?-13:9,F=B[q<0?'foreL':'foreR'],t0=q<0?-7:1;for(const y of [32,34,36])F.box(f0-1,y,-3,f0+4,y,2,cu).paint(f0-1,y,-3,f0+4,y,-3,cd);F.box(f0,33,-2,f0+3,33,1,'#3a2a1a').box(f0,35,-2,f0+3,35,1,'#3a2a1a');gl(q<0?'foreL':'foreR',f0+1,38,2,f0+2,38,2,ar);
+      for(let i=0;i<5;i++)B[q<0?'thighL':'thighR'].box(t0+i,26+i,3,t0+i,27+i,3,kc.st)}
+    Hp.cbox(-13,26,-8,-8,35,-3,'#3a3f4a',1).paint(-13,35,-8,-8,35,-3,cu).paint(-13,26,-8,-8,26,-3,cu).box(-12,36,-7,-9,36,-4,cd).box(-11,37,-6,-10,37,-5,'#8d96a3');gl('hips',-14,28,-7,-14,33,-4,ar);gl('hips',-14,30,-6,-14,31,-5,hi);
+    for(let i=0;i<4;i++)Hp.set(-7+i,34-(i&1),-2,'#22252b')}
+  /* Trapper: a fur collar with a tooth charm, a feather behind the ear, a coiled rope on the chest, laced leather bracers, wooden stakes on the left hip, a sprung jaw trap on the right, camo patches on the thighs */
+  else if(ci==='hunt'){const fu='#d8c8a8',fd='#a89070',le='#6b4a2a',ld='#4a321c',ro='#c9a36a',rd='#9a7a48',ir='#8d96a3',bl='#c8ccd6',w='#8a6238',cm=['#3f4a2a','#5a5030'];
+    C.box(-7,55,-5,6,58,4,fu);for(let x=-7;x<=6;x++)for(const y of [55,57])if((x*3+y)%4===0)C.paint(x,y,-5,x,y,4,fd);C.box(-1,53,5,0,54,5,'#e8e2d0').set(-1,52,5,'#e8e2d0').box(-3,55,5,2,55,5,'#3a2a1a');
+    if(!hood&&!seal)H.box(5,63,-3,5,72,-3,'#e8e2d0').box(5,64,-4,5,70,-4,'#d8ccb0').box(5,66,-2,5,69,-2,'#d8ccb0').set(5,72,-3,'#8a2a22').set(5,71,-3,'#8a2a22').set(5,62,-3,ld);
+    for(let y=44;y<=53;y++)for(let x=-8;x<=-3;x++){const e=y===44||y===53||x===-8||x===-3,i=y===45||y===52||x===-7||x===-4;if(e||i&&(x+y)%3===0)C.set(x,y,5,(x+y)%2?ro:rd)}C.box(-6,46,5,-5,51,5,'#3a2a1a').paint(-6,48,5,-5,49,5,ro);
+    for(const q of [-1,1]){const f0=q<0?-13:9,F=B[q<0?'foreL':'foreR'],TH=B[q<0?'thighL':'thighR'],t0=q<0?-7:1;F.box(f0,31,-3,f0+3,37,2,le).paint(f0,31,-3,f0+3,31,2,ld).paint(f0,37,-3,f0+3,37,2,ld);for(const y of [32,34,36])F.box(f0+1,y,3,f0+2,y,3,'#e8d8b0');
+      for(const [x,y,c] of [[0,24,0],[1,25,0],[3,28,1],[4,29,1],[1,33,0],[2,34,1],[4,35,0],[0,30,1],[5,24,1]]){TH.box(t0+x,y,2,t0+x,y+1,2,cm[c]);if(x>3)TH.box(t0+x,y,-3,t0+x,y,-3,cm[c])}}
+    for(const z of [-2,0]){Hp.box(-11,27,z,-10,39,z,w).paint(-11,39,z,-10,39,z,dk(w,1.2)).box(-11,25,z,-10,26,z,bl).set(-11,24,z,bl)}Hp.box(-12,34,-3,-9,34,1,ld).box(-12,30,-3,-9,30,1,ld);
+    Hp.box(9,26,-4,10,26,3,ir).box(9,33,-4,10,33,3,ir).box(9,27,-4,10,32,-4,ir).box(9,27,3,10,32,3,ir).box(9,29,-1,10,30,0,'#5a4630').box(9,28,-1,10,28,0,dk(ir,.7));
+    for(const z of [-3,-1,1])Hp.set(9,27,z,bl).set(10,27,z,bl).set(9,32,z+1,bl).set(10,32,z+1,bl);Hp.box(9,34,0,9,36,0,'#5a5f6a').set(9,37,0,'#3a3f4a')}
   };if(kc)for(const M of 'talh')if(M==='h'?!(HO&&fl(oT)):!fl({t:oT,a:oA,l:oL}[M]))cls(M);
   /* tails hang off their own bone at the belt and sway (see the render wrapper at the end of the crawl code) */
   {const Q=B.tail;
@@ -1659,7 +1693,7 @@ function anGun(dt,t){const a=gun&&gun.userData.an;if(!a)return;const fire=state=
   if(a.spin)a.spin.rotation.z-=wSp*30*dt;
   if(a.chT){wCh=(wCh+(4+wSp*50)*dt)%4;a.chT.position.z=a.chT.userData.z+wCh*HS/2;a.chB.position.z=a.chB.userData.z-wCh*HS/2}
   WGL.color.setScalar(.92+.1*Math.sin(t*5)+(muz>0?.3:0))}
-function buildHero(oi,hi,gi){const g=GUN[gi]||GUN.nail,PI2=Math.PI/2,L=(wearFix(),pv.wear?Object.assign({},save.wear,pv.wear):save.wear),gk=gearLook(!!pv.wear),tl=pv.tail||save.tail||'none',ci=HCL[save.cls]?save.cls:'none',key=WSLOT.map(s=>L[s]).join('|')+'|'+tl+'|'+ci+'|'+(gk?gk.k:'');
+function buildHero(oi,hi,gi){const g=GUN[gi]||GUN.nail,PI2=Math.PI/2,L=(wearFix(),pv.wear?Object.assign({},save.wear,pv.wear):save.wear),gk=gearLook(!!pv.wear),tl=pv.tail||save.tail||'none',ci=HCL[save.cls]?save.cls:'none',key=WSLOT.map(s=>L[s]).join('|')+'|'+tl+'|'+ci+ctTint(ci)+'|'+(gk?gk.k:'');
   if(!hR){hR=heroRig();mLight.position.set(0,16,22);hero.add(hR.root,mLight)}
   /* each bone is one merged mesh (plus one unlit mesh for its glowing bits); only the bones whose voxels changed are rebuilt. On low quality the bones are baked at half resolution */
   if(key!==hKey||hLQ!==!!lowQ){hKey=key;hLQ=!!lowQ;const B=heroVox(L,gk,tl,ci),lo=m=>{const o=new Map();m.forEach((c,q)=>{const x=(q&127)-64>>1,y=((q>>7)&255)-64>>1,z=(q>>15)-64>>1;o.set(VK(x,y,z),c)});return o};
@@ -2653,7 +2687,10 @@ function paintMenu(){{const c=stageCur(),e=$('mObj');$('mLot').textContent=c.n;$
     else info=dHead(tf(icon('cls',ctV,q.col)),q.n+' skill tree','1 point per class level')+note('Play as '+q.n+' to earn class experience from kills and cleared lots. Tap a node to read it. Each branch opens deeper as you spend points in it, and only one '+q.ab+' upgrade can be taken. Changes apply from the next run.');
     act('Back',()=>{ctV=ctN=null},0,1);if(I.spent){const c=ctResetCost(ctV);act('Reset '+coinH(c),()=>{if(ctReset(ctV))sfx.good()},save.coins<c,1)}}
   else if(tab==='cls'){dk='cls';const k=CLS[sel]?sel:clsId(),q=CLS[k],mine=clsId()===k;for(const id in CLS){const c=CLS[id],on=clsId()===id;el(box,'opt'+(k===id?' on':''),tile(tf(icon('cls',id,c.col),0,on?bdg('check'):''),c.n,(id==='none'?'':'Lv '+ctInfo(id).lv+' · ')+(on?'Your class':c.ab||'No ability')),()=>sel=id).classList.toggle('nw',id!=='none'&&ctInfo(id).pts>0)}
-    info=dHead(tf(icon('cls',k,q.col)),q.n,(mine?'Your class · ':'')+(q.ab?'Ability: '+q.ab:'No ability'))+note(q.d)+(q.perks||[]).map(p=>row(perkIc(p,k),p)).join('');act(mine?'Your class':'Play as '+q.n,()=>{clsSet(k);sfx.good()},mine);if(k!=='none'){const I=ctInfo(k),S=ctSummary(k);if(S.length)info+=row(icon('ui','tree'),'Tree: '+S.slice(0,4).join(', ')+(S.length>4?' and '+(S.length-4)+' more':''));act(icon('ui','tree')+'Skill tree'+(I.pts?' ('+I.pts+')':''),()=>{ctV=k;ctN=null},0,I.pts?2:1)}}
+    info=dHead(tf(icon('cls',k,q.col)),q.n,(mine?'Your class · ':'')+(q.ab?'Ability: '+q.ab:'No ability'))+note(q.d)+(q.perks||[]).map(p=>row(perkIc(p,k),p)).join('');act(mine?'Your class':'Play as '+q.n,()=>{clsSet(k);sfx.good()},mine);if(k!=='none'){const I=ctInfo(k),S=ctSummary(k);if(S.length)info+=row(icon('ui','tree'),'Tree: '+S.slice(0,4).join(', ')+(S.length>4?' and '+(S.length-4)+' more':''));act(icon('ui','tree')+'Skill tree'+(I.pts?' ('+I.pts+')':''),()=>{ctV=k;ctN=null},0,I.pts?2:1);
+      /* mastery tints: a row of swatches above the class list, locked ones show the class level they need */
+      if(HCL[k]){const tn=ctTint(k),nx=CTINT.find(t=>t.lv>I.lv);sub.className='sub c4';CTINT.forEach((t,n)=>{const lk=n&&I.lv<t.lv;el(sub,'sl'+(tn===n?' on':''),swF(t.sw)+`<span>${lk?'Lv '+t.lv:t.n}</span>`,()=>{ctTintSet(k,n);sfx.good()},lk).title=lk?t.n+' tint: reach class level '+t.lv:t.n+(n?' tint':' (class colours)')});
+        info+=row(icon('ui','star'),'Mastery tint: '+CTINT[tn].n+(nx?' · next at level '+nx.lv:' · all unlocked')+(mine?'':' · shows when you play as '+q.n))}}}
   else if(tab==='pet'){const k=sel==='none'||PET[sel]?sel:save.pet;el(box,'opt'+(k==='none'?' on':''),tile(tf(icon('pet','none'),0,save.pet==='none'?bdg('check'):''),'No pet',save.pet==='none'?'Chosen':'Free'),()=>sel='none');
     for(const id in PET){const q=PET[id],on=save.pet===id,own=petOwn(id);el(box,'opt'+(k===id?' on':''),tile(tf(icon('pet',id,q.col),0,on?bdg('check'):own?'':bdg('lock')),q.n,on?'With you · Lv '+petLv(id):own?'Owned · Lv '+petLv(id):coinH(q.c)),()=>sel=id)}
     if(k==='none'){info=dHead(tf(icon('pet','none')),'No pet',save.pet==='none'?'Chosen':'Free')+note('Go on the run alone.');act(save.pet==='none'?'No pet out':'Leave pet at home',()=>{petSet('none');sfx.good()},save.pet==='none')}

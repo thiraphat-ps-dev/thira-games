@@ -18,7 +18,7 @@ Goal: no two stages play the same, and stage 8 is not the end of the game.
 
 ## Phase 2: Depth (now, playtest next)
 
-- **Classes (done, tints left):** 2 new classes with 15-node skill trees: the Stormcaller (Static arcs, Thunderhead) and the Trapper (Hunter's mark, Snare Field). Still to do: class mastery levels that unlock cosmetic tints, and class looks on the hero for the two new classes.
+- **Classes (done):** 2 new classes with 15-node skill trees: the Stormcaller (Static arcs, Thunderhead) and the Trapper (Hunter's mark, Snare Field), each with its own hero look. Class mastery tints: Ash, Gilded and Eclipse unlock at class level 10, 20 and 30 and are picked in the Class tab.
 - **Monsters (done):** 4 new monster types that each need a different answer. The Warden (Switchyard) shields up to 6 zombies from behind the pack, so you push in and kill it. The Splitter (Scrap Cathedral) buds a copy when chipped by small hits, so heavy hits win. The Stalker (Fogbound Dock, Overgrown Rooftops) creeps in unseen and lunges after a short tell, so you keep moving. The Mender (Midnight Depot) tethers to the toughest zombie and heals it, so you go round and get to it.
 - **Gear (done):** 2 new item sets, Greenhouse (Overgrown Rooftops) and Night Watch (Midnight Depot). A reforge rerolls one second stat of a piece, in the bag or worn. Item lock was already in; a full bag no longer sells a locked piece.
 - **Pets (done):** pets level up to 10 from kills (+10% to their job a level) and carry one picked ability: Scavenger, Bodyguard (level 4) or Pack Howl (level 7).
