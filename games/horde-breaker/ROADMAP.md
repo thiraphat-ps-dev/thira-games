@@ -16,12 +16,13 @@ Goal: no two stages play the same, and stage 8 is not the end of the game.
 | **Endgame** | Rift mode unlocks after stage 8. It is an endless run of escalating floors with random modifiers, its own best-floor record, and better loot as it goes deeper. A daily seeded run uses the same map and modifiers for everyone that day. |
 | **Systems and quality of life** | A settings panel with music and effects volume, screen shake, damage numbers, graphics quality and reduced motion. Achievements, about 30 of them, with small rewards. Fix the small memory creep between runs. Add a save version and migration. |
 
-## Phase 2: Depth (now)
+## Phase 2: Depth (now, playtest next)
 
-- **Classes:** 2 new classes with skill trees. Class mastery levels unlock cosmetic tints.
+- **Classes (done, tints left):** 2 new classes with 15-node skill trees: the Stormcaller (Static arcs, Thunderhead) and the Trapper (Hunter's mark, Snare Field). Still to do: class mastery levels that unlock cosmetic tints, and class looks on the hero for the two new classes.
 - **Monsters (done):** 4 new monster types that each need a different answer. The Warden (Switchyard) shields up to 6 zombies from behind the pack, so you push in and kill it. The Splitter (Scrap Cathedral) buds a copy when chipped by small hits, so heavy hits win. The Stalker (Fogbound Dock, Overgrown Rooftops) creeps in unseen and lunges after a short tell, so you keep moving. The Mender (Midnight Depot) tethers to the toughest zombie and heals it, so you go round and get to it.
-- **Gear:** 2 new item sets. Items get a reforge so a near-perfect drop can be finished. An item lock stops it being sold by accident.
-- **Pets:** pets level up, and one pet ability is picked per run.
+- **Gear (done):** 2 new item sets, Greenhouse (Overgrown Rooftops) and Night Watch (Midnight Depot). A reforge rerolls one second stat of a piece, in the bag or worn. Item lock was already in; a full bag no longer sells a locked piece.
+- **Pets (done):** pets level up to 10 from kills (+10% to their job a level) and carry one picked ability: Scavenger, Bodyguard (level 4) or Pack Howl (level 7).
+- **Difficulty (done, needs a playtest):** monster health and damage now grow with stage level and tier (DIF in the game file). Depot is a real fight for mid gear; Fogbound Dock and Switchyard are still easy for a geared player.
 
 ## Phase 3: More world
 
