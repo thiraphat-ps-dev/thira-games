@@ -3275,6 +3275,7 @@ function ctTick(dt){const c=CT.r,B=lvl.boss,bIn=(x,z,r)=>B.on&&B.hp>0&&(B.x-x)**
     for(const o of zs)if(o.hp>0)dot(o.x,o.z,o.el?6:3,o.idle?'#a35d55':'#ff5a4a');if(L.boss.on)dot(L.boss.x,L.boss.z,9,'#ff3b6b');
     for(const it of items)if(it.it&&RAR[it.it.r])dot(it.x,it.z,4,RAR[it.it.r][1]);
     if(L.mk&&!(r&&!L.boss.on)){dot(L.mk.x,L.mk.z,7,'#ffd34a')}
+    if(MC.g&&!MC.on&&MC.land){const x=X(MC.x),z=Z(MC.z),s=8+Math.sin(time*5)*1.5;g.fillStyle='#3ff0ff';g.beginPath();g.moveTo(x,z-s);g.lineTo(x+s,z);g.lineTo(x,z+s);g.lineTo(x-s,z);g.closePath();g.fill();g.lineWidth=2.5;g.strokeStyle='#0c0e14';g.stroke()}
     dot(P.x,P.z,7,'#0c0e14');dot(P.x,P.z,5,'#fff')};
   const tick=()=>{const on=!!lvl&&state!=='menu';if(mm.hidden===on)mm.hidden=!on;const o=on&&state!=='lose'&&lvl.mk;let show=false;
     if(o){const w=fxE.clientWidth,h=fxE.clientHeight,a=screen(P.x,12,P.z,w,h),hx=a[0],hy=a[1],b=screen(o.x,12,o.z,w,h);let tx=b[0],ty=b[1];if(!b[2]){tx=w-tx;ty=h}const dx=tx-hx,dy=ty-hy,d=Math.hypot(dx,dy);
@@ -4581,8 +4582,8 @@ function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;cal
    The old HUD restart button lives in the pause card now, so a stray tap can no longer throw a run away. */
 {const touch=()=>matchMedia('(hover:none),(pointer:coarse)').matches,kc=k=>`<kbd>${k}</kbd>`;
   let pPrev='run';
-  const ctl=()=>touch()?[['Move','Drag anywhere'],['Shoot','Automatic'],['Run · Jump · Dash','Buttons on the right; they use the blue bar'],['Level up','Green gems, then pick a skill'],['Gear','Character and bag, top right']]
-    :[['Move',kc('W')+kc('A')+kc('S')+kc('D')+' or arrows, or drag',1],['Shoot','Automatic, nearest zombie in the ring',1],['Run · Jump · Dash',kc('Shift')+kc('Space')+kc('E')+' use the blue stamina bar',1],['Level up','Green gems; pick a skill with '+kc('1')+kc('2')+kc('3'),1],['Swap · Item · Class',kc('Q')+kc('F')+kc('G'),0],['Active skills',kc('1')+kc('2'),0],['Gear',kc('C')+' character, '+kc('I')+' inventory',1],['Zoom',kc('+')+kc('-'),0],['Pause',kc('P')+' or '+kc('Esc'),1]];
+  const ctl=()=>touch()?[['Move','Drag anywhere'],['Shoot','Automatic'],['Run · Jump · Dash','Buttons on the right; they use the blue bar'],['Level up','Green gems, then pick a skill'],['Vanguard Frame','Tap Board beside it; Jump is its blade, Dash its thrusters'],['Gear','Character and bag, top right']]
+    :[['Move',kc('W')+kc('A')+kc('S')+kc('D')+' or arrows, or drag',1],['Shoot','Automatic, nearest zombie in the ring',1],['Run · Jump · Dash',kc('Shift')+kc('Space')+kc('E')+' use the blue stamina bar',1],['Level up','Green gems; pick a skill with '+kc('1')+kc('2')+kc('3'),1],['Swap · Item · Class',kc('Q')+kc('F')+kc('G'),0],['Active skills',kc('1')+kc('2'),0],['Vanguard Frame',kc('X')+' board or leave · '+kc('Space')+' blade · '+kc('E')+' thrusters',0],['Gear',kc('C')+' character, '+kc('I')+' inventory',1],['Zoom',kc('+')+kc('-'),0],['Pause',kc('P')+' or '+kc('Esc'),1]];
   const ctlH=short=>'<dl class="ctl">'+ctl().filter(r=>!short||r[2]!==0).map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')+'</dl>';
   /* pause card */
   $('end').insertAdjacentHTML('afterend','<div class="ov" id="pause" hidden><div class="card"><h2>Paused</h2><p id="psTxt"></p><button class="play" id="psGo">'+icon('ui','play')+'<span>Resume</span></button><div class="endb"><button class="play alt" id="psRe">'+icon('ui','reset')+'<span>Restart</span></button><button class="play alt" id="psMenu"><span>Menu</span></button></div><details class="psc"><summary>Controls</summary><div id="psCtl"></div></details></div></div>');
@@ -4735,6 +4736,193 @@ function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;cal
     D.dataset.k='cls'}
   {const p1=paintMenu;paintMenu=function(...a){const r=p1(...a);try{rfLobby()}catch(e){}return r}}
   /* ---------- end Rift mode and the daily run ---------- */
+  /* ---------- Vanguard Frame: a rideable mech ----------
+     Self-contained block. A Frame is dropped into some maps (mcPlan): always on the boss map of every second stage and of Rift boss floors, now and then on a route map
+     (from its second zone on), and from the date's seed in the daily run. Walk up to it and press X (or tap Board) to climb in; X again climbs out and the Frame waits.
+     While piloting (MC.on) the hero takes no damage: hits go to the Frame's own health. It has an energy cell that runs down while it is piloted. When either runs out
+     the Frame bursts (a blast that clears the zombies around it) and the hero is thrown clear with a short spell of invulnerability.
+     Controls keep their keys: the gun is replaced by the rail cannon (same auto-aim rule as the gun, but the torso has to turn to the target and the shot pierces a whole line),
+     Jump (Space) is the blade sweep, Dash (E) is the thruster dash. Walking into small zombies crushes them. Passive skills, drones, pets, active skills and the class ability
+     keep working from the cockpit; damage is the larger of the hero's damage and the map's zombie health, so it is worth boarding on stage 8 and not a win button on stage 1.
+     Model: one merged fine-block geometry per rigid bone (same bake as the hero: vPol edges, voxGeo corner shade, half resolution on lowQ), posed by rotating the bones.
+     It hooks in by wrapping buildLevel, exMap, update, damage, shoot, slash, doJump, doDash, lose, anHero, render and hud; the only edits outside it are the minimap mark and the controls list.
+     Nothing is saved except two achievements (achEv 'mech', 'stomp'). Tests: MC.auto=1 drops a Frame beside the hero on every map and boards it; mcDrop(x,z) drops one now. */
+  var MC={g:null,on:0,auto:0,plan:null,near:0};
+  const MCV=2,MCR=235,MCS=11,MCSEAT=[0,-2,6],MCK=.72,MCM=VM.clone(),
+    /* bones in world units: [parent, x, y, z] from the parent's pivot */
+    MCB={hips:[null,0,0,0],torso:['hips',0,16,0],head:['torso',0,35,-8],canopy:['torso',0,31,-4],padL:['torso',-32,22,-2],padR:['torso',32,22,-2],
+      upL:['torso',-33,14,-2],upR:['torso',33,14,-2],foreL:['upL',0,-18,0],foreR:['upR',0,-18,0],blade:['foreL',0,-30,0],shield:['foreL',-9,-12,0],
+      thrL:['torso',-10,8,-26],thrR:['torso',10,8,-26],flL:['thrL',0,-16,0],flR:['thrR',0,-16,0],finL:['torso',-14,25,-23],finR:['torso',14,25,-23],
+      thighL:['hips',-19,-2,0],thighR:['hips',19,-2,0],shinL:['thighL',0,-26,0],shinR:['thighR',0,-26,0],footL:['shinL',0,-27,0],footR:['shinR',0,-27,0]};
+  const MCG=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.3,transparent:true,opacity:.36,depthWrite:false});MCM.emissive=new T.Color('#bfeaff');MCM.emissiveIntensity=0;MCM.roughness=.66;
+  let mcVX=null,mcId=0;const mcTQ=matchMedia('(hover:none),(pointer:coarse)');
+  /* the Frame's voxels, one Vox per bone ('+' = unlit glowing bits, '~' = see-through glass). Sizes and centres are in world units; a voxel is MCV units */
+  function mcVox(){const B={},V=k=>B[k]||(B[k]=Vox()),q=v=>Math.round(v/MCV),WH='#f2f5fa',W2='#bcc3cf',BL='#2b6cd4',B2='#1c4690',DK='#23262e',D2='#3a404d',RD='#d6362b',CY='#3ff0ff',CR='#c9ced8',GS='#8fdcff',
+      vb=(k,w,h,d,x,y,z,c,m)=>{let a=q(x-w/2),a2=Math.max(a,q(x+w/2)-1);const b=q(y-h/2),e=q(z-d/2);if(m){const t=a;a=-1-a2;a2=-1-t}V(k).box(a,b,e,a2,Math.max(b,q(y+h/2)-1),Math.max(e,q(z+d/2)-1),c)},
+      pr=(k,...a)=>{vb(k,...a);vb(k,...a,1)},lr=(k,g,...a)=>{vb(k+'R'+g,...a);vb(k+'L'+g,...a,1)};
+    /* hips and waist */
+    vb('hips',32,10,18,0,2,0,DK);vb('hips',12,14,8,0,-3,9,WH);vb('hips',4,8,2,0,-2,14,BL);pr('hips',10,14,4,15,-4,10,WH);pr('hips',10,4,6,15,-1,10,BL);pr('hips',6,12,12,19,-3,-4,W2);pr('hips',8,10,4,10,-3,-10,W2);
+    vb('hips',16,12,14,0,11,0,D2);pr('hips',2,12,2,11,11,5,CR);vb('hips+',4,2,2,0,-8,13,CY);
+    /* legs: thigh, shin (with the knee), foot */
+    lr('thigh','',14,26,14,0,-13,0,WH);lr('thigh','',16,4,16,0,-8,0,BL);lr('thigh','',6,16,2,0,-15,8,B2);lr('thigh','',16,12,18,0,0,0,DK);lr('thigh','',4,18,12,8,-13,0,W2);lr('thigh','+',4,4,20,0,0,0,CY);
+    lr('shin','',16,12,16,0,0,0,DK);lr('shin','',12,14,6,0,1,9,WH);lr('shin','',10,26,10,0,-14,0,D2);lr('shin','',12,20,4,0,-15,7,WH);lr('shin','',12,4,6,0,-8,7,BL);lr('shin','',2,22,2,7,-14,-4,CR);lr('shin','',4,10,4,7,-6,-4,DK);lr('shin','',6,10,6,0,-5,-9,W2);lr('shin','+',4,2,2,0,-21,9,CY);
+    lr('foot','',12,8,12,0,0,0,DK);lr('foot','',16,6,26,0,-6,6,WH);lr('foot','',16,2,28,0,-10,6,DK);lr('foot','',16,4,8,0,-4,14,BL);lr('foot','',8,8,8,0,-6,-10,D2);lr('foot','',4,4,4,0,-8,-15,CR);
+    for(const k of ['footL','footR'])for(const x of [-5,5]){vb(k,6,6,8,x,-7,22,D2);vb(k,6,2,4,x,-9,27,CR)}
+    /* torso: a wide chest with an open channel down the middle for the pilot, collar, back pack */
+    vb('torso',44,26,14,0,14,-8,WH);vb('torso',16,4,16,0,1,8,DK);vb('torso',16,10,4,0,-5,9,DK);vb('torso',16,10,4,0,5,16,BL);vb('torso',16,2,4,0,11,16,B2);vb('torso+',8,2,2,0,6,19,CY);
+    pr('torso',14,22,18,15,12,8,WH);pr('torso',14,4,20,15,18,8,BL);pr('torso',8,8,2,15,8,18,DK);pr('torso',8,2,2,15,6,18,D2);pr('torso',8,2,2,15,10,18,D2);pr('torso+',8,2,2,15,22,18,CY);pr('torso',14,6,12,15,26,2,WH);pr('torso',2,4,2,21,13,18,RD);
+    vb('torso',44,6,8,0,30,-12,WH);vb('torso',44,2,10,0,28,-12,BL);vb('torso',12,6,10,0,33,-8,DK);vb('torso',28,20,10,0,14,-20,DK);for(const y of [8,14,20])vb('torso',20,2,2,0,y,-26,CR);pr('torso',8,8,6,10,8,-25,D2);pr('torso',6,10,10,25,16,-2,DK);
+    /* head: twice the concept's, so it reads from the game camera: white helmet, cyan visor band, blue crest, sensor pods */
+    vb('head',16,10,16,0,6,0,WH);vb('head',12,6,2,0,5,9,DK);vb('head+',12,2,2,0,7,11,CY);vb('head',8,4,4,0,2,9,RD);vb('head',4,6,20,0,13,-2,BL);vb('head',4,4,8,0,18,-7,B2);vb('head+',4,2,2,0,12,9,'#ff5a4a');
+    pr('head',4,8,10,10,6,-1,BL);pr('head+',2,4,4,13,6,-1,CY);pr('head',2,12,2,11,16,-4,W2);pr('head',2,2,2,11,23,-4,RD);
+    /* canopy: a glass roof hinged at the collar, with a brow that comes down in front */
+    pr('canopy',2,2,24,9,1,12,DK);vb('canopy',16,2,2,0,1,1,DK);vb('canopy',20,4,2,0,0,23,DK);vb('canopy~',16,2,20,0,1,12,GS);pr('canopy~',2,4,18,9,-2,13,GS);vb('canopy+',8,2,2,0,0,25,CY);
+    /* shoulders: three stacked layers, so they are the widest thing from above */
+    lr('pad','',20,16,24,2,0,0,WH);lr('pad','',22,4,26,2,5,0,BL);lr('pad','',16,4,20,1,10,0,WH);lr('pad','',10,4,14,0,14,0,B2);lr('pad','',2,8,8,13,-1,0,RD);lr('pad','',10,10,2,2,0,-13,DK);lr('pad','+',6,6,2,2,0,-15,CY);lr('pad','+',4,2,2,7,-3,13,CY);
+    for(const z of [-6,2])lr('pad','',12,2,4,2,-9,z,DK);
+    lr('up','',10,16,10,0,-8,0,D2);lr('up','',12,8,12,0,-18,0,DK);lr('up','',4,4,14,0,-18,0,CR);
+    /* right forearm: the rail cannon (it is modelled pointing down the arm) */
+    vb('foreR',14,18,14,0,-10,0,DK);vb('foreR',16,4,16,0,-6,0,RD);vb('foreR',6,10,6,10,-10,0,BL);vb('foreR',4,8,4,0,-12,9,W2);for(const z of [-6,6])vb('foreR',4,44,4,0,-40,z,WH);vb('foreR+',4,40,8,0,-40,0,CY);
+    for(let i=0;i<5;i++)vb('foreR',8,2,16,0,-24-i*8,0,DK);vb('foreR',8,4,8,0,-63,0,DK);vb('foreR+',4,2,4,0,-66,0,'#ffffff');
+    /* left forearm, the energy blade (flat, so it shows from above) and a buckler on the outside of the arm, clear of the arm from the front */
+    vb('foreL',12,22,12,0,-11,0,WH);vb('foreL',14,4,14,0,-6,0,BL);vb('foreL',10,8,10,0,-26,0,DK);vb('foreL',16,4,4,0,-31,0,WH);
+    vb('blade+',12,50,4,0,-27,0,CY);vb('blade+',4,46,4,0,-27,0,'#ffffff');vb('blade+',8,4,4,0,-54,0,CY);vb('blade+',4,4,4,0,-58,0,CY);
+    {const S=V('shield');S.box(-2,-8,-6,-1,7,5,BL).paint(-2,-8,-6,-1,-8,5,B2).paint(-2,7,-6,-1,7,5,B2).paint(-2,-8,-6,-1,7,-6,B2).paint(-2,-8,5,-1,7,5,B2);
+      for(let j=-6;j<=5;j++)for(let k=-5;k<=4;k++){const u=Math.abs(k+.5)+(j+2)*.6;if(u>=1&&u<3)S.set(-2,j,k,WH)}S.box(-2,4,-1,-2,5,0,RD).box(0,-3,-2,0,2,1,DK)}
+    /* back: two thrusters with their flames, two swept fins */
+    lr('thr','',10,14,10,0,-7,0,D2);lr('thr','',12,4,12,0,-14,0,CR);lr('thr','+',8,2,8,0,-17,0,CY);lr('fl','+',8,8,8,0,-5,0,CY);lr('fl','+',4,10,4,0,-12,0,'#ffffff');
+    lr('fin','',4,36,10,0,18,0,WH);lr('fin','',4,6,12,0,27,0,BL);lr('fin','',4,6,6,0,38,-1,RD);lr('fin','',4,16,6,0,6,7,WH);lr('fin','+',4,30,2,0,18,-6,CY);
+    for(const k in B)if(!/[+~]$/.test(k))vPol(B[k]);return B}
+  function mcRig(){const R={root:new T.Group()};for(const k in MCB){const b=MCB[k],o=new T.Group();o.position.set(b[1],b[2],b[3]);(b[0]?R[b[0]]:R.root).add(o);R[k]=o}
+    for(const k of ['torso','upL','upR','head','hips'])R[k].rotation.order='YXZ';
+    R.padL.rotation.z=.14;R.padR.rotation.z=-.14;R.shield.rotation.y=-.5;for(const s of [-1,1]){R[s<0?'thrL':'thrR'].rotation.set(.5,0,s*.28);R[s<0?'finL':'finR'].rotation.set(-.55,s*.5,s*-.62)}return R}
+  /* one merged mesh per bone (plus an unlit one for its lights); rebuilt at half resolution when the quality drops */
+  function mcSkin(){const m=MC,J=m.J,lq=!!lowQ,lo=M=>{const o=new Map();M.forEach((c,k)=>{o.set(VK((k&127)-64>>1,((k>>7)&255)-64>>1,(k>>15)-64>>1),c)});return o};m.lq=lq;mcVX=mcVX||mcVox();
+    for(const k in MCB){const o=J[k];for(const x of o.children.filter(c=>c.userData.vx)){o.remove(x);x.geometry.dispose()}
+      for(const gk of [k,k+'+',k+'~']){const X=mcVX[gk];if(!X||!X.m.size)continue;const me=new T.Mesh(voxGeo(lq?lo(X.m):X.m,[0,0,0,0],lq?MCV*2:MCV),gk===k?MCM:gk.endsWith('~')?MCG:VGL);me.userData.vx=1;me.castShadow=gk===k;o.add(me)}}}
+  const mcMD=()=>Math.max(W.dmg,lvl.hp*1.2*(RF?RF.hpK*(rfHas('hides')?1.5:1):1));
+  /* put a Frame on the map at x,z: it falls in, lands, then waits crouched with the canopy up */
+  function mcDrop(x,z,quiet){mcClear();const m=MC,o={x,z};pushOut(o,22);const J=mcRig(),g=J.root,mx=240+2*P.max;
+    Object.assign(m,{g,J,on:0,x:o.x,z:o.z,ax:o.x,az:o.z,la:0,ta:0,hp:mx,max:mx,en:100,st:0,cv:1.15,ph:0,sp:0,dv:0,rk:{x:0,v:0},sw:0,dsh:0,dcd:0,bcd:0,fcd:0,inv:0,hit:0,bt:0,cdB:0,fall:quiet?0:1.1,land:quiet?1:0,near:0,stomp:0,did:0,ddx:0,ddz:1,spd:80,zk:1,stp:0,hd:0});
+    mcSkin();m.ring=mk(SHOCK,new T.MeshBasicMaterial({color:'#3ff0ff',transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.6,s:40,cast:false});
+    m.beam=mk(BOX,new T.MeshBasicMaterial({color:'#3ff0ff',transparent:true,opacity:.22,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:230,sx:7,sy:340,sz:7,cast:false});g.add(m.ring,m.beam);
+    m.lb=document.createElement('div');m.lb.className='pop n';m.lb.style.color='#9fe8ff';m.lb.style.display='none';fx.appendChild(m.lb);
+    g.position.set(m.x,quiet?0:520,m.z);scene.add(g);if(!quiet){pop(P.x,P.z,66,'Vanguard Frame inbound!','#9fe8ff');sfx.good()}mcPose(0,performance.now()/1000);return m}
+  /* take the hero out of the cockpit and give the hero group back to the scene */
+  function mcOut(){const m=MC;if(!m.on)return;m.on=0;m.bt=0;m.dsh=0;scene.add(hero);hero.scale.setScalar(1);hero.rotation.set(0,ha,0);hero.position.set(P.x,0,P.z);if(gun)gun.visible=true;m.zk=1}
+  /* remove the Frame and free its geometries (a new map, the menu, or it was destroyed) */
+  function mcClear(){const m=MC;mcOut();m.plan=null;m.near=0;if(!m.g)return;if(m.stomp){try{achEv('stomp',{n:m.stomp,v:m.stomp},1)}catch(e){}m.stomp=0}m.g.traverse(o=>{if(o.userData.vx)o.geometry.dispose()});m.ring.material.dispose();m.beam.material.dispose();scene.remove(m.g);m.lb.remove();m.g=m.J=m.ring=m.beam=m.lb=null;MCM.emissiveIntensity=0}
+  function mcBoard(){const m=MC;if(m.on||!m.g||!m.land||state!=='run'||m.cdB>0||P.dash>0||P.jmp>0)return;const T0=m.J.torso;m.on=1;m.bt=.7;m.inv=1;m.la=m.ta=Math.atan2(m.x-P.x,m.z-P.z)||0;m.g.rotation.y=m.la;m.g.updateMatrixWorld(true);
+    m.h0=T0.worldToLocal(new T.Vector3(P.x,0,P.z));m.hr=aW(ha-m.la);T0.add(hero);P.x=m.x;P.z=m.z;P.a=m.ta;m.spd=(W.spd||64)*1.25;blast(m.x,m.z,46,mcMD()*2,170,1);wave(m.x,m.z,60,'#3ff0ff',.4);sfx.good();tone(140,.5,'sawtooth',.05,420);
+    pop(m.x,m.z,150,'Vanguard Frame online','#9fe8ff');if(!m.was){m.was=1;achEv('mech',{n:1})}}
+  function mcExit(){const m=MC;if(!m.on||m.bt>0)return;const a=m.ta;mcOut();m.cdB=1;P.x=m.x+Math.sin(a)*34;P.z=m.z+Math.cos(a)*34;pushOut(P,6);P.inv=Math.max(P.inv,1.2);jumpT=.3;wave(P.x,P.z,26,'#3ff0ff',.3);sfx.dash()}
+  /* health or energy is gone: the Frame bursts, everything near it is thrown back and the hero lands on his feet, safe for a moment */
+  function mcBurst(why){const m=MC,x=m.x,z=m.z,d=mcMD()*12,B=lvl.boss;mcClear();P.inv=Math.max(P.inv,2.6);jumpT=.4;shk=Math.max(shk,.6);flashWv=.5;
+    boom(x,z,44,true);wave(x,z,130,'#3ff0ff',.5);wave(x,z,90,'#ffffff',.35);flare(x,50,z,'#9fe8ff',220,.5);bits(x,40,z,'#e6eaf0',14,150,1);bits(x,30,z,'#2b6cd4',8,120,1);sfx.boom();
+    blast(x,z,120,d,300,1);if(B.on&&B.hp>0&&(B.x-x)**2+(B.z-z)**2<150*150)hurtBoss(d);pop(x,z,70,why?'Energy spent: ejected!':'Frame destroyed: ejected!','#ff8a7a')}
+  function mcHurt(d){const m=MC;if(m.inv>0||m.bt>0||state!=='run')return;if(RF)d*=RF.dmK*(rfHas('heavy')?1.35:1);m.hp-=d;m.inv=.12;m.hit=1;shk=Math.max(shk,.12);if(sT<=0){sT=.09;tone(180,.08,'square',.04,70)}if(m.hp<=0)mcBurst(0)}
+  /* rail cannon: one shot down a line that goes through everything until a wall stops it */
+  function mcFire(a){const m=MC,B=lvl.boss,sx=Math.sin(a),sz=Math.cos(a),d=mcMD()*6;let len=0;while(len<MCR+30&&!inObs(P.x+sx*(len+10),P.z+sz*(len+10))&&Math.abs(P.x+sx*len)<A&&Math.abs(P.z+sz*len)<A)len+=10;
+    let n=0;for(const z of zs){if(z.hp<=0)continue;const dx=z.x-P.x,dz=z.z-P.z,t=dx*sx+dz*sz;if(t<-z.r||t>len+z.r||Math.abs(dx*sz-dz*sx)>z.r+5)continue;const cr=Math.random()<W.crit;z.kx+=sx*90/ZT[z.t].s;z.kz+=sz*90/ZT[z.t].s;hurt(z,d*(cr?2.2:1));if(n++<3){spark(z.x,13,z.z,'#9fe8ff',3,90,.3,.7);xsHit(z,null,cr)}}
+    if(lvl.nests)for(const q of lvl.nests)if(q.hp>0){const dx=q.x-P.x,dz=q.z-P.z,t=dx*sx+dz*sz;if(t>0&&t<len+16&&Math.abs(dx*sz-dz*sx)<21)hurtNest(q,d)}
+    for(const q of lvl.barrels)if(q.on){const dx=q.x-P.x,dz=q.z-P.z,t=dx*sx+dz*sz;if(t>20&&t<len&&Math.abs(dx*sz-dz*sx)<8)detonate(q)}
+    if(B.on&&B.hp>0){const dx=B.x-P.x,dz=B.z-P.z,t=dx*sx+dz*sz;if(t>-22&&t<len+22&&Math.abs(dx*sz-dz*sx)<27){hurtBoss(d*.4);spark(B.x,30,B.z,'#9fe8ff',5,110,.35,.8)}}
+    const ox=P.x+sz*31+sx*58,oz=P.z-sx*31+sz*58,ex=P.x+sx*len,ez=P.z+sz*len;eB(ox,52,oz,ex,13,ez,'#3ff0ff',11,.3);eB(ox,52,oz,ex,13,ez,'#ffffff',4,.22);eQ(ox,52,oz,'#bff4ff',60,.12);eQ(ex,13,ez,'#3ff0ff',40,.16);eR(ex,ez,'#3ff0ff',3,30,.24);
+    m.rk.v+=13;shk=Math.max(shk,.07);if(sT<=0){sT=.09;tone(1100,.2,'sawtooth',.045,90);noise(.14,.07,5200)}}
+  /* blade sweep: a wide arc in front of the torso */
+  function mcBlade(){const m=MC;if(!m.on||m.bt>0||m.bcd>0||state!=='run')return;const a=m.ta,R=82,arc=2.7,d=mcMD()*10,B=lvl.boss;m.bcd=3.2;m.sw=1;
+    for(const z of zs){if(z.hp<=0)continue;const dx=z.x-P.x,dz=z.z-P.z,r=Math.hypot(dx,dz)||1;if(r>R+z.r||Math.abs(aW(Math.atan2(dx,dz)-a))>arc/2)continue;z.kx+=dx/r*230/ZT[z.t].s;z.kz+=dz/r*230/ZT[z.t].s;hurt(z,d*(Math.random()<W.crit?2.2:1));spark(z.x,13,z.z,'#9fe8ff',2,90,.3,.7)}
+    if(B.on&&B.hp>0&&Math.hypot(B.x-P.x,B.z-P.z)<R+24)hurtBoss(d);if(lvl.nests)for(const q of lvl.nests)if(Math.hypot(q.x-P.x,q.z-P.z)<R+16)hurtNest(q,d);
+    const geo=new T.RingGeometry(.3,1,18,1,a-Math.PI/2-arc/2,arc).rotateX(-Math.PI/2),mesh=new T.Mesh(geo,new T.MeshBasicMaterial({color:'#3ff0ff',transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));
+    mesh.position.set(P.x,20,P.z);mesh.scale.setScalar(R);scene.add(mesh);parts.push({k:'slash',mesh,t:0,d:.26,own:1,geo:1});shk=Math.max(shk,.16);tone(260,.2,'sawtooth',.05,70);noise(.18,.08,4200)}
+  /* thruster dash: a short burst along the way it is walking (or facing) that throws zombies aside */
+  function mcDash(){const m=MC;if(!m.on||m.bt>0||m.dcd>0||m.dsh>0||state!=='run')return;const mv=P.mv>.05;m.ddx=mv?P.mx:Math.sin(m.la);m.ddz=mv?P.mz:Math.cos(m.la);m.la=Math.atan2(m.ddx,m.ddz);m.dsh=.36;m.dcd=4.5;m.did=++mcId;m.en=Math.max(.5,m.en-6);m.inv=Math.max(m.inv,.45);
+    wave(P.x,P.z,50,'#3ff0ff',.3);sfx.dash();tone(90,.4,'sawtooth',.05,300)}
+  function mcKey(){const m=MC;if(state!=='run')return;if(m.on)mcExit();else if(m.near)mcBoard()}
+  /* which maps get a Frame, and where it lands (p.w: 0 = at once, 1 = when the second zone opens) */
+  function mcPlan(){const m=MC,L=lvl,R=RS;m.plan=null;m.was=0;if(!L||!R)return;const boss=!L.route;let go;
+    if(m.auto)go=1;else if(RF&&RF.mode==='daily'){const r=rfRng((RF.seed^Math.imul(R.map,40503))>>>0);r();go=r()<(boss?.5:.16)}else if(RF)go=boss||Math.random()<.1;
+    else go=boss?STAGES.indexOf(stageCur().S)%2===1:Math.random()<.12;
+    if(!go)return;if(m.auto){m.plan={x:P.x+50,z:P.z,w:0,t:time+.2};return}
+    if(boss){const d=Math.hypot(L.sx,L.sz)||1,k=d>60?1:0;m.plan={x:L.sx-(k?L.sx/d:-1)*80,z:L.sz-(k?L.sz/d:0)*80,w:0,t:time+1.5}}
+    else{const Z=L.route.zones,z=Z[Math.min(1,Z.length-1)];const q=z.in||{x:z.cx,z:z.cz};m.plan={x:(q.x+z.cx)/2,z:(q.z+z.cz)/2,w:Z.length>1?1:0,t:time+2}}}
+  /* ---- one frame of the rules: before() and after() go round the game's own update ---- */
+  function mcBefore(dt){const m=MC;let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),mz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(joy&&Math.hypot(joy.x,joy.y)>.12){mx=joy.x;mz=joy.y}
+    let f=1e-6;if(m.bt<=0&&m.dsh<=0){f=m.spd/W.spd;if(Math.hypot(mx,mz)>.05){const d=aW(Math.atan2(mx,mz)-m.la);m.la=aW(m.la+clamp(d,-3.6*dt,3.6*dt));f*=Math.max(.3,Math.cos(d))}}
+    m.f=f;m.ro=runOn;m.ks=keys.shift;runOn=false;keys.shift=0;W.spd*=f}
+  function mcAfter(dt){const m=MC,L=lvl,B=L.boss;if(m.f){W.spd/=m.f;runOn=m.ro;keys.shift=m.ks;m.f=0}if(state!=='run'||!m.on)return;
+    m.inv-=dt;m.bcd-=dt;m.dcd-=dt;m.fcd-=dt;if(m.bt>0)m.bt-=dt;
+    if(m.dsh>0){m.dsh-=dt;P.x+=m.ddx*m.spd*3.3*dt;P.z+=m.ddz*m.spd*3.3*dt;P.mv=1;P.mx=m.ddx;P.mz=m.ddz;if(frame%2===0)glow(P.x,4,P.z,'#3ff0ff',44,.3)}
+    pushOut(P,13);m.x=P.x;m.z=P.z;const md=mcMD();
+    /* contact: small zombies under a moving Frame are crushed, big ones are shouldered aside; a dash throws everything */
+    {const dash=m.dsh>0,mv=dash||(P.mv>.3&&m.bt<=0),R0=dash?26:17;if(mv)for(const z of zs){if(z.hp<=0||z.born>0)continue;const dx=z.x-P.x,dz=z.z-P.z,rr=R0+z.r;if(dx>rr||dx<-rr||dz>rr||dz<-rr)continue;const d2=dx*dx+dz*dz;if(d2>rr*rr)continue;
+        const d=Math.sqrt(d2)||1,big=ZT[z.t].s>1.5||z.el||z.ch;if(dash){if(z.mcD!==m.did){z.mcD=m.did;z.kx+=dx/d*240+m.ddx*120;z.kz+=dz/d*240+m.ddz*120;hurt(z,md*4)}}
+        else if(!(z.mcT>time)){z.mcT=time+.45;z.kx+=dx/d*(big?70:150);z.kz+=dz/d*(big?70:150);hurt(z,md*(big?1.5:5));if(z.hp<=0){m.stomp++;if(pops.length<20&&m.stomp%10===0)pop(P.x,P.z,150,m.stomp+' crushed','#9fe8ff',1)}}}}
+    /* aim like the gun does (nearest in range, the boss first unless something is on top of the hero; packs behind a gate that is still shut are left alone), but the torso has to turn there before the cannon fires */
+    {let tg=null,td=MCR*MCR;const zc=RS&&L.route?RS.zc:99;for(const z of zs){if(z.hp<=0||z.zn>zc)continue;const d=(z.x-P.x)**2+(z.z-P.z)**2-z.r*z.r;if(d<td){td=d;tg=z}}
+      if(B.on&&B.hp>0){const d=(B.x-P.x)**2+(B.z-P.z)**2-400;if(d<td||(d<MCR*MCR&&td>60*60)){td=d;tg=B}}if(L.nests)for(const q of L.nests)if(q.hp>0){const d=(q.x-P.x)**2+(q.z-P.z)**2-256;if(d<td){td=d;tg=q}}
+      const want=tg?Math.atan2(tg.x-P.x,tg.z-P.z):m.la,d=aW(want-m.ta);m.ta=aW(m.ta+clamp(d,-3.2*dt,3.2*dt));P.a=m.ta;if(tg&&Math.abs(d)<.14&&m.fcd<=0&&m.bt<=0&&m.dsh<=0){m.fcd=.62;mcFire(want);if(state!=='run'||!m.on)return}}
+    m.en-=1.8*dt;if(m.en<=0)mcBurst(1)}
+  function mcWait(dt){const m=MC,p=m.plan;if(p&&time>=p.t&&(!p.w||(RS&&RS.zc>=1))){m.plan=null;mcDrop(p.x,p.z)}if(!m.g||m.on)return;m.cdB-=dt;
+    if(m.fall>0){m.fall-=dt;if(m.fall<=0){m.land=1;wave(m.x,m.z,90,'#3ff0ff',.5);smoke(m.x,3,m.z,8,40);shk=Math.max(shk,.35);sfx.thud();glow(m.x,2,m.z,'#3ff0ff',110,.4)}}
+    m.near=m.land&&(P.x-m.x)**2+(P.z-m.z)**2<52*52?1:0;if(m.auto&&m.land){P.x=m.x+30;P.z=m.z;mcBoard()}}
+  /* ---- the pose for this frame (nothing here changes the rules) ---- */
+  function mcPose(dt,t){const m=MC,J=m.J,on=m.on;if(m.lq!==!!lowQ)mcSkin();
+    let sp=0;if(dt>1e-4){sp=Math.hypot(m.x-m.ax,m.z-m.az)/dt;if(sp>700)sp=0}m.ax=m.x;m.az=m.z;m.sp+=(sp-m.sp)*aK(12,dt);
+    const dsh=m.dsh>0?1:0;m.dv+=(dsh-m.dv)*aK(dsh?30:7,dt);m.st+=((on?1:0)-m.st)*aK(on?4.5:3,dt);m.cv+=((on?(m.bt>0?1.2:.3):1.15)-m.cv)*aK(6,dt);m.zk+=((on?1.16:1)-m.zk)*aK(3,dt);
+    const st=m.st,w=Math.min(1,m.sp/60)*st*(1-m.dv),p0=m.ph;m.ph=(m.ph+m.sp*dt/76*A2*(1-m.dv))%A2;aSp(m.rk,0,15,.42,dt);m.sw=Math.max(0,m.sw-dt*2.4);m.hit=Math.max(0,m.hit-dt*5);MCM.emissiveIntensity=m.hit*.55;
+    const rk=clamp(m.rk.x,-.4,1.2),br=Math.sin(t*1.7),fy=m.fall>0?520*Math.pow(Math.max(0,m.fall-.12)/.98,2):0;
+    /* reverse-jointed legs: the thigh swings, the shin folds on the way forward, the foot stays flat; the hips ride on whichever foot is lower */
+    let hy=0;for(let i=0;i<2;i++){const p=(m.ph/A2+i*.5)%1,du=.56;let c,lf=0;if(p<du)c=1-2*p/du;else{const s=(p-du)/(1-du);c=-1+2*s*s*(3-2*s);lf=Math.sin(Math.PI*s)}
+      let a1=-.62-.44*c*w-.12*lf*w,a2=1.3+.62*lf*w;a1+=(-1.1-a1)*(1-st);a2+=(2.1-a2)*(1-st);a1+=((i?-.15:.2)-a1)*m.dv;a2+=((i?1.05:1.55)-a2)*m.dv;
+      const TH=i?J.thighR:J.thighL,SH=i?J.shinR:J.shinL,FT=i?J.footR:J.footL;TH.rotation.x=a1;SH.rotation.x=a2;FT.rotation.x=-(a1+a2)+.45*lf*w*(c<0?1:-.2)+.55*m.dv;
+      const y=26*Math.cos(a1)+27*Math.cos(a1+a2)+MCS;if(y>hy)hy=y;
+      /* a foot comes down: dust and a small thud */
+      if(on&&w>.4&&dt>0&&(p0/A2+i*.5)%1>p+.5){const sx=Math.sin(m.la),sz=Math.cos(m.la),s=i?1:-1;smoke(m.x+sz*19*s+sx*14,2,m.z-sx*19*s+sz*14,2,12);shk=Math.max(shk,.045);if(kT<=0){kT=.12;tone(70,.1,'triangle',.05,40)}}}
+    m.g.position.set(m.x,fy,m.z);m.g.rotation.y=m.la;J.hips.position.y=hy+2+7*m.dv+br*.4*st;J.hips.rotation.set(.04*w-.25*m.dv,0,Math.sin(m.ph)*.05*w);
+    /* torso follows the aim; arms: cannon kicks back, the blade arm sweeps across */
+    const q=m.sw>0?1-m.sw:1,e=m.sw>0?1-(1-Math.min(1,q/.55))**3:0,sws=m.sw>0?Math.sin(Math.min(1,q/.8)*Math.PI):0,idle=Math.sin(t*1.3)*.03;
+    J.torso.rotation.set(.05*w+.32*m.dv-.07*rk+.3*(1-st)+br*.01,aW(m.ta-m.la)+(m.sw>0?(.55-1.3*e)*sws:0)+idle*st,-Math.sin(m.ph)*.03*w);J.torso.position.y=MCB.torso[2]-1.5*rk*st;
+    J.head.rotation.set(.35*(1-st)-.05*rk,Math.sin(t*.7)*.25*st*(1-w),0);J.canopy.rotation.x=-m.cv;
+    J.upR.rotation.set(-.28+.22*rk-.5*(1-st)+idle,0,-.1);J.foreR.rotation.x=-1.02-.12*rk+.9*(1-st);J.foreR.position.z=-6*rk;
+    J.upL.rotation.set(-.5+.55*(1-st)-.75*sws+Math.sin(m.ph)*.1*w,(1.25-2.5*e)*sws,.1+.25*sws);J.foreL.rotation.x=-.78+.75*(1-st)-.2*sws;
+    J.blade.visible=st>.3;J.blade.scale.set(1+.3*sws,Math.max(.02,(st-.3)/.7)*(1+.35*sws),1);
+    J.padL.position.y=MCB.padL[2]+.8*br*st+2*sws;J.padR.position.y=MCB.padR[2]+.8*br*st+1.5*rk;
+    for(const s of [-1,1]){const F=J[s<0?'flL':'flR'],N=J[s<0?'thrL':'thrR'],Fn=J[s<0?'finL':'finR'];F.visible=st>.5;F.scale.set(1+.3*m.dv,.35+.5*w+2.6*m.dv+.12*Math.sin(t*43+s),1+.3*m.dv);N.rotation.x=.5+.25*w+.5*m.dv;Fn.rotation.set(-.55-.25*m.dv-.06*w+idle,s*(.5+.25*m.dv),s*(-.62-.2*m.dv))}
+    /* the pilot: the hero group itself rides in the chest (during boarding it hops from the ground to the seat) */
+    if(on){const u=m.bt>0?clamp(1-m.bt/.7,0,1):1,k=u*u*(3-2*u),h=m.h0;if(gun)gun.visible=false;hero.scale.setScalar(1+(MCK-1)*k);hero.rotation.set(0,(1-k)*m.hr,0);
+      hero.position.set(h.x+(MCSEAT[0]-h.x)*k,h.y+(MCSEAT[1]-h.y)*k+Math.sin(u*Math.PI)*34*(u<1?1:0),h.z+(MCSEAT[2]-h.z)*k)}
+    {const wt=!on&&m.land;m.ring.visible=m.beam.visible=wt;if(wt){m.ring.scale.setScalar(40+Math.sin(t*4)*5);m.ring.rotation.y=-m.la;m.beam.material.opacity=.16+.08*Math.sin(t*3)}}}
+  /* ---- hooks ---- */
+  {const b0=buildLevel;buildLevel=function(...a){mcClear();return b0(...a)}}
+  {const e0=exMap;exMap=function(...a){const r=e0(...a);mcPlan();return r}}
+  {const u0=update;update=function(dt,...a){const m=MC;if(!m.g&&!m.plan&&!m.auto)return u0(dt,...a);const run=state==='run';if(run&&m.on)mcBefore(dt);const r=u0(dt,...a);if(m.on||m.f)mcAfter(dt);if(run&&state==='run'&&lvl)mcWait(dt);return r}}
+  {const d0=damage;damage=function(d,...a){if(MC.on){mcHurt(d);return}return d0(d,...a)}}
+  {const s0=shoot;shoot=function(...a){if(!MC.on)return s0(...a)}}{const s0=slash;slash=function(...a){if(!MC.on)return s0(...a)}}
+  {const j0=doJump;doJump=function(...a){if(MC.on)return mcBlade();return j0(...a)}}{const q0=doDash;doDash=function(...a){if(MC.on)return mcDash();return q0(...a)}}
+  {const l0=lose;lose=function(...a){mcOut();return l0(...a)}}
+  {const a0=anHero;anHero=function(dt,t){a0(dt,t);if(MC.g)mcPose(state==='pause'||state==='pick'?0:dt,t)}}
+  {const r0=render;render=function(dt){const m=MC;if(!m.g||!lvl||state==='menu')return r0(dt);const z0=zm,g0=W.range;zm*=m.zk;if(m.on)W.range=MCR;try{r0(dt)}finally{zm=z0;W.range=g0}
+    const w=stage.clientWidth,h=stage.clientHeight,lb=m.lb;
+    if(m.on){const [x,y,ok]=screen(m.x,150,m.z,w,h);if(ok&&state!=='lose'){$('life').style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;$('stam').style.transform=`translate(${x}px,${y}px) translate(-50%,2px)`;const r=clamp(m.hp/m.max,0,1);$('hHp').style.width=r*100+'%';$('hHp').style.background=r>.3?'#dfe8ff':'#e8452f';$('hSt').style.width=clamp(m.en,0,100)+'%';$('hSt').style.background=m.en>25?'#3ff0ff':'#ff7a4a'}}
+    const show=!m.on&&m.land&&state!=='lose'&&state!=='win';if(show){const [x,y,ok]=screen(m.x,96,m.z,w,h),tx=m.near&&!mcTQ.matches?'Board: X':'Vanguard Frame';if(lb.textContent!==tx)lb.textContent=tx;lb.style.display=ok&&x>-40&&x<w+40?'':'none';lb.style.transform=`translate(${clamp(x,90,Math.max(90,w-90))}px,${y}px) translate(-50%,-50%)`}else if(lb.style.display!=='none')lb.style.display='none'}}
+  /* HUD: Frame health and energy, the three abilities with their cooldowns, and the Board / Exit button (X) */
+  $('swap').insertAdjacentHTML('beforebegin','<div id="mcH" hidden aria-label="Vanguard Frame"><b><span>Vanguard Frame</span><span id="mcT"></span></b><div class="bar mhp"><i id="mcHp"></i></div><div class="bar men"><i id="mcEn"></i></div><div class="mcA"><span>Rail<small>auto</small></span><span id="mcA1"><i></i><em>Blade</em><small>Space</small></span><span id="mcA2"><i></i><em>Dash</em><small>E</small></span></div></div><button class="mini mc" id="mcB" aria-label="Board or leave the Vanguard Frame (X)" hidden><span id="mcBT">Board</span><small>X</small></button>');
+  document.head.insertAdjacentHTML('beforeend','<style>#mcH{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);z-index:1;width:250px;padding:6px 9px 7px;border-radius:12px;background:#12141ce8;border:2px solid #3ff0ff80;pointer-events:none;display:grid;gap:4px}#mcH[hidden]{display:none}'+
+    '#mcH b{display:flex;justify-content:space-between;font:14px/1 var(--hd);color:#bfeaff}#mcH .bar{height:12px}#mcH .bar.men{height:7px}#mcHp{background:linear-gradient(#f4f8ff,#8fb4ff)}#mcEn{background:#3ff0ff}'+
+    '.mcA{display:flex;gap:4px}.mcA span{position:relative;flex:1;overflow:hidden;text-align:center;border-radius:7px;background:#ffffff14;border:1px solid #ffffff2e;font:12px/1.1 var(--hd);padding:3px 0 2px;color:#fff}.mcA em{position:relative;font-style:normal}.mcA small{position:relative;display:block;font:800 10px/1.2 var(--bd);color:var(--mu)}.mcA i{position:absolute;left:0;right:0;bottom:0;height:0;background:#000c}'+
+    '.mini.mc{left:50%;bottom:186px;width:132px;height:46px;margin-left:-66px;border-color:#3ff0ff;background:#123044f0}.mini.mc.go{animation:mcP 1s infinite}@keyframes mcP{50%{box-shadow:0 4px 0 #0006,0 0 0 6px #3ff0ff55}}.stage.m #mcH{display:none}'+
+    '@media(hover:none){.mcA small{display:none}}@media(max-width:640px){#mcH{left:8px;bottom:auto;top:252px;transform:none;width:190px}.mini.mc{left:auto;right:8px;margin-left:0;bottom:auto;top:366px;width:96px}}'+
+    '@media(orientation:landscape) and (max-height:520px){#mcH{left:50%;top:auto;bottom:30px;transform:translateX(-50%);width:210px;padding:4px 8px 5px;gap:3px}#mcH b{font-size:12px}.mini.mc{left:50%;right:auto;margin-left:-60px;top:auto;bottom:118px;width:120px}}@media(prefers-reduced-motion:reduce){.mini.mc.go{animation:none}}</style>');
+  $('mcB').addEventListener('pointerdown',e=>{e.preventDefault();audio();mcKey()});
+  addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&!e.repeat&&e.key.toLowerCase()==='x')mcKey()});
+  {const h0=hud;let jl='';hud=function(){h0();const m=MC,H=$('mcH'),Bn=$('mcB'),live=state==='run'||state==='pause'||state==='pick',on=!!m.on&&live,can=!m.on&&!!m.g&&!!m.near&&state==='run',sb=(on&&m.bt<=0)||can;
+    if(H.hidden===on)H.hidden=!on;if(Bn.hidden===sb)Bn.hidden=!sb;const l=on?'Blade':'Jump';if(l!==jl){jl=l;$('jump').firstChild.textContent=l}if(!on&&!can)return;
+    {const t=on?'Exit':'Board',e=$('mcBT');if(e.textContent!==t){e.textContent=t;Bn.classList.toggle('go',!on)}}if(!on)return;
+    $('mcHp').style.width=clamp(m.hp/m.max,0,1)*100+'%';$('mcEn').style.width=clamp(m.en,0,100)+'%';{const t=Math.max(0,Math.ceil(m.hp))+' · '+Math.max(0,Math.ceil(m.en/1.8))+'s',e=$('mcT');if(e.textContent!==t)e.textContent=t}
+    $('mcA1').firstChild.style.height=clamp(m.bcd/3.2,0,1)*100+'%';$('mcA2').firstChild.style.height=clamp(m.dcd/4.5,0,1)*100+'%';$('dashCd').style.height=clamp(m.dcd/4.5,0,1)*100+'%'}}
+  ACH.push({id:'mc1',g:'Vanguard Frame',n:'Suit Up',d:'Pilot a Vanguard Frame.',goal:1,val:()=>acN('mech'),r:{c:80}},{id:'mc2',g:'Vanguard Frame',n:'Underfoot',d:'Crush 60 zombies under one Frame.',goal:60,val:()=>acM('stomp'),r:{c:200}});
+  /* ---------- end Vanguard Frame ---------- */
 requestAnimationFrame(loop);
 }
 }
