@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mow Rush</title>
-<meta name="claude:search" content="Mow Rush is a 3D lawn mowing game from Thira Games, styled after mobile game ads. Drag or use WASD to drive a mower over tall grass and leave clean light and dark stripes behind you. Fill your grass bag, empty it into the pickup truck for coins, find coins hidden in the grass, and dodge trees, gnomes, flower beds and a playful dog. Spend coins on a wider blade, a faster engine and a bigger bag; the blade upgrades turn your push mower into a ride-on mower and then a tractor. Endless lawns: backyard, park, golf course and stadium, getting bigger as you go.">
+<meta name="claude:search" content="Mow Rush is a 3D lawn mowing game from Thira Games, styled after mobile game ads. Drag or use WASD to drive a mower straight where you point; thick swaying grass gets cut down to short stubble in light and dark stripes. Every blade pays coins, and mowing fresh grass non-stop builds a combo up to x5. Find coins hidden in the grass and dodge trees, gnomes, flower beds and a playful dog. Upgrade the blade, engine and clipping value; the blade turns your push mower into a ride-on mower and then a tractor. Endless lawns: backyard, park, golf course and stadium.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -37,13 +37,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .btns{display:flex;gap:6px;pointer-events:auto}
 .btns button{width:44px;height:44px;border:0;border-radius:50%;background:linear-gradient(#1f4a26dd,#10261add);box-shadow:inset 0 0 0 2px #ffffff26,0 3px 0 #0000004d;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
 .btns button:active{transform:translateY(2px)}
-.bagp{position:absolute;left:10px;top:66px;z-index:1;pointer-events:none}
-.bagp .bb{width:78px;height:10px;border-radius:8px;background:#00000059;overflow:hidden;box-shadow:inset 0 2px 2px #0006}
-.bagp .bb i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(#ffffff70,#fff0 55%),linear-gradient(90deg,#9be05e,#ffc23d);transition:width .1s}
-.bagp span{font-size:15px}
-.bagp.full{animation:pulse .7s ease-in-out infinite}
-.bagp.full .bb i{background:linear-gradient(#ffffff70,#fff0 55%),#ff5a3d}
-@keyframes pulse{50%{transform:scale(1.08);filter:drop-shadow(0 0 10px #ff5a3d)}}
+.combo{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:1;pointer-events:none;padding:5px 12px;font-size:22px;color:#ffd23d;background:linear-gradient(#c2410cdd,#7c2d12dd)}
+.combo[hidden]{display:none}
+.combo .cb{width:56px;height:8px;border-radius:6px;background:#0005;overflow:hidden}
+.combo .cb i{display:block;height:100%;width:0;background:#ffd23d;border-radius:6px}
+.combo.pulse{animation:cup .35s cubic-bezier(.3,1.8,.5,1)}
+@keyframes cup{0%{transform:translateX(-50%) scale(.6)}100%{transform:translateX(-50%) scale(1)}}
 .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 120% 90% at 50% 52%,transparent 60%,#1b3a1640 86%,#10240c70 100%),linear-gradient(#fff6d61f,transparent 28%)}
 .flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,#fff8dc,#fff8dc00 70%);opacity:0}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -87,7 +86,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .up button:not(:disabled):active{transform:translateY(2px);box-shadow:0 1px 0 #23702e}
 .play{border:0;border-radius:999px;background:linear-gradient(#ffffff38,#fff0 50%),var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 38px;cursor:pointer;box-shadow:0 5px 0 #a02a19,0 8px 18px #e8452f55;-webkit-text-stroke:3px #a02a19;paint-order:stroke fill}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
-@media(prefers-reduced-motion:reduce){.track i,.bagp .bb i{transition:none}.hint i,.bagp.full,.bump,.card{animation:none}.toast{transition:none}}
+@media(prefers-reduced-motion:reduce){.track i{transition:none}.hint i,.combo.pulse,.bump,.card{animation:none}.toast{transition:none}}
 </style>
 </head>
 <body>
@@ -104,12 +103,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
     <div class="goal"><div><span id="gName">Backyard 1</span><span id="gNum">0%</span></div><div class="track"><i id="gBar"></i></div></div>
     <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart lawn">↺</button></span>
   </div>
-  <div class="pill bagp" id="bagP"><svg viewBox="0 0 24 24"><path d="M5 9h14l-1.5 11h-11z" fill="#4f9d3a" stroke="#2c6420" stroke-width="1.5"/><path d="M8 9V7a4 4 0 018 0v2" fill="none" stroke="#2c6420" stroke-width="2"/><path d="M8 14l2 2 2-3 2 3 2-2" stroke="#b8f07c" stroke-width="1.5" fill="none"/></svg><span class="bb"><i id="bagBar"></i></span><span id="bagTxt">0/150</span></div>
+  <div class="pill combo" id="combo" hidden><span id="comboTxt">x2</span><span class="cb"><i id="comboBar"></i></span></div>
   <div class="ov" id="intro"><div class="card">
     <svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="40" width="56" height="18" rx="6" fill="#7cc04c"/><path d="M4 46h56" stroke="#9ad662" stroke-width="6"/><path d="M6 40l3-9 3 9 3-11 3 11 3-8 3 8" fill="#3f8f2f"/><rect x="26" y="30" width="28" height="12" rx="6" fill="#e8452f"/><rect x="30" y="25" width="12" height="7" rx="3" fill="#3a3f47"/><circle cx="30" cy="44" r="5" fill="#2a2a2e"/><circle cx="50" cy="44" r="5" fill="#2a2a2e"/><path d="M28 31L14 14" stroke="#3a3f47" stroke-width="3" stroke-linecap="round"/><path d="M10 14h8" stroke="#3a3f47" stroke-width="4" stroke-linecap="round"/></svg>
     <h2 id="introH">Mow every blade!</h2>
-    <p id="introTxt">Turn wild grass into perfect stripes. Fill your bag, sell it at the truck, and upgrade your mower.</p>
-    <ul id="tips"><li>Drag anywhere (or WASD) to drive</li><li>Full bag? Empty it at the truck for coins</li><li>Hidden coins sparkle in the tall grass</li><li>Steer around trees, gnomes and the dog</li></ul>
+    <p id="introTxt">Turn wild grass into perfect stripes. Every blade pays; upgrade from a push mower to a tractor.</p>
+    <ul id="tips"><li>Drag anywhere (or WASD) to drive</li><li>Mow fresh grass non-stop to build a coin combo</li><li>Hidden coins sparkle in the tall grass</li><li>Steer around trees, gnomes and the dog</li></ul>
     <div class="wallet" id="w1" hidden></div>
     <div class="shop" id="shop1" hidden></div>
     <button class="play" id="go">Play</button>
@@ -135,11 +134,11 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,PI=Math.P
 const angD=(a,b)=>{let d=(a-b)%(PI*2);if(d>PI)d-=PI*2;if(d<-PI)d+=PI*2;return d};
 let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*rnd(),mr=(a,b)=>a+(b-a)*Math.random();
 const THEMES=[{id:'yard',name:'Backyard',w:22,h:28,dog:true},{id:'park',name:'Park',w:30,h:36,dog:true},{id:'golf',name:'Golf course',w:34,h:42,dog:false},{id:'pitch',name:'Stadium',w:32,h:46,dog:false}];
-const save={level:1,coins:0,blade:0,engine:0,bag:0,muted:false};
+const save={level:1,coins:0,blade:0,engine:0,value:0,muted:false};
 try{const s=JSON.parse(localStorage.getItem('tg-mowrush')||'null');if(s&&typeof s.level==='number')Object.assign(save,s)}catch(e){}
 const persist=()=>{try{localStorage.setItem('tg-mowrush',JSON.stringify(save))}catch(e){}};
 const MAXUP=8,upCost=n=>Math.round(40*Math.pow(1.55,n)/5)*5;
-const cutR=(b=save.blade)=>.9+.22*b,speed=(e=save.engine)=>5+.75*e,bagCap=(g=save.bag)=>150+90*g,tierOf=(b=save.blade)=>b>=6?2:b>=3?1:0;
+const cutR=(b=save.blade)=>.9+.22*b,speed=(e=save.engine)=>5.5+.7*e,cellVal=(v=save.value)=>.3*(1+.4*v),tierOf=(b=save.blade)=>b>=6?2:b>=3?1:0;
 const COIN_SVG='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffc23d" stroke="#c98a10" stroke-width="2"/><path d="M12 7v10M9.5 9.5h4a1.6 1.6 0 010 3h-3a1.6 1.6 0 000 3h4" stroke="#9a6a08" stroke-width="1.6" fill="none"/></svg>';
 
 /* ---------- renderer & scene ---------- */
@@ -155,7 +154,7 @@ const mats={};
 const M=(c,o)=>{const k=c+(o?JSON.stringify(o):'');return mats[k]||(mats[k]=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.85,flatShading:true},o)))};
 function mk(geo,mat,p={}){const m=new T.Mesh(geo,typeof mat==='string'?M(mat):mat);m.position.set(p.x||0,p.y||0,p.z||0);m.rotation.set(p.rx||0,p.ry||0,p.rz||0);
   if(p.s!=null)m.scale.setScalar(p.s);if(p.sx!=null)m.scale.set(p.sx,p.sy??1,p.sz??1);m.castShadow=p.cast!==false;m.receiveShadow=!!p.recv;return m}
-const BOX=new T.BoxGeometry(1,1,1),CYL=new T.CylinderGeometry(1,1,1,14),CYL6=new T.CylinderGeometry(1,1,1,6),SPH=new T.IcosahedronGeometry(1,1),BALL=new T.SphereGeometry(1,12,8),CONE=new T.ConeGeometry(1,1,8),PRISM=new T.CylinderGeometry(1,1,1,3),OCTA=new T.OctahedronGeometry(1);
+const BOX=new T.BoxGeometry(1,1,1),CYL=new T.CylinderGeometry(1,1,1,14),CYL6=new T.CylinderGeometry(1,1,1,6),SPH=new T.IcosahedronGeometry(1,2),BALL=new T.SphereGeometry(1,12,8),CONE=new T.ConeGeometry(1,1,8),PRISM=new T.CylinderGeometry(1,1,1,3),OCTA=new T.OctahedronGeometry(1);
 const QUAD=new T.PlaneGeometry(1,1),Z0=new T.Matrix4().makeScale(0,0,0);
 const _m=new T.Matrix4(),_q=new T.Quaternion(),_e=new T.Euler(),_v=new T.Vector3(),_s=new T.Vector3();
 function cvTex(w,h,draw){const k=document.createElement('canvas');k.width=w;k.height=h;draw(k.getContext('2d'),w,h);const t=new T.CanvasTexture(k);t.colorSpace=T.SRGBColorSpace;return t}
@@ -171,30 +170,47 @@ function Baker(){const parts=[];const b={add(geo,col,p={},parent){const m=mat4(p
     for(const[q,c]of qs){const k=q.attributes.position.count;pos.set(q.attributes.position.array,o*3);nor.set(q.attributes.normal.array,o*3);
       for(let i=0;i<k;i++){col[(o+i)*3]=c.r;col[(o+i)*3+1]=c.g;col[(o+i)*3+2]=c.b}o+=k;q.dispose()}
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.computeBoundingSphere();return g}};return b}
-const VCM=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,flatShading:true});
+const VCM=new T.MeshStandardMaterial({vertexColors:true,roughness:.8});
 
 /* ---------- grass: one tuft geometry, instanced per lawn cell, swaying in a vertex shader ---------- */
 const TU={value:0};
-const TUFT=(()=>{const pos=[],col=[],nor=[],c0=new T.Color('#2d6a21'),c1=new T.Color('#b4e86c'),cm=new T.Color('#5fa83a');
-  for(let k=0;k<14;k++){const x=(Math.random()-.5)*.95,z=(Math.random()-.5)*.95,h=.4+Math.random()*.34,a=Math.random()*PI,w=.095,lx=(Math.random()-.5)*.22,lz=(Math.random()-.5)*.22;
-    const dx=Math.cos(a)*w,dz=Math.sin(a)*w;pos.push(x-dx,0,z-dz,x+dx,0,z+dz,x+lx,h,z+lz);const tc=Math.random()<.5?c1:cm;col.push(c0.r,c0.g,c0.b,c0.r,c0.g,c0.b,tc.r,tc.g,tc.b);nor.push(0,1,0,0,1,0,0,1,0)}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));return g})();
-const tuftM=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
-tuftM.onBeforeCompile=s=>{s.uniforms.uTime=TU;s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>',
-  '#include <begin_vertex>\n#ifdef USE_INSTANCING\nfloat ph=instanceMatrix[3].x*.33+instanceMatrix[3].z*.21;\ntransformed.x+=sin(uTime*1.7+ph)*position.y*.2;\ntransformed.z+=cos(uTime*1.2+ph*1.3)*position.y*.12;\n#endif')};
+const BLADE=(()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([-1,0,0, 1,0,0, -.72,.45,0, .72,.45,0, -.3,.8,0, .3,.8,0, 0,1,0],3));g.setIndex([0,1,2,1,3,2,2,3,4,3,5,4,4,5,6]);return g})();
+const bladeM=new T.ShaderMaterial({uniforms:T.UniformsUtils.merge([T.UniformsLib.fog,{uTime:{value:0},uMask:{value:null},uGround:{value:null},uLawn:{value:new T.Vector4()}}]),fog:true,side:T.DoubleSide,
+  vertexShader:`uniform float uTime;uniform sampler2D uMask;uniform sampler2D uGround;uniform vec4 uLawn;attribute vec4 iOff;attribute vec2 iVar;varying vec3 vCol;
+#include <common>
+#include <fog_pars_vertex>
+void main(){vec2 wp=iOff.xy;vec2 uv=vec2((wp.x-uLawn.x)/uLawn.z,1.0-(wp.y-uLawn.y)/uLawn.w);float m=texture2D(uMask,uv).r;
+  float t=position.y,h=iOff.z*mix(.2,1.0,m),ca=cos(iOff.w),sa=sin(iOff.w),w=iVar.y*(1.0-t*.15);
+  vec3 p=vec3(position.x*w*ca,t*h,position.x*w*sa);float bend=t*t;
+  float wind=sin(uTime*1.5+wp.x*.31+wp.y*.23)*.22+sin(uTime*2.6+wp.x*.83+wp.y*.4)*.07;
+  p.x+=(wind+.1*sin(iOff.w*3.0))*bend*h*m;p.z+=(.16+wind*.35)*bend*h*m;
+  vec4 mvPosition=viewMatrix*vec4(wp.x+p.x,p.y+.012,wp.y+p.z,1.0);gl_Position=projectionMatrix*mvPosition;
+  vec3 g=texture2D(uGround,uv).rgb;vec3 tipU=mix(vec3(.20,.50,.06),vec3(.45,.72,.12),iVar.x);vec3 baseU=vec3(.025,.11,.018);
+  vec3 cU=mix(baseU,tipU,pow(t,.8))*(.9+.2*iVar.x);vec3 cC=mix(g*.42,g*.95,t);vCol=mix(cC,cU,m);
+#include <fog_vertex>
+}`,
+  fragmentShader:`varying vec3 vCol;
+#include <common>
+#include <fog_pars_fragment>
+void main(){gl_FragColor=vec4(vCol,1.0);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+}`});
+bladeM.uniforms.uTime=TU;
 const flowerM=new T.MeshLambertMaterial();
 const glintM=new T.MeshStandardMaterial({color:'#ffd23d',emissive:'#ffaa00',emissiveIntensity:.7,metalness:.4,roughness:.3,flatShading:true});
 const waterM=new T.MeshStandardMaterial({color:'#4fb6ea',roughness:.12,metalness:.15});
 const pileM=new T.MeshStandardMaterial({color:'#7cc94c',roughness:1,flatShading:true});
 const ringM=new T.MeshBasicMaterial({color:'#ffd23d',transparent:true,opacity:.85,depthWrite:false});
 const arrowM=new T.MeshBasicMaterial({color:'#ffd23d',transparent:true,opacity:.95,depthWrite:false}),gArrowM=new T.MeshBasicMaterial({color:'#ffd23d',transparent:true,opacity:.9,depthWrite:false,depthTest:false});
-const netM=new T.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.35,roughness:1,side:T.DoubleSide,depthWrite:false});
+const hintM=new T.MeshBasicMaterial({color:'#ffd23d',transparent:true,opacity:.9,depthWrite:false,depthTest:false});const netM=new T.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.35,roughness:1,side:T.DoubleSide,depthWrite:false});
 const ARROW=(()=>{const s=new T.Shape();s.moveTo(0,1);s.lineTo(.75,.1);s.lineTo(.3,.1);s.lineTo(.3,-.8);s.lineTo(-.3,-.8);s.lineTo(-.3,.1);s.lineTo(-.75,.1);s.closePath();return new T.ShapeGeometry(s).rotateX(-PI/2)})();
 
 /* lawn paint patterns: tall-grass soil, light stripe, dark stripe */
 function pat(base,dots){const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d');g.fillStyle=base;g.fillRect(0,0,64,64);
   for(const[c,n]of dots)for(let i=0;i<n;i++){g.fillStyle=c;g.fillRect(Math.random()*64|0,Math.random()*64|0,1+(Math.random()*2|0),1)}return k}
-const PATC={un:pat('#3a7a2a',[['#468a33',260],['#2f6824',160]]),lt:pat('#93d35e',[['#a5df70',220],['#83c350',180]]),dk:pat('#6db546',[['#7cc254',200],['#5ea33c',180]])};
+const PATC={un:pat('#3a7a2a',[['#468a33',260],['#2f6824',160]]),lt:pat('#86cc45',[['#95d655',220],['#78bd3b',180]]),dk:pat('#3f8a26',[['#4a9830',200],['#367a20',180]])};
 const OUTER=cvTex(128,128,(g)=>{g.fillStyle='#78b84f';g.fillRect(0,0,128,128);for(let i=0;i<900;i++){g.fillStyle=Math.random()<.5?'#86c45a':'#6aa944';g.fillRect(Math.random()*128|0,Math.random()*128|0,2,1)}});
 OUTER.wrapS=OUTER.wrapT=T.RepeatWrapping;OUTER.repeat.set(70,70);OUTER.anisotropy=4;
 const ground=mk(new T.PlaneGeometry(320,320).rotateX(-PI/2),new T.MeshStandardMaterial({map:OUTER,roughness:1}),{recv:true,cast:false});scene.add(ground);
@@ -237,7 +253,7 @@ const sfx={coin:()=>{tone(988,.07,'square',.025);setTimeout(()=>tone(1318,.12,'s
   win:()=>[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.22,'triangle',.05),i*100)),woof:()=>{tone(440,.07,'sawtooth',.035,250);setTimeout(()=>tone(420,.09,'sawtooth',.035,230),150)},mile:()=>{tone(784,.1,'triangle',.04);setTimeout(()=>tone(1046,.16,'triangle',.04),90)}};
 
 /* ---------- scenery prefabs (baked) ---------- */
-const C={trunk:'#8a5a34',l1:'#3f9a3a',l2:'#58b247',l3:'#2f7f33',p1:'#2f7d4a',p2:'#3c9558',rock:'#9aa1a8',rock2:'#b8bec4',wood:'#b07a47',wood2:'#8d5e35',white:'#f7f4ec',stone:'#d9cfbb',stone2:'#c4b89f'};
+const C={trunk:'#8a5a34',l1:'#4cae3f',l2:'#6cc650',l3:'#3a9238',p1:'#2f7d4a',p2:'#3c9558',rock:'#9aa1a8',rock2:'#b8bec4',wood:'#b07a47',wood2:'#8d5e35',white:'#f7f4ec',stone:'#d9cfbb',stone2:'#c4b89f'};
 const FLOW=['#ff6f91','#ffd23d','#ffffff','#b48cff','#ff8a2b','#ff4d5e'];
 function tree(b,x,z,s=1){const k=b.at({x,z,ry:Math.random()*6,s});k.add(CYL6,C.trunk,{y:.85,sx:.24,sy:1.7,sz:.24}).add(SPH,C.l3,{y:2.2,s:1.3}).add(SPH,C.l1,{x:.55,y:2.7,z:.2,s:1}).add(SPH,C.l2,{x:-.35,y:3,z:-.3,s:.85}).add(SPH,C.l2,{x:-.2,y:2.4,z:.7,s:.7})}
 function pine(b,x,z,s=1){const k=b.at({x,z,ry:Math.random()*6,s});k.add(CYL6,C.trunk,{y:.5,sx:.2,sy:1,sz:.2}).add(CONE,C.p1,{y:1.6,sx:1.3,sy:1.9,sz:1.3}).add(CONE,C.p2,{y:2.55,sx:1,sy:1.6,sz:1}).add(CONE,C.p1,{y:3.35,sx:.65,sy:1.2,sz:.65})}
@@ -277,16 +293,16 @@ function truck(b,x,z){const k=b.at({x,z});
 /* ---------- level ---------- */
 const world=new T.Group();scene.add(world);const perLevel=[];
 let lv=null,state='menu',zoom=0,lastNow=performance.now();
-const P={x:0,z:0,h:PI,v:0,kx:0,kz:0,stun:0,roll:0,spin:0,px:0,pz:0},tgt=new T.Vector3();
-let mower=null,tier=-1,bag=0,coinAcc=0,dumpPop=0,dumpT=0,fullWarned=false,shake=0,flashT=0,milestone=0,cutRate=0;
-let dog=null,dogG=null,pile=null,zoneRing=null,zoneArrow=null,gArrow=null,lawnTex=null,lawnCtx=null,lawnDirty=false,lawnUp=0;
+const P={x:0,z:0,h:PI,v:0,vx:0,vz:0,kx:0,kz:0,stun:0,roll:0,spin:0,px:0,pz:0},tgt=new T.Vector3();
+let mower=null,tier=-1,coinAcc=0,coinPop=0,popT=0,streak=0,idleT=9,combo=1,shake=0,flashT=0,milestone=0,cutRate=0;
+let seekA=null,seekT=0,seekX=0,seekZ=0,dog=null,dogG=null,lawnTex=null,lawnCtx=null,maskTex=null,maskCtx=null,lawnDirty=false,lawnUp=0;
 function clearWorld(){for(const o of perLevel)o.dispose&&o.dispose();perLevel.length=0;world.clear();dogG=null}
 function buildLevel(L){
   clearWorld();chips.clear();puffs.clear();glints.clear();coinMeshes.forEach(c=>{c.life=0;c.m.visible=false});pops.forEach(p=>p.d.remove());pops.length=0;
   const th=THEMES[(L-1)%4],rd=Math.floor((L-1)/4),W=Math.min(56,th.w+4*rd),H=Math.min(70,th.h+4*rd),HW=W/2,HH=H/2;
   seed=L*7919+13;for(let i=0;i<4;i++)rnd();
   const ux=th.id==='pitch'?HW-4.5:0,unload={x:ux,z:HH+2.2},start={x:ux,z:HH-1.8};
-  const B={x0:-HW-1.6,x1:HW+1.6,z0:-HH-1.6,z1:HH+3.4};
+  const B={x0:-HW-1.6,x1:HW+1.6,z0:-HH-1.6,z1:HH+1.6};
   const obs=[],ex=[],b=Baker();
   const free=(x,z,r)=>{if(Math.hypot(x-start.x,z-start.z)<r+4.5)return false;
     for(const o of obs){const d=o.r?Math.hypot(x-o.x,z-o.z)-o.r:Math.max(Math.abs(x-o.x)-o.hw,Math.abs(z-o.z)-o.hd);if(d<r+1.6)return false}
@@ -359,33 +375,35 @@ function buildLevel(L){
   lawnCtx.fillStyle=lawnCtx.createPattern(PATC.un,'repeat');lawnCtx.fillRect(0,0,lc.width,lc.height);
   lawnCtx._lt=lawnCtx.createPattern(PATC.lt,'repeat');lawnCtx._dk=lawnCtx.createPattern(PATC.dk,'repeat');
   lawnTex=new T.CanvasTexture(lc);lawnTex.colorSpace=T.SRGBColorSpace;lawnTex.anisotropy=4;perLevel.push(lawnTex);
-  const lawn=mk(new T.PlaneGeometry(W,H).rotateX(-PI/2),new T.MeshStandardMaterial({map:lawnTex,roughness:.95}),{y:.012,recv:true,cast:false});world.add(lawn);perLevel.push(lawn.geometry,lawn.material);
-  // tufts, flowers, hidden coins
-  const tIdx=new Int32Array(N).fill(-1);let nt=0;for(let i=0;i<N;i++)if(st[i])tIdx[i]=nt++;
-  const tufts=new T.InstancedMesh(TUFT,tuftM,Math.max(1,nt));tufts.frustumCulled=false;const col=new T.Color();
+  const lawn=mk(new T.PlaneGeometry(W,H).rotateX(-PI/2),new T.MeshStandardMaterial({map:lawnTex,roughness:1,color:'#c4ccbc'}),{y:.012,recv:true,cast:false});world.add(lawn);perLevel.push(lawn.geometry,lawn.material);
+  // cut mask: white = tall grass, black = mowed; the blade shader reads it
+  const MPX=4,mc=document.createElement('canvas');mc.width=W*MPX;mc.height=H*MPX;maskCtx=mc.getContext('2d');maskCtx.fillStyle='#fff';maskCtx.fillRect(0,0,mc.width,mc.height);
+  maskTex=new T.CanvasTexture(mc);maskTex.generateMipmaps=false;maskTex.minFilter=T.LinearFilter;perLevel.push(maskTex);
+  // grass blades (instanced), flowers, hidden coins
+  let nb=0;for(let i=0;i<N;i++)if(st[i])nb++;const PER=nb>1500?11:nb>900?13:16;nb*=PER;
+  const bg=new T.InstancedBufferGeometry();bg.index=BLADE.index;bg.setAttribute('position',BLADE.attributes.position);
+  const off=new Float32Array(Math.max(1,nb)*4),vr=new Float32Array(Math.max(1,nb)*2);let bi=0;
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const id=j*W+i;if(!st[id])continue;const tall=st[id]===3?1.3:1;
+    for(let k=0;k<PER;k++){off[bi*4]=i+Math.random()-HW;off[bi*4+1]=j+Math.random()-HH;off[bi*4+2]=mr(.42,.78)*tall;off[bi*4+3]=Math.random()*PI;vr[bi*2]=Math.random();vr[bi*2+1]=mr(.045,.075);bi++}}
+  bg.setAttribute('iOff',new T.InstancedBufferAttribute(off,4));bg.setAttribute('iVar',new T.InstancedBufferAttribute(vr,2));bg.instanceCount=nb;
+  const blades=new T.Mesh(bg,bladeM);blades.frustumCulled=false;world.add(blades);perLevel.push(bg);
+  bladeM.uniforms.uMask.value=maskTex;bladeM.uniforms.uGround.value=lawnTex;bladeM.uniforms.uLawn.value.set(-HW,-HH,W,H);
+  const col=new T.Color();
   const fIdx=new Int32Array(N).fill(-1),fl=[],coins=new Int32Array(N).fill(-1),cl=[];
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const id=j*W+i;if(!st[id])continue;const x=i+.5-HW,z=j+.5-HH;
-    _m.compose(_v.set(x+mr(-.08,.08),.012,z+mr(-.08,.08)),_q.setFromEuler(_e.set(0,Math.random()*6.3,0)),_s.set(1,mr(.85,1.25)*(st[id]===3?1.15:1),1));tufts.setMatrixAt(tIdx[id],_m);
-    const v=mr(.82,1.08);tufts.setColorAt(tIdx[id],Math.random()<.08?col.setRGB(v*1.15,v*1.05,v*.7):col.setRGB(v,v,v));
-    if(Math.random()<.055){fIdx[id]=fl.length;fl.push([x+mr(-.3,.3),mr(.45,.6),z+mr(-.3,.3)])}
+    if(Math.random()<.055){fIdx[id]=fl.length;fl.push([x+mr(-.3,.3),mr(.5,.68),z+mr(-.3,.3)])}
     if(st[id]===1&&Math.hypot(x-start.x,z-start.z)>5&&rnd()<.03){coins[id]=cl.length;cl.push([x,z])}}
-  if(!nt)tufts.setMatrixAt(0,Z0);world.add(tufts);perLevel.push(tufts);
   const flowers=new T.InstancedMesh(new T.IcosahedronGeometry(.09,0),flowerM,Math.max(1,fl.length));flowers.frustumCulled=false;
   fl.forEach((p,i)=>{flowers.setMatrixAt(i,_m.makeTranslation(p[0],p[1],p[2]));flowers.setColorAt(i,col.set(FLOW[Math.random()*FLOW.length|0]))});if(!fl.length)flowers.setMatrixAt(0,Z0);world.add(flowers);perLevel.push(flowers.geometry,flowers);
   const glint=new T.InstancedMesh(OCTA,glintM,Math.max(1,cl.length));glint.frustumCulled=false;
   cl.forEach((p,i)=>glint.setMatrixAt(i,_m.compose(_v.set(p[0],.72,p[1]),_q.identity(),_s.set(.13,.18,.13))));if(!cl.length)glint.setMatrixAt(0,Z0);world.add(glint);perLevel.push(glint);
-  // truck pile, unload ring and arrows
-  pile=mk(SPH,pileM,{x:ux,y:1.1,z:HH+6.15,sx:.9,sy:.01,sz:1.4});world.add(pile);
-  zoneRing=mk(new T.RingGeometry(1.45,1.75,40).rotateX(-PI/2),ringM,{x:ux,y:.06,z:unload.z,cast:false});world.add(zoneRing);perLevel.push(zoneRing.geometry);
-  const zr=zoneRing.clone();zr.position.set(0,0,0);zr.scale.setScalar(.55);zoneRing.add(zr);
-  zoneArrow=mk(CONE,arrowM,{x:ux,y:3,z:unload.z,rx:PI,sx:.45,sy:.8,sz:.45,cast:false});world.add(zoneArrow);
-  gArrow=mk(ARROW,gArrowM,{y:.8,cast:false});gArrow.renderOrder=5;gArrow.visible=false;world.add(gArrow);
+  seekA=mk(ARROW,hintM,{y:.9,cast:false});seekA.renderOrder=5;seekA.visible=false;world.add(seekA);
   // dog
   dog=null;if(th.dog){dogG=makeDog();world.add(dogG);const p=spot(.6)||{x:0,z:0};dog={x:p.x,z:p.z,tx:p.x,tz:p.z,wait:1,h:0,flee:0,t:0};dogG.position.set(p.x,0,p.z)}
-  lv={L,th,W,H,HW,HH,B,obs,st,total,cut:0,t:0,tufts,tIdx,flowers,fIdx,glint,coins,cl,start,unload,earned:0,dumped:0,finishQ:null,finT:0,
-    par:total/(2*cutR()*speed()*.42)+total/bagCap()*7};
-  bag=0;coinAcc=0;dumpPop=0;fullWarned=false;milestone=0;
-  Object.assign(P,{x:start.x,z:start.z,h:PI,v:0,kx:0,kz:0,stun:0,px:start.x,pz:start.z});
+  lv={L,th,W,H,HW,HH,B,obs,st,total,cut:0,t:0,flowers,fIdx,glint,coins,cl,start,unload,earned:0,dumped:0,finishQ:null,finT:0,
+    par:total/(2*cutR()*speed()*.5)};
+  coinAcc=0;coinPop=0;streak=0;idleT=9;combo=1;milestone=0;$('combo').hidden=true;
+  Object.assign(P,{x:start.x,z:start.z,h:PI,v:0,vx:0,vz:0,kx:0,kz:0,stun:0,px:start.x,pz:start.z});
   setMower(true);tgt.set(start.x,0,start.z);zoom=0;hud();
 }
 function makeDog(){const g=new T.Group(),c='#c98a4b',d='#8a5a34';const body=new T.Group();g.add(body);
@@ -445,31 +463,33 @@ const UPS=[
     desc:n=>n>=MAXUP?'Widest cut there is':`Cut ${(2*cutR(n)).toFixed(1)}m → ${(2*cutR(n+1)).toFixed(1)}m`+(n===2?' · Ride-on mower!':n===5?' · Tractor!':'')},
   {id:'engine',name:'Faster engine',icon:'<svg viewBox="0 0 32 32"><path d="M18 3L7 18h8l-2 11 12-16h-8z" fill="#ffc23d" stroke="#c98a10" stroke-width="2" stroke-linejoin="round"/></svg>',
     desc:n=>n>=MAXUP?'Top speed':`Speed ${speed(n).toFixed(1)} → ${speed(n+1).toFixed(1)}`},
-  {id:'bag',name:'Bigger bag',icon:'<svg viewBox="0 0 32 32"><path d="M6 12h20l-2 16H8z" fill="#4f9d3a" stroke="#2c6420" stroke-width="2"/><path d="M11 12V9a5 5 0 0110 0v3" fill="none" stroke="#2c6420" stroke-width="2.5"/></svg>',
-    desc:n=>n>=MAXUP?'Holds the most':`Holds ${bagCap(n)} → ${bagCap(n+1)}`}];
+  {id:'value',name:'Richer clippings',icon:'<svg viewBox="0 0 32 32"><circle cx="13" cy="18" r="9" fill="#ffc23d" stroke="#c98a10" stroke-width="2"/><circle cx="20" cy="12" r="8" fill="#ffd84a" stroke="#c98a10" stroke-width="2"/><path d="M20 8v8M17.5 10.5h4a1.3 1.3 0 010 2.5h-3a1.3 1.3 0 000 2.5h4" stroke="#9a6a08" stroke-width="1.4" fill="none"/></svg>',
+    desc:n=>n>=MAXUP?'Best price in town':`Coins from grass +${Math.round(n*40)}% → +${Math.round((n+1)*40)}%`}];
 function shopHTML(){return UPS.map(u=>{const n=save[u.id],max=n>=MAXUP,c=upCost(n);
   return `<div class="up"><span class="ui">${u.icon}</span><span><b>${u.name}</b><span class="pips">${Array.from({length:MAXUP},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span><small>${u.desc(n)}</small></span><button data-up="${u.id}" ${max||save.coins<c?'disabled':''} aria-label="Buy ${u.name}${max?'':' for '+c+' coins'}">${max?'Max':COIN_SVG+c}</button></div>`}).join('')}
 function renderShops(){for(const k of['1','2']){$('shop'+k).innerHTML=shopHTML();$('w'+k).innerHTML=COIN_SVG+save.coins}
-  const any=save.coins>0||save.blade||save.engine||save.bag;$('shop1').hidden=$('w1').hidden=!any}
+  const any=save.coins>0||save.blade||save.engine||save.value;$('shop1').hidden=$('w1').hidden=!any}
 for(const k of['shop1','shop2'])$(k).addEventListener('click',e=>{const bt=e.target.closest('button[data-up]');if(!bt||bt.disabled)return;const id=bt.dataset.up,n=save[id],c=upCost(n);if(n>=MAXUP||save.coins<c)return;
   audio();const oldT=tierOf();save.coins-=c;save[id]++;persist();sfx.buy();buzz(15);renderShops();hud();setMower(true);if(tierOf()!==oldT)toast(tierOf()===1?'Ride-on mower unlocked!':'Tractor unlocked!')});
 
 /* ---------- flow ---------- */
 function hud(){if(!lv)return;$('hCoins').textContent=save.coins;$('gName').textContent=`${lv.th.name} ${lv.L}`;const pct=Math.min(100,Math.floor(lv.cut/Math.max(1,lv.total)*100));$('gNum').textContent=pct+'%';$('gBar').style.width=pct+'%';
-  const cap=bagCap();$('bagBar').style.width=Math.min(100,bag/cap*100)+'%';$('bagTxt').textContent=`${Math.min(cap,Math.floor(bag))}/${cap}`;$('bagP').classList.toggle('full',bag>=cap)}
+}
 function play(){audio();$('intro').hidden=true;$('win').hidden=true;state='play';zoom=0;if(save.level===1&&lv.cut===0){hintOn=true;$('hint').hidden=false}}
 $('go').onclick=play;
 $('next').onclick=()=>{buildLevel(save.level);play()};
 $('reset').onclick=()=>{if(state==='menu'||state==='won')return;buildLevel(lv.L);play()};
 $('mute').onclick=()=>{save.muted=!save.muted;persist();if(master)master.gain.value=save.muted?0:1;$('mute').style.opacity=save.muted?.45:1};$('mute').style.opacity=save.muted?.45:1;
-function cutCell(id,x,z,fin){const L=lv;L.st[id]=2;L.cut++;L.tufts.setMatrixAt(L.tIdx[id],Z0);if(L.fIdx[id]>=0)L.flowers.setMatrixAt(L.fIdx[id],Z0);
-  if(L.coins[id]>=0){L.glint.setMatrixAt(L.coins[id],Z0);L.glint.instanceMatrix.needsUpdate=true;spawnCoin(x,z)}if(!fin)bag++}
+function paint(x,z,r,light){const L=lv,g=lawnCtx;g.fillStyle=light?g._lt:g._dk;g.beginPath();g.arc((x+L.HW)*8,(z+L.HH)*8,r*8,0,PI*2);g.fill();
+  maskCtx.fillStyle='#000';maskCtx.beginPath();maskCtx.arc((x+L.HW)*4,(z+L.HH)*4,r*4,0,PI*2);maskCtx.fill();lawnDirty=true}
+function cutCell(id,x,z,fin){const L=lv;L.st[id]=2;L.cut++;if(L.fIdx[id]>=0)L.flowers.setMatrixAt(L.fIdx[id],Z0);
+  if(L.coins[id]>=0){L.glint.setMatrixAt(L.coins[id],Z0);L.glint.instanceMatrix.needsUpdate=true;spawnCoin(x,z)}}
 function spawnCoin(x,z){const c=coinMeshes.find(c=>c.life<=0);const val=3+lv.L;save.coins+=val;lv.earned+=val;bump('pCoins');sfx.coin();buzz(10);pop('+'+val,x,1.3,z,'#ffc23d',22);
   for(let i=0;i<6;i++)glints.spawn({x,y:.8,z,vx:mr(-2,2),vy:mr(2,4),vz:mr(-2,2),g:5,life:mr(.4,.7),s:mr(.4,.7),c:'#ffd84a',floor:false});
   if(c){c.life=.9;c.x=x;c.z=z;c.vy=5.5;c.y=.6;c.m.visible=true}}
 function startFinish(){state='finish';const q=[];for(let j=0;j<lv.H;j++)for(let i=0;i<lv.W;i++){const id=j*lv.W+i;if(lv.st[id]===1)q.push([id,i+.5-lv.HW,j+.5-lv.HH])}
   q.sort((a,b)=>Math.hypot(a[1]-P.x,a[2]-P.z)-Math.hypot(b[1]-P.x,b[2]-P.z));lv.finishQ=q;lv.finT=0;toast('Finishing touches!');sfx.mile()}
-function win(){state='won';const L=lv;const sold=Math.floor(bag/3);bag=0;const bonus=40+20*L.L;save.coins+=sold+bonus;L.earned+=sold+bonus;save.level=Math.max(save.level,L.L+1);persist();hud();
+function win(){state='won';hideHint();const L=lv;const bonus=40+20*L.L;save.coins+=bonus;L.earned+=bonus;$('combo').hidden=true;save.level=Math.max(save.level,L.L+1);persist();hud();
   const stars=L.t<=L.par?3:L.t<=L.par*1.45?2:1;sfx.win();buzz([20,40,20]);flashT=calm?0:1;
   for(let i=0;i<120;i++)chips.spawn({x:P.x+mr(-4,4),y:mr(4,8),z:P.z+mr(-4,4),vx:mr(-2,2),vy:mr(0,3),vz:mr(-2,2),g:4,drag:1.2,life:mr(1.6,2.6),s:mr(1.6,2.4),c:CONF[i%6],wx:mr(-9,9),wz:mr(-9,9)});
   const st=[1,2,3].map(i=>`<svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z" fill="${i<=stars?'#ffc23d':'#0002'}" stroke="${i<=stars?'#c98a10':'#0001'}" stroke-width="1.5" stroke-linejoin="round"/></svg>`).join('');
@@ -479,17 +499,16 @@ function win(){state='won';const L=lv;const sold=Math.floor(bag/3);bag=0;const b
 
 /* ---------- update ---------- */
 function update(dt,now){const L=lv;if(!L)return;const ud=mower.userData,tr=tierOf();
-  // input
+  // input: the mower goes where you point, right away
   let ix=0,iz=0,mag=0;for(const k in keys)if(keys[k]){ix+=KEYS[k][0];iz+=KEYS[k][1]}
   if(ix||iz){const l=Math.hypot(ix,iz);ix/=l;iz/=l;mag=1}
-  else if(drag){const dx=drag.x-drag.x0,dy=drag.y-drag.y0,l=Math.hypot(dx,dy);if(l>8){ix=dx/l;iz=dy/l;mag=clamp((l-8)/40,0,1)}}
+  else if(drag){const dx=drag.x-drag.x0,dy=drag.y-drag.y0,l=Math.hypot(dx,dy);if(l>5){ix=dx/l;iz=dy/l;mag=clamp((l-5)/18,.35,1)}}
   if(state!=='play')mag=0;
   if(P.stun>0){P.stun-=dt;mag=0;P.h+=P.spin*dt;P.spin*=Math.exp(-4*dt)}
-  const sp=speed();
-  if(mag>0){const hd=Math.atan2(ix,iz),d=angD(hd,P.h),turn=[7,5.2,4.2][tr]*dt;P.h+=clamp(d,-turn,turn);const want=mag*sp*(Math.abs(d)>1.5?.3:1);P.v=lerp(P.v,want,1-Math.exp(-5*dt))}
-  else P.v=lerp(P.v,0,1-Math.exp(-7*dt));
+  const sp=speed(),acc=1-Math.exp(-(mag>0?16:10)*dt);P.vx=lerp(P.vx,ix*sp*mag,acc);P.vz=lerp(P.vz,iz*sp*mag,acc);P.v=Math.hypot(P.vx,P.vz);
+  if(P.v>.4&&P.stun<=0)P.h+=clamp(angD(Math.atan2(P.vx,P.vz),P.h),-14*dt,14*dt);
   const fwx=Math.sin(P.h),fwz=Math.cos(P.h);P.px=P.x;P.pz=P.z;
-  P.x+=fwx*P.v*dt+P.kx*dt;P.z+=fwz*P.v*dt+P.kz*dt;const kd=Math.exp(-6*dt);P.kx*=kd;P.kz*=kd;
+  P.x+=P.vx*dt+P.kx*dt;P.z+=P.vz*dt+P.kz*dt;const kd=Math.exp(-6*dt);P.kx*=kd;P.kz*=kd;
   // collisions
   const rad=ud.rad;for(const o of L.obs){if(o.r){const dx=P.x-o.x,dz=P.z-o.z,d=Math.hypot(dx,dz),m=rad+o.r;if(d<m&&d>1e-4){P.x=o.x+dx/d*m;P.z=o.z+dz/d*m}}
     else{const cx=clamp(P.x,o.x-o.hw,o.x+o.hw),cz=clamp(P.z,o.z-o.hd,o.z+o.hd),dx=P.x-cx,dz=P.z-cz,d=Math.hypot(dx,dz);
@@ -497,34 +516,34 @@ function update(dt,now){const L=lv;if(!L)return;const ud=mower.userData,tr=tierO
   P.x=clamp(P.x,L.B.x0+rad,L.B.x1-rad);P.z=clamp(P.z,L.B.z0+rad,L.B.z1-rad);
   const moved=Math.hypot(P.x-P.px,P.z-P.pz);
   mower.position.set(P.x,0,P.z);mower.rotation.y=P.h;mower.updateMatrixWorld();
-  // cutting
-  const cap=bagCap();let n=0;
-  if(state==='play'){const r=cutR(),cx=P.x+fwx*ud.deckZ,cz=P.z+fwz*ud.deckZ,r2=(r+.15)**2;let blocked=false;
+  // cutting: every blade pays, non-stop fresh grass builds a combo
+  let n=0;
+  if(state==='play'){const r=cutR(),cx=P.x+fwx*ud.deckZ,cz=P.z+fwz*ud.deckZ,r2=(r+.15)**2;
     const i0=Math.max(0,Math.floor(cx-r+L.HW)),i1=Math.min(L.W-1,Math.floor(cx+r+L.HW)),j0=Math.max(0,Math.floor(cz-r+L.HH)),j1=Math.min(L.H-1,Math.floor(cz+r+L.HH));
-    outer:for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const id=j*L.W+i;if(L.st[id]!==1)continue;const x=i+.5-L.HW,z=j+.5-L.HH;if((x-cx)**2+(z-cz)**2>r2)continue;
-      if(bag>=cap){blocked=true;break outer}cutCell(id,x,z);n++}
-    if(n){L.tufts.instanceMatrix.needsUpdate=true;L.flowers.instanceMatrix.needsUpdate=true;
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const id=j*L.W+i;if(L.st[id]!==1)continue;const x=i+.5-L.HW,z=j+.5-L.HH;if((x-cx)**2+(z-cz)**2>r2)continue;cutCell(id,x,z);n++}
+    if(moved>.005||n){const ax=Math.abs(fwx)>Math.abs(fwz);paint(cx,cz,r+.3,ax?fwx>0:fwz<0)}
+    if(n){L.flowers.instanceMatrix.needsUpdate=true;
       const ch=ud.chute;_v.set(ch.x,ch.y,ch.z).applyMatrix4(mower.matrixWorld);const sx=fwz,sz=-fwx;
-      for(let k=0;k<Math.min(n*2,10);k++)chips.spawn({x:_v.x,y:_v.y,z:_v.z,vx:sx*mr(2.5,5)+mr(-1,1)+fwx*P.v*.5,vy:mr(1.5,3.5),vz:sz*mr(2.5,5)+mr(-1,1)+fwz*P.v*.5,g:9,drag:.8,life:mr(.6,1.1),s:mr(1,1.6),c:GREENS[Math.random()*5|0],wx:mr(-12,12),wy:mr(-6,6),wz:mr(-12,12)})}
-    if((moved>.01&&!blocked)||n){const ax=Math.abs(fwx)>Math.abs(fwz),light=ax?fwx>0:fwz<0;const g=lawnCtx,PX=8;g.fillStyle=light?g._lt:g._dk;g.beginPath();g.arc((cx+L.HW)*PX,(cz+L.HH)*PX,(r+.3)*PX,0,PI*2);g.fill();lawnDirty=true}
-    if(bag>=cap&&!fullWarned){fullWarned=true;toast('Bag full! Empty it at the truck');sfx.full();buzz(30)}
-    if(bag<cap)fullWarned=false;
+      for(let k=0;k<Math.min(n*3,16);k++)chips.spawn({x:_v.x,y:_v.y,z:_v.z,vx:sx*mr(3,6.5)+mr(-1.2,1.2)+P.vx*.4,vy:mr(2,4.5),vz:sz*mr(3,6.5)+mr(-1.2,1.2)+P.vz*.4,g:9,drag:.9,life:mr(.6,1.2),s:mr(1.1,1.8),c:GREENS[Math.random()*5|0],wx:mr(-14,14),wy:mr(-6,6),wz:mr(-14,14)});
+      for(let k=0;k<Math.min(n,4);k++)chips.spawn({x:cx+mr(-r,r)*.7,y:.5,z:cz+mr(-r,r)*.7,vx:mr(-1,1),vy:mr(2.5,4.5),vz:mr(-1,1),g:9,drag:.6,life:mr(.5,.9),s:mr(1,1.5),c:GREENS[Math.random()*5|0],wx:mr(-14,14),wz:mr(-14,14)});
+      streak+=n;idleT=0;const nc=Math.min(5,1+Math.floor(streak/70));
+      if(nc>combo){combo=nc;const e=$('combo');e.hidden=false;e.classList.remove('pulse');void e.offsetWidth;if(!calm)e.classList.add('pulse');sfx.mile();buzz(12)}
+      coinAcc+=n*cellVal()*combo;const gain=Math.floor(coinAcc);if(gain){coinAcc-=gain;save.coins+=gain;L.earned+=gain;coinPop+=gain}}
+    else if((idleT+=dt)>.9&&streak){streak=0;combo=1;$('combo').hidden=true}
+    $('comboTxt').textContent='x'+combo;$('comboBar').style.width=(combo>=5?100:(streak%70)/70*100)+'%';
+    popT-=dt;if(popT<=0&&coinPop){popT=.28;pop('+'+coinPop,P.x+mr(-.4,.4),1.6,P.z,'#ffd23d',18+Math.min(10,coinPop));bump('pCoins');coinPop=0}
     const pct=L.cut/L.total;if(milestone<3&&pct>=[.25,.5,.75][milestone]){toast(['Quarter done!','Halfway there!','Almost there!'][milestone]);milestone++;sfx.mile()}
-    L.t+=dt;if(pct>=.97)startFinish()}
+    L.t+=dt;if(pct>=.95)startFinish()
+    // late game: point at the nearest grass left
+    seekT-=dt;if(pct>=.9&&idleT>1.2&&seekT<=0){seekT=.5;let bd=1e9;for(let j=0;j<L.H;j++)for(let i=0;i<L.W;i++){if(L.st[j*L.W+i]!==1)continue;const x=i+.5-L.HW,z=j+.5-L.HH,d=(x-P.x)**2+(z-P.z)**2;if(d<bd){bd=d;seekX=x;seekZ=z}}}
+    seekA.visible=pct>=.9&&idleT>1.2;if(seekA.visible){const ax=seekX-P.x,az=seekZ-P.z,al=Math.hypot(ax,az)||1,ad=Math.min(al,rad+1.8+(calm?0:Math.sin(now*.012)*.3));seekA.position.set(P.x+ax/al*ad,.9,P.z+az/al*ad);seekA.rotation.y=Math.atan2(ax,az)+PI}}
+  else if(seekA)seekA.visible=false;
   cutRate=lerp(cutRate,n/Math.max(dt,.001),.2);
   // finishing sweep
-  if(state==='finish'){L.finT+=dt;const q=L.finishQ,k=Math.max(1,Math.ceil(q.length*dt/.9));const g=lawnCtx;
-    for(let c=0;c<k&&q.length;c++){const[id,x,z]=q.shift();cutCell(id,x,z,true);g.fillStyle=((x+z)|0)%2?g._lt:g._dk;g.beginPath();g.arc((x+L.HW)*8,(z+L.HH)*8,.9*8,0,PI*2);g.fill();
+  if(state==='finish'){L.finT+=dt;const q=L.finishQ,k=Math.max(1,Math.ceil(q.length*dt/.9));
+    for(let c=0;c<k&&q.length;c++){const[id,x,z]=q.shift();cutCell(id,x,z,true);paint(x,z,.95,((x+z)|0)%2);
       glints.spawn({x,y:.5,z,vy:2,g:0,life:.6,s:.9,c:'#fff6b0',floor:false});if(Math.random()<.5)chips.spawn({x,y:.4,z,vx:mr(-1,1),vy:mr(2,3.5),vz:mr(-1,1),life:.8,s:1.2,c:GREENS[Math.random()*5|0],wx:mr(-9,9),wz:mr(-9,9)})}
-    L.tufts.instanceMatrix.needsUpdate=true;L.flowers.instanceMatrix.needsUpdate=true;lawnDirty=true;if(!q.length&&L.finT>.4)win()}
-  // unloading at the truck
-  const uz=Math.hypot(P.x-L.unload.x,P.z-L.unload.z);
-  if(state==='play'&&uz<1.9&&bag>0){const amt=Math.min(bag,(170+60*save.bag)*dt);bag-=amt;L.dumped+=amt;coinAcc+=amt/3;const gain=Math.floor(coinAcc);if(gain){coinAcc-=gain;save.coins+=gain;L.earned+=gain;dumpPop+=gain}
-    dumpT-=dt;if(dumpT<=0){dumpT=.3;if(dumpPop){pop('+'+dumpPop,P.x,1.6,P.z,'#ffc23d',22);bump('pCoins');dumpPop=0;sfx.dump()}}
-    const tx=L.unload.x,tz=L.HH+6.2,ty=1.7;for(let k=0;k<3;k++){const Tm=mr(.45,.65),x0=P.x,z0=P.z,y0=1;chips.spawn({x:x0,y:y0,z:z0,vx:(tx-x0+mr(-.6,.6))/Tm,vy:(ty-y0+4.5*Tm*Tm)/Tm,vz:(tz-z0+mr(-1,1))/Tm,g:9,life:Tm,s:mr(1.2,1.8),c:GREENS[Math.random()*5|0],wx:mr(-10,10),wz:mr(-10,10),floor:false})}
-    if(bag<=1e-6){bag=0;persist();if(dumpPop){pop('+'+dumpPop,P.x,1.6,P.z,'#ffc23d',22);dumpPop=0}}}
-  if(state==='play'&&uz>=1.9&&dumpPop){pop('+'+dumpPop,P.x,1.6,P.z,'#ffc23d',22);dumpPop=0;persist()}
-  pile.visible=L.dumped>1;pile.scale.y=lerp(pile.scale.y,.02+Math.min(1,L.dumped/Math.max(1,L.total))*.5,.1);
+    L.flowers.instanceMatrix.needsUpdate=true;if(!q.length&&L.finT>.4)win()}
   // dog
   if(dog&&dogG){dog.t+=dt;const ddx=P.x-dog.x,ddz=P.z-dog.z,dd=Math.hypot(ddx,ddz);let sp2=0;
     if(dog.flee>0){dog.flee-=dt;sp2=5}else if(dog.wait>0){dog.wait-=dt}else{const tx=dog.tx-dog.x,tz=dog.tz-dog.z;if(Math.hypot(tx,tz)<.4){dog.wait=mr(.8,2.5);dog.tx=mr(-L.HW+1,L.HW-1);dog.tz=mr(-L.HH+1,L.HH-1)}else sp2=2.6}
@@ -543,17 +562,13 @@ function update(dt,now){const L=lv;if(!L)return;const ud=mower.userData,tr=tierO
   if(ud.legs&&tr===0)ud.legs.forEach((l,i)=>l.rotation.x=Math.sin(P.roll*3.2+(i?PI:0))*.5*Math.min(1,vn*2));
   if(ud.pipe&&Math.random()<dt*(4+vn*8)){_v.set(ud.pipe.position.x,ud.pipe.position.y+ud.pipe.scale.y*.55,ud.pipe.position.z).applyMatrix4(mower.matrixWorld);puffs.spawn({x:_v.x,y:_v.y,z:_v.z,vx:mr(-.3,.3)-fwx*P.v*.3,vy:mr(.8,1.4),vz:mr(-.3,.3)-fwz*P.v*.3,g:-.3,drag:1,life:mr(.7,1.1),s:mr(.12,.22),puff:true,c:'#c9cdd2',floor:false})}
   if(P.v>.8&&state==='play'&&Math.random()<dt*6)puffs.spawn({x:P.x-fwx*rad+mr(-.3,.3),y:.08,z:P.z-fwz*rad+mr(-.3,.3),vy:.4,g:0,life:.5,s:mr(.1,.18),puff:true,c:'#cfe8a8'});
-  // guidance
-  const full=bag>=cap;zoneArrow.position.y=2.6+(calm?0:Math.sin(now*.005)*.35);const zs=full?1.4:.8;zoneArrow.scale.set(.45*zs,.8*zs,.45*zs);zoneArrow.visible=state==='play'&&(full||bag>cap*.5);
-  zoneRing.scale.setScalar(1+(full&&!calm?Math.sin(now*.01)*.12:0));ringM.opacity=full?.95:.55;
-  gArrow.visible=full&&state==='play'&&uz>3;if(gArrow.visible){const ax=L.unload.x-P.x,az=L.unload.z-P.z,al=Math.hypot(ax,az);const ad=rad+1.6+(calm?0:Math.sin(now*.012)*.25);gArrow.position.set(P.x+ax/al*ad,.8,P.z+az/al*ad);gArrow.rotation.y=Math.atan2(ax,az)+PI;gArrow.scale.setScalar(1.1)}
   glintM.emissiveIntensity=.5+(calm?0:Math.sin(now*.008)*.35);
   // coins flying
   for(const c of coinMeshes){if(c.life<=0)continue;c.life-=dt;c.vy-=12*dt;c.y+=c.vy*dt;c.m.position.set(c.x,Math.max(.3,c.y),c.z);c.m.rotation.z+=dt*14;c.m.scale.set(.24,.06,.24).multiplyScalar(c.life<.2?c.life/.2:1);if(c.life<=0)c.m.visible=false}
   // audio
   if(ac){const t=ac.currentTime;engG.gain.setTargetAtTime(state==='play'||state==='finish'?.01+.022*vn:0,t,.12);engO.frequency.setTargetAtTime([52,44,36][tr]+30*vn,t,.1);cutG.gain.setTargetAtTime(Math.min(.05,cutRate*.0025),t,.06)}
   // lawn upload at ~30fps
-  lawnUp-=dt;if(lawnDirty&&lawnUp<=0){lawnTex.needsUpdate=true;lawnDirty=false;lawnUp=.033}
+  lawnUp-=dt;if(lawnDirty&&lawnUp<=0){lawnTex.needsUpdate=true;maskTex.needsUpdate=true;lawnDirty=false;lawnUp=.033}
   chips.update(dt);puffs.update(dt);glints.update(dt);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
   if(flashT>0){flashT=Math.max(0,flashT-dt*1.6);$('flash').style.opacity=flashT}
@@ -563,7 +578,7 @@ function update(dt,now){const L=lv;if(!L)return;const ud=mower.userData,tr=tierO
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 new ResizeObserver(resize).observe(stage);resize();
 function render(dt){const L=lv;if(!L)return;const tr=tierOf(),tf=Math.tan(21*PI/180);
-  const want=12+tr*3.5,D=Math.max(want/(2*tf*cam.aspect),(want+1)/(2*tf)),pitch=1.0,fh=D*Math.sin(pitch),fd=D*Math.cos(pitch),look=P.v*.35;
+  const want=11+tr*3.5,D=Math.max(want/(2*tf*cam.aspect),(want+1)/(2*tf)),pitch=1.12,fh=D*Math.sin(pitch),fd=D*Math.cos(pitch),look=P.v*.35;
   const ov=Math.max((L.W+4)/(2*tf*cam.aspect),(L.H*.8+4)/(2*tf)),oh=ov*Math.sin(1.15),od=ov*Math.cos(1.15);
   if(state!=='menu')zoom=Math.min(1,zoom+dt/1.3);const e=calm&&state!=='menu'?1:1-Math.pow(1-zoom,3);
   tgt.x=lerp(tgt.x,P.x+Math.sin(P.h)*look,1-Math.exp(-5*dt));tgt.z=lerp(tgt.z,P.z+Math.cos(P.h)*look,1-Math.exp(-5*dt));
