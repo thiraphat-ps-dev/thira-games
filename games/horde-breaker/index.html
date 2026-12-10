@@ -1016,7 +1016,7 @@ function Vox(){const m=new Map(),each=(x0,y0,z0,x1,y1,z1,f)=>{for(let x=x0;x<=x1
   cbox(x0,y0,z0,x1,y1,z1,c,ch,v){each(x0,y0,z0,x1,y1,z1,(x,y,z)=>{const dx=Math.min(x-x0,x1-x),dy=Math.min(y-y0,y1-y),dz=Math.min(z-z0,z1-z);if(dx+dz<ch||(!v&&(dx+dy<ch||dy+dz<ch)))return;m.set(VK(x,y,z),c)});return a},
   paint(x0,y0,z0,x1,y1,z1,c){each(x0,y0,z0,x1,y1,z1,(x,y,z)=>{const k=VK(x,y,z);if(m.has(k))m.set(k,c)});return a}};return a}
 function voxGeo(m,piv,sc=1){const p=[],n=[],c=[],ix=[],has=(x,y,z)=>m.has(VK(x,y,z));
-  m.forEach((hex,key)=>{const x=(key&127)-64,y=((key>>7)&255)-64,z=(key>>15)-64,b=VC[hex]||(VC[hex]=new T.Color(hex)),f=.95+(((Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791))>>>0)%100)/1000;
+  m.forEach((hex,key)=>{const x=(key&127)-64,y=((key>>7)&255)-64,z=(key>>15)-64,b=VC[hex]||(VC[hex]=new T.Color(hex)),f=VSM[hex]||.95+(((Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791))>>>0)%100)/1000;
     for(const F of VF){const nx=x+F[0],ny=y+F[1],nz=z+F[2];if(has(nx,ny,nz))continue;const ax=F[0]?0:F[1]?1:2,u=(ax+1)%3,w=(ax+2)%3,st=p.length/3,ao=[];
       for(let j=0;j<4;j++){const v=F[3][j],o1=[0,0,0],o2=[0,0,0];o1[u]=v[u]?1:-1;o2[w]=v[w]?1:-1;const s1=has(nx+o1[0],ny+o1[1],nz+o1[2])?1:0,s2=has(nx+o2[0],ny+o2[1],nz+o2[2])?1:0,cn=has(nx+o1[0]+o2[0],ny+o1[1]+o2[1],nz+o1[2]+o2[2])?1:0;
         ao[j]=s1&&s2?0:3-(s1+s2+cn);const sh=f*VAO[ao[j]];p.push((x+v[0]-piv[1])*sc,(y+v[1]-piv[2])*sc,(z+v[2]-piv[3])*sc);n.push(F[0],F[1],F[2]);c.push(b.r*sh,b.g*sh,b.b*sh)}
@@ -1028,12 +1028,17 @@ function vfine(list,res){const V=Vox(),r=(c,w)=>{const a=Math.round((c-w/2)*res)
 /* bones, in hero voxels. Legs are LG voxels longer than the clothes were first drawn for: everything above the hip is still drawn in the old
    coordinates inside heroVox and lifted by LG at the end, so hats, faces, backs and tails keep their numbers. */
 const HS=.6,LG=6,HB={hips:[null,0,40,0],torso:['hips',0,42,0],head:['torso',0,64,0],back:['torso',0,62,-4],upperL:['torso',-11.5,59,0],foreL:['upperL',-11.5,48,0],upperR:['torso',11.5,59,0],foreR:['upperR',11.5,48,0],thighL:['hips',-4.5,39,0],shinL:['thighL',-4.5,20,0],thighR:['hips',4.5,39,0],shinR:['thighR',4.5,20,0],tail:['hips',0,40,-3]},
-  VGL=new T.MeshBasicMaterial({vertexColors:true}),
+  VGL=new T.MeshBasicMaterial({vertexColors:true}),VSM={'#e2b48c':1,'#cf9f78':.99},
   /* class kits: suit, vest, stripe, hard hat and pad colours (they recolour the default Courier outfit) and the shoulder pad size; the class pieces are added in heroVox on any outfit */
   HCL={tank:{suit:'#2f4d70',vest:'#35608f',st:'#bfe3ff',hat:'#4ab8ff',pad:'#7fb8e8',big:2},scout:{suit:'#33503c',vest:'#2f8a45',st:'#c8ffd0',hat:'#59d96b',pad:'#3a5a44',big:0},
     demo:{suit:'#4a392f',vest:'#b5531a',st:'#ffd070',hat:'#ff8a2b',pad:'#5a3a22',big:1},medic:{suit:'#3b4a5e',vest:'#eef2f5',st:'#ff7aa8',hat:'#ff7aa8',pad:'#f4f6f8',big:1}};
-let hR=null,hKey='';
+let hR=null,hKey='',hLQ=false;
 function heroRig(){const root=new T.Group(),R={root};root.scale.setScalar(HS);for(const k in HB){const b=HB[k],pp=b[0]?HB[b[0]]:[0,0,0,0],g=new T.Group();g.position.set(b[1]-pp[1],b[2]-pp[2],b[3]-pp[3]);g.userData.by=g.position.y;(b[0]?R[b[0]]:root).add(g);R[k]=g}R.torso.rotation.order='YXZ';return R}
+/* polished fine-block surface for the hero: blocks on the edge of a panel (open on two or more sides) are a fifth darker so every part gets an outline,
+   each block gets its own slight shade, and each bone runs a little lighter towards its top. Thin bits (open on both sides of an axis) and glowing bits are left alone. */
+function vPol(V){const m=V.m,o=new Map(),C={};let y0=999,y1=-999;m.forEach((c,q)=>{const y=(q>>7)&255;if(y<y0)y0=y;if(y>y1)y1=y});const h=Math.max(1,y1-y0);
+  m.forEach((c,q)=>{const a=!m.has(q+1),b=!m.has(q-1),d=!m.has(q+128),e=!m.has(q-128),f=!m.has(q+32768),g=!m.has(q-32768),n=(a||b?1:0)+(d||e?1:0)+(f||g?1:0),thin=(a&&b)||(d&&e)||(f&&g),
+    k=(n>1&&!thin?5:0)+Math.round(4*(((q>>7)&255)-y0)/h),r=VSM[c]?1:(Math.imul(q,2246822519)>>>0)%3,id=c+k+r;o.set(q,C[id]||(C[id]=dk(c,(k>4?(VSM[c]?.9:.8):1)*(.95+.025*(k%5))*(.94+.06*r))))});V.m=o;return V}
 /* the hero's voxels, one Vox per bone; keys ending in '+' are the unlit glowing bits of that bone (goggle lenses, lamps, lights).
    Build: wide chest and shoulder pads on the torso, narrow waist and hips, jointed arms and legs, knee pads and boots. ci is the class id. */
 function heroVox(oi,hi,bk,fc,gk,tl,ci){const o=OUT[oi]||OUT.courier,FO=o.full?oi:'';if(FO&&gk)gk={k:gk.k};const gh=gk&&gk.h&&hi==='none'?gk.h:null;if(gh)hi=gh[0];
@@ -1209,12 +1214,16 @@ function heroVox(oi,hi,bk,fc,gk,tl,ci){const o=OUT[oi]||OUT.courier,FO=o.full?oi
     else if(tl==='comet')for(let i=0;i<8;i++){const s=i<3?1:0;(i<5?gl:(k,...a)=>Q.box(...a))('tail',-1-s,33+(i%2)-s,-4-i*2,s,34+(i%2)+s,-4-i*2,i<2?'#ffffff':i<5?'#bff4ff':'#6ad8ff')}}
   /* lift everything above the hip by LG (the back also moves one voxel back); a glowing voxel that a later piece covered is dropped */
   for(const k in B){const bn=k.replace('+','');if(k!==bn)for(const c of [...B[k].m.keys()])if(B[bn].m.has(c))B[k].m.delete(c)}
+  for(const k in B)if(!k.endsWith('+'))vPol(B[k]);
   for(const k in B){const bn=k.replace('+',''),V=B[k];if(LEG.includes(bn))continue;const m2=new Map(),d=(LG<<7)-(bn==='back'?1<<15:0);V.m.forEach((c,key)=>m2.set(key+d,c));V.m=m2}
   return B}
 function buildHero(oi,hi,gi){const g=GUN[gi]||GUN.nail,PI2=Math.PI/2,bk=pv.back||save.back,fc=pv.face||save.face,gk=gearLook(!!pv.outfit),tl=pv.tail||save.tail||'none',ci=HCL[save.cls]?save.cls:'none',key=oi+'|'+hi+'|'+bk+'|'+fc+'|'+tl+'|'+ci+'|'+(gk?gk.k:'');
   if(!hR){hR=heroRig();mLight.position.set(0,16,22);hero.add(hR.root,mLight)}
-  if(key!==hKey){hKey=key;const B=heroVox(oi,hi,bk,fc,gk,tl,ci);for(const k in HB){const b=hR[k],g=B[k+'+'];for(const m of b.children.filter(q=>q.userData.vx)){b.remove(m);m.geometry.dispose()}if(B[k].m.size)b.add(voxMesh(B[k].m,HB[k]));
-      if(g&&g.m.size){const m=voxMesh(g.m,HB[k]);m.material=VGL;m.castShadow=false;b.add(m)}}}
+  /* each bone is one merged mesh (plus one unlit mesh for its glowing bits); only the bones whose voxels changed are rebuilt. On low quality the bones are baked at half resolution */
+  if(key!==hKey||hLQ!==!!lowQ){hKey=key;hLQ=!!lowQ;const B=heroVox(oi,hi,bk,fc,gk,tl,ci),lo=m=>{const o=new Map();m.forEach((c,q)=>{const x=(q&127)-64>>1,y=((q>>7)&255)-64>>1,z=(q>>15)-64>>1;o.set(VK(x,y,z),c)});return o};
+    for(const k in HB){const b=hR[k],g=B[k+'+'];let s=hLQ?7:3;for(const V of [B[k],g])V&&V.m.forEach((c,q)=>{s=s+Math.imul(q+1,2654435761)+Math.imul(parseInt(c.slice(1),16)^q,40503)|0});s+=(g?g.m.size:0)*31+B[k].m.size;if(b.userData.sig===s)continue;b.userData.sig=s;
+      for(const m of b.children.filter(q=>q.userData.vx)){b.remove(m);m.geometry.dispose()}const pv2=hLQ?[0,HB[k][1]/2,HB[k][2]/2,HB[k][3]/2]:HB[k],mk=V=>voxMesh(hLQ?lo(V.m):V.m,pv2,hLQ?2:1);if(B[k].m.size)b.add(mk(B[k]));
+      if(g&&g.m.size){const m=mk(g);m.material=VGL;m.castShadow=false;b.add(m)}}}
   hJ=hR;hTop=hR.torso;hHead=hR.head;if(gun){hTop.remove(gun);gun.traverse(q=>{if(q.userData.vx)q.geometry.dispose()})}
   /* weapons are modelled at twice the hero's voxel density: z runs from the grip (0) to the muzzle (L) */
   gun=new T.Group();{const wc=wmSync(gi),C=wc.cfg,V=Vox(),GS=HS/2,L=Math.round(wc.len/GS),hs=C.head==='heavy'?2:C.head==='light'?-3:0,D='#2b2f38',D2='#1c1e24',MT='#8d96a3',LG='#c9ced6',WD='#7a4a2b',WD2='#5a371f',OR='#ff8a2b',CY='#7fe6ff',
@@ -3319,7 +3328,7 @@ function aArm(up,fo,sx,sy,sz,tx,ty,tz,px,py,pz){const l1=11,l2=14.2;let dx=tx-sx
 function aLeg(th,sh,tx,ty,tz){const l1=19,l2=20;let d=Math.sqrt(tx*tx+ty*ty+tz*tz);if(d>38.7){const q=38.7/d;tx*=q;ty*=q;tz*=q;d=38.7}else if(d<7)d=7;
   const yy=Math.hypot(tx,ty);th.rotation.set(Math.atan2(-tz,yy)-Math.acos(clamp((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1)),0,Math.atan2(tx,-ty));sh.rotation.x=Math.PI-Math.acos(clamp((l1*l1+l2*l2-d*d)/(2*l1*l2),-1,1))}
 /* pose the hero for this frame */
-function anHero(dt,t){const J=hJ,H=HA,run=state==='run',won=state==='win',lost=state==='lose';
+function anHero(dt,t){if(hLQ!==!!lowQ)heroRe();const J=hJ,H=HA,run=state==='run',won=state==='win',lost=state==='lose';
   if(!J.an){J.an=1;J.thighL.rotation.order=J.thighR.rotation.order='ZXY';J.hips.rotation.order='YXZ'}if(gun.rotation.order!=='YXZ')gun.rotation.order='YXZ';
   if(G!==H.G){H.G=G;H.id='nail';for(const k in GUN)if(GUN[k]===G)H.id=k}
   const C=AH[H.id]||AH.nail,ws=W.spd||64,dsh=run&&P.dash>0;
