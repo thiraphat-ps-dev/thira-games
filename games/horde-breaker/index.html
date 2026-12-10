@@ -150,7 +150,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .mfoot{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;border-top:2px solid var(--p3);padding-top:8px}
 .det{margin:0;font:700 14.5px/1.4 var(--bd);color:var(--mu);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--ln) transparent;text-align:left}.det:empty{display:none}
 #menuTxt{flex:0 1 var(--dh,112px);min-height:52px}#menuTxt[data-k=look]+.acts{display:none}
-#menuTxt[data-k=wpn]{--dh:126px}#menuTxt[data-k=part]{--dh:124px}#menuTxt[data-k=gear]{--dh:112px}#menuTxt[data-k=look]{--dh:66px}#menuTxt[data-k=cls]{--dh:150px}#menuTxt[data-k=tree]{--dh:98px}
+#menuTxt[data-k=wpn]{--dh:126px}#menuTxt[data-k=part]{--dh:124px}#menuTxt[data-k=gear]{--dh:112px}#menuTxt[data-k=look]{--dh:66px}#menuTxt[data-k=wear]{--dh:70px}#menuTxt[data-k=cls]{--dh:150px}#menuTxt[data-k=tree]{--dh:98px}
 .dh{display:flex;align-items:center;gap:10px;margin-bottom:4px}.dh .tf{display:none}
 .dh>div{flex:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
 .dh strong{font:18px/1.2 var(--hd);font-weight:400;color:var(--tx)}.dh small{font:800 14px/1.25 var(--bd);color:var(--mu)}
@@ -521,7 +521,7 @@ const T=THREE,cv=$('cv'),stage=$('stage'),fx=$('fx');
 let A=860;const MAXZ=460,MAXB=300,MAXG=400,BSPD=400;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let rs=1;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
-const DEF=()=>({level:1,coins:0,gear:0,outfit:'courier',hat:'hard',back:'pack',face:'none',gun:'nail',gun2:'blade',own:{},gl:{},oa:{},att:[],bag:{med:2,nade:2,adr:1},item:'med',inv:[],eq:{},st:{},sp:0,pet:'none',pets:{}});
+const DEF=()=>({level:1,coins:0,gear:0,outfit:'courier',hat:'hard',back:'pack',face:'none',wear:{head:'hard',face:'none',top:'courier',arms:'courier',legs:'courier',feet:'courier',back:'pack'},pcs:{},gun:'nail',gun2:'blade',own:{},gl:{},oa:{},att:[],bag:{med:2,nade:2,adr:1},item:'med',inv:[],eq:{},st:{},sp:0,pet:'none',pets:{}});
 /* local players: each one has their own save on this device */
 let users={cur:0,list:[{id:'',name:'Player 1'}]},save,pv={};try{const u=JSON.parse(localStorage.getItem('tg-hordebreaker-users')||'null');if(u&&u.list&&u.list[u.cur])users=u}catch(e){}
 const ukey=u=>'tg-hordebreaker'+(u.id?':'+u.id:'');
@@ -675,6 +675,22 @@ const TAIL={none:{n:'No tail',col:'#6a6470',d:'Nothing behind you.'},fox:{n:'Fox
     cable:{n:'Robot cable',col:'#8d96a3',d:'Plugged into nothing.',f:1},dino:{n:'Dino tail',col:'#4f9d60',d:'Spikes included.',f:1},balloon:{n:'Balloon',col:'#e8452f',d:'Tied to your belt.',f:1},comet:{n:'Comet trail',col:'#6ad8ff',d:'A streak of light.',f:1}},
   FSLOT=['fhead','fback','ftail','fface'],FSLOTN={fhead:'Head',fback:'Back',ftail:'Tail',fface:'Face'},FTAB={hat:HAT,back:BACK,tail:TAIL,face:FACE,outfit:OUT},FCAT={fhead:'hat',fback:'back',ftail:'tail',fface:'face'};
 const fashOwn=(c,id)=>{const e=FTAB[c]&&FTAB[c][id];return !!e&&(!e.f||!!(save.fo&&save.fo[c+'.'+id]))};
+/* ---- wardrobe: the look is seven pieces, save.wear={head,face,top,arms,legs,feet,back}. A body piece (top, arms, legs, feet) is an outfit id; head, face and back take a HAT / FACE / BACK id,
+   or '@outfit' for the piece an outfit brings itself (WOWN lists which outfits have one). Owning an outfit owns all its pieces; a piece bought on its own is kept in save.pcs['slot.id'].
+   save.outfit / hat / back / face stay as derived copies, and a change older code makes to them is taken over by wearFix.
+   To add pieces later: put the entry in HAT / FACE / BACK (or an outfit in OUT and its id in WOWN) and draw it in heroVox ---- */
+const WSLOT=['head','face','top','arms','legs','feet','back'],WTAB={head:'hat',face:'face',back:'back'},WOWN={head:['fire','rider','guard','hazlead','rebel','ninja','hazmat'],face:['fire','rebel'],back:['fire','rider','guard','hazlead','rebel']},
+  WSH={head:.2,face:.1,top:.25,arms:.15,legs:.15,feet:.1,back:.2},WNM={head:'headgear',face:'mask',top:'top',arms:'sleeves',legs:'legs',feet:'boots',back:'back kit'},
+  wOut=(s,id)=>WTAB[s]?(id[0]==='@'?id.slice(1):''):id,wList=s=>WTAB[s]?Object.keys(FTAB[WTAB[s]]).concat(WOWN[s].map(q=>'@'+q)):Object.keys(OUT),
+  wOk=(s,id)=>typeof id==='string'&&(WTAB[s]&&id[0]!=='@'?!!FTAB[WTAB[s]][id]:!!OUT[wOut(s,id)]&&(!WTAB[s]||WOWN[s].includes(wOut(s,id)))),
+  wOwn=(s,id)=>{const o=wOut(s,id);return o?!OUT[o].f||!!(save.fo&&save.fo['outfit.'+o])||!!(save.pcs&&save.pcs[s+'.'+id]):fashOwn(WTAB[s],id)},
+  wCost=(s,id)=>{const o=wOut(s,id);return o?(OUT[o].c?Math.max(5,Math.round(OUT[o].c*WSH[s]/5)*5):0):FTAB[WTAB[s]][id].c||0},wName=(s,id)=>{const o=wOut(s,id);return o?OUT[o].n+' '+WNM[s]:FTAB[WTAB[s]][id].n},
+  wSet=id=>{const o={};for(const s of WSLOT)o[s]=!WTAB[s]?id:WOWN[s].includes(id)?'@'+id:s==='head'&&id==='courier'?'hard':s==='back'&&!OUT[id].full?'pack':'none';return o},
+  wLeg=W=>({outfit:W.top,hat:W.head[0]==='@'?'none':W.head,back:W.back[0]==='@'?'none':W.back,face:W.face[0]==='@'?'none':W.face});
+let wLast=null;
+function wearFix(){const ob=o=>o&&typeof o==='object'&&!Array.isArray(o);if(!ob(save.wear))save.wear=wSet('courier');if(!ob(save.pcs))save.pcs={};const W=save.wear,D=wSet('courier');for(const s of WSLOT)if(!wOk(s,W[s]))W[s]=D[s];const d=wLeg(W),p=wLast||d,ch=k=>save[k]!==d[k]&&save[k]!==p[k];
+  if(ch('outfit')&&OUT[save.outfit])for(const s of ['top','arms','legs','feet'])W[s]=save.outfit;for(const [k,s] of [['hat','head'],['back','back'],['face','face']])if(ch(k)&&FTAB[k][save[k]])W[s]=save[k];
+  for(const s of WSLOT)if(!wOwn(s,W[s]))W[s]=D[s];Object.assign(save,wLast=wLeg(W))}
 function fashList(sl){const c=FCAT[sl],t=FTAB[c];if(!t)return [];const cur=save[c]||'none';return Object.keys(t).map(id=>({id,n:t[id].n,owned:fashOwn(c,id),on:cur===id,col:t[id].col}))}
 function fashSet(sl,id){const c=FCAT[sl];if(!c||!fashOwn(c,id))return false;save[c]=id;delete pv[c];persist();heroRe();return true}
 /* rebuild the hero model after gear or fashion changed (menu: the previewed weapon, run: the one in hand) */
@@ -804,14 +820,16 @@ function petSet(id){if(id!=='none'&&!petOwn(id))return false;save.pet=id;persist
    add one `if(v<N){...;v=N}` step per format change, oldest first, so any old save walks up to SAVE_V. A save from a newer build keeps its v.
    It also repairs the fields it owns on every load. v1: save.set (settings) and save.ach (achievement progress: u unlocked ids, n event counts,
    m best values, s sets of keys). */
-const SAVE_V=1,SET0=()=>({mus:.5,sfx:.8,shk:2,dmg:1,gq:'auto',rm:matchMedia('(prefers-reduced-motion: reduce)').matches?1:0});
+const SAVE_V=2,SET0=()=>({mus:.5,sfx:.8,shk:2,dmg:1,gq:'auto',rm:matchMedia('(prefers-reduced-motion: reduce)').matches?1:0});
 function saveMig(){let v=+save.v||0;const ob=o=>o&&typeof o==='object'&&!Array.isArray(o);
   if(v<1){save.set=SET0();save.ach={u:{},n:{},m:{},s:{}};v=1}
+  /* v2: the look became seven pieces (save.wear); what was worn as outfit + hat + back + face is carried over */
+  if(v<2){const o=OUT[save.outfit]?save.outfit:'courier',W=wSet(o),g=(k,t)=>t[save[k]]&&save[k]!=='none'?save[k]:null;W.head=g('hat',HAT)||(WOWN.head.includes(o)?'@'+o:'none');W.back=g('back',BACK)||(WOWN.back.includes(o)?'@'+o:'none');W.face=g('face',FACE)||W.face;save.wear=W;if(!ob(save.pcs))save.pcs={};v=2}
   save.v=Math.max(v,SAVE_V);
   const d=SET0(),q=save.set=ob(save.set)?save.set:d,num=(k,a,b)=>{q[k]=Number.isFinite(+q[k])?clamp(+q[k],a,b):d[k]};num('mus',0,1);num('sfx',0,1);num('shk',0,2);q.shk=Math.round(q.shk);q.dmg=q.dmg?1:0;q.rm=q.rm?1:0;if(!['auto','low','high'].includes(q.gq))q.gq='auto';
   const A=save.ach=ob(save.ach)?save.ach:{};for(const k of ['u','n','m','s'])if(!ob(A[k]))A[k]={};for(const k in A.s)if(!ob(A.s[k]))delete A.s[k]}
 /* everything is unlocked; coins go on gun levels, attachments, gear and bag items */
-function fixSave(){saveMig();const chk=(k,t,d)=>{if(!t[save[k]]||(t[save[k]].drop&&!giOk(k)))save[k]=d};chk('outfit',OUT,'courier');chk('hat',HAT,'hard');chk('back',BACK,'pack');chk('face',FACE,'none');chk('gun',GUN,'nail');
+function fixSave(){saveMig();const chk=(k,t,d)=>{if(!t[save[k]]||(t[save[k]].drop&&!giOk(k)))save[k]=d};chk('outfit',OUT,'courier');chk('hat',HAT,'hard');chk('back',BACK,'pack');chk('face',FACE,'none');chk('gun',GUN,'nail');wearFix();
   fixPet();
   if(!GUN[save.gun2]||(GUN[save.gun2].drop&&!giOk('gun2'))||save.gun2===save.gun)save.gun2=save.gun==='blade'?'nail':'blade';if(!ITM[save.item])save.item='med';save.inv=(Array.isArray(save.inv)?save.inv:[]).filter(i=>i&&LT[i.s]&&RAR[i.r]).slice(0,30);save.eq=save.eq&&typeof save.eq==='object'?save.eq:{};save.st=save.st&&typeof save.st==='object'?save.st:{};for(const k in save.eq)if(!save.eq[k]||!LT[save.eq[k].s]||!RAR[save.eq[k].r])delete save.eq[k];save.own={};for(const t of [OUT,HAT,BACK,FACE,GUN])for(const k in t)save.own[k]=1;save.att=save.att.filter(a=>ATT[a]&&save.oa[a]).slice(0,2)}
 fixSave();
@@ -1041,24 +1059,39 @@ function vPol(V){const m=V.m,o=new Map(),C={};let y0=999,y1=-999;m.forEach((c,q)
     k=(n>1&&!thin?5:0)+Math.round(4*(((q>>7)&255)-y0)/h),r=VSM[c]?1:(Math.imul(q,2246822519)>>>0)%3,id=c+k+r;o.set(q,C[id]||(C[id]=dk(c,(k>4?(VSM[c]?.9:.8):1)*(.95+.025*(k%5))*(.94+.06*r))))});V.m=o;return V}
 /* the hero's voxels, one Vox per bone; keys ending in '+' are the unlit glowing bits of that bone (goggle lenses, lamps, lights).
    Build: wide chest and shoulder pads on the torso, narrow waist and hips, jointed arms and legs, knee pads and boots. ci is the class id. */
-function heroVox(oi,hi,bk,fc,gk,tl,ci){const o=OUT[oi]||OUT.courier,FO=o.full?oi:'';if(FO&&gk)gk={k:gk.k};const gh=gk&&gk.h&&hi==='none'?gk.h:null;if(gh)hi=gh[0];
-  /* a full outfit (FO) brings its own headgear (OH, while no hat is picked), back piece (OB, while nothing is on the back) and face piece (OF), and ignores the gear look and the class pieces */
-  const h=HAT[hi]||HAT.none,kc=FO?null:HCL[ci]||null,kit=oi==='courier'?kc:null,OH=FO&&hi==='none',OB=FO&&bk==='none',OF=FO&&fc==='none',seal=OH&&(FO==='rider'||FO==='hazlead'),SK='#e2b48c',SD='#cf9f78',HR=FO==='guard'?'#c9a050':FO==='rebel'?'#17181d':'#3a2a26',
-    T1=kit?kit.vest:o.top,T2=dk(T1,.78),ST=kit?kit.st:o.st,PN=kit?kit.suit:oi==='courier'?'#34446b':o.pants,PD=dk(PN,.78),PK=oi==='courier'?'#55663f':o.pack,hc=gh?gh[1]:hi==='hard'&&kit?kit.hat:h.col,RED='#e8452f',DK='#232a3d',
-    SL=kit?kit.suit:{courier:'#3a4a72',medic:'#dfe6ee',ranger:'#4d7a3c',neon:'#241a4a',chef:'#f0f0f0',fire:'#2f2a25',rider:'#1f1a3a',guard:'#3a1d5c',hazlead:'#f2d21a',rebel:SK}[oi]||T2,SH={neon:'#ff4fc3',ranger:'#4a3426',chef:'#3a2a26',medic:'#e8eef2',fire:'#1a1a1a',rider:'#17142a',hazlead:'#1a1a1a',rebel:'#17181d'}[oi]||DK,
-    GL={hazmat:'#3f8fd9',royal:'#f4f6f8',chef:SK,medic:'#7fc4e8',fire:'#1a1a1a',rider:'#2a1f4a',guard:'#c8ccd6',hazlead:'#1a1a1a',rebel:'#17181d'}[oi]||DK,PAD=kc?kc.pad:{courier:'#3d4a6b',fire:'#2a2622',rider:'#2a1f4a',guard:'#c8ccd6',hazlead:'#f2d21a'}[oi]||(oi==='royal'?ST:dk(SL,.72)),roll=oi==='courier'||oi==='ranger'||FO==='rebel',big=kc?kc.big:FO==='guard'?2:1,
-    KN={fire:'#3a3a3a',guard:'#ffcf3a',hazlead:'#1a1a1a',rider:'#2a1f4a'}[FO]||PAD,CY='#3ff0ff',PKK='#ff5ad0',VIO='#b07aff',GOLD='#ffcf3a',SIL='#c8ccd6',BLK='#1a1a1a',
-    eyeC=fc==='shades'||fc==='visor'||fc==='goggles'||fc==='monocle'||fc==='gasmask'||hi==='helm'||oi==='ninja'||seal||(OF&&FO==='fire')||FO==='guard',lowF=fc==='mask'||fc==='gasmask'||oi==='hazmat'||oi==='ninja'||seal||(OF&&(FO==='fire'||FO==='rebel')),B={},
+/* a view of a Vox that only lets through the voxels ok(x,y,z) allows: used to build the hero one wardrobe slot at a time */
+function vClip(V,ok){const m=V.m,a={m,set(x,y,z,c){ok(x,y,z)&&m.set(VK(x,y,z),c);return a},
+  box(x0,y0,z0,x1,y1,z1,c){for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)ok(x,y,z)&&m.set(VK(x,y,z),c);return a},
+  cbox(x0,y0,z0,x1,y1,z1,c,ch,v){Vox().cbox(x0,y0,z0,x1,y1,z1,c,ch,v).m.forEach((c,q)=>{ok((q&127)-64,((q>>7)&255)-64,(q>>15)-64)&&m.set(q,c)});return a},
+  paint(x0,y0,z0,x1,y1,z1,c){for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++){const k=VK(x,y,z);ok(x,y,z)&&m.has(k)&&m.set(k,c)}return a}};return a}
+function heroVox(L,gk,tl,ci){const fl=id=>!!(OUT[id]&&OUT[id].full),own=s=>s&&s[0]==='@'&&OUT[s.slice(1)]?s.slice(1):'',oT=OUT[L.top]?L.top:'courier',oA=OUT[L.arms]?L.arms:oT,oL=OUT[L.legs]?L.legs:oT,oF=OUT[L.feet]?L.feet:oT,oi=oT,HO=own(L.head),FOF=own(L.face),BO=own(L.back),kc=HCL[ci]||null;
+  /* head, face and back pieces are a HAT / FACE / BACK id, or '@outfit' for the piece that outfit brings itself (HO, FOF, BO). The gear look only shows on slots that wear no full-outfit piece.
+     Fit rules: a sealed helmet or a hood hides face pieces and class scarves, the riot helmet's visor hides eyewear, a long apron is cut short over armoured legs */
+  let hi=HO?'none':L.head,fc=FOF?'none':L.face,bk=BO?'none':L.back;if(gk){gk=Object.assign({},gk);if(fl(oT))gk.v=0;if(fl(oL))gk.p=0;if(fl(oF))gk.b=0}const gh=gk&&gk.h&&L.head==='none'?gk.h:null;if(gh)hi=gh[0];
+  if(hi==='helm'&&(fc==='shades'||fc==='visor'||fc==='goggles'||fc==='monocle'))fc='none';
+  const h=HAT[hi]||HAT.none,hood=HO==='ninja'||HO==='hazmat',seal=HO==='rider'||HO==='hazlead',SK='#e2b48c',SD='#cf9f78',HR=HO==='guard'?'#c9a050':HO==='rebel'?'#17181d':'#3a2a26',
+    PK=BO?OUT[BO].pack:oT==='courier'?'#55663f':OUT[oT].pack,hc=gh?gh[1]:hi==='hard'&&kc&&oT==='courier'?kc.hat:h.col,RED='#e8452f',DK='#232a3d',CY='#3ff0ff',PKK='#ff5ad0',VIO='#b07aff',GOLD='#ffcf3a',SIL='#c8ccd6',BLK='#1a1a1a',
+    ap=oL==='guard'||oL==='rebel'||oL==='hazlead'||(ci==='tank'&&!fl(oL))?37:24,
+    eyeC=fc==='shades'||fc==='visor'||fc==='goggles'||fc==='monocle'||fc==='gasmask'||hi==='helm'||HO==='ninja'||seal||FOF==='fire'||HO==='guard',lowF=fc==='mask'||fc==='gasmask'||hood||seal||FOF==='fire'||FOF==='rebel',B={},
     gl=(k,x0,y0,z0,x1,y1,z1,c)=>(B[k+'+']||(B[k+'+']=Vox())).box(x0,y0,z0,x1,y1,z1,c);
   for(const k in HB)B[k]=Vox();const H=B.head,C=B.torso,K=B.back,Hp=B.hips,LEG=['thighL','thighR','shinL','shinR'];
   H.cbox(-5,59,-5,4,70,4,SK,1).paint(-5,68,-5,4,70,4,HR).paint(-5,62,-5,4,70,-3,HR).paint(-5,65,-5,-5,70,1,HR).paint(4,65,-5,4,70,1,HR).paint(-4,67,4,3,67,4,HR).paint(-4,66,4,-3,66,4,HR).paint(2,66,4,3,66,4,HR)
     .box(-3,64,4,-2,65,4,'#2a2333').box(1,64,4,2,65,4,'#2a2333').set(-3,65,4,'#ffffff').set(1,65,4,'#ffffff').box(-2,61,4,1,61,4,'#8a4a3a').box(-1,62,5,0,63,5,SD).paint(-5,59,-5,4,59,3,SD);
   /* ears, sideburns and the hair at the back stand proud of the skull (not under a hood) */
-  if(oi!=='ninja'&&oi!=='hazmat')H.box(-6,62,-1,-6,65,0,SD).box(5,62,-1,5,65,0,SD).set(-6,63,-1,dk(SD,.8)).set(5,63,-1,dk(SD,.8)).box(-4,62,-6,3,69,-6,HR).box(-5,66,-6,4,68,-6,HR).paint(-5,62,1,-5,64,2,HR).paint(4,62,1,4,64,2,HR);
-  if(eyeC&&oi!=='ninja')H.box(-4,66,5,-2,66,5,HR).box(1,66,5,3,66,5,HR);
+  if(!hood)H.box(-6,62,-1,-6,65,0,SD).box(5,62,-1,5,65,0,SD).set(-6,63,-1,dk(SD,.8)).set(5,63,-1,dk(SD,.8)).box(-4,62,-6,3,69,-6,HR).box(-5,66,-6,4,68,-6,HR).paint(-5,62,1,-5,64,2,HR).paint(4,62,1,4,64,2,HR);
+  if(eyeC&&HO!=='ninja')H.box(-4,66,5,-2,66,5,HR).box(1,66,5,3,66,5,HR);
   /* work goggles: strap round the head, frame and two lit lenses (left off when the face piece or hat covers the eyes) */
   if(!eyeC){H.paint(-5,64,-5,4,65,4,'#1d2a3a').box(-5,63,5,4,66,5,'#1d2a3a').paint(-5,63,5,-5,63,5,'#141c28').paint(4,63,5,4,63,5,'#141c28').box(-1,64,6,0,65,6,'#11161f').box(-6,64,2,-6,65,3,'#11161f').box(5,64,2,5,65,3,'#11161f');gl('head',-4,64,6,-2,65,6,'#8fe4ff');gl('head',1,64,6,3,65,6,'#8fe4ff')}
-  /* hips, belt and buckle ride the pelvis; waist, wide chest (the vest), collar and neck ride the torso */
+  /* the body is built one slot at a time: t top (chest, waist, collar), a arms (shoulder pads, sleeves, gloves), l legs (belt, thighs, shins, knee pads), f feet (boots), h a hood.
+     Each pass runs the whole body recipe of its outfit, but its view only lets it write its own voxels (the chest is x -9..8 of the torso, the boot is y 0..8 of the shin) */
+  const SB={t:['torso'],a:['torso','upperL','upperR','foreL','foreR'],l:['hips','thighL','thighR','shinL','shinR'],f:['shinL','shinR'],h:['head']},
+    view=M=>{const ok=(k,x,y)=>k==='torso'?(M==='t')===(x>=-9&&x<=8):k[0]!=='s'||(M==='f')===(y<=8),v={};for(const k in HB)v[k]=SB[M].includes(k)?vClip(B[k],(x,y)=>ok(k,x,y)):Vox();
+      return [v,(k,x0,y0,z0,x1,y1,z1,c)=>{if(SB[M].includes(k))for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)ok(k,x,y)&&gl(k,x,y,z0,x,y,z1,c)}]};
+  const part=(oi,M)=>{const [B,gl]=view(M),C=B.torso,H=B.head,Hp=B.hips,o=OUT[oi],FO=o.full?oi:'',kq=FO?null:kc,kit=oi==='courier'?kq:null,
+    T1=kit?kit.vest:o.top,T2=dk(T1,.78),ST=kit?kit.st:o.st,PN=kit?kit.suit:oi==='courier'?'#34446b':o.pants,PD=dk(PN,.78),
+    SL=kit?kit.suit:{courier:'#3a4a72',medic:'#dfe6ee',ranger:'#4d7a3c',neon:'#241a4a',chef:'#f0f0f0',fire:'#2f2a25',rider:'#1f1a3a',guard:'#3a1d5c',hazlead:'#f2d21a',rebel:SK}[oi]||T2,SH={neon:'#ff4fc3',ranger:'#4a3426',chef:'#3a2a26',medic:'#e8eef2',fire:'#1a1a1a',rider:'#17142a',hazlead:'#1a1a1a',rebel:'#17181d'}[oi]||DK,
+    GL={hazmat:'#3f8fd9',royal:'#f4f6f8',chef:SK,medic:'#7fc4e8',fire:'#1a1a1a',rider:'#2a1f4a',guard:'#c8ccd6',hazlead:'#1a1a1a',rebel:'#17181d'}[oi]||DK,PAD=kq?kq.pad:{courier:'#3d4a6b',fire:'#2a2622',rider:'#2a1f4a',guard:'#c8ccd6',hazlead:'#f2d21a'}[oi]||(oi==='royal'?ST:dk(SL,.72)),roll=oi==='courier'||oi==='ranger'||FO==='rebel',big=kq?kq.big:FO==='guard'?2:1,
+    KN={fire:'#3a3a3a',guard:'#ffcf3a',hazlead:'#1a1a1a',rider:'#2a1f4a'}[FO]||PAD;
   Hp.box(-7,33,-3,6,36,2,PD).box(-8,37,-4,7,38,3,'#6b4a2a').paint(-8,37,-4,7,37,3,'#5a3d22').box(-1,37,4,0,38,4,'#e0c060').set(-1,37,4,'#b89a40')
     .box(-7,33,3,-4,37,4,'#5a4030').paint(-7,36,3,-4,37,4,'#3d2a1c').set(-6,35,5,'#e0c060').box(3,33,3,6,37,4,'#5a4030').paint(3,36,3,6,37,4,'#3d2a1c').set(5,35,5,'#e0c060')
     .box(1,32,-6,3,37,-4,'#22252c').paint(1,36,-6,3,36,-4,'#3a3f4a').box(-4,31,-6,-3,36,-5,'#4ab8ff').box(-4,37,-6,-3,37,-5,'#e8e8e8');
@@ -1084,7 +1117,7 @@ function heroVox(oi,hi,bk,fc,gk,tl,ci){const o=OUT[oi]||OUT.courier,FO=o.full?oi
   else if(oi==='medic'){C.paint(-1,47,3,0,52,3,RED).paint(-3,49,3,2,50,3,RED);B.upperL.paint(-14,45,-3,-10,46,2,RED);B.upperR.paint(9,45,-3,13,46,2,RED)}
   else if(oi==='ranger'){C.box(-7,48,4,-4,51,4,'#6b5a3a').box(3,48,4,6,51,4,'#6b5a3a').paint(-7,51,4,6,51,4,'#57482d').box(-4,56,-3,3,57,3,'#d9a05b').box(-3,54,4,-1,56,4,'#d9a05b');for(const k of ['thighL','thighR'])B[k].paint(-8,29,-3,7,32,2,'#5a4a30')}
   else if(oi==='neon'){C.paint(-9,44,-4,-8,55,3,ST).paint(7,44,-4,8,55,3,ST);for(const k of LEG)B[k].paint(-8,9,0,7,39,0,ST);for(const k of ['foreL','foreR'])B[k].paint(-14,34,-2,13,35,1,ST)}
-  else if(oi==='chef'){C.box(-6,44,4,5,51,4,'#ffffff').box(-6,24,3,5,43,3,'#ffffff').paint(-6,44,4,5,44,4,'#c9ced6').paint(-6,24,3,5,24,3,'#c9ced6').box(-3,54,4,2,55,4,RED).box(-1,52,5,0,53,5,RED);for(const y of [42,46,50]){C.set(-3,y,y<44?4:5,'#c9ced6');C.set(2,y,y<44?4:5,'#c9ced6')}}
+  else if(oi==='chef'){C.box(-6,44,4,5,51,4,'#ffffff').box(-6,ap,3,5,43,3,'#ffffff').paint(-6,44,4,5,44,4,'#c9ced6').paint(-6,ap,3,5,ap,3,'#c9ced6').box(-3,54,4,2,55,4,RED).box(-1,52,5,0,53,5,RED);for(const y of [42,46,50]){C.set(-3,y,y<44?4:5,'#c9ced6');C.set(2,y,y<44?4:5,'#c9ced6')}}
   else if(oi==='ninja'){H.paint(-5,59,-5,4,62,4,T1).paint(-5,66,-5,4,70,4,T1).paint(-5,62,-5,4,66,-3,T1).paint(-5,67,-5,4,67,4,ST);C.paint(-7,39,-3,6,41,2,ST).box(5,28,-4,6,38,-4,ST).box(6,24,-4,6,27,-4,ST);for(const k of ['shinL','shinR'])B[k].paint(-8,9,-3,7,14,1,'#2b2f38')}
   else if(oi==='royal'){C.paint(-9,55,-4,8,55,3,ST).paint(-1,44,3,0,54,3,ST).box(-6,49,4,-4,51,4,ST).set(-5,50,5,RED);for(const q of [-1,1])C.box(q<0?-16:15,50,-3,q<0?-16:15,51,2,ST);B.thighL.paint(-8,20,-3,-7,39,2,ST);B.thighR.paint(6,20,-3,7,39,2,ST)}
   else if(oi==='hazmat'){H.paint(-5,62,-5,4,70,-3,T1).paint(-5,66,-5,4,70,4,T1).paint(-5,59,-5,-5,65,4,T1).paint(4,59,-5,4,65,4,T1).box(-3,60,5,2,62,5,'#c9ced6').box(-1,60,6,0,61,6,'#3a3f4a');for(const k of ['foreL','foreR'])B[k].paint(-14,36,-2,13,37,1,ST);for(const k of ['shinL','shinR'])B[k].paint(-8,11,-3,7,12,1,ST)}
@@ -1112,19 +1145,20 @@ function heroVox(oi,hi,bk,fc,gk,tl,ci){const o=OUT[oi]||OUT.courier,FO=o.full?oi
     B.upperL.paint(-14,46,-3,-10,47,2,'#17181d');B.upperR.paint(9,49,-3,13,49,2,'#8a1f1f').paint(9,47,-3,13,47,2,'#8a1f1f');for(const k of ['foreL','foreR'])B[k].paint(-14,32,-2,13,34,1,'#3a2a1a').paint(-14,33,-2,13,33,1,SIL);
     for(const x of [-6,-3,0,3,6])Hp.box(x,33-(Math.abs(x)>4?0:Math.abs(x)>1?1:2),4,x+1,34-(Math.abs(x)>4?0:Math.abs(x)>1?1:2),4,'#9a9a9a');Hp.box(8,29,-1,10,33,1,SIL).paint(8,33,-1,10,33,1,'#8a8a8a');
     B.thighL.box(-6,28,3,-3,33,3,'#e8e8e8').paint(-6,30,3,-3,30,3,'#17181d');B.thighR.paint(-8,26,-3,7,27,2,'#3a2a1a');for(const k of ['shinL','shinR'])B[k].paint(-8,12,-3,7,12,1,SIL).paint(-8,4,-4,7,4,5,SIL)}
+  };part(oT,'t');part(oA,'a');part(oL,'l');part(oF,'f');if(hood)part(HO,'h');
   /* hats */
-  if(OH){
-    if(FO==='fire'){const c='#b3261a',d='#8a1a12';H.cbox(-6,68,-6,5,72,5,c,1).cbox(-5,73,-5,4,74,4,c,1,1).box(-7,68,-10,6,68,-5,c).box(-7,68,-5,-7,68,5,c).box(6,68,-5,6,68,5,c).box(-6,68,6,5,68,7,c).paint(-7,68,-10,6,68,-10,d).box(-1,75,-6,0,75,5,d).box(-1,73,6,0,74,6,d)
+  if(HO&&!hood){
+    if(HO==='fire'){const c='#b3261a',d='#8a1a12';H.cbox(-6,68,-6,5,72,5,c,1).cbox(-5,73,-5,4,74,4,c,1,1).box(-7,68,-10,6,68,-5,c).box(-7,68,-5,-7,68,5,c).box(6,68,-5,6,68,5,c).box(-6,68,6,5,68,7,c).paint(-7,68,-10,6,68,-10,d).box(-1,75,-6,0,75,5,d).box(-1,73,6,0,74,6,d)
         .box(-2,69,6,1,73,6,GOLD).paint(-1,70,6,0,71,6,c).box(-6,60,1,-6,67,1,BLK).box(5,60,1,5,67,1,BLK).paint(-6,69,-6,5,69,5,d)}
-    else if(FO==='rider'){const c='#17142a',d='#2a1f4a';H.cbox(-6,58,-6,5,71,5,c,1).box(-7,61,-3,-7,66,1,d).box(6,61,-3,6,66,1,d).box(-2,59,6,1,60,6,d).box(-1,72,-5,0,72,2,d);
+    else if(HO==='rider'){const c='#17142a',d='#2a1f4a';H.cbox(-6,58,-6,5,71,5,c,1).box(-7,61,-3,-7,66,1,d).box(6,61,-3,6,66,1,d).box(-2,59,6,1,60,6,d).box(-1,72,-5,0,72,2,d);
       gl('head',-5,63,6,4,66,6,CY);gl('head',-7,64,2,-7,65,5,CY);gl('head',6,64,2,6,65,5,CY);gl('head',-7,63,-2,-7,64,-1,CY);gl('head',6,63,-2,6,64,-1,CY);gl('head',-5,69,6,4,69,6,VIO);gl('head',-5,69,-7,4,69,-7,VIO);gl('head',-7,69,-5,-7,69,4,VIO);gl('head',6,69,-5,6,69,4,VIO);
       for(let z=-5;z<=2;z++)gl('head',-1,73,z,0,z<-2?76:z<1?75:74,z,PKK)}
-    else if(FO==='guard'){H.cbox(-6,67,-6,5,70,5,SIL,1).box(-6,70,-6,5,71,5,GOLD).paint(-5,70,-5,4,71,4,SIL);for(const x of [-6,-2,1,5])for(const z of [-6,-2,1,5])if(x===-6||x===5||z===-6||z===5)H.box(x,72,z,x,(Math.abs(x+.5)>3&&Math.abs(z+.5)>3)?73:74,z,GOLD);
-      H.box(-6,60,-3,-6,66,2,SIL).box(5,60,-3,5,66,2,SIL).box(-1,72,-5,0,78,-3,'#a8222e').box(-1,79,-6,0,81,-4,'#a8222e').box(-1,76,-7,0,79,-6,'#8a1a24');if(OF)H.box(-1,62,5,0,67,5,SIL).box(-4,66,5,3,66,5,SIL);
+    else if(HO==='guard'){H.cbox(-6,67,-6,5,70,5,SIL,1).box(-6,70,-6,5,71,5,GOLD).paint(-5,70,-5,4,71,4,SIL);for(const x of [-6,-2,1,5])for(const z of [-6,-2,1,5])if(x===-6||x===5||z===-6||z===5)H.box(x,72,z,x,(Math.abs(x+.5)>3&&Math.abs(z+.5)>3)?73:74,z,GOLD);
+      H.box(-6,60,-3,-6,66,2,SIL).box(5,60,-3,5,66,2,SIL).box(-1,72,-5,0,78,-3,'#a8222e').box(-1,79,-6,0,81,-4,'#a8222e').box(-1,76,-7,0,79,-6,'#8a1a24');if(fc==='none'&&!FOF)H.box(-1,62,5,0,67,5,SIL).box(-4,66,5,3,66,5,SIL);
       gl('head',-1,70,6,0,71,6,'#ff3b30');gl('head',-4,70,6,-4,70,6,CY);gl('head',3,70,6,3,70,6,CY)}
-    else if(FO==='hazlead'){const c='#f2d21a';H.cbox(-6,58,-6,5,72,5,c,1).paint(-6,58,-6,5,58,5,BLK).paint(-6,71,-6,5,71,5,'#c9ad10').box(-4,62,6,3,68,6,'#11161f').box(-3,63,6,2,67,6,'#7fd8ff').box(-3,66,6,-2,66,6,'#ffffff').paint(-3,63,6,2,63,6,'#5fb4e0')
+    else if(HO==='hazlead'){const c='#f2d21a';H.cbox(-6,58,-6,5,72,5,c,1).paint(-6,58,-6,5,58,5,BLK).paint(-6,71,-6,5,71,5,'#c9ad10').box(-4,62,6,3,68,6,'#11161f').box(-3,63,6,2,67,6,'#7fd8ff').box(-3,66,6,-2,66,6,'#ffffff').paint(-3,63,6,2,63,6,'#5fb4e0')
         .box(-5,58,6,-3,60,8,'#3a3a3a').box(2,58,6,4,60,8,'#3a3a3a').box(-4,59,9,-4,59,9,'#9a9a9a').box(3,59,9,3,59,9,'#9a9a9a').box(-1,59,6,0,60,7,BLK).box(-7,59,1,-7,60,4,BLK).box(6,59,1,6,60,4,BLK)}
-    else if(FO==='rebel'){H.box(-1,70,-5,0,70,4,'#c2186a').set(-6,66,-2,SIL).set(5,66,-2,SIL).set(-6,64,2,SIL).set(5,64,2,SIL);for(let z=-5;z<=4;z++)gl('head',-1,71,z,0,74+(z>-4&&z<3?2:0)+((z+5)%2),z,'#ff3b8a')}}
+    else if(HO==='rebel'){H.box(-1,70,-5,0,70,4,'#c2186a').set(-6,66,-2,SIL).set(5,66,-2,SIL).set(-6,64,2,SIL).set(5,64,2,SIL);for(let z=-5;z<=4;z++)gl('head',-1,71,z,0,74+(z>-4&&z<3?2:0)+((z+5)%2),z,'#ff3b8a')}}
   else if(hi==='hard'){H.cbox(-6,68,-6,5,71,5,hc,1).cbox(-5,72,-5,4,73,4,hc,1,1).paint(-6,68,-6,5,68,5,dk(hc,.86)).box(-6,68,6,5,68,8,dk(hc,.86)).box(-1,74,-5,0,74,4,dk(hc,.8)).box(-1,72,5,0,73,5,dk(hc,.8)).paint(-6,69,-6,5,69,5,'#1b2030').box(-4,74,-4,-3,74,3,dk(hc,.8)).box(2,74,-4,3,74,3,dk(hc,.8)).paint(2,70,5,3,71,5,'#ff3b30').paint(-6,70,0,-6,71,1,'#3ff0ff').paint(5,70,-2,5,71,-1,'#f4f4f4')
       .box(-3,68,6,2,72,6,'#2a2d36').box(-6,60,1,-6,67,1,'#2a2a2a').box(5,60,1,5,67,1,'#2a2a2a');if(!lowF)H.box(-5,58,1,4,58,1,'#2a2a2a');gl('head',-2,69,7,1,71,7,'#fff7c0')}
   else if(hi==='cap')H.cbox(-6,68,-6,5,72,5,hc,1).box(-4,68,5,3,68,9,dk(hc)).box(-1,73,-1,0,73,0,'#ffffff').box(-2,70,6,1,71,6,'#ffffff');
@@ -1141,16 +1175,16 @@ function heroVox(oi,hi,bk,fc,gk,tl,ci){const o=OUT[oi]||OUT.courier,FO=o.full?oi
   else if(hi==='halo'){for(let x=-5;x<=4;x++)for(let z=-5;z<=4;z++){const e=(x===-5||x===4)+(z===-5||z===4);if(e===1)gl('head',x,75,z,x,75,z,hc)}}
   else if(hi==='prop')H.cbox(-6,68,-6,5,71,5,hc,1).box(-4,68,5,3,68,8,'#e8452f').box(-1,72,-1,0,74,0,'#ffd23d').box(-5,75,-1,4,75,0,'#e8452f').box(-1,75,-5,0,75,4,'#ffd23d');
   /* back: drawn against the old, shallower chest and pushed one voxel back at the end */
-  if(OB){
-    if(FO==='fire'){for(const x0 of [-11,5])K.cbox(x0,40,-10,x0+5,61,-5,PK,1,1).paint(x0,44,-10,x0+5,44,-5,BLK).paint(x0,54,-10,x0+5,54,-5,BLK).box(x0+1,62,-9,x0+4,63,-6,'#9a9a9a').box(x0+2,64,-8,x0+3,64,-7,'#6b6b6b');K.box(-5,50,-8,4,51,-6,'#444444').box(-3,41,-8,2,46,-5,'#3a3a3a');gl('back',-1,42,-9,0,44,-9,CY);
-      for(const x of [-7,5])C.box(x,45,4,x+1,56,4,BLK).box(x,56,-4,x+1,56,3,BLK);C.box(-5,49,4,4,49,4,BLK).box(-1,48,4,0,50,5,'#9a9a9a');if(OF)C.box(1,56,4,2,58,6,'#3a3a3a').box(2,51,5,2,55,5,'#3a3a3a')}
-    else if(FO==='rider'){const c='#17142a';K.cbox(-6,40,-9,5,55,-4,c,1).box(-3,42,-10,2,47,-10,'#2a1f4a').box(-3,49,-10,2,54,-10,'#2a1f4a').box(-8,42,-7,-7,58,-6,c).box(6,42,-7,7,58,-6,c);gl('back',-2,43,-11,1,46,-11,PKK);gl('back',-2,50,-11,1,53,-11,CY);gl('back',-6,56,-9,5,56,-5,VIO);
+  if(BO){
+    if(BO==='fire'){for(const x0 of [-11,5])K.cbox(x0,40,-10,x0+5,61,-5,PK,1,1).paint(x0,44,-10,x0+5,44,-5,BLK).paint(x0,54,-10,x0+5,54,-5,BLK).box(x0+1,62,-9,x0+4,63,-6,'#9a9a9a').box(x0+2,64,-8,x0+3,64,-7,'#6b6b6b');K.box(-5,50,-8,4,51,-6,'#444444').box(-3,41,-8,2,46,-5,'#3a3a3a');gl('back',-1,42,-9,0,44,-9,CY);
+      for(const x of [-7,5])C.box(x,45,4,x+1,56,4,BLK).box(x,56,-4,x+1,56,3,BLK);C.box(-5,49,4,4,49,4,BLK).box(-1,48,4,0,50,5,'#9a9a9a');if(FOF==='fire')C.box(1,56,4,2,58,6,'#3a3a3a').box(2,51,5,2,55,5,'#3a3a3a')}
+    else if(BO==='rider'){const c='#17142a';K.cbox(-6,40,-9,5,55,-4,c,1).box(-3,42,-10,2,47,-10,'#2a1f4a').box(-3,49,-10,2,54,-10,'#2a1f4a').box(-8,42,-7,-7,58,-6,c).box(6,42,-7,7,58,-6,c);gl('back',-2,43,-11,1,46,-11,PKK);gl('back',-2,50,-11,1,53,-11,CY);gl('back',-6,56,-9,5,56,-5,VIO);
       /* light wings: four stepped bars on each side, swept back */
       for(const q of [-1,1])[[15,56,CY],[13,52,'#7f9aff'],[11,48,VIO],[8,44,PKK]].forEach((w,i)=>{for(let d=0;d<w[0];d++){const x=q>0?8+i+d:-9-i-d,z=-7-((d+i)>>1);gl('back',x,w[1]-(d>>2),z,x,w[1]+2-(d>>2),z,w[2])}})}
-    else if(FO==='guard'){const c='#a8222e',f='#f4f0e0';K.box(-9,24,-5,8,55,-4,c).paint(-9,24,-5,8,25,-4,GOLD).box(-10,54,-6,9,57,-4,f).box(-3,36,-6,2,41,-6,GOLD).box(-1,38,-7,0,39,-7,c);for(const x of [-8,-4,0,4,7])K.set(x,56,-7,BLK).set(x-1>-11?x-1:x,54,-7,BLK);
+    else if(BO==='guard'){const c='#a8222e',f='#f4f0e0';K.box(-9,24,-5,8,55,-4,c).paint(-9,24,-5,8,25,-4,GOLD).box(-10,54,-6,9,57,-4,f).box(-3,36,-6,2,41,-6,GOLD).box(-1,38,-7,0,39,-7,c);for(const x of [-8,-4,0,4,7])K.set(x,56,-7,BLK).set(x-1>-11?x-1:x,54,-7,BLK);
       for(const x of [-9,7])C.box(x,56,-4,x+1,57,3,f);C.box(-9,56,4,-7,57,4,f).box(6,56,4,8,57,4,f).set(-6,56,4,GOLD).set(5,56,4,GOLD)}
-    else if(FO==='hazlead'){K.cbox(-3,40,-11,2,56,-5,PK,1,1).paint(-3,44,-11,2,44,-5,BLK).paint(-3,52,-11,2,52,-5,BLK).box(-2,46,-12,1,50,-12,'#f2d21a').box(-1,47,-13,0,49,-13,BLK).box(-6,42,-8,-5,48,-6,'#3a3a3a').box(4,42,-8,5,48,-6,'#3a3a3a').box(-5,49,-7,-4,56,-6,BLK).box(3,49,-7,4,56,-6,BLK);gl('back',-2,57,-10,1,59,-7,'#59ff6a')}
-    else if(FO==='rebel'){K.cbox(-9,34,-7,8,58,-5,PK,2).paint(-9,52,-7,8,55,-7,'#9fd0ff').paint(-9,57,-7,8,58,-5,BLK).paint(-9,34,-7,8,35,-5,BLK).paint(-9,34,-5,8,58,-5,'#2f3d50');for(let i=0;i<12;i++)K.paint(-6+i,38+i,-7,-5+i,39+i,-7,'#c2311f').paint(5-i,38+i,-7,6-i,39+i,-7,'#c2311f');
+    else if(BO==='hazlead'){K.cbox(-3,40,-11,2,56,-5,PK,1,1).paint(-3,44,-11,2,44,-5,BLK).paint(-3,52,-11,2,52,-5,BLK).box(-2,46,-12,1,50,-12,'#f2d21a').box(-1,47,-13,0,49,-13,BLK).box(-6,42,-8,-5,48,-6,'#3a3a3a').box(4,42,-8,5,48,-6,'#3a3a3a').box(-5,49,-7,-4,56,-6,BLK).box(3,49,-7,4,56,-6,BLK);gl('back',-2,57,-10,1,59,-7,'#59ff6a')}
+    else if(BO==='rebel'){K.cbox(-9,34,-7,8,58,-5,PK,2).paint(-9,52,-7,8,55,-7,'#9fd0ff').paint(-9,57,-7,8,58,-5,BLK).paint(-9,34,-7,8,35,-5,BLK).paint(-9,34,-5,8,58,-5,'#2f3d50');for(let i=0;i<12;i++)K.paint(-6+i,38+i,-7,-5+i,39+i,-7,'#c2311f').paint(5-i,38+i,-7,6-i,39+i,-7,'#c2311f');
       for(let i=0;i<14;i++)C.box(-8+i,56-i,-5,-7+i,56-i,-5,'#3a2a1a')}}
   else if(bk==='pack'){const rl=oi==='courier'?'#8a6a44':dk(PK,.6);K.cbox(-6,41,-9,5,54,-4,PK,1).paint(-6,51,-9,5,54,-4,dk(PK)).box(-4,43,-10,3,47,-10,dk(PK,1.25)).paint(-4,47,-10,3,47,-10,dk(PK,.9)).box(-1,50,-10,0,51,-10,'#ffd23d')
       .cbox(-7,55,-9,6,58,-6,rl,1).paint(-4,55,-9,-4,58,-6,dk(rl,.6)).paint(3,55,-9,3,58,-6,dk(rl,.6)).paint(-7,56,-8,-7,57,-7,dk(rl,1.3)).paint(6,56,-8,6,57,-7,dk(rl,1.3)).box(4,50,-10,4,68,-10,'#22252b')
@@ -1173,8 +1207,8 @@ function heroVox(oi,hi,bk,fc,gk,tl,ci){const o=OUT[oi]||OUT.courier,FO=o.full?oi
     else{K.box(-7,38,-5,6,56,-4,c).paint(-7,38,-5,6,39,-4,t);C.box(-8,55,4,-6,56,4,'#ffd23d')}}
   /* face */
   if(seal);
-  else if(OF&&FO==='fire')H.box(-5,63,5,4,66,5,'#bfe3ff').paint(-5,63,5,4,63,5,'#9fc8e8').box(-5,67,5,4,67,5,'#2a2a2a').box(-3,59,5,2,62,6,'#2a2a2a').box(-1,59,7,0,61,8,'#9a9a9a').box(-6,61,2,-6,62,5,'#2a2a2a').box(5,61,2,5,62,5,'#2a2a2a');
-  else if(OF&&FO==='rebel')H.box(-5,59,5,4,62,5,'#2a2a2a').box(-6,59,-1,-6,62,5,'#2a2a2a').box(5,59,-1,5,62,5,'#2a2a2a').box(-4,59,6,-2,60,7,'#6b6b6b').box(1,59,6,3,60,7,'#6b6b6b').paint(2,66,4,2,67,4,'#8a1f1f');
+  else if(FOF==='fire')H.box(-5,63,5,4,66,5,'#bfe3ff').paint(-5,63,5,4,63,5,'#9fc8e8').box(-5,67,5,4,67,5,'#2a2a2a').box(-3,59,5,2,62,6,'#2a2a2a').box(-1,59,7,0,61,8,'#9a9a9a').box(-6,61,2,-6,62,5,'#2a2a2a').box(5,61,2,5,62,5,'#2a2a2a');
+  else if(FOF==='rebel')H.box(-5,59,5,4,62,5,'#2a2a2a').box(-6,59,-1,-6,62,5,'#2a2a2a').box(5,59,-1,5,62,5,'#2a2a2a').box(-4,59,6,-2,60,7,'#6b6b6b').box(1,59,6,3,60,7,'#6b6b6b').paint(2,66,4,2,67,4,'#8a1f1f');
   else if(fc==='shades')H.box(-4,64,5,-1,65,5,'#22252b').box(0,64,5,3,65,5,'#22252b').box(-5,65,-1,-5,65,4,'#22252b').box(4,65,-1,4,65,4,'#22252b');
   else if(fc==='mask')H.box(-3,60,5,2,62,5,'#e8e2d0').paint(-5,61,-1,-5,61,4,'#c9c2b0').paint(4,61,-1,4,61,4,'#c9c2b0').box(-5,61,3,-5,61,4,'#c9c2b0').box(4,61,3,4,61,4,'#c9c2b0');
   else if(fc==='visor'){H.box(-5,64,0,-5,65,4,'#22252b').box(4,64,0,4,65,4,'#22252b').box(-5,63,5,4,66,5,'#22252b');gl('head',-4,64,6,3,65,6,'#3ff0e0')}
@@ -1190,8 +1224,8 @@ function heroVox(oi,hi,bk,fc,gk,tl,ci){const o=OUT[oi]||OUT.courier,FO=o.full?oi
     if(p){Hp.paint(-7,33,-3,6,36,2,dk(p,.78));for(const k of ['thighL','thighR'])B[k].paint(-8,20,-3,7,39,2,p).paint(-8,20,-3,7,21,2,dk(p,.78));for(const k of ['shinL','shinR'])B[k].paint(-8,9,-3,7,19,1,p)}
     if(sb)for(const k of ['shinL','shinR'])B[k].paint(-8,1,-4,7,7,5,sb).paint(-8,8,-4,7,8,5,dk(sb,1.3)).paint(-8,0,-4,7,0,5,dk(sb,.6))}
   /* class pieces, in the class colours, on top of whatever is worn */
-  if(FO);
-  else if(ci==='tank'){const p=kc.pad,d=dk(p,.7);C.box(-8,45,4,7,54,4,p).paint(-8,45,4,7,45,4,d).paint(-8,54,4,7,54,4,dk(p,1.12)).box(-4,46,5,3,53,5,d);gl('torso',-3,47,6,2,52,6,'#4ab8ff');
+  const cls=M=>{const [B,gl]=view(M),C=B.torso,H=B.head,Hp=B.hips;
+  if(ci==='tank'){const p=kc.pad,d=dk(p,.7);C.box(-8,45,4,7,54,4,p).paint(-8,45,4,7,45,4,d).paint(-8,54,4,7,54,4,dk(p,1.12)).box(-4,46,5,3,53,5,d);gl('torso',-3,47,6,2,52,6,'#4ab8ff');
     if(!lowF)H.box(-5,59,5,4,61,5,p).box(-6,59,1,-6,61,5,p).box(5,59,1,5,61,5,p).paint(-5,59,5,4,59,5,d);
     for(const q of [-1,1]){const t0=q<0?-7:1,xo=q<0?t0-1:t0+6;B[q<0?'thighL':'thighR'].box(t0,27,3,t0+5,37,3,p).box(xo,26,-3,xo,37,3,p).paint(t0,27,3,t0+5,27,3,d).paint(xo,26,-3,xo,26,3,d)}}
   else if(ci==='scout'){const s='#2f8a45',d=dk(s,.75);if(!lowF)H.box(-5,59,5,4,62,5,s).box(-6,59,-2,-6,62,5,s).box(5,59,-2,5,62,5,s).box(-5,59,-6,4,62,-6,s).paint(-5,59,5,4,59,5,d).box(1,55,-7,2,60,-7,d).box(3,57,-7,3,60,-7,s);
@@ -1204,6 +1238,7 @@ function heroVox(oi,hi,bk,fc,gk,tl,ci){const o=OUT[oi]||OUT.courier,FO=o.full?oi
     C.box(-4,46,4,3,53,4,w).box(-1,47,5,0,52,5,pk).box(-3,49,5,2,50,5,pk);B.upperL.box(-15,44,-4,-10,46,3,w).paint(-15,45,-4,-15,45,3,pk).box(-15,45,-1,-15,45,0,pk);
     Hp.cbox(6,26,-9,11,34,-4,w,1).paint(6,33,-9,11,34,-4,'#d5dbe2').box(8,28,-10,9,32,-10,pk).box(7,30,-10,10,30,-10,pk);
     for(const x of [-6,-4,3,5]){Hp.box(x,35,4,x,36,4,'#c9ced6');gl('hips',x,37,4,x,39,4,x%2?pk:'#7fe6ff')}}
+  };if(kc)for(const M of 'talh')if(M==='h'?!(HO&&fl(oT)):!fl({t:oT,a:oA,l:oL}[M]))cls(M);
   /* tails hang off their own bone at the belt and sway (see the render wrapper at the end of the crawl code) */
   {const Q=B.tail;
     if(tl==='fox')for(let i=0;i<11;i++){const y=33+Math.round(i<6?i*.8:4+(i-5)*.2),f=i>2&&i<9?1:0;Q.box(-1-f,y-f,-4-i,f,y+1+f,-4-i,i>7?'#ffffff':i%3?'#ff8a2b':'#f07a1f')}
@@ -1217,10 +1252,10 @@ function heroVox(oi,hi,bk,fc,gk,tl,ci){const o=OUT[oi]||OUT.courier,FO=o.full?oi
   for(const k in B)if(!k.endsWith('+'))vPol(B[k]);
   for(const k in B){const bn=k.replace('+',''),V=B[k];if(LEG.includes(bn))continue;const m2=new Map(),d=(LG<<7)-(bn==='back'?1<<15:0);V.m.forEach((c,key)=>m2.set(key+d,c));V.m=m2}
   return B}
-function buildHero(oi,hi,gi){const g=GUN[gi]||GUN.nail,PI2=Math.PI/2,bk=pv.back||save.back,fc=pv.face||save.face,gk=gearLook(!!pv.outfit),tl=pv.tail||save.tail||'none',ci=HCL[save.cls]?save.cls:'none',key=oi+'|'+hi+'|'+bk+'|'+fc+'|'+tl+'|'+ci+'|'+(gk?gk.k:'');
+function buildHero(oi,hi,gi){const g=GUN[gi]||GUN.nail,PI2=Math.PI/2,L=(wearFix(),pv.wear?Object.assign({},save.wear,pv.wear):save.wear),gk=gearLook(!!pv.wear),tl=pv.tail||save.tail||'none',ci=HCL[save.cls]?save.cls:'none',key=WSLOT.map(s=>L[s]).join('|')+'|'+tl+'|'+ci+'|'+(gk?gk.k:'');
   if(!hR){hR=heroRig();mLight.position.set(0,16,22);hero.add(hR.root,mLight)}
   /* each bone is one merged mesh (plus one unlit mesh for its glowing bits); only the bones whose voxels changed are rebuilt. On low quality the bones are baked at half resolution */
-  if(key!==hKey||hLQ!==!!lowQ){hKey=key;hLQ=!!lowQ;const B=heroVox(oi,hi,bk,fc,gk,tl,ci),lo=m=>{const o=new Map();m.forEach((c,q)=>{const x=(q&127)-64>>1,y=((q>>7)&255)-64>>1,z=(q>>15)-64>>1;o.set(VK(x,y,z),c)});return o};
+  if(key!==hKey||hLQ!==!!lowQ){hKey=key;hLQ=!!lowQ;const B=heroVox(L,gk,tl,ci),lo=m=>{const o=new Map();m.forEach((c,q)=>{const x=(q&127)-64>>1,y=((q>>7)&255)-64>>1,z=(q>>15)-64>>1;o.set(VK(x,y,z),c)});return o};
     for(const k in HB){const b=hR[k],g=B[k+'+'];let s=hLQ?7:3;for(const V of [B[k],g])V&&V.m.forEach((c,q)=>{s=s+Math.imul(q+1,2654435761)+Math.imul(parseInt(c.slice(1),16)^q,40503)|0});s+=(g?g.m.size:0)*31+B[k].m.size;if(b.userData.sig===s)continue;b.userData.sig=s;
       for(const m of b.children.filter(q=>q.userData.vx)){b.remove(m);m.geometry.dispose()}const pv2=hLQ?[0,HB[k][1]/2,HB[k][2]/2,HB[k][3]/2]:HB[k],mk=V=>voxMesh(hLQ?lo(V.m):V.m,pv2,hLQ?2:1);if(B[k].m.size)b.add(mk(B[k]));
       if(g&&g.m.size){const m=mk(g);m.material=VGL;m.castShadow=false;b.add(m)}}}
@@ -2033,12 +2068,21 @@ function paintMenu(){{const c=stageCur(),e=$('mObj');$('mLot').textContent=c.n;$
       info=dHead(tf(icon('item',k)),it.n,k===save.item?'Carrying':'Not carried')+pips(icon('ui','bag'),n,9,n+' of 9 in the bag')+note(it.d+' Use it in a run with the Item button (or F).');
       act(k===save.item?'Carrying':'Carry this',()=>{save.item=k;persist();sfx.good()},k===save.item);act(n>=9?'Bag holds 9':'Buy 1 '+coinH(it.c),()=>{save.coins-=it.c;save.bag[k]=n+1;persist();sfx.lvl()},save.coins<it.c||n>=9)}
     else gear(slotSel)}
-  else if(tab==='look'){dk='look';sub.className='sub c4';for(const k of ['outfit','hat','back','face'])el(sub,'sl'+(lookSel===k?' on':''),icon('look',k)+`<span>${k[0].toUpperCase()+k.slice(1)}</span>`,()=>lookSel=k);const C=CAT[lookSel],cur=C[pv[lookSel]]?pv[lookSel]:save[lookSel],w=C[cur],lkd=id=>!!C[id].f&&!fashOwn(lookSel,id);
-    /* a locked look (f:1) is bought here with coins when it has a price, or found as a fashion drop; tapping it while locked tries it on */
-    for(const id in C){const it=C[id],on=id===save[lookSel],lk=lkd(id);el(box,'opt'+(on||id===cur?' on':''),tile(tf(icon('look',id,it.col||it.top),0,on?bdg('check'):lk?bdg('lock'):''),it.n,on?'Wearing':lk?(it.c?coinH(it.c):'Loot drop'):'Free'),()=>{
-        if(lk){if(pv[lookSel]!==id||!it.c||save.coins<it.c){pv[lookSel]=id;sfx.thud();heroPv();return}save.coins-=it.c;(save.fo=save.fo||{})[lookSel+'.'+id]=1}
-        delete pv[lookSel];save[lookSel]=id;if(it.full){save.hat='none';save.back='none';delete pv.hat;delete pv.back}persist();sfx.good();heroPv()})}
-    info=dHead(tf(icon('look',cur,w.col||w.top)),w.n,cur===save[lookSel]?'Wearing':'Trying on')+note((w.d||'Just for looks.')+(w.full?' Comes with its own headgear and back piece: pick any hat or back to swap them.':'')+(lkd(cur)?(w.c?' Tap again to buy for '+w.c+' coins'+(save.coins<w.c?' (you have '+save.coins+')':'')+', or find it as a fashion drop.':' Found as a fashion drop.'):''))}
+  else if(tab==='look'){dk='wear';sub.className='sub c4';const TN={set:'Sets',head:'Head',face:'Face',top:'Top',arms:'Arms',legs:'Legs',feet:'Feet',back:'Back'},TI={set:'outfit',head:'hat',face:'face',top:'outfit',arms:'outfit',legs:'outfit',feet:'outfit',back:'back'};if(!TN[lookSel])lookSel='set';
+    for(const k in TN)el(sub,'sl'+(lookSel===k?' on':''),icon('look',TI[k])+`<span>${TN[k]}</span>`,()=>lookSel=k);
+    /* wardrobe: Sets wears or buys a whole outfit; each slot tab lists every piece for that slot. A locked piece is tried on with the first tap and bought with the second (or found as a fashion drop) */
+    const W=save.wear,cw=s=>pv.wear&&pv.wear[s]||W[s],ic=(s,id)=>{const o=wOut(s,id);return o?icon('look',o,OUT[o].top):icon('look',id,FTAB[WTAB[s]][id].col)},done=()=>{Object.assign(save,wLeg(W));persist();sfx.good();heroPv()},
+      rnd=()=>{for(const s of WSLOT){const l=wList(s).filter(id=>wOwn(s,id));W[s]=l[(Math.random()*l.length)|0]}delete pv.wear;done()};
+    if(lookSel==='set'){const cur=OUT[sel]?sel:W.top,o=OUT[cur],S=wSet(cur),own=!o.f||!!(save.fo&&save.fo['outfit.'+cur]),on=WSLOT.every(s=>W[s]===S[s]);
+      for(const id in OUT){const it=OUT[id],T=wSet(id),w=WSLOT.every(s=>W[s]===T[s]),lk=!!it.f&&!(save.fo&&save.fo['outfit.'+id]);el(box,'opt'+(id===cur?' on':''),tile(tf(icon('look',id,it.top),0,w?bdg('check'):lk?bdg('lock'):''),it.n,w?'Wearing':lk?(it.c?coinH(it.c):'Loot drop'):'Owned'),()=>{sel=id;pv.wear=wSet(id);sfx.thud();heroPv()})}
+      info=dHead(tf(icon('look',cur,o.top)),o.n,on?'Wearing the full set':own?'Owned':'Locked')+note((o.d||'Just for looks.')+' A set is seven pieces: mix them with pieces of other sets in the slot tabs.'+(own?'':o.c?' Buy the whole set here, or single pieces in the slot tabs'+(save.coins<o.c?' (you have '+save.coins+' coins).':'.'):' Found as a fashion drop.'));
+      act(on?'Wearing':own?'Wear full set':o.c?'Buy set '+coinH(o.c):'Locked',()=>{if(!own){save.coins-=o.c;(save.fo=save.fo||{})['outfit.'+cur]=1}Object.assign(W,S);delete pv.wear;done()},on||(!own&&(!o.c||save.coins<o.c)));act('Randomise',rnd,0,1)}
+    else{const s=lookSel,cur=cw(s),lkc=!wOwn(s,cur),cc=wCost(s,cur);
+      for(const id of wList(s)){const on=W[s]===id,lk=!wOwn(s,id),c=wCost(s,id);el(box,'opt'+(on||id===cur?' on':''),tile(tf(ic(s,id),0,on?bdg('check'):lk?bdg('lock'):''),wName(s,id),on?'Wearing':lk?(c?coinH(c):'Loot drop'):'Owned'),()=>{
+          if(lk){if(!(pv.wear&&pv.wear[s]===id)||!c||save.coins<c){(pv.wear=pv.wear||{})[s]=id;sfx.thud();heroPv();return}save.coins-=c;(save.pcs=save.pcs||{})[s+'.'+id]=1}
+          W[s]=id;if(pv.wear)delete pv.wear[s];done()})}
+      info=dHead(tf(ic(s,cur)),wName(s,cur),W[s]===cur?'Wearing':'Trying on')+note(TN[s]+' piece. '+(lkc?(cc?'Tap again to buy for '+cc+' coins'+(save.coins<cc?' (you have '+save.coins+')':'')+', buy its whole set under Sets, or find it as a fashion drop.':'Found as a fashion drop.'):'Goes with any other piece.'));
+      act('Randomise',rnd,0,1)}}
   else if(tab==='bag')gear(null);
   else if(tab==='stage'){dk='cls';const SL=stageList(),C=stageCur(),k=SL.some(q=>q.id===sel)?sel:C.id,q=SL.find(v=>v.id===k),tr=k===C.id?C.tier:0,DI=[icon('tab','load'),icon('ui','set'),icon('ui','chest'),icon('ui','star')];
     sub.className='tools';for(let t=0;t<3;t++){const v=q.tiers[t];el(sub,'fl tr'+(k===C.id&&C.tier===t?' on':''),(v.unlocked?v.cleared?icon('ui','check'):'':icon('ui','lock'))+`<em>${v.n} · Lv ${v.lv}</em>`,()=>{stagePick(k,t);sel=k},!v.unlocked).title=(v.unlocked?v.n+', monster level '+v.lv:'Clear '+q.tiers[t-1].n+' here first')+(v.d?'. '+v.d:'')}
