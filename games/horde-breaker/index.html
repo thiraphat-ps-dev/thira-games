@@ -1591,7 +1591,9 @@ function petDraw(dt,t){if(pKey!==save.pet)buildPet(save.pet);if(!pM)return;const
   if(pFx){const tu=pKey==='turtle';pFx.visible=run&&(!tu||pt.cd<=0);if(tu){pFx.position.set(P.x,1.3,P.z);pFx.rotation.y=t*1.5}else{pFx.position.set(pt.x,1.25,pt.z);pFx.scale.setScalar(100+Math.sin(t*3)*4)}}}
 const hGlow=mk(DISC,glowMat('#ff9a3c',.42),{y:1,s:40,cast:false});scene.add(hGlow);
 const eGlow=mk(DISC,glowMat('#ff3b2b',.5),{y:1.1,s:80,cast:false});eGlow.visible=false;scene.add(eGlow);
-const ringM=new T.Group();{const m=MB('#ffffff',{transparent:true,opacity:.5,depthWrite:false});for(let i=0;i<40;i++)ringM.add(mk(new T.RingGeometry(.982,1,3,1,i*.15708,.1).rotateX(-Math.PI/2),m,{cast:false}));ringM.add(mk(new T.CircleGeometry(1,48).rotateX(-Math.PI/2),MB('#ffffff',{transparent:true,opacity:.04,depthWrite:false}),{cast:false}))}scene.add(ringM);
+/* the range ring: its 40 dashes are one mesh (they were 40 draws) */
+const ringM=new T.Group();{const m=MB('#ffffff',{transparent:true,opacity:.5,depthWrite:false}),Pp=[],Ii=[];for(let i=0;i<40;i++){const g=new T.RingGeometry(.982,1,3,1,i*.15708,.1).rotateX(-Math.PI/2),a=g.attributes.position.array,n=Pp.length/3;for(let k=0;k<a.length;k++)Pp.push(a[k]);for(let k=0;k<g.index.count;k++)Ii.push(g.index.array[k]+n);g.dispose()}
+  {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(Pp,3));g.setIndex(Ii);ringM.add(mk(g,m,{cast:false}))}ringM.add(mk(new T.CircleGeometry(1,48).rotateX(-Math.PI/2),MB('#ffffff',{transparent:true,opacity:.04,depthWrite:false}),{cast:false}))}scene.add(ringM);
 const saws=[0,1,2].map(()=>{const g=new T.Group();g.add(mk(CYL,MS('#e3e8ee',{metalness:.5,roughness:.35}),{sx:7,sy:1.2,sz:7}),mk(CYL,'#e8452f',{sx:2.6,sy:2,sz:2.6}),mk(DISC,glowMat('#bfe4ff',.35),{y:-6,s:26,cast:false}));for(let i=0;i<6;i++)g.add(mk(BOX,'#aab3bf',{x:Math.cos(i*1.047)*7,z:Math.sin(i*1.047)*7,sx:3,sy:1,sz:3,ry:-i*1.047}));g.visible=false;scene.add(g);return g});
 /* ---------- zombies, nails, gems (instanced) ---------- */
 const ZT={w:{vs:.9,hp:1,spd:26,r:5,s:1,dm:10,xp:1,c:'#6d8fb5',k:'#9ccf6f',ac:'#5a4636',acc:[-1,3.9,3.9,1.7,3.9]},
@@ -1629,22 +1631,53 @@ ZMt.onBeforeCompile=s=>{zShade(s);s.uniforms.zGrid=zGrid;s.fragmentShader='unifo
   .replace('#include <color_fragment>','#include <color_fragment>\n{vec3 zn=abs(vZn),zq=vZp-vZn*.25,zf=abs(fract(zq)-.5)*(1.-zn);float zw=fwidth(zq.x)+fwidth(zq.y)+fwidth(zq.z),zl=step(.42,max(zf.x,max(zf.y,zf.z)))*(1.-smoothstep(.15,.7,zw)),zh=fract(sin(dot(floor(zq),vec3(12.9898,78.233,37.719)))*43758.5453);diffuseColor.rgb*=mix(1.,(1.-.24*zl)*(.92+.16*zh),zGrid);}')
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=max(vColor.rgb-1.,0.)*.8;')};
 ZDp.onBeforeCompile=s=>{s.vertexShader='attribute float zm;\nattribute float zv;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nif(zm>.5&&abs(zm-1.-zv)>.5)transformed*=0.;')};
+/* far zombies: the same look without the block-surface shader (ZMf, for models that are a few pixels per block anyway) */
+const ZMf=VM.clone();ZMf.onBeforeCompile=s=>{zShade(s);s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=max(vColor.rgb-1.,0.)*.8;')};
+/* zombie shadows: no zombie part casts. One pool of plain boxes does it, two per zombie (chest and head, sized per type, riding those parts' matrices), so the shadow pass is one draw of 24 triangles a zombie.
+   The pool is drawn only into the shadow map: its draw range is emptied for the colour pass (three calls onBeforeRender there and not in the shadow pass). */
+const ZSN=2*MAXZ,zShG=new T.BoxGeometry(1,1,1),zShM=inst(zShG,new T.MeshBasicMaterial(),ZSN,true),zShA=zShM.instanceMatrix.array;let zShN=0;
+zShM.onBeforeRender=()=>zShG.setDrawRange(0,0);zShM.onAfterRender=()=>zShG.setDrawRange(0,Infinity);
+function zSh(V,i){const o=i*16,m=V.B.m,a=zShA;for(let p=0;p<2;p++){if(zShN>=ZSN)return;const s=m[p],b=V.sb[p],j=zShN++*16,cx=b[0],cy=b[1],cz=b[2],sx=b[3],sy=b[4],sz=b[5];
+    a[j]=s[o]*sx;a[j+1]=s[o+1]*sx;a[j+2]=s[o+2]*sx;a[j+3]=0;a[j+4]=s[o+4]*sy;a[j+5]=s[o+5]*sy;a[j+6]=s[o+6]*sy;a[j+7]=0;a[j+8]=s[o+8]*sz;a[j+9]=s[o+9]*sz;a[j+10]=s[o+10]*sz;a[j+11]=0;
+    a[j+12]=s[o+12]+s[o]*cx+s[o+4]*cy+s[o+8]*cz;a[j+13]=s[o+13]+s[o+1]*cx+s[o+5]*cy+s[o+9]*cz;a[j+14]=s[o+14]+s[o+2]*cx+s[o+6]*cy+s[o+10]*cz;a[j+15]=1}}
+/* the box around a part's body voxels, from its pivot: [centre x,y,z, size x,y,z] */
+function zbox(m,pv){let a=[1e9,1e9,1e9],b=[-1e9,-1e9,-1e9];m.forEach((c,k)=>{const v=[(k&127)-64,((k>>7)&255)-64,(k>>15)-64];for(let i=0;i<3;i++){if(v[i]<a[i])a[i]=v[i];if(v[i]+1>b[i])b[i]=v[i]+1}});
+  if(a[0]>b[0])return [0,0,0,0,0,0];return [0,1,2].map(i=>((a[i]+b[i])/2-pv[i])*.5).concat([0,1,2].map(i=>(b[i]-a[i])*.46))}
 /* one part's geometry: the body, then each gear layer V.g[i] (cells the body already fills are dropped) tagged for variant i */
 function zgeo(V,piv){const g0=voxGeoZ(V.m,piv,.5),L=V.g;if(!L)return g0;const gs=[g0],ms=[0];
-  L.forEach((q,i)=>{if(!q)return;for(const k of [...q.m.keys()])if(V.m.has(k))q.m.delete(k);if(q.m.size){gs.push(voxGeoZ(q.m,piv,.5,1));ms.push(i+1)}});if(gs.length<2)return g0;
+  L.forEach((q,i)=>{if(!q)return;for(const k of [...q.m.keys()])if(V.m.has(k))q.m.delete(k);if(q.m.size){gs.push(voxGeoZ(q.m,piv,.5,1));ms.push(i+1)}});return zjoin(gs,ms)}
+function zjoin(gs,ms){if(gs.length<2)return gs[0];
   let nv=0,ni=0;for(const g of gs){nv+=g.attributes.position.count;ni+=g.index.count}
   const P=new Float32Array(nv*3),N=new Float32Array(nv*3),C=new Float32Array(nv*3),M=new Float32Array(nv),I=new (nv>65535?Uint32Array:Uint16Array)(ni);let v=0,x=0;
   gs.forEach((g,j)=>{const a=g.attributes,n=a.position.count,ix=g.index.array;P.set(a.position.array,v*3);N.set(a.normal.array,v*3);C.set(a.color.array,v*3);M.fill(ms[j],v,v+n);for(let k=0;k<ix.length;k++)I[x++]=ix[k]+v;v+=n;g.dispose()});
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('color',new T.BufferAttribute(C,3));g.setAttribute('zm',new T.BufferAttribute(M,1));g.setIndex(new T.BufferAttribute(I,1));return g}
+/* far models: the same part with f voxels merged into one cell (a cell stays when at least a third of it is filled and takes its commonest colour), meshed flat with no corner shade so faces merge into a few big quads */
+function zlo(m,f,cm){if(f<2)return m;const o=new Map(),th=Math.max(1,Math.round(f*f*f/3));m.forEach((c,k)=>{const q=VK(Math.floor(((k&127)-64)/f),Math.floor((((k>>7)&255)-64)/f),Math.floor(((k>>15)-64)/f));let e=o.get(q);if(!e)o.set(q,e={n:0,c:{}});e.n++;e.c[c]=(e.c[c]||0)+1});
+  const r=new Map(),u={};o.forEach((e,q)=>{if(e.n<th)return;let b=null,n=0;for(const c in e.c)if(e.c[c]>n){n=e.c[c];b=c}r.set(q,b);u[b]=(u[b]||0)+1});
+  /* cm: fold near-identical shades (trims, seams) into the commonest one so more faces merge; glow colours are left alone */
+  if(cm){const ks=Object.keys(u).sort((a,b)=>u[b]-u[a]),C=k=>VC[k]||(VC[k]=new T.Color(k)),rp=[],to={};for(const k of ks){const a=C(k);let h=k;if(k.slice(-1)!=='*')for(const j of rp){const b=C(j);if((a.r-b.r)**2+(a.g-b.g)**2+(a.b-b.b)**2<cm){h=j;break}}if(h===k&&k.slice(-1)!=='*')rp.push(k);to[k]=h}
+    r.forEach((c,q)=>{if(to[c]!==c)r.set(q,to[c])})}return r}
+function zgeoL(V,piv,f,cm){const pv=[0,piv[1]/f,piv[2]/f,piv[3]/f],b=zlo(V.m,f,cm),gs=[voxGeoZ(b,pv,.5*f,1)],ms=[0];
+  if(V.g)V.g.forEach((q,i)=>{if(!q)return;const m=zlo(q.m,f,cm);if(f>1)for(const k of [...m.keys()])if(b.has(k))m.delete(k);if(m.size){gs.push(voxGeoZ(m,pv,.5*f,1));ms.push(i+1)}});
+  return zjoin(gs,ms)}
 /* rig, in voxels: hip height, neck, shoulder (mirrored) and leg offset. Parts pivot there. */
-function zmesh(Z,R){const pv=[[0,0,R.hip,0],[0,R.neck[0],R.neck[1],R.neck[2]],[0,-R.sh[0],R.sh[1],R.sh[2]],[0,R.sh[0],R.sh[1],R.sh[2]],[0,-R.leg,R.hip,0],[0,R.leg,R.hip,0]];return ZPK.map((k,i)=>zgeo(Z[k],pv[i]))}
+function zmesh(Z,R,f,cm){const pv=[[0,0,R.hip,0],[0,R.neck[0],R.neck[1],R.neck[2]],[0,-R.sh[0],R.sh[1],R.sh[2]],[0,R.sh[0],R.sh[1],R.sh[2]],[0,-R.leg,R.hip,0],[0,R.leg,R.hip,0]];return ZPK.map((k,i)=>f?zgeoL(Z[k],pv[i],f,cm):zgeo(Z[k],pv[i]))}
 /* mk(stage) builds the parts (zP) and may return them; o: cap, rig, tn [[head tints],[clothes tints]] (one list tints the whole body), at 1 = arms take the clothes tint, na 1 = some lose an arm, gear 1 = mk(stage) carries gear layers */
-function zdef(t,style,mk,o={}){const R=Object.assign({hip:34,neck:[0,58,0],sh:[11,54,0],leg:3},o.rig),cap=o.cap||280,g0=zmesh(mk(0)||zL,R),M=g0.map((g,i)=>{const m=inst(g,ZMt,cap,i<2);m.setColorAt(0,WHITE);return m}),
-    V=ZV[t]={style,n:0,cap,M,tn:o.tn,at:o.at|0,na:o.na|0,B:{m:M.map(q=>q.instanceMatrix.array),c:M.map(q=>q.instanceColor.array),hip:R.hip*.5,nx:R.neck[0]*.5,ny:(R.neck[1]-R.hip)*.5,nz:R.neck[2]*.5,ax:R.sh[0]*.5,ay:(R.sh[1]-R.hip)*.5,az:R.sh[2]*.5,lx:R.leg*.5}};
-  if(o.gear){V.mk=mk;V.R=R;V.gc=[g0];V.zv=new T.InstancedBufferAttribute(new Float32Array(cap),1);V.zv.setUsage(T.DynamicDrawUsage);V.va=V.zv.array;for(const g of g0)g.setAttribute('zv',V.zv);for(const m of M)m.customDepthMaterial=ZDp}}
+function zdef(t,style,mk,o={}){const R=Object.assign({hip:34,neck:[0,58,0],sh:[11,54,0],leg:3},o.rig),cap=o.cap||280,Z0=mk(0)||zL,g0=zmesh(Z0,R),M=g0.map(g=>{const m=inst(g,ZMt,cap,false);m.setColorAt(0,WHITE);return m}),
+    V=ZV[t]={nT:0,nc:0,np:0,Z:Z0,R,sb:[zbox(Z0.c.m,[0,R.hip,0]),zbox(Z0.h.m,R.neck)],style,n:0,cap,M,tn:o.tn,at:o.at|0,na:o.na|0,B:{m:M.map(q=>q.instanceMatrix.array),c:M.map(q=>q.instanceColor.array),hip:R.hip*.5,nx:R.neck[0]*.5,ny:(R.neck[1]-R.hip)*.5,nz:R.neck[2]*.5,ax:R.sh[0]*.5,ay:(R.sh[1]-R.hip)*.5,az:R.sh[2]*.5,lx:R.leg*.5}};
+  if(o.gear){V.mk=mk;V.R=R;V.gc=[g0];V.zv=new T.InstancedBufferAttribute(new Float32Array(cap),1);V.zv.setUsage(T.DynamicDrawUsage);V.va=V.zv.array;for(const g of g0)g.setAttribute('zv',V.zv)}
+  ZP.push(V);V.L=[zLv(V,ZLF[0],ZLF[0]>1?ZLC:0,ZMt)];if(cap>=300)V.L.push(zLv(V,ZLF[1],ZLC,ZMf))}
+/* detail levels. Each type keeps its full model for the zombies around the hero and one or two far models (zmesh with f) in pools of their own; the horde types (cap 300+) get the second.
+   A level is the type's record with its own pools, counts and gear attribute, so zPut fills it the same way. ZP lists every pool set. */
+const ZP=[],ZLF=[1,2],ZLC=.02,zB=[90,150];let zR0=150,zR1=300,zQ=0,zRm=45;
+function zLv(V,f,cm,mat){const G=zmesh(V.Z,V.R,f,cm),M=G.map(g=>{const m=inst(g,mat,V.cap,false);m.setColorAt(0,WHITE);return m}),L=Object.create(V);
+  Object.assign(L,{n:0,M,f,cm,gc:[G],zv:null,va:null,B:Object.assign({},V.B,{m:M.map(q=>q.instanceMatrix.array),c:M.map(q=>q.instanceColor.array)})});
+  if(V.mk){L.zv=new T.InstancedBufferAttribute(new Float32Array(V.cap),1);L.zv.setUsage(T.DynamicDrawUsage);L.va=L.zv.array;for(const g of G)g.setAttribute('zv',L.zv)}
+  ZP.push(L);return L}
 /* dress the stage-outfit types for theme i; each theme's geometry is built once and kept */
 let zTh=null;
-function zStage(i){i=i>=0&&i<ZO.length?i:0;for(const k in ZV){const V=ZV[k];if(!V.mk)continue;let G=V.gc[i];if(!G){G=V.gc[i]=zmesh(V.mk(i)||zL,V.R);for(const g of G)g.setAttribute('zv',V.zv)}V.M.forEach((m,j)=>m.geometry=G[j])}}
+function zStage(i){i=i>=0&&i<ZO.length?i:0;for(const k in ZV){const V=ZV[k];if(!V.mk)continue;if(!V.gc[i]){const Z=V.mk(i)||zL;for(const Q of [V].concat(V.L)){const G=Q.gc[i]=Q===V?zmesh(Z,V.R):zmesh(Z,V.R,Q.f,Q.cm);for(const g of G)g.setAttribute('zv',Q.zv)}}
+    for(const Q of [V].concat(V.L)){const G=Q.gc[i];Q.M.forEach((m,j)=>m.geometry=G[j])}}}
 /* shared pieces: a head with the usual face, an arm (left side given, zsym mirrors it): sleeve to ys, bare forearm, claws cl long; a trouser leg with a shoe */
 function zHead(H,S,HR,E,o={}){const x=o.x==null?-6:o.x,y=o.y||60,w=o.w||12,h=o.h||12,x1=x+w-1,y1=y+h-1,z0=o.z==null?-6:o.z,z1=z0+(o.d||12)-1,SD=dk(S,.78),EK='#1c2418',EG=GLW(E);
   H.cbox(x,y,z0,x1,y1,z1,S,1);if(HR)H.paint(x,y1-1,z0,x1,y1,z1,HR).paint(x,y+5,z0,x1,y1,z0+1,HR).paint(x,y1-3,z0,x,y1,z0+6,HR).paint(x1,y1-3,z0,x1,y1,z0+6,HR).paint(x+1,y1-2,z1,x+3,y1-2,z1,HR).paint(x1-4,y1-2,z1,x1-1,y1-2,z1,HR);
@@ -1953,6 +1986,8 @@ function dvDraw(t){const px=P.x,pz=P.z,lq=lowQ?1:0;
     else{m.children[0].rotation.z=0;const q=it.ld===undefined?9:it.t-it.ld;if(q<.4){const u=q/.4;y+=Math.abs(Math.sin(u*6.283))*7*(1-u)}else y+=1.2+Math.sin(t*2.2+it.x)*1.1;if(it.pl){y+=5;s=.85}
       if(!it.keep&&it.t>18){vis=Math.sin(it.t*(9+(it.t-18)*3.5))>-.4;if(it.t>21.4)s*=Math.max(.05,(22-it.t)/.6)}}
     m.visible=vis;m.position.set(it.x,y,it.z);m.rotation.y=t*.9+it.x*.07;m.scale.setScalar(s*1.35);
+    /* an item on the ground costs a shadow draw of its own: only the ones around the hero cast */
+    m.children[0].children[0].castShadow=!lq&&(it.x-px)**2+(it.z-pz)**2<4e4;
     if(!it.fly&&vis&&it.t<50)fx(it.x,it.z,it.c,it.R,it.gs,it.ph,it.pw,it.r)}
   if(RS&&RS.ch&&RS.ch.parent)fx(RS.ch.position.x,RS.ch.position.z,'#ffc23d',25,84,74,13,4);
   dvRg.count=a;dvGl.count=b;dvPl.count=c;for(const M of [dvRg,dvGl,dvPl]){M.instanceMatrix.needsUpdate=true;if(M.instanceColor)M.instanceColor.needsUpdate=true}
@@ -2230,7 +2265,8 @@ function useItem(){const k=save.item;if(state!=='run'||useCd>0||!(save.bag[k]>0)
   else if(k==='adr'){furyT=8;pop(P.x,P.z,46,'Adrenaline!','#ffd84a')}
   else{let tx=P.x+Math.sin(P.a)*70,tz=P.z+Math.cos(P.a)*70,bd=4e4;for(const z of zs){const d=(z.x-P.x)**2+(z.z-P.z)**2;if(d<bd){bd=d;tx=z.x;tz=z.z}}boom(tx,tz,50,true);blast(tx,tz,85,W.dmg*8+lvl.hp*4,230);const B=lvl.boss;if(B.on&&(B.x-tx)**2+(B.z-tz)**2<8100)hurtBoss(W.dmg*12)}}
 /* a pickup (medkit, magnet, frenzy bolt, bomb, supply bag, weapon crate, loot crate): it hops up where it drops and cannot be taken until it is down */
-function drop(x,z,k,gid){if(items.length>=14)return;const fx=x,fz=z;{const o={x,z};pushOut(o,9);x=o.x;z=o.z}if(k==='gun')gid=gid||rndGun();
+function drop(x,z,k,gid){{/* at most 14 pickups lie about (gear on the ground does not count): a new one pushes out the oldest, which was about to time out anyway */
+    let n=0,o=null;for(const q of items)if(q.k!=='lt'&&q.t<21.4){n++;if(!o||q.t>o.t)o=q}if(n>=14&&o)o.t=21.4}const fx=x,fz=z;{const o={x,z};pushOut(o,9);x=o.x;z=o.z}if(k==='gun')gid=gid||rndGun();
   const c=k==='loot'?RAR[gid][1]:{heal:'#59d96b',magnet:'#5aa9ff',nuke:'#ff5a3a',fury:'#ffd84a',gun:'#c78bff',bag:'#59d9c8'}[k]||'#ffffff',
     q=k==='loot'?dvGeo('lc'+gid,1,(V,G)=>DVM.loot(V,G,c)):k==='gun'?dvGeo('gc'+gid,1,(V,G)=>DVM.gun(V,G,GUN[gid].col)):dvGeo('p'+k,k==='nuke'||k==='bag'?1.05:.95,(V,G)=>(DVM[k]||DVM.relic)(V,G,c,c)),
     it=dvFx({x:fx,z:fz,k,g:gid,t:0,c,fly:.001,ax0:fx,az0:fz,ax1:x,az1:z},k==='loot'?gid:-1,k==='gun'?12:0);it.mesh=dvMesh(q,k==='magnet'||k==='fury'?.32:0);it.mesh.position.set(fx,2,fz);scene.add(it.mesh);items.push(it)}
@@ -3486,6 +3522,8 @@ function ctTick(dt){const c=CT.r,B=lvl.boss,bIn=(x,z,r)=>B.on&&B.hp>0&&(B.x-x)**
 /* ---------- update ---------- */
 /* ---------- extra monsters: behaviour, wave mix, bosses ---------- */
 let pools=[],lobs=[],burrows=[],graves=[],zLastT=0,zr=0;
+/* pRx: how far what the zombies attack reaches beyond the hero's own body (0 on foot; the Frame sets its footprint), so they stop at its edge and bite there */
+let pRx=0;
 /* ZM: types that borrow another type's model. ZW: [type, first level, earliest point in the run, weight] */
 const ZM={e:'b'},ZW=[['c',2,.08,3],['k',2,.45,1.5],['l',3,.2,2],['o',3,.4,1.2],['g',4,.3,1.5],['h',4,.5,.8],['t',5,.25,1.5],['u',5,.35,1.6],['n',6,.5,.7]],
   ZB=[{nm:'The Foreman'},{nm:'Mother Brood',sc:2.4,gl:'#c8ff5a'},{nm:'The Wrecker',sc:2.7,gl:'#ff8a2b'},{nm:'The Conductor',sc:2.4,gl:'#6ad8ff'}];
@@ -3503,7 +3541,7 @@ function zDie(z){const t=z.t;if(t==='o'){if(pools.length<36)pools.push({x:z.x,z:
   else if((t==='w'||t==='r'||t==='c')&&!z.rv){graves.push({x:z.x,z:z.z,t:time});if(graves.length>24)graves.shift()}}
 /* per-zombie behaviour for the extra types. 0: carry on with the plain chase, 1: handled, 2: handled and skip crowd push, 3: the run ended */
 function zAI(z,dt,k,d,dx,dz,ux,uz,tg){const t=z.t;if(z.fast>0){z.fast-=dt;if(z.fast<=0)z.spd=z.spd0}
-  if(t==='g'){const ta=Math.atan2(ux,uz);if(z.fa==null)z.fa=ta;const da=Math.atan2(Math.sin(ta-z.fa),Math.cos(ta-z.fa)),mx=1.1*dt,reach=z.r+(tg?16:6);z.fa+=clamp(da,-mx,mx);z.a=z.fa;
+  if(t==='g'){const ta=Math.atan2(ux,uz);if(z.fa==null)z.fa=ta;const da=Math.atan2(Math.sin(ta-z.fa),Math.cos(ta-z.fa)),mx=1.1*dt,reach=z.r+(tg?16:6+pRx);z.fa+=clamp(da,-mx,mx);z.a=z.fa;
     if(d>reach){const st=Math.min(d-reach+.5,z.spd*k*dt)*(Math.abs(da)<.8?1:.35);z.x+=ux*st;z.z+=uz*st}else{z.cd-=dt;if(z.cd<=0&&Math.abs(da)<.9){z.cd=1.1;z.at=1;if(tg){lvl.gen.hp-=z.dm*.5;lvl.gen.hit=1}else{damage(z.dm);if(state!=='run')return 3}}}return 1}
   if(t==='l'){if(z.jp){const j=z.jp;j.t+=dt;const u=Math.min(1,j.t/j.d);z.x=j.x0+(j.x1-j.x0)*u;z.z=j.z0+(j.z1-j.z0)*u;z.y=Math.sin(u*Math.PI)*46;z.a=j.a;
       if(u>=1){z.jp=null;z.y=0;z.jc=2.6+Math.random()*1.5;smoke(z.x,2,z.z,3,12);wave(z.x,z.z,26,'#7fe6d6',.3);if((P.x-z.x)**2+(P.z-z.z)**2<20*20){z.at=1;damage(z.dm);if(state!=='run')return 3}}return 2}
@@ -3524,7 +3562,7 @@ function zAI(z,dt,k,d,dx,dz,ux,uz,tg){const t=z.t;if(z.fast>0){z.fast-=dt;if(z.f
 /* pick what the next spawn tick brings: the base mix as before, plus the extra types as the level and the clock allow */
 function zWave(Lv,prog,r,hp){let t=prog>.3&&r<.06?'b':(Lv>=2||prog>.4)&&r<.11?'x':(Lv>=2||prog>.35)&&r<.18?'s':(Lv>=2||prog>.15)&&r<.38?'r':'w';
   if(Lv>=2){const pl=ZW.filter(q=>Lv>=q[1]&&prog>=q[2]);if(pl.length&&Math.random()<Math.min(.34,.04+.05*pl.length)){let s=0;for(const q of pl)s+=q[3];let u=Math.random()*s;for(const q of pl){u-=q[3];if(u<=0){t=q[0];break}}}}
-  {const V=ZV[ZM[t]||t];if(V.n>V.cap-12)t='w'}
+  {const V=ZV[ZM[t]||t];if((V.nT||0)>V.cap-12)t='w'}
   if(t==='u'){const a=Math.random()*6.283;if(burrows.length<10)burrows.push({x:clamp(P.x+Math.cos(a)*240,-A+8,A-8),z:clamp(P.z+Math.sin(a)*240,-A+8,A-8),t:0,k:0,hp});return}
   const o=spawnRing(t,hp);if(!o)return;if(t==='h'||t==='n'||t==='k')o.g=false;
   if(t==='c')for(let i=0;i<3;i++){const q=spawn('c',clamp(o.x+(Math.random()-.5)*30,-A+8,A-8),clamp(o.z+(Math.random()-.5)*30,-A+8,A-8),hp);if(q)q.g=o.g}}
@@ -3754,7 +3792,7 @@ function update(dt){
     const slowK=Math.max(.3,1-.25*W.frost),n=zs.length;
     for(let i=0;i<n;i++){const z=zs[i];if(z.hp<=0)continue;if(z.idle&&zIdle(z,dt,i))continue;z.hit=Math.max(0,z.hit-dt*6);z.at=Math.max(0,z.at-dt*3.5);if(z.slow>0)z.slow-=dt;if(z.burn>0){z.burn-=dt;if((z.bt=(z.bt||0)-dt)<=0){z.bt=.5;spark(z.x,14,z.z,'#ff8a2b',2,40,.35,1.2);hurt(z,W.dmg*.3*W.fire);if(z.hp<=0)continue}}const k=z.slow>0?slowK:1;
       if(z.kx||z.kz){z.x+=z.kx*dt;z.z+=z.kz*dt;const f=Math.exp(-8*dt);z.kx*=f;z.kz*=f;if(Math.abs(z.kx)+Math.abs(z.kz)<1)z.kx=z.kz=0}
-      const tg=z.g&&GN&&!B.on,gx=tg?GN.x:P.x,gz=tg?GN.z:P.z,dx=gx-z.x,dz=gz-z.z,d=Math.hypot(dx,dz)||1,reach=tg?d-Math.hypot(Math.max(0,Math.abs(dx)-L.genO.hw),Math.max(0,Math.abs(dz)-L.genO.hd))+z.r+3:z.r+6;if((frame+i)%8===0)route(z,gx,gz);
+      const tg=z.g&&GN&&!B.on,gx=tg?GN.x:P.x,gz=tg?GN.z:P.z,dx=gx-z.x,dz=gz-z.z,d=Math.hypot(dx,dz)||1,reach=tg?d-Math.hypot(Math.max(0,Math.abs(dx)-L.genO.hw),Math.max(0,Math.abs(dz)-L.genO.hd))+z.r+3:z.r+6+pRx;if((frame+i)%8===0)route(z,gx,gz);
       let ux=dx/d,uz=dz/d;if(z.wp){const wx=z.wx-z.x,wz=z.wz-z.z,wd=Math.hypot(wx,wz);if(wd<5)z.wp=0;else{ux=wx/wd;uz=wz/wd}}z.a=Math.atan2(ux,uz);
       if(z.born>0)z.born-=dt;
       else if((zr=zAI(z,dt,k,d,dx,dz,ux,uz,tg))){if(zr===3)return;if(zr===2)continue}
@@ -4087,15 +4125,23 @@ function render(dt){
   saws.forEach((s,k)=>{s.visible=alive&&k<(W.drone||0);if(s.visible){const a=t*3.2+k*6.283/W.drone;s.position.set(P.x+Math.cos(a)*27,9,P.z+Math.sin(a)*27);s.rotation.y=t*14}});
   petDraw(dt,t);
   if(zTh!==L.th){zTh=L.th;zStage(TH.indexOf(L.th))}zGrid.value=lowQ?0:1;
-  for(const k in ZV)ZV[k].n=0;
-  /* only zombies near the view are posed and drawn (the pools are not culled per instance) */
-  const vk=(w/h<.75?1.3:1)*zm,vX=Math.max(300,215*w/h)*vk+70,vF=250*vk+90,vN=190*vk+60;
-  for(const z of zs){const vx=z.x-tgt.x,vz=z.z-tgt.z;if(vx>vX||vx<-vX||vz<-vF||vz>vN)continue;const d=ZT[z.t],V=ZV[ZM[z.t]||z.t],S=d.vs*(z.sz||1);
+  for(const V of ZP)V.n=0;zShN=0;
+  /* only zombies near the view are posed and drawn (the pools are not culled per instance): a box round the view, then the view's real side edges
+     (the camera never turns, so at depth vz the half-width is the distance along the view axis times cX; 60 of slack covers a big body, its shadow and the camera's lag and shake) */
+  const vk=(w/h<.75?1.3:1)*zm,vX=Math.max(300,215*w/h)*vk+70,vF=250*vk+90,vN=190*vk+60,cH=285*vk,cD=170*vk,cL=Math.hypot(cH,cD+6),cX=state==='menu'?9:Math.tan(cam.fov*Math.PI/360)*cam.aspect/cL,
+    hx=P.x,hz=P.z,q0=zR0*zR0,q1=zR1*zR1,shOn=sun.castShadow,shQ=zQ>1?q1:1e9;let n0=0,n1=0;
+  for(const z of zs){const vx=z.x-tgt.x,vz=z.z-tgt.z;if(vx>vX||vx<-vX||vz<-vF||vz>vN)continue;{const e=(cH*cH+(cD-vz)*(cD+6))*cX+60;if(vx>e||vx<-e)continue}
+    const d=ZT[z.t],S=d.vs*(z.sz||1),dq=((z.x-hx)**2+(z.z-hz)**2)/(S*S);let V=ZV[ZM[z.t]||z.t];
+    /* a type with only a few in view stays in one pool set (6 draws, not 12): the full model while one of them is near the hero, else the far one (decided on last frame's counts) */
+    if(V.nT>16){if(dq>q0){const l=V.L;if(dq>q1&&l[1])V=l[1];else{V=l[0];n1++}}else n0++}else{if(dq<=q0)V.nc++;if(V.np)n0++;else{V=V.L[0];n1++}}
     col.setRGB(1,1,1);if(z.g)col.setRGB(1.5,1,.5);if(z.t==='e')col.setRGB(1.5,.62,.55);else if(z.ch)col.setRGB(1.7,1.3,.45);else if(z.t==='x'){const q=1+.35*Math.sin(t*12+z.ph);col.setRGB(q,q,q)}if(z.slow>0)col.multiply(ICEK);if(z.hit>0)col.addScalar(z.hit*1.6);
-    if(z.fast>0){col.r*=1.5;col.g*=.7;col.b*=.7}if(z.t==='m')col.b*=1.3;zPose(z,d,V,S,t,state==='run'?dt:0);zPut(V,S,col)}
-  for(const q of dead){q.t+=dt;const d=ZT[q.ty],V=ZV[ZM[q.ty]||q.ty],S=d.vs*(q.sz||1),k=zFall(q,S,q.t);col.setRGB(1,1,1).addScalar(q.t<.16?.9*(1-q.t/.16):-Math.min(.3,(q.t-.16)*.6));zPut(V,S*k,col)}
+    if(z.fast>0){col.r*=1.5;col.g*=.7;col.b*=.7}if(z.t==='m')col.b*=1.3;zPose(z,d,V,S,t,state==='run'?dt:0);{const i=V.n;zPut(V,S,col);if(shOn&&dq<shQ&&V.n>i)zSh(V,i)}}
+  /* the full-model ring breathes so about zB[0] zombies wear the full model, and the middle ring so about zB[1] wear the first far model; both are capped in screen terms */
+  {const m0=150/vk,m1=300/vk;zR0=n0>zB[0]?Math.max(zRm,zR0-5):n0<zB[0]*.85?Math.min(m0,zR0+2.5):Math.min(m0,zR0);zR1=Math.max(zR0+30,n1>zB[1]?zR1-6:n1<zB[1]*.85?Math.min(m1,zR1+3):Math.min(m1,zR1))}
+  for(const q of dead){q.t+=dt;const d=ZT[q.ty],S=d.vs*(q.sz||1),dq=((q.x-hx)**2+(q.z-hz)**2)/(S*S),V0=ZV[ZM[q.ty]||q.ty],V=V0.nT>16?dq>q0?dq>q1&&V0.L[1]?V0.L[1]:V0.L[0]:V0:V0.np?V0:V0.L[0],k=zFall(q,S,q.t);col.setRGB(1,1,1).addScalar(q.t<.16?.9*(1-q.t/.16):-Math.min(.3,(q.t-.16)*.6));{const i=V.n;zPut(V,S*k,col);if(shOn&&dq<shQ&&V.n>i)zSh(V,i)}}
   dead=dead.filter(q=>q.t<(q.d||.55));
-  for(const k in ZV){const V=ZV[k];for(const m of V.M){m.count=V.n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}if(V.zv&&V.n){V.zv.clearUpdateRanges();V.zv.addUpdateRange(0,V.n);V.zv.needsUpdate=true}}
+  for(const V of ZP){if(V.n||V.M[0].count)for(const m of V.M){m.count=V.n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}if(V.zv&&V.n){V.zv.clearUpdateRanges();V.zv.addUpdateRange(0,V.n);V.zv.needsUpdate=true}}
+  for(const k in ZV){const V=ZV[k];V.nT=V.n;for(const l of V.L)V.nT+=l.n;V.np=V.nc;V.nc=0}zShM.count=zShN;zShM.instanceMatrix.needsUpdate=true;
   zDraw(t);
   let i=0;
   i=0;for(const p of splats){const a=t-p.t;if(a>9)continue;const k=Math.min(1,a*9)*(a>7?Math.max(0,1-(a-7)/2):1);dmy.rotation.set(0,p.r,0);dmy.position.set(p.x,.95,p.z);dmy.scale.set(p.s*k,1,p.s*k*.8);dmy.updateMatrix();splM.setMatrixAt(i++,dmy.matrix)}splM.count=i;splM.instanceMatrix.needsUpdate=true;
@@ -4116,7 +4162,7 @@ function render(dt){
   if(state==='menu'){const V=mView,wide=V.w;cam.setViewOffset(w,h,w*V.x,h*V.y,w,h);cam.position.set(Math.sin(t*.25)*6,wide?30:36,wide?92:V.d);cam.lookAt(0,18,0)}
   else{if(cam.view&&cam.view.enabled)cam.clearViewOffset();cam.position.set(tgt.x+(Math.random()-.5)*sk2,285*kz,tgt.z+170*kz);cam.lookAt(tgt.x,0,tgt.z-6)}
   sun.position.set(tgt.x-200,300,tgt.z+120);sun.target.position.set(tgt.x,0,tgt.z);
-  if(lowQ===1&&(rF^=1))R.shadowMap.needsUpdate=true;
+  if(!R.shadowMap.autoUpdate&&sun.castShadow&&(rF^=1))R.shadowMap.needsUpdate=true;
   R.render(scene,cam);
   {const [x,y,ok]=screen(P.x,46,P.z,w,h),show=ok&&alive&&state!=='menu';$('life').hidden=$('stam').hidden=!show;if(show){$('stam').style.transform=`translate(${x}px,${y}px) translate(-50%,2px)`;$('hSt').style.width=(P.st||0)+'%';$('hSt').style.background=P.ex?'#ff7a4a':'#4ac8ff';$('life').style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;const r=P.hp/P.max;$('hHp').style.width=r*100+'%';$('hHp').style.background=r>.5?'#59d96b':r>.25?'#ffc23d':'#e8452f'}}
   for(const p of pops){const [x,y]=screen(p.x,p.h+p.t*40,p.z,w,h),e=Math.min(1,p.t*7);p.el.style.transform=`translate(${clamp(x,110,Math.max(110,w-110))}px,${y}px) translate(-50%,-50%) scale(${.5+.5*e})`;p.el.style.opacity=1-p.t*p.t}
@@ -4130,9 +4176,18 @@ function hud(){{const c=CLS[clsId()],b=$('cls');b.hidden=!c.ab||state==='menu';i
   $('hXp').style.width=clamp(xp/need,0,1)*100+'%';$('hPl').textContent='Skill level '+plv+(tGun>0&&state!=='menu'?' · '+G.n+' '+Math.ceil(tGun)+'s':'');$('combo').hidden=!(combo>=5&&state==='run');$('cN').textContent='x'+combo;$('dashCd').style.height=clamp(dashCd/2.2,0,1)*100+'%';
   {const sw=$('swap'),st=slotG[1]?GUN[slotG[1-slot]].n:'',n=save.bag[save.item]||0,ut=ITM[save.item].n+' x'+n;sw.hidden=!slotG[1];if($('swapT').textContent!==st)$('swapT').textContent=st;if($('useT').textContent!==ut)$('useT').textContent=ut;$('use').disabled=!n}}
 let last=performance.now();
-/* if frames run slow, step the picture quality down: resolution first, then shadows */
-function tune(ms){if(ms>200||document.hidden)return;fEma+=(ms-fEma)*.05;if(++fN<90)return;fN=0;if(fEma<21.5)return;fEma=16;
-  if(pr>1){pr=Math.max(1,pr-.25);R.setPixelRatio(pr)}else if(!lowQ){lowQ=1;R.shadowMap.autoUpdate=false}else if(pr>.75){pr=.75;R.setPixelRatio(pr)}else if(lowQ<2){lowQ=2;sun.castShadow=false;R.shadowMap.needsUpdate=true}}
+/* picture quality is a ladder of rungs [pixel ratio cap, horde detail tier, lowQ]: resolution goes first, then how many zombies wear the full model (QB: budgets for the full and the first far model)
+   and how often shadows redraw (every frame on tier 0, every other frame below), then the low-quality mode (lowQ 1: smaller shadow map, thinner effects, Normal hordes), last no shadows (lowQ 2).
+   Auto steps down a rung when frames stay slow (checked every 90 frames) and climbs back one after a calm stretch in play; a climb that is undone within ~20 s doubles the wait before the next try. */
+const QL=[[1.5,0,0],[1.25,0,0],[1.25,1,0],[1,1,0],[1,2,1],[.75,2,1],[.75,2,2]],QB=[[90,150],[55,110],[30,80]],qSig=i=>Math.min(QL[i][0],devicePixelRatio||1)+'|'+QL[i][1]+QL[i][2];
+let qS=0,qGood=0,qHold=8,qUp=99;
+function qSet(i){qS=i;const q=QL[i],p=Math.min(q[0],devicePixelRatio||1),ms=q[2]?1024:2048,sh=sun.shadow;if(p!==pr){pr=p;R.setPixelRatio(pr)}zQ=q[1];zB[0]=QB[zQ][0];zB[1]=QB[zQ][1];lowQ=q[2];
+  sun.castShadow=lowQ<2;R.shadowMap.autoUpdate=!zQ&&!lowQ;if(sh.mapSize.x!==ms){sh.mapSize.set(ms,ms);if(sh.map){sh.map.dispose();sh.map=null}}R.shadowMap.needsUpdate=true}
+function tune(ms){if(ms>200||document.hidden)return;fEma+=(ms-fEma)*.05;if(++fN<90)return;fN=0;const run=state==='run',g=qSig(qS);let i=qS;if(run)qUp++;
+  if(fEma>=21.5){fEma=16;qGood=0;while(i<QL.length-1&&qSig(++i)===g);if(qSig(i)!==g){if(qUp<14)qHold=Math.min(128,qHold*2);qSet(i)}}
+  else if(fEma<18.5&&qS>0&&run){if(++qGood>=qHold){qGood=0;qUp=0;while(i>0&&qSig(--i)===g);qSet(i)}}
+  else if(run)qGood=0;
+  if(run&&qUp===60&&qHold>8)qHold>>=1}
 function loop(now){tune(now-last);const dt=Math.min(.05,(now-last)/1000);last=now;if(lvl&&state!=='menu'&&state!=='ready'&&state!=='pick'&&state!=='pause')update(dt);render(dt);hud();objHud();requestAnimationFrame(loop)}
 /* ---------- stage crawl, part 2 of 2: route maps, the expedition flow, loot drops and item effects ----------
    An expedition is 3 maps in one run: exStage 1 and 2 are route maps (genRoute), 3 is the boss arena (the old generator with obj 'arena').
@@ -4408,7 +4463,12 @@ function exOpen(){const R=RS,c=R.ch,x=c.position.x,z=c.position.z,S=stageCur().S
 /* ---- loot on the ground: a small model of what it is, a beam and ring in the rarity colour and a name tag; walked over to pick up ---- */
 function exIn(o){const r=lvl.route;if(!r||!RS)return o;const Z=r.zones,m=r.wt+12;for(let i=0;i<=RS.zc&&i<Z.length;i++){const q=Z[i];if(o.x>q.x0+m&&o.x<q.x1-m&&o.z>q.z0+m&&o.z<q.z1-m)return o}const q=Z[Math.min(RS.zc,Z.length-1)];o.x=clamp(o.x,q.x0+m,q.x1-m);o.z=clamp(o.z,q.z0+m,q.z1-m);return o}
 /* from = [x,z] where it pops out of (a kill); without it the item simply appears (chests slide theirs out themselves) */
-function lootDrop(x,z,it,ch,from){if(items.length>=44)return null;let fx=x,fz=z;if(!ch){const a=Math.random()*6.283,d=22+Math.random()*20;x+=Math.cos(a)*d;z+=Math.sin(a)*d}{const o=exIn({x,z});pushOut(o,9);exIn(o);x=o.x;z=o.z;if(inObs(x,z)){x=fx;z=fz}}
+/* the ground holds 44 pieces. One more sends the least valuable piece lying there (lowest rarity, then oldest; never one still sliding out of a chest) straight to the bag, with its line in the pickup feed;
+   if the new piece is the least valuable it goes to the bag itself. Nothing is lost, and the better pieces stay on the ground to be seen. */
+function lootRoom(it){let n=0,o=null;for(const q of items)if(q.k==='lt'&&q.t<50){n++;if(!q.fly&&!(q.ch&&q.fu<1)&&(!o||q.it.r<o.it.r||(q.it.r===o.it.r&&q.t>o.t)))o=q}if(n<44)return true;
+  if(!o||(it.r|0)<=(o.it.r|0)){exTake({it,x:P.x,z:P.z},1);return false}
+  o.t=99;o.gh=1;DV.gh.push({m:o.mesh,t0:performance.now()/1000,x:o.x,y:o.mesh.position.y,z:o.z,s:o.mesh.scale.x});exTake(o,1);return true}
+function lootDrop(x,z,it,ch,from){if(!lootRoom(it))return null;let fx=x,fz=z;if(!ch){const a=Math.random()*6.283,d=22+Math.random()*20;x+=Math.cos(a)*d;z+=Math.sin(a)*d}{const o=exIn({x,z});pushOut(o,9);exIn(o);x=o.x;z=o.z;if(inObs(x,z)){x=fx;z=fz}}
   const r=it.r,c=RAR[r][1],L=dvGear(it,c),m=dvFx({x,z,k:'lt',it,t:0,c,keep:1,ch:ch?1:0,fu:1,fly:0},r,L[2]);m.mesh=dvMesh(L[0],L[1]);m.mesh.position.set(x,2,z);scene.add(m.mesh);items.push(m);
   if(!ch){m.fly=.001;m.ax0=fx;m.az0=fz;m.ax1=x;m.az1=z;m.x=fx;m.z=fz;m.mesh.position.set(fx,2,fz);spark(fx,10,fz,c,2+2*r,90,.4,1.2);tone(520+90*r,.07,'square',.02,900+160*r)}
   else if(r>=2){flare(x,16,z,c,70+20*r,.4);spark(x,8,z,c,6+4*r,90,.7,1.5);tone(500+180*r,.2,'triangle',.04,900+260*r);if(r>=3)dvChime(r)}return m}
@@ -4678,9 +4738,7 @@ function achChk(){const A=acE(),nw=[];for(const a of ACH){if(A.u[a.id])continue;
   try{const L=nw.length>2?[nw.length+' achievements unlocked!']:nw.map(a=>'Achievement: '+a.n+(a.r&&a.r.c?' · +'+a.r.c+' coins':''));if(state==='run')for(const t of L)pop(P.x,P.z,64,t,'#ffc23d');else achBan(L.join('\n'));sfx.lvl()}catch(e){}
   if(!$('achs').hidden)achPaint();return nw}
 /* settings applied live: volumes, shake, reduced motion and graphics quality (only re-applied when the choice changed, so auto keeps what the tuner learnt) */
-function gqApply(){const q=save.set.gq;if(q===gqL)return;gqL=q;const d=devicePixelRatio||1;
-  if(q==='low'){pr=Math.min(.75,d);lowQ=2;sun.castShadow=false;R.shadowMap.autoUpdate=false}else{pr=Math.min(1.5,d);lowQ=0;sun.castShadow=true;R.shadowMap.autoUpdate=true;fEma=16;fN=0}
-  R.setPixelRatio(pr);R.shadowMap.needsUpdate=true}
+function gqApply(){const q=save.set.gq;if(q===gqL)return;gqL=q;qGood=0;qHold=8;qUp=99;fEma=16;fN=0;qSet(q==='low'?QL.length-1:0)}
 function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;calm=!!q.rm;shkK=[0,.45,1][q.shk];stage.classList.toggle('rm',calm);gqApply()}
 {const t0=tune;tune=function(ms){if(save.set.gq==='auto')t0(ms)}}
 /* damage numbers: the small number pops from hurt() */
@@ -4909,7 +4967,8 @@ function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;cal
      It hooks in by wrapping buildLevel, exMap, update, damage, shoot, slash, doJump, doDash, lose, anHero, render and hud; the only edits outside it are the minimap mark and the controls list.
      Nothing is saved except two achievements (achEv 'mech', 'stomp'). Tests: MC.auto=1 drops a Frame beside the hero on every map and boards it; mcDrop(x,z) drops one now. */
   var MC={g:null,on:0,auto:0,plan:null,near:0};
-  const MCV=2,MCR=235,MCS=11,MCSEAT=[0,-2,6],MCK=.72,MCM=VM.clone(),
+  /* MCF: the footprint zombies stop at while it is piloted */
+  const MCF=17,MCV=2,MCR=235,MCS=11,MCSEAT=[0,-2,6],MCK=.72,MCM=VM.clone(),
     /* bones in world units: [parent, x, y, z] from the parent's pivot */
     MCB={hips:[null,0,0,0],torso:['hips',0,16,0],head:['torso',0,35,-8],canopy:['torso',0,31,-4],padL:['torso',-32,22,-2],padR:['torso',32,22,-2],
       upL:['torso',-33,14,-2],upR:['torso',33,14,-2],foreL:['upL',0,-18,0],foreR:['upR',0,-18,0],blade:['foreL',0,-30,0],shield:['foreL',-9,-12,0],
@@ -5019,6 +5078,8 @@ function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;cal
     {const dash=m.dsh>0,mv=dash||(P.mv>.3&&m.bt<=0),R0=dash?26:17;if(mv)for(const z of zs){if(z.hp<=0||z.born>0)continue;const dx=z.x-P.x,dz=z.z-P.z,rr=R0+z.r;if(dx>rr||dx<-rr||dz>rr||dz<-rr)continue;const d2=dx*dx+dz*dz;if(d2>rr*rr)continue;
         const d=Math.sqrt(d2)||1,big=ZT[z.t].s>1.5||z.el||z.ch;if(dash){if(z.mcD!==m.did){z.mcD=m.did;z.kx+=dx/d*240+m.ddx*120;z.kz+=dz/d*240+m.ddz*120;hurt(z,md*4)}}
         else if(!(z.mcT>time)){z.mcT=time+.45;z.kx+=dx/d*(big?70:150);z.kz+=dz/d*(big?70:150);hurt(z,md*(big?1.5:5));if(z.hp<=0){m.stomp++;if(pops.length<20&&m.stomp%10===0)pop(P.x,P.z,150,m.stomp+' crushed','#9fe8ff',1)}}}}
+    /* the Frame is solid: the crowd pressing in from behind cannot squeeze the front rank in underneath it (a leaper in mid-jump still lands on it) */
+    for(const z of zs){if(z.hp<=0||z.jp||z.born>0)continue;const dx=z.x-P.x,dz=z.z-P.z,rr=MCF+z.r*.6;if(dx>=rr||dx<=-rr||dz>=rr||dz<=-rr)continue;const d2=dx*dx+dz*dz;if(d2>=rr*rr)continue;if(d2<.01){z.x=P.x+Math.sin(z.a+Math.PI)*rr;z.z=P.z+Math.cos(z.a+Math.PI)*rr}else{const k=rr/Math.sqrt(d2);z.x=P.x+dx*k;z.z=P.z+dz*k}}
     /* aim like the gun does (nearest in range, the boss first unless something is on top of the hero; packs behind a gate that is still shut are left alone), but the torso has to turn there before the cannon fires */
     {let tg=null,td=MCR*MCR;const zc=RS&&L.route?RS.zc:99;for(const z of zs){if(z.hp<=0||z.zn>zc)continue;const d=(z.x-P.x)**2+(z.z-P.z)**2-z.r*z.r;if(d<td){td=d;tg=z}}
       if(B.on&&B.hp>0){const d=(B.x-P.x)**2+(B.z-P.z)**2-400;if(d<td||(d<MCR*MCR&&td>60*60)){td=d;tg=B}}if(L.nests)for(const q of L.nests)if(q.hp>0){const d=(q.x-P.x)**2+(q.z-P.z)**2-256;if(d<td){td=d;tg=q}}
@@ -5057,7 +5118,7 @@ function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;cal
   /* ---- hooks ---- */
   {const b0=buildLevel;buildLevel=function(...a){mcClear();return b0(...a)}}
   {const e0=exMap;exMap=function(...a){const r=e0(...a);mcPlan();return r}}
-  {const u0=update;update=function(dt,...a){const m=MC;if(!m.g&&!m.plan&&!m.auto)return u0(dt,...a);const run=state==='run';if(run&&m.on)mcBefore(dt);const r=u0(dt,...a);if(m.on||m.f)mcAfter(dt);if(run&&state==='run'&&lvl)mcWait(dt);return r}}
+  {const u0=update;update=function(dt,...a){const m=MC;pRx=m.on?MCF:0;if(!m.g&&!m.plan&&!m.auto)return u0(dt,...a);const run=state==='run';if(run&&m.on)mcBefore(dt);const r=u0(dt,...a);if(m.on||m.f)mcAfter(dt);if(run&&state==='run'&&lvl)mcWait(dt);return r}}
   {const d0=damage;damage=function(d,...a){if(MC.on){mcHurt(d);return}return d0(d,...a)}}
   {const s0=shoot;shoot=function(...a){if(!MC.on)return s0(...a)}}{const s0=slash;slash=function(...a){if(!MC.on)return s0(...a)}}
   {const j0=doJump;doJump=function(...a){if(MC.on)return mcBlade();return j0(...a)}}{const q0=doDash;doDash=function(...a){if(MC.on)return mcDash();return q0(...a)}}
