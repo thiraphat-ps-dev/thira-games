@@ -903,8 +903,8 @@ const WMG={barrel:['Barrel',{std:{n:'Factory barrel',c:0},long:{n:'Long barrel',
     crimson:{n:'Crimson',c:30,m:'#b3262e',a:'#26282e'},royal:{n:'Royal',c:40,m:'#4a3a8a',a:'#d9b04a'},gold:{n:'Gold plated',c:80,m:'#e0b040',a:'#fff2b0'}},
   WMTR={stock:{n:'Factory tracer',c:0},ice:{n:'Ice',c:15,col:'#7fe6ff'},ember:{n:'Ember',c:15,col:'#ff5a4a'},toxic:{n:'Toxic',c:15,col:'#8dff5a'},violet:{n:'Violet',c:15,col:'#c58aff'},white:{n:'White',c:15,col:'#ffffff'},amber:{n:'Amber',c:15,col:'#ffb02e'}},
   /* colours of each model that a paint replaces: m main, a accent (the first of each is the reference shade) */
-  WMC={nail:{m:['#3a3f4a'],a:['#ff8a2b','#ffa24d']},smg:{m:['#2b2f38','#3a3f4a','#4a4f5c'],a:['#ff8a2b']},scatter:{m:['#2b2f38'],a:['#7a4a2b','#5a371f']},rail:{m:['#3f6fd9','#2f55b0'],a:['#7fe6ff']},flare:{m:['#d94f3d','#e86a58'],a:['#ffe45c']},
-    blade:{m:['#dfe6ee','#b8c2cc'],a:['#5a3a22']},katana:{m:['#eef4ff','#c9d3de'],a:['#b53a2a','#ff9ab0']},hammer:{m:['#6b7280','#7d8592','#8d96a3'],a:['#ffd070']}},
+  WMC={nail:{m:['#f2c21a','#a8860e'],a:['#c23a2a']},smg:{m:['#3a3f4a','#2f323b','#4a4f5c'],a:['#c23a2a','#e0b040']},scatter:{m:['#3a3f4a','#c9ced6'],a:['#7a4a2b','#5a371f']},rail:{m:['#22344a','#3a3f4a'],a:['#e09a3a']},flare:{m:['#ff7a1f','#c95a10','#ff9a4a'],a:['#ffe45c']},
+    blade:{m:['#dfe6ee','#b8c2cc','#f3f7fb'],a:['#5a3a22']},katana:{m:['#eef4ff','#c9d3de'],a:['#b53a2a','#ff9ab0']},hammer:{m:['#6b7280','#7d8592','#8d96a3'],a:['#ffd070']}},
   WMB={},WMK=['dmg','rate','shots','spread','jit','range','pierce','spd','boom','arc','len','col'],WMA=['shots','pierce','jit','crit','armor'];
 for(const id in GUN)if(!GUN[id].drop)WMB[id]=Object.assign({jit:0},GUN[id],{kb:KB[id]||45});
 let wmX={W:null,mv:1,crit:0,armor:0};
@@ -1304,6 +1304,206 @@ function heroVox(L,gk,tl,ci){const fl=id=>!!(OUT[id]&&OUT[id].full),own=s=>s&&s[
   for(const k in B)if(!k.endsWith('+'))vPol(B[k]);
   for(const k in B){const bn=k.replace('+',''),V=B[k];if(LEG.includes(bn))continue;const m2=new Map(),d=(LG<<7)-(bn==='back'?1<<15:0);V.m.forEach((c,key)=>m2.set(key+d,c));V.m=m2}
   return B}
+/* ---------- weapon models ----------
+   Every weapon is drawn in fine voxels at twice the hero's density: x across, y up, z from the grip (0) to the muzzle (L). gunVox returns the rigid body (V), its unlit
+   glowing bits (G) and the moving parts (minigun barrels, saw teeth), each with its own pivot. The body gets the hero's fine-block surface (vPol). gunMake bakes them into
+   one merged geometry per part, halves the resolution on low quality and keeps the baked geometry in a small cache (WGC), so swapping weapons does not rebuild them. */
+const WGL=new T.MeshBasicMaterial({vertexColors:true}),WGC=new Map(),WGN=10;
+function gunVox(gi,C,L){const V=Vox(),Gv=Vox(),parts=[],hs=C.head==='heavy'?2:C.head==='light'?-3:0,D='#2b2f38',D2='#1c1e24',ST='#3a3f4a',MT='#8d96a3',LG='#c9ced6',WH='#e8e8e8',WD='#7a4a2b',WD2='#5a371f',OR='#ff8a2b',CY='#7fe6ff',RD='#c23a2a',BR='#e0b040',BK='#000000',
+    std=k=>!C[k]||C[k]==='std',each=(x0,y0,z0,x1,y1,z1,f)=>{for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)f(x,y,z)},
+    rzv=(A,x0,y0,z0,x1,y1,z1,c,ch)=>{for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)if(Math.min(x-x0,x1-x)+Math.min(y-y0,y1-y)>=ch)for(let z=z0;z<=z1;z++)A.set(x,y,z,c);return A},
+    rz=(x0,y0,z0,x1,y1,z1,c,ch)=>rzv(V,x0,y0,z0,x1,y1,z1,c,ch),
+    /* a round section along z, centred on the corner point (cx,cy) */
+    cyl=(A,cx,cy,r,z0,z1,c)=>{const q=Math.ceil(r)+1;for(let x=cx-q;x<cx+q;x++)for(let y=cy-q;y<cy+q;y++)if((x+.5-cx)**2+(y+.5-cy)**2<=r*r)for(let z=z0;z<=z1;z++)A.set(x,y,z,c);return A},
+    /* glowing voxels live in Gv and replace whatever the body had there */
+    gl=(x0,y0,z0,x1,y1,z1,c)=>{each(x0,y0,z0,x1,y1,z1,(x,y,z)=>{const k=VK(x,y,z);V.m.delete(k);Gv.m.set(k,c)});return V},
+    glz=(x0,y0,z0,x1,y1,z1,c,ch)=>{rzv(Gv,x0,y0,z0,x1,y1,z1,c,ch);Gv.m.forEach((q,k)=>V.m.delete(k));return V},
+    grip=(z,c=D2,c2='#2f323b')=>{for(let i=0;i<10;i++)V.box(-2,-5-i,z-(i>>2),1,-5-i,z+4-(i>>2),i%3===1?c2:c)},
+    trig=(z,c=MT)=>V.box(-1,-10,z,0,-10,z+7,D2).box(-1,-9,z+7,0,-5,z+7,D2).box(-1,-8,z+3,0,-5,z+3,c);
+  if(gi==='smg')for(const x0 of [-10,5]){const sd=x0<0?x0:x0+4,x2=x0+2;
+      /* twin machine pistols: boxy receiver, ribbed suppressor, stick magazine, wire stock, red dot */
+      V.box(x0,-4,0,x0+4,4,L-14,ST).box(x0,5,1,x0+4,5,L-15,D2).paint(x0,-4,0,x0+4,-4,L-14,D2).paint(x0,-4,0,x0+4,4,0,D2).paint(sd,0,5,sd,1,13,RD).paint(sd,1,16,sd,3,21,MT).paint(sd,2,17,sd,2,20,D2);
+      for(let z=3;z<L-16;z+=4)V.paint(x0,5,z,x0+4,5,z,'#4a4f5c');
+      V.box(x0+1,-1,L-14,x0+3,1,L-10,LG);rz(x0,-2,L-10,x0+4,2,L-1,D2,1);for(let z=L-9;z<L-1;z+=3)V.paint(x0,-2,z,x0+4,2,z,'#3a3f4a');V.box(x0+1,-1,L,x0+3,1,L,D2).set(x2,0,L,BK);
+      if(std('mag'))V.box(x0+1,-18,10,x0+3,-5,14,D2).box(x0+1,-19,10,x0+3,-19,14,BR).paint(x0+1,-9,10,x0+3,-9,14,MT).paint(x0+1,-14,10,x0+3,-14,14,'#2f323b');
+      V.box(x0+1,-12,1,x0+3,-5,5,'#2f323b').paint(x0+1,-8,1,x0+3,-8,5,D2).paint(x0+1,-11,1,x0+3,-11,5,D2).box(x0+1,-13,1,x0+3,-13,5,ST).box(x2,-9,6,x2,-9,9,D2).set(x2,-7,7,BR).set(x2,-6,7,BR);
+      if(std('stock')||C.stock==='laser')V.box(x2,2,-12,x2,2,-1,LG).box(x2,-5,-12,x2,1,-12,LG).box(x0+1,-6,-13,x0+3,-5,-11,D2);
+      if(std('sight')){V.box(x2,6,L-18,x2,7,L-18,D2).box(x0+1,6,2,x0+1,7,3,D2).box(x0+3,6,2,x0+3,7,3,D2);gl(x2,8,L-18,x2,8,L-18,'#ff3b30')}}
+  else if(gi==='scatter'){
+    /* double-barrelled pump gun: wooden stock and pump, grey receiver, shells in loops on the side */
+    if(std('stock')||C.stock==='laser'){V.box(-2,-9,-16,1,0,-12,WD).box(-2,-7,-11,1,1,-6,WD).box(-2,-5,-5,1,2,2,WD).box(-2,-10,-18,1,1,-17,D2).paint(-2,0,-16,1,0,-12,WD2).paint(-2,1,-11,1,1,-6,WD2).paint(-2,2,-5,1,2,2,WD2).paint(-2,-9,-16,1,-9,-12,WD2);
+      for(const z of [-14,-11,-8]){V.box(2,-5,z,2,-3,z+1,RD).box(2,-2,z,2,-2,z+1,BR)}V.box(2,-4,-15,2,-4,-6,D2)}
+    rz(-4,-4,3,3,4,22,LG,1);V.paint(-3,4,3,2,4,22,ST).paint(-4,-3,3,3,-3,22,MT).paint(-4,-1,7,-4,1,9,D2).paint(3,-1,7,3,1,9,D2).box(-1,5,4,0,5,6,D2).paint(-4,-3,21,3,3,22,ST);
+    if(std('ammo'))for(const z of [11,14,17]){V.box(-5,-1,z,-5,1,z+1,RD).box(-5,2,z,-5,2,z+1,BR)}
+    rz(-4,0,23,-1,3,L-1,ST,1);rz(0,0,23,3,3,L-1,ST,1);V.paint(-4,0,L-2,3,3,L-1,D2).paint(-4,0,23,3,3,24,D2).box(-3,1,L,-2,2,L,BK).box(1,1,L,2,2,L,BK).box(-1,4,23,0,4,L-4,D2).box(-1,5,L-4,0,5,L-3,BR).box(-1,-3,23,0,-1,L-6,D2).box(-1,-3,L-5,0,-1,L-5,MT);
+    rz(-4,-6,28,3,-2,44,WD,1);for(let z=30;z<44;z+=3)V.paint(-4,-6,z,3,-2,z,WD2);V.paint(-4,-5,28,3,-3,28,D2).paint(-4,-5,44,3,-3,44,D2);trig(9,BR)}
+  else if(gi==='rail'){const NV='#22344a',CO='#e09a3a';
+    /* rail rifle: two steel rails around a glowing core, coil rings with copper spacers, charge window, scope, skeleton stock, battery foregrip */
+    V.box(-2,4,12,1,5,L-1,LG).box(-2,-5,12,1,-4,L-1,LG).paint(-2,5,12,1,5,L-1,'#aab1bb');gl(-1,-2,19,0,2,L-4,'#3ff0ff');
+    for(let z=27;z<L-8;z+=8){rz(-4,-7,z,3,7,z+2,NV,1);V.paint(-4,-1,z+1,-4,0,z+1,CO).paint(3,-1,z+1,3,0,z+1,CO).box(-3,-2,z+6,-3,2,z+7,CO).box(2,-2,z+6,2,2,z+7,CO)}
+    gl(-2,4,L,1,5,L+3,CY);gl(-2,-5,L,1,-4,L+3,CY);V.box(-2,-3,L-3,1,3,L-1,NV);gl(-1,-1,L-1,0,0,L,'#ffffff');
+    rz(-4,-5,0,3,6,18,ST,1);V.paint(-3,6,0,2,6,18,D2).paint(-4,-4,0,3,5,0,D2).paint(-4,-2,4,-4,3,13,'#0c1a10').paint(3,-2,4,3,3,13,'#0c1a10');gl(-4,-1,5,-4,2,12,'#59ff6a');gl(3,-1,5,3,2,12,'#59ff6a');for(const z of [15,16,17])V.set(-4,z-17,z,RD).set(3,z-17,z,RD);
+    rz(-3,-6,18,2,7,20,NV,1);
+    if(std('sight')){rz(-2,9,4,1,12,26,D2,1);rz(-3,8,6,2,13,7,ST,1);rz(-3,8,23,2,13,24,ST,1);V.box(-1,7,9,0,8,10,D2).box(-1,7,19,0,8,20,D2).box(-1,10,3,0,11,3,'#3a3f4a').box(-1,13,13,0,13,15,MT);gl(-1,10,27,0,11,27,'#ff5ad0')}
+    if(std('stock')||C.stock==='laser')V.box(-1,3,-16,0,4,-1,LG).box(-1,-4,-16,0,-3,-1,LG).box(-2,-6,-18,1,6,-17,D2).box(-1,-2,-9,0,2,-8,MT).box(-2,5,-10,1,5,-4,NV);
+    if(std('mag')){V.box(-2,-11,14,1,-6,24,NV).paint(-2,-11,14,1,-11,24,D2);gl(-2,-9,16,-2,-8,22,CY);gl(1,-9,16,1,-8,22,CY)}grip(2);trig(7,BR)}
+  else if(gi==='flare'){const FO='#ff7a1f',FD='#c95a10';
+    /* flare launcher: a fat orange break-action tube with a loaded flare, steel breech, wooden grip and spare flares on the side */
+    rz(-6,-6,8,5,5,L-6,FO,2);V.paint(-4,5,8,3,5,L-6,'#ff9a4a');for(let z=12;z<L-8;z+=5)rz(-6,-6,z,5,5,z,FD,2);rz(-7,-7,5,6,6,7,D2,2);rz(-7,-7,L-6,6,6,L-1,D2,2);rz(-7,-7,L-4,6,6,L-3,'#ffe45c',2);
+    V.paint(-4,-4,L-1,3,3,L-1,BK);gl(-2,-2,L-1,1,1,L-1,'#ff5a2a');V.box(-1,6,L-8,0,7,L-7,LG);
+    rz(-5,-5,0,4,4,4,ST,1);V.paint(-4,4,0,3,4,4,D).box(-1,5,0,0,7,1,D2).box(-1,5,2,0,5,3,D2).box(-6,-2,2,-6,1,5,MT).box(5,-2,2,5,1,5,MT).set(-6,0,3,D2).set(5,0,3,D2).box(-1,5,9,0,6,10,D2);
+    grip(1,WD,WD2);V.box(-2,-15,-2,1,-15,3,D2).box(-1,-17,-1,0,-16,0,LG);trig(6,BR);
+    if(C.stock!=='laser'){V.box(6,-4,13,6,-3,30,'#5a4030');for(const [k,c] of [[0,'#ff3b30'],[1,'#59ff6a'],[2,'#fff36a']]){const z=13+k*6;V.box(6,-3,z,8,-1,z+3,WH).box(6,-3,z,8,-1,z,BR);gl(6,-3,z+4,8,-1,z+4,c)}}}
+  else if(gi==='blade'){
+    /* machete: riveted wooden handle with a lanyard, steel guard, a broad blade with a bright edge, a fuller and a clipped tip */
+    rz(-2,-3,0,1,2,12,'#5a3a22',1);V.set(-2,0,3,MT).set(1,0,3,MT).set(-2,0,9,MT).set(1,0,9,MT).set(-2,-1,6,MT).set(1,-1,6,MT).box(-2,-4,-2,1,3,-1,D2).box(-1,-6,-2,0,-5,-2,RD).box(-1,-8,-3,0,-7,-3,RD).box(-3,-5,13,2,4,14,MT).paint(-3,-5,13,2,-5,14,D2);
+    for(let z=15;z<=L;z++){const hv=hs>0?3:0,up=Math.min(6+hv,((L-z)*1.3)|0),lo=(z>L*.6?-8:-7)-hv;V.box(-1,lo,z,0,up,z,'#dfe6ee').box(-1,lo,z,0,lo,z,'#ffffff');if(up>=6+hv){V.box(-1,6+hv,z,0,6+hv,z,'#b8c2cc');if(z<L-10)V.box(-1,3,z,0,3,z,'#b8c2cc')}
+      if(z<L-4&&up>=0)V.box(-1,lo+1,z,0,lo+1,z,'#f3f7fb');if(z<20)V.paint(-1,-2,z,0,2,z,'#b8c2cc');
+      if(hv&&up>=5)V.box(-2,5,z,1,up,z,'#b8c2cc');if(hs<0&&z>17&&z<L-6){if(z%4<2)for(let y=lo;y<lo+3;y++){V.m.delete(VK(-1,y,z));V.m.delete(VK(0,y,z))}if(z%8>4)for(let y=0;y<3;y++){V.m.delete(VK(-1,y,z));V.m.delete(VK(0,y,z))}}}
+    V.paint(-1,-1,22,0,0,23,D2).set(-1,4,L-16,D2).set(0,4,L-16,D2)}
+  else if(gi==='katana'){
+    /* katana: wrapped handle with a gold cap and tassel, round gold guard, collar, a curved blade with a bright edge and a pink temper line */
+    for(let z=0;z<=16;z++)V.box(-1,-2,z,0,1,z,z%4<2?'#b53a2a':D2);for(let z=2;z<16;z+=4){V.set(-1,0,z,'#ffd23d').set(0,-1,z,'#ffd23d').set(-1,-1,z+1,'#efe6d0').set(0,0,z+1,'#efe6d0')}
+    V.box(-1,-2,-2,0,1,-1,'#ffd23d').box(-1,-4,-2,0,-3,-2,'#b53a2a').box(-1,-6,-3,0,-5,-3,'#b53a2a');cyl(V,0,0,5.3,17,18,'#ffd23d');cyl(V,0,0,3.2,17,17,D2);V.box(-1,-2,19,0,1,20,'#c9a23a');
+    for(let z=21;z<=L;z++){const hv=hs>0?3:hs<0?-1:0,o=((z/L)**2*6)|0,up=Math.min(2+hv,L-z-1);V.box(-1,-1+o,z,0,up+o,z,'#eef4ff').box(-1,-1+o,z,0,-1+o,z,'#ffffff');if(up>=2+hv)V.box(-1,2+hv+o,z,0,2+hv+o,z,'#c9d3de');if(up>=1&&z%2)V.box(-1,o,z,0,o,z,'#ff9ab0');
+      if(hv>0&&up>=4)V.box(-2,3+o,z,1,up+o,z,'#c9d3de');if(hv<0&&z%6<2&&z<L-4)V.box(-1,o,z,0,o,z,'#3a3f4a')}}
+  else if(gi==='hammer'){const s=hs,z0=L-16-s,HZ='#1a1a1a';
+    /* sledgehammer: taped wooden haft with a lanyard, steel head with bright striking faces, hazard bands, brass bolts and a few dents */
+    rz(-2,-2,0,1,1,z0-1,WD,1);for(let z=2;z<=12;z++)V.box(-2,-2,z,1,1,z,z%2?D2:'#2f323b');for(let z=20;z<z0-6;z+=9)V.paint(-2,-2,z,1,1,z,WD2);V.box(-2,-2,-2,1,1,-1,MT).box(-1,-4,-2,0,-3,-2,RD).box(-1,-7,-3,0,-5,-3,RD);rz(-3,-3,z0-4,2,2,z0-1,D2,1);
+    rz(-12-s,-9-s,z0,11+s,8+s,L-1,'#6b7280',2);V.paint(-10-s,8+s,z0,9+s,8+s,L-1,'#7d8592');
+    for(const x of [-12-s,-11-s,10+s,11+s])V.paint(x,-9-s,z0,x,8+s,L-1,MT);for(const x of [-9-s,8+s])V.paint(x,-9-s,z0,x,8+s,L-1,'#ffd070');for(const x of [-8-s,7+s])V.paint(x,-9-s,z0,x,8+s,L-1,HZ);for(const x of [-7-s,6+s])V.paint(x,-9-s,z0,x,8+s,L-1,'#ffd070');
+    V.paint(-1,-9-s,z0,0,8+s,L-1,'#ffd070').paint(-2,-9-s,z0,-2,8+s,L-1,HZ).paint(1,-9-s,z0,1,8+s,L-1,HZ);rz(-13-s,-7-s,z0+2,-13-s,6+s,L-3,LG,1);rz(12+s,-7-s,z0+2,12+s,6+s,L-3,LG,1);
+    for(const x of [-5,4])for(const z of [z0+3,L-4])V.set(x,9+s,z,BR).set(x,-10-s,z,BR);V.paint(-12-s,3,z0+4,-11-s,6,z0+9,'#8a1f1f').paint(10+s,-6,z0+7,11+s,-3,L-4,'#8a1f1f');for(const x of [-6,5])V.set(x,3,L,'#3a3f4a').set(x,-4,L,'#3a3f4a')}
+  else if(gi==='mini'){const B=Vox(),BG=Vox();
+    /* minigun: six barrels on their own spinning part, a drum housing with glowing side panels, carry handle, rear grip, ammo box and belt */
+    rz(-7,-7,0,6,6,20,ST,2);V.paint(-5,6,0,4,6,20,D2).paint(-7,-3,5,-7,2,14,'#2a2d36').paint(6,-3,5,6,2,14,'#2a2d36');gl(-7,-2,6,-7,1,13,'#ff3b30');gl(6,-2,6,6,1,13,'#ff3b30');rz(-7,-7,1,6,6,1,'#22252c',2);rz(-7,-7,17,6,6,18,'#22252c',2);
+    rz(-8,-8,21,7,7,23,'#ffc23d',2);rz(-8,-8,22,7,7,22,D2,2);
+    for(const [i,q] of [[-1,4],[-1,-6],[-5,2],[-5,-4],[3,2],[3,-4]].entries())B.box(q[0],q[1],24,q[0]+1,q[1]+1,L-1,i%2?LG:MT).box(q[0],q[1],L,q[0]+1,q[1]+1,L,D2);B.box(-1,-1,24,0,0,L-4,D2);
+    for(const z of [36,L-10]){cyl(B,0,0,7.3,z,z+1,D2);for(const q of [[-1,4],[-1,-6],[-5,2],[-5,-4],[3,2],[3,-4]])B.box(q[0],q[1],z,q[0]+1,q[1]+1,z+1,'#4a4f5c')}cyl(B,0,0,3.3,L-3,L-2,'#2a2d36');BG.box(-1,-1,L-1,0,0,L-1,'#ffb43a');parts.push({k:'spin',V:B,G:BG,piv:[0,0,24]});
+    V.box(-1,7,4,0,9,5,D2).box(-1,10,4,0,11,16,D2).box(-1,7,15,0,9,16,D2).box(-2,-4,-6,1,3,-1,D2).box(-1,4,-5,0,6,-3,RD);grip(1);V.box(-2,-15,-2,1,-15,3,ST);
+    V.box(-13,-14,4,-7,-6,16,'#4a5a3a').paint(-13,-6,4,-7,-6,16,'#3a4a2e').paint(-13,-14,4,-7,-14,16,'#3a4a2e').paint(-13,-11,7,-13,-9,13,'#f2d21a').paint(-13,-10,9,-13,-10,11,'#1a1a1a');
+    for(let k=0;k<4;k++)V.box(-10+k,-5+k,8,-9+k,-4+k,12,k%2?RD:BR)}
+  else if(gi==='cannon'){const BL='#2a4a7a',CO='#e09a3a',YG='#fff36a';
+    /* thunder cannon: a blue barrel wound with copper coils that glow between the turns, three prongs around a glowing mouth, gauge, battery and shoulder pad */
+    rz(-6,-6,17,5,5,L-10,BL,2);for(let z=19;z<L-12;z+=6){rz(-7,-7,z,6,6,z+1,CO,2);if(z+3<L-11)glz(-6,-6,z+3,5,5,z+4,YG,2)}
+    rz(-8,-8,L-10,7,7,L-7,D2,2);V.box(-5,-5,L-6,4,4,L-6,D2);glz(-4,-4,L-6,3,3,L-6,YG,1);
+    for(const q of [[-1,6],[-8,-5],[6,-5]]){V.box(q[0],q[1],L-6,q[0]+1,q[1]+1,L-1,LG);gl(q[0],q[1],L,q[0]+1,q[1]+1,L+1,YG)}
+    rz(-7,-7,0,6,6,16,ST,2);V.paint(-5,6,0,4,6,16,D2).paint(-7,-5,0,6,4,0,D2).box(-8,-3,4,-8,3,11,WH).paint(-8,-2,5,-8,2,10,'#0c1a10');gl(-8,-1,7,-8,1,7,'#ff3b30');V.set(-8,-3,13,BR).set(-8,3,13,BR);
+    V.box(7,-5,3,10,2,12,'#22344a').paint(7,2,3,10,2,12,D2);gl(10,-2,5,10,-1,10,'#59ff6a');V.box(-9,-2,19,-8,1,25,D2).box(-7,-1,19,-7,0,19,MT).box(-7,-1,25,-7,0,25,MT);
+    V.box(-5,-4,-7,4,6,-1,'#5a4030').paint(-5,6,-7,4,6,-1,'#3a2a1a').paint(-5,-4,-7,4,6,-7,'#3a2a1a');V.box(-1,7,5,0,9,6,LG).box(-1,7,12,0,9,13,LG).box(-1,10,4,0,10,14,RD);grip(4);V.box(-2,-15,1,1,-15,6,BR);trig(9,BR)}
+  else if(gi==='revolver'){
+    /* six-bolt revolver: heavy barrel with an under-lug, fluted steel cylinder with brass bolt heads, hammer, wooden grip */
+    V.box(-2,-3,0,1,4,9,D).box(-1,5,6,0,5,21,D).box(-2,-5,8,1,-4,21,D).box(-1,5,0,0,7,1,D2).box(-1,6,2,0,6,2,D2);cyl(V,0,0,5.4,10,20,MT);
+    for(const q of [[-6,-1,-6,0],[5,-1,5,0],[-1,5,0,5],[-1,-6,0,-6]])V.paint(q[0],q[1],12,q[2],q[3],18,'#59606c');for(const q of [[-3,2],[2,2],[-3,-3],[2,-3],[-1,3],[0,-4]])V.set(q[0],q[1],10,BR);V.paint(-5,-5,20,4,4,20,'#6b7280');
+    rz(-2,-1,21,1,3,L-1,LG,1);V.paint(-2,3,21,1,3,L-1,'#aab1bb').box(-1,-3,21,0,-2,L-8,D).box(-1,1,L,0,2,L,BK).box(-1,4,L-4,0,5,L-3,D2).paint(-2,-1,L-1,1,3,L-1,MT);gl(-1,6,L-4,0,6,L-3,OR);
+    for(let i=0;i<12;i++)V.box(-2,-3-i,2-(i>>1),1,-3-i,7-(i>>1),i%4===3?WD2:WD);V.box(-2,-15,-4,1,-15,1,BR).set(-2,-8,1,BR).set(1,-8,1,BR);trig(9,BR)}
+  else if(gi==='xbow'){
+    /* bolt bow: wooden stock with a dark rail, steel limbs with orange tips, a loaded bolt with a glowing head, stirrup, sight and spare bolts */
+    V.box(-2,-7,-14,1,0,-8,WD).box(-2,-4,-7,1,1,0,WD).paint(-2,-7,-14,1,-7,-8,WD2).paint(-2,0,-14,1,0,-8,WD2).box(-2,-8,-16,1,1,-15,D2);rz(-2,-2,1,1,2,L-8,WD,0);V.paint(-2,2,1,1,2,L-8,D).paint(-2,-2,1,1,-2,L-8,WD2).box(-1,3,6,0,3,L-10,MT);
+    for(let i=0;i<14;i++){const z=L-10-(i>>1)-(i>9?i-9:0);V.box(-3-i,-1,z,-3-i,1,z+1,i%5===4?OR:D).box(2+i,-1,z,2+i,1,z+1,i%5===4?OR:D)}V.box(-4,-2,L-12,3,2,L-9,ST).set(-3,2,L-11,BR).set(2,2,L-11,BR);
+    for(let x=-16;x<=15;x++)V.set(x,0,L-26+((Math.abs(x+.5)/2.4)|0),LG);V.box(-1,3,L-9,0,4,L-1,LG).box(-1,4,L-26,0,4,L-24,'#59d96b');gl(-1,3,L,0,4,L+1,'#c8ff9a');
+    V.box(-1,-1,L-7,0,0,L-1,D2).box(-2,-3,L-1,1,-3,L,D2).box(-2,3,L-1,-2,3,L,D2).box(1,3,L-1,1,3,L,D2).box(-2,-2,L,-2,2,L,D2).box(1,-2,L,1,2,L,D2);
+    V.box(-1,4,10,0,6,14,D2).box(-1,7,11,0,7,13,D2);gl(-1,7,14,0,7,14,'#ff3b30');V.box(2,-4,14,3,-1,26,'#5a4030');for(const y of [-4,-2])V.box(4,y,10,4,y,28,LG).box(4,y,10,4,y,12,'#59d96b');grip(2,WD,WD2);trig(8,BR)}
+  else if(gi==='flamer'){
+    /* blowtorch: red body with a top handle, steel pipe, vented shroud with a pilot flame, brass fuel tank with a gauge and a hose to the nozzle */
+    rz(-4,-4,0,3,4,24,'#c9452f',1);V.paint(-3,4,0,2,4,24,'#a8371f').paint(-4,-1,4,-4,1,20,D2).paint(3,-1,4,3,1,20,D2).paint(-4,-3,22,3,3,24,D2);for(let z=6;z<20;z+=4)V.set(-4,0,z,OR).set(3,0,z,OR);
+    rz(-2,-2,25,1,1,L-7,MT,1);V.box(-2,-2,30,1,1,31,BR);rz(-3,-3,L-7,2,2,L-1,D,1);for(const z of [L-6,L-4])V.paint(-3,-1,z,-3,0,z,BK).paint(2,-1,z,2,0,z,BK).paint(-1,2,z,0,2,z,BK);gl(-1,-1,L,0,0,L+1,'#ffb04a');gl(-1,3,L-2,0,3,L-1,'#6ad8ff');V.box(-1,3,L-8,0,5,L-7,D2);
+    cyl(V,0,-10,4.4,6,20,'#e9c04b');V.paint(-5,-15,9,4,-5,9,'#c99a2a').paint(-5,-15,17,4,-5,17,'#c99a2a').box(-2,-12,21,1,-9,21,'#c99a2a').box(-1,-11,22,0,-10,L-9,D2).box(-1,-10,L-9,0,-4,L-9,D2).box(-5,-11,11,-5,-9,13,WH).set(-5,-10,12,RD);
+    V.box(-1,5,6,0,7,7,D2).box(-1,8,6,0,8,18,D2).box(-1,5,17,0,7,18,D2).box(-2,-3,-3,1,3,-1,D2).box(-1,-1,-5,0,0,-4,BR);grip(1);trig(26,BR)}
+  else if(gi==='launcher'){const LM='#b6f03a',TB='#59606c';
+    /* tin can launcher: a wide tube with a lime bell mouth and exhaust, bands, a frame sight, shoulder rest and spare cans strapped to the side */
+    rz(-5,-5,2,4,4,L-6,TB,2);V.paint(-3,4,2,2,4,L-6,'#7d8592').paint(-3,-5,2,2,-5,L-6,'#4a505b');rz(-6,-6,L-6,5,5,L-1,LM,2);rz(-6,-6,L-4,5,5,L-4,'#8fc02a',2);V.paint(-4,-4,L-1,3,3,L-1,BK);gl(-2,-2,L-1,1,1,L-1,'#d8ff6a');
+    rz(-6,-6,14,5,5,16,D2,2);rz(-6,-6,30,5,5,32,D2,2);rz(-6,-6,-2,5,5,1,LM,2);rz(-5,-5,-3,4,4,-3,D2,2);V.paint(-4,-4,-3,3,3,-3,BK);
+    V.box(-1,5,18,0,8,19,D2).box(-1,8,18,0,8,26,D2).box(-1,5,25,0,7,26,D2).box(-2,5,34,-2,9,34,D2).box(1,5,34,1,9,34,D2).box(-2,9,34,1,9,34,D2);gl(-1,7,34,0,7,34,'#ff3b30');
+    for(const z of [6,20]){cyl(V,-9,-1,2.6,z,z+6,LG);V.paint(-12,-4,z+2,-6,2,z+4,'#e8452f').paint(-12,-4,z,-6,2,z,MT).paint(-12,-4,z+6,-6,2,z+6,MT)}V.box(-7,-1,9,-6,0,23,'#5a4030');V.box(-2,-9,-2,1,-6,1,D2).box(-2,-10,-4,1,-6,-3,'#5a4030');grip(4);trig(10,BR)}
+  else if(gi==='tesla'){const CP='#d98a3d';
+    /* spark coil: dark body with glowing cells, a blue capacitor on top, a copper coil around the rod and a glowing emitter cage */
+    rz(-4,-4,0,3,4,18,ST,1);V.paint(-3,4,0,2,4,18,D2).paint(-4,-3,0,3,3,0,D2).paint(-4,-2,3,-4,2,13,'#0c1420').paint(3,-2,3,3,2,13,'#0c1420');gl(-4,-1,4,-4,1,6,CY);gl(-4,-1,8,-4,1,10,CY);gl(-4,-1,12,-4,1,12,CY);gl(3,-1,4,3,1,6,CY);gl(3,-1,8,3,1,10,CY);gl(3,-1,12,3,1,12,CY);
+    rz(-3,5,2,2,8,14,'#2f55b0',1);V.paint(-3,5,5,2,8,5,BR).paint(-3,5,11,2,8,11,BR).box(-1,9,7,0,9,9,MT);rz(-3,-3,19,2,3,20,D2,1);
+    rz(-1,-1,21,0,0,L-4,LG,0);for(let z=22;z<L-7;z+=3)rz(-3,-3,z,2,2,z,z%2?CP:'#b06a25',1);for(let z=23;z<L-7;z+=6)rz(-4,-4,z,3,3,z+1,CP,2);
+    rz(-3,-3,L-6,2,2,L-5,D2,1);glz(-2,-2,L-4,1,1,L-1,CY,1);gl(-1,-1,L,0,0,L+1,'#ffffff');for(const q of [[-4,-4],[3,-4],[-4,3],[3,3]])V.box(q[0],q[1],L-6,q[0],q[1],L,MT);V.box(-2,-4,-6,1,2,-1,D2).box(-1,3,-5,0,3,-2,BR);grip(3);trig(9,BR)}
+  else if(gi==='harpoon'){const GR='#3f7a5a';
+    /* reel harpoon: dark stock, green body, a steel shaft with a barbed head, a rope reel underneath and the line running up to the head */
+    V.box(-2,-8,-14,1,0,-8,D).box(-2,-5,-7,1,1,0,D).box(-2,-9,-16,1,1,-15,'#5a4030').paint(-2,0,-14,1,0,-8,D2);rz(-4,-4,1,3,4,26,GR,1);V.paint(-3,4,1,2,4,26,'#2f5c44').paint(-4,-1,5,-4,1,22,D2).paint(3,-1,5,3,1,22,D2).paint(-4,-3,24,3,3,26,D2);for(let z=7;z<22;z+=5)V.set(-4,0,z,'#ffe45c').set(3,0,z,'#ffe45c');
+    rz(-1,-1,27,0,0,L-8,LG,0);rz(-2,-2,27,1,1,30,MT,0);V.box(-3,-1,L-8,2,0,L-7,MT).box(-2,-1,L-6,1,0,L-5,MT).box(-1,-1,L-4,0,0,L,LG).box(-4,-1,L-12,-3,0,L-9,MT).box(2,-1,L-12,3,0,L-9,MT).box(-5,-1,L-14,-5,0,L-12,MT).box(4,-1,L-14,4,0,L-12,MT).box(-1,-1,L+1,0,-1,L+1,WH);
+    cyl(V,0,-10,5.2,9,15,'#8a6238');cyl(V,0,-10,4.2,10,14,'#e8e2d0');cyl(V,0,-10,5.2,8,8,D2);cyl(V,0,-10,5.2,16,16,D2);V.box(-1,-11,7,0,-10,17,MT).box(-5,-10,17,-5,-9,19,BR);for(let z=10;z<15;z+=2)V.paint(-5,-15,z,4,-5,z,'#cfc8b4');
+    for(let z=17;z<L-9;z++)V.set(-1,-3-((Math.max(0,22-z)*1.2)|0),z,'#e8e2d0');V.box(-1,-3,L-10,-1,-2,L-10,'#e8e2d0').box(-1,5,6,0,5,20,D2).box(-1,6,18,0,7,19,D2);gl(-1,8,18,0,8,19,'#59ff6a');grip(2);trig(10,BR)}
+  else if(gi==='boomer'){
+    /* return disc: a toothed steel ring with a gold inner ring and a glowing hub, held by a short grip */
+    for(let x=-9;x<=8;x++)for(let z=6;z<=23;z++){const d=(x+.5)**2+(z-14.5)**2;if(d<81&&d>9)V.set(x,0,z,d>56?'#c9ced6':d>30?'#ffd070':'#c9952a').set(x,1,z,d>56?'#8d96a3':d>30?'#e9b949':'#a87a1f')}
+    for(let a=0;a<8;a++){const x=Math.round(Math.cos(a*.785)*9.6-.5),z=Math.round(14.5+Math.sin(a*.785)*9.6);V.box(x,0,z,x,1,z,'#ffffff')}for(let a=0;a<4;a++){const x=Math.round(Math.cos(a*1.571+.785)*6.4-.5),z=Math.round(14.5+Math.sin(a*1.571+.785)*6.4);V.box(x,2,z,x,2,z,D2)}
+    V.box(-2,-1,12,1,2,16,D2);gl(-1,3,13,0,3,15,'#ffb43a');gl(-1,-2,13,0,-2,15,'#ffb43a');grip(8)}
+  else if(gi==='spear'){const RB='#8a6238',RB2='#6b4a2a';
+    /* rebar pike: a ribbed rusty bar with taped grips and a red rag, a welded steel head, and a lump of concrete still stuck on the butt */
+    rz(-1,-1,-30,0,0,L-16,RB,0);for(let z=-28;z<L-18;z+=3)V.set(-1,(z&1)?0:-1,z,RB2).set(0,(z&1)?-1:0,z,RB2);for(const z0 of [0,-20])for(let z=z0;z<z0+10;z++)rz(-2,-2,z,1,1,z,z%3?D2:'#2f323b',z%3?0:1);
+    rz(-3,-3,-36,2,2,-31,'#9a9a94',1);V.paint(-3,-1,-35,-3,0,-33,'#7d7d78').paint(2,-2,-34,2,-1,-32,'#7d7d78').set(-1,2,-36,'#b8b8b0').box(-1,-1,-37,0,0,-37,RB);
+    rz(-2,-2,L-19,1,1,L-15,MT,0);V.set(-2,0,L-17,BR).set(1,-1,L-17,BR).box(-1,-2,L-14,0,1,L-8,LG).box(-3,-1,L-14,2,0,L-11,LG).box(-4,-1,L-14,3,0,L-13,MT).box(-1,-1,L-7,0,0,L,'#f4f6f8').box(-1,-2,L-7,0,1,L-5,LG).paint(-1,-1,L-13,0,0,L-9,'#8d96a3');
+    V.box(-1,-3,L-22,0,-2,L-20,'#d94f3d').box(-1,-6,L-23,0,-4,L-21,'#d94f3d').box(-1,-8,L-24,-1,-7,L-23,'#b53a2a').box(-2,-2,L-21,1,1,L-20,'#b53a2a')}
+  else if(gi==='saw'){const EO='#ff7a1f',TT=Vox(),TB=Vox();
+    /* chain ripper: orange engine with vents, fuel cap and pull cord, top handle, hand guard, steel bar; the cutter teeth are two moving strips */
+    rz(-5,-5,0,4,5,18,EO,1);V.paint(-4,5,0,3,5,18,'#c95a10').paint(-5,-4,0,4,4,0,'#c95a10').paint(-5,-2,3,-5,2,13,D2).paint(4,-2,3,4,2,13,D2);for(const z of [5,8,11]){V.paint(-5,-1,z,-5,1,z,'#6b6b6b').paint(4,-1,z,4,1,z,'#6b6b6b')}
+    V.box(-3,6,1,-2,6,2,WH).box(5,-3,6,5,-2,9,RD).box(5,-3,10,5,-2,10,D2).box(-6,1,13,-6,3,17,'#6b6b6b').set(-6,2,18,BK).paint(4,3,14,4,4,17,'#1a1a1a');
+    V.box(-2,6,3,1,10,4,D2).box(-2,10,3,1,11,16,D2).box(-2,6,15,1,10,16,D2).box(-2,-4,-6,1,2,-1,D2).box(-2,-5,-7,1,-4,-1,'#c95a10');grip(2);trig(8);
+    V.box(-5,-6,19,4,9,20,'#2a2d36').paint(-5,9,19,4,9,20,'#f2d21a').paint(-5,8,19,4,8,20,'#1a1a1a');
+    V.box(-1,-3,21,0,3,L-3,LG).paint(-1,-1,24,0,1,L-6,'#6b6b6b').box(-1,-2,L-2,0,2,L-1,LG).box(-2,-2,22,1,2,24,MT).set(-2,0,23,D2).set(1,0,23,D2).paint(-1,-3,L-22,0,-1,L-17,'#8a1f1f').paint(-1,1,L-12,0,3,L-9,'#8a1f1f');
+    V.box(-1,4,21,0,4,L-3,D2).box(-1,-4,21,0,-4,L-3,D2).box(-1,3,L-2,0,3,L-1,D2).box(-1,-3,L-2,0,-3,L-1,D2).box(-1,-2,L,0,2,L,D2).box(-1,4,L-2,0,4,L-2,WH).box(-1,-4,L-2,0,-4,L-2,WH).box(-1,0,L+1,0,0,L+1,WH);
+    for(let z=22;z<L-7;z+=4){TT.box(-1,5,z,0,5,z,WH).box(-1,5,z+1,0,5,z+1,'#6b6b6b');TB.box(-1,-5,z+2,0,-5,z+2,WH).box(-1,-5,z+1,0,-5,z+1,'#6b6b6b')}parts.push({k:'chT',V:TT,piv:[0,0,0]},{k:'chB',V:TB,piv:[0,0,0]})}
+  else{const YL='#f2c21a',YD='#a8860e';
+    /* nail gun: a blocky yellow body with a dark cap, status light, steel nose with the next nail showing, an angled nail strip and an air fitting on the grip */
+    rz(-4,-4,0,3,5,L-20,YL,1);V.box(-3,6,0,2,6,L-21,D2).paint(-4,-4,0,3,5,0,YD).paint(-4,0,4,-4,1,L-25,'#1a1a1a').paint(3,0,4,3,1,L-25,'#1a1a1a').paint(-3,-4,0,2,-4,L-20,YD);for(let z=5;z<L-24;z+=4)V.paint(-4,3,z,3,5,z,YD);
+    rz(-4,-4,L-20,3,4,L-19,RD,1);rz(-3,-3,L-18,2,3,L-12,D,1);V.paint(-3,-1,L-16,-3,0,L-14,BK).paint(2,-1,L-16,2,0,L-14,BK);rz(-2,-2,L-11,1,1,L-3,LG,1);V.paint(-2,-2,L-8,1,1,L-8,MT).box(-1,-1,L-2,0,0,L,WH).box(-2,-4,L-6,1,-3,L-1,D2);
+    if(std('sight')){V.box(-2,7,L-30,1,8,L-25,ST).box(-1,7,2,0,7,3,D2);gl(-1,9,L-28,0,9,L-27,'#59ff6a')}
+    if(std('mag')){for(let i=0;i<15;i++)V.box(-2,-6-i,14+(i>>1),1,-6-i,19+(i>>1),i%3===2?WH:ST);V.box(-2,-21,20,1,-21,27,D2)}
+    if(std('stock')||C.stock==='laser'){rz(-3,-3,-5,2,3,-1,D,1);V.box(-2,-2,-6,1,2,-6,MT).box(-1,-1,-7,0,0,-7,RD)}
+    grip(4);V.box(-2,-15,1,1,-15,6,YL).box(-1,-18,2,0,-16,4,RD).box(-1,-19,0,0,-19,4,RD);trig(9,RD)}
+  /* custom parts (wmSync says which): the first option of a slot is the model as built above, every other one replaces its part */
+  const AN={nail:{X:[[-2,1]],T:6,s0:8,B:-5,m0:18,S:[[-4,-1]],a0:8,rx:3,mb:[0,-2,0,1]},smg:{X:[[-9,-7],[6,8]],T:5,s0:4,B:-5,m0:10,S:[[-10,-1],[9,1]],a0:4,rx:2,mb:[0,-1,0,1]},scatter:{X:[[-2,1]],T:4,s0:6,B:-5,m0:18,S:[[-5,-1]],a0:8,rx:3,mb:[-2,0,2,3]},
+      rail:{X:[[-2,1]],T:6,s0:6,B:-6,m0:16,S:[[-4,-1]],a0:6,rx:3,mb:[-1,-3,1,3]},flare:{X:[[-2,1]],T:5,s0:12,B:-7,m0:16,S:[[-6,-1]],a0:18,rx:5,mb:[-4,-6,4,5]}}[gi],
+    MA={blade:[-2,-3,1,2,12,13,'#5a3a22',MT],katana:[-1,-2,0,1,16,17,'#b53a2a','#ffd23d'],hammer:[-2,-2,1,1,L-20-hs,L-23-hs,WD,MT]}[gi],er=(x0,y0,z0,x1,y1,z1)=>each(x0,y0,z0,x1,y1,z1,(x,y,z)=>{const k=VK(x,y,z);V.m.delete(k);Gv.m.delete(k)});
+  let laser=null;
+  if(AN&&C.barrel){const a=AN;
+    for(const X of a.X){const x0=X[0],x1=X[1],B=a.B,m=a.m0,tp=a.T,s=a.s0,bx0=x0+a.mb[0],by0=a.mb[1],bx1=x1+a.mb[2],by1=a.mb[3];
+      if(C.mag==='ext')V.box(x0,B-13,m,x1,B,m+5,'#ffc23d').paint(x0,B-13,m,x1,B-13,m+5,'#c9952a').paint(x0,B-7,m,x1,B-7,m+5,'#c9952a');
+      else if(C.mag==='drum'){for(let y=-6;y<=6;y++)for(let z=-6;z<=6;z++){const q=y*y+z*z;if(q<=38)V.box(x0-1,B-6+y,m+3+z,x1+1,B-6+y,m+3+z,q<=5?MT:q>26?D2:'#4a4f5c')}}
+      else if(C.mag==='quick')V.box(x0,B-5,m,x1,B,m+4,LG).box(x0,B-7,m-1,x1,B-6,m+5,OR);
+      if(C.stock==='light'){V.box(x0,0,-16,x1,1,-1,MT).box(x0,-8,-18,x1,2,-17,D2);for(let i=0;i<16;i++)V.box(x0,-8+(i/3|0),-16+i,x1,-8+(i/3|0),-16+i,MT)}
+      else if(C.stock==='heavy')V.box(x0,-5,-8,x1,2,-1,D).box(x0,-10,-19,x1,3,-9,D).box(x0,4,-17,x1,4,-10,WD).box(x0,-10,-21,x1,3,-20,'#7a2a2a').paint(x0,-10,-19,x1,-10,-9,D2);
+      if(C.sight==='scope'){if(gi==='rail'){rz(-3,7,2,2,12,36,D2,1);V.box(-1,7,8,0,7,10,D2).box(-1,7,26,0,7,28,D2);gl(-2,8,37,1,11,37,'#5aa9ff')}
+        else{rz(x0,tp+1,s,x1,tp+4,s+14,D2,1);V.box(x0+1,tp-1,s+2,x1-1,tp,s+3,D2).box(x0+1,tp-1,s+11,x1-1,tp,s+12,D2);gl(x0+1,tp+2,s+15,x1-1,tp+3,s+15,'#5aa9ff')}}
+      else if(C.sight==='reflex'){V.box(x0,tp+1,s+3,x1,tp+1,s+10,D2).box(x0,tp+6,s+7,x1,tp+6,s+10,D2).box(x0,tp+2,s+10,x0,tp+5,s+10,D2).box(x1,tp+2,s+10,x1,tp+5,s+10,D2);gl(x0+1,tp+3,s+9,x1-1,tp+4,s+9,'#ff4a6a')}
+      if(C.barrel==='long')rz(bx0-1,by0-1,L-8,bx1+1,by1+1,L-6,D2,1);else if(C.barrel==='drill')for(const z of [L-11,L-8,L-5])rz(bx0-1,by0-1,z,bx1+1,by1+1,z,'#8cc060',1);
+      if(C.muzzle==='brake'){rz(bx0-2,by0-2,L-2,bx1+2,by1+2,L+2,LG,1);V.paint(bx0-2,by0+1,L,bx0-2,by1-1,L,D2).paint(bx1+2,by0+1,L,bx1+2,by1-1,L,D2)}
+      else if(C.muzzle==='supp'){rz(bx0-1,by0-1,L,bx1+1,by1+1,L+10,D2,1);V.paint(bx0-1,by0-1,L+2,bx1+1,by1+1,L+2,'#4a4f5c').paint(bx0-1,by0-1,L+8,bx1+1,by1+1,L+8,'#4a4f5c')}
+      else if(C.muzzle==='cone')for(let k=0;k<6;k++)rz(bx0-1-(k>>1),by0-1-(k>>1),L+k,bx1+1+(k>>1),by1+1+(k>>1),L+k,k===5?'#ffe45c':OR,1)}
+    for(const q of a.S){const xa=q[1]<0?q[0]-2:q[0]+1,xb=xa+1,z=a.a0;if(C.ammo==='caps')V.box(xa,-2,z,xb,2,z+8,'#ff7a4a').paint(xa,-2,z+4,xb,2,z+4,D2);else if(C.ammo==='slug')for(let k=0;k<4;k++)V.box(xa,-2,z+k*3,xb,1,z+k*3+1,'#c9952a').box(xa,2,z+k*3,xb,2,z+k*3+1,'#b3262e');
+      else if(C.ammo==='hot'){V.box(xa,-2,z-1,xb,2,z-1,D2).box(xa,-2,z+8,xb,2,z+8,D2);gl(xa,-1,z,xb,1,z+7,'#7fe6ff')}}
+    if(C.stock==='laser'){const x=a.rx+1;V.box(x,-3,10,x+1,-1,20,D2);gl(x,-2,21,x,-2,21,'#ff4a6a');laser=x}}
+  if(MA&&C.head){const [x0,y0,x1,y1,he,gz,hc,gc]=MA;if(C.handle==='long'){for(let z=-11;z<-1;z++)V.box(x0,y0,z,x1,y1,z,z%3?hc:D2);rz(x0-1,y0-1,-13,x1+1,y1+1,-12,gc,1)}else if(C.handle==='wrap')for(let z=1;z<he;z+=3)V.paint(x0,y0,z,x1,y1,z+1,'#efe6d0');
+    if(C.guard!=='std'){if(gi==='blade')er(-3,-5,13,2,4,14);if(gi==='katana')er(-6,-6,17,5,5,18)}
+    if(C.guard==='wide')rz(x0-4,y0-5,gz,x1+4,y1+5,gz+1,gc,2);
+    else if(C.guard==='spike'){rz(x0-2,y0-2,gz,x1+2,y1+2,gz+1,D2,1);V.box(x0,y1+3,gz,x1,y1+7,gz,LG).box(x0,y0-7,gz,x1,y0-3,gz,LG).box(x0-2,y0+1,gz+2,x0-2,y1-1,gz+6,LG).box(x1+2,y0+1,gz+2,x1+2,y1-1,gz+6,LG)}}
+  /* paint: the model's main and accent colours are swapped for the scheme's, keeping each voxel's shade */
+  {const pt=WMP[C.paint],cc=WMC[gi];if(pt&&pt.m&&cc){const mp={},lum=h=>{vc.set(h);return vc.r*.3+vc.g*.59+vc.b*.11+.001},sh=(h,to,ref)=>{const k=clamp(lum(h)/lum(ref),.5,1.6);return '#'+vc.set(to).multiplyScalar(k).getHexString()};
+      for(const h of cc.m)mp[h]=sh(h,pt.m,cc.m[0]);for(const h of cc.a)mp[h]=sh(h,pt.a,cc.a[0]);for(const A of [V].concat(parts.map(q=>q.V)))A.m.forEach((h,k)=>{if(mp[h])A.m.set(k,mp[h])})}}
+  /* a glowing voxel that a later piece covered is dropped; then the fine-block surface */
+  for(const k of [...Gv.m.keys()])if(V.m.has(k))Gv.m.delete(k);vPol(V);for(const q of parts)vPol(q.V);
+  return {V,G:Gv,parts,laser}}
+/* the weapon as a group: one merged mesh for the body, one unlit mesh for its glow, and a pivot group per moving part (userData.an) */
+function gunMake(gi,wc){const GS=HS/2,L=Math.round(wc.len/GS),lq=lowQ?1:0,key=gi+'|'+L+'|'+lq+'|'+Object.keys(wc.cfg).filter(k=>k!=='tr').map(k=>wc.cfg[k]).join(','),g=new T.Group(),gb=new T.Group(),an={};
+  let e=WGC.get(key);
+  if(e)WGC.delete(key);else{const o=gunVox(gi,wc.cfg,L),lo=m=>{const r=new Map();m.forEach((c,q)=>r.set(VK((q&127)-64>>1,((q>>7)&255)-64>>1,(q>>15)-64>>1),c));return r},
+      geo=(V,p)=>!V||!V.m.size?null:lq?voxGeo(lo(V.m),[0,p[0]/2,p[1]/2,p[2]/2],GS*2):voxGeo(V.m,[0,p[0],p[1],p[2]],GS);
+    e={laser:o.laser,ps:[{V:o.V,G:o.G,piv:[0,0,0]}].concat(o.parts).map(q=>({k:q.k,piv:q.piv,b:geo(q.V,q.piv),g:geo(q.G,q.piv)}))}}
+  WGC.set(key,e);for(const k of [...WGC.keys()]){if(WGC.size<=WGN)break;for(const q of WGC.get(k).ps){q.b&&q.b.dispose();q.g&&q.g.dispose()}WGC.delete(k)}
+  for(const q of e.ps){let h=gb;if(q.k){h=new T.Group();h.position.set(q.piv[0]*GS,q.piv[1]*GS,q.piv[2]*GS);h.userData.z=h.position.z;gb.add(h);an[q.k]=h}
+    if(q.b){const m=new T.Mesh(q.b,VM);m.castShadow=true;h.add(m)}if(q.g)h.add(new T.Mesh(q.g,WGL))}
+  gb.rotation.y=Math.PI;g.add(gb);if(e.laser!==null)g.add(mk(BOX,MB('#ff4a6a',{transparent:true,opacity:.5}),{x:-(e.laser+1)*GS,y:-.45,z:-36,sx:.35,sy:.35,sz:60,cast:false}));g.userData.an=an;return g}
+/* small life on the weapon in hand: the minigun spins up while it fires and runs down after, the saw teeth run along the bar, glowing parts pulse and flash with each shot */
+let wSp=0,wCh=0;
+function anGun(dt,t){const a=gun&&gun.userData.an;if(!a)return;const fire=state==='run'&&(G.melee?HA.sw<.3:recoil>.02),tg=fire?1:state==='menu'?.1:0;wSp+=(tg-wSp)*(1-Math.exp(-(tg>wSp?7:1.6)*dt));
+  if(a.spin)a.spin.rotation.z-=wSp*30*dt;
+  if(a.chT){wCh=(wCh+(4+wSp*50)*dt)%4;a.chT.position.z=a.chT.userData.z+wCh*HS/2;a.chB.position.z=a.chB.userData.z-wCh*HS/2}
+  WGL.color.setScalar(.92+.1*Math.sin(t*5)+(muz>0?.3:0))}
 function buildHero(oi,hi,gi){const g=GUN[gi]||GUN.nail,PI2=Math.PI/2,L=(wearFix(),pv.wear?Object.assign({},save.wear,pv.wear):save.wear),gk=gearLook(!!pv.wear),tl=pv.tail||save.tail||'none',ci=HCL[save.cls]?save.cls:'none',key=WSLOT.map(s=>L[s]).join('|')+'|'+tl+'|'+ci+'|'+(gk?gk.k:'');
   if(!hR){hR=heroRig();mLight.position.set(0,16,22);hero.add(hR.root,mLight)}
   /* each bone is one merged mesh (plus one unlit mesh for its glowing bits); only the bones whose voxels changed are rebuilt. On low quality the bones are baked at half resolution */
@@ -1312,79 +1512,8 @@ function buildHero(oi,hi,gi){const g=GUN[gi]||GUN.nail,PI2=Math.PI/2,L=(wearFix(
       for(const m of b.children.filter(q=>q.userData.vx)){b.remove(m);m.geometry.dispose()}const pv2=hLQ?[0,HB[k][1]/2,HB[k][2]/2,HB[k][3]/2]:HB[k],mk=V=>voxMesh(hLQ?lo(V.m):V.m,pv2,hLQ?2:1);if(B[k].m.size)b.add(mk(B[k]));
       if(g&&g.m.size){const m=mk(g);m.material=VGL;m.castShadow=false;b.add(m)}}}
   hJ=hR;hTop=hR.torso;hHead=hR.head;if(gun){hTop.remove(gun);gun.traverse(q=>{if(q.userData.vx)q.geometry.dispose()})}
-  /* weapons are modelled at twice the hero's voxel density: z runs from the grip (0) to the muzzle (L) */
-  gun=new T.Group();{const wc=wmSync(gi),C=wc.cfg,V=Vox(),GS=HS/2,L=Math.round(wc.len/GS),hs=C.head==='heavy'?2:C.head==='light'?-3:0,D='#2b2f38',D2='#1c1e24',MT='#8d96a3',LG='#c9ced6',WD='#7a4a2b',WD2='#5a371f',OR='#ff8a2b',CY='#7fe6ff',
-      rz=(x0,y0,z0,x1,y1,z1,c,ch)=>{for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)if(Math.min(x-x0,x1-x)+Math.min(y-y0,y1-y)>=ch)for(let z=z0;z<=z1;z++)V.set(x,y,z,c);return V},
-      grip=(z,c=D2)=>{for(let i=0;i<10;i++)V.box(-2,-5-i,z-(i>>2),1,-5-i,z+4-(i>>2),i%3===1?'#2f323b':c)},trig=z=>V.box(-1,-10,z,0,-10,z+7,D2).box(-1,-9,z+7,0,-5,z+7,D2).box(-1,-8,z+3,0,-5,z+3,MT);
-    if(gi==='smg')for(const x0 of [-10,5]){V.box(x0,-4,0,x0+4,4,L-14,D).box(x0+1,5,2,x0+3,5,L-16,'#4a4f5c').paint(x0,-4,0,x0+4,-4,L-14,D2);const sd=x0<0?x0:x0+4;V.paint(sd,0,9,sd,2,16,MT).paint(sd,-2,3,sd,-2,L-16,'#3a3f4a');
-        rz(x0,-3,L-14,x0+4,3,L-8,'#3a3f4a',1);for(let z=L-13;z<L-8;z+=2)V.paint(sd,-1,z,sd,1,z,D2);V.box(x0+1,-1,L-8,x0+3,1,L-1,MT).box(x0+1,-1,L,x0+3,1,L,D2).set(x0+2,0,L,'#000000')
-        .box(x0+1,-18,10,x0+3,-5,14,D2).box(x0+1,-19,10,x0+3,-19,14,OR).box(x0+1,-12,1,x0+3,-5,5,'#2f323b').box(x0+2,6,L-17,x0+2,7,L-17,OR).set(x0+1,6,2,D2).set(x0+3,6,2,D2).box(x0+1,-2,-5,x0+3,2,-1,D2).box(x0+2,-9,6,x0+2,-9,9,D2)}
-    else if(gi==='scatter'){V.box(-2,-9,-16,1,0,-12,WD).box(-2,-7,-11,1,1,-6,WD).box(-2,-5,-5,1,2,2,WD).box(-2,-9,-17,1,0,-17,D2).paint(-2,-8,-16,1,-8,-12,WD2).paint(-2,-4,-11,1,-4,-6,WD2).paint(-2,-2,-5,1,-2,2,WD2);
-      rz(-3,-4,3,2,4,22,D,1);V.paint(-3,-1,8,-3,1,16,MT).paint(2,-1,8,2,1,16,MT).set(-3,0,12,D2).set(2,0,12,D2).box(-1,5,4,0,5,6,D2);rz(-4,0,23,-1,3,L-1,MT,1);rz(0,0,23,3,3,L-1,MT,1);
-      V.box(-3,1,L,-2,2,L,'#000000').box(1,1,L,2,2,L,'#000000').box(-1,4,23,0,4,L-4,D2).box(-1,5,L-4,0,5,L-3,OR).box(-1,-3,23,0,-1,L-6,D2);rz(-4,-6,28,3,-2,44,WD,1);for(let z=30;z<44;z+=3)V.paint(-4,-6,z,3,-2,z,WD2);trig(9)}
-    else if(gi==='rail'){rz(-3,-3,0,2,3,L-1,'#3f6fd9',1);V.box(-2,4,10,1,5,L-1,'#2f55b0').box(-2,-5,10,1,-4,L-1,'#2f55b0').paint(-3,-1,12,-3,0,L-4,CY).paint(2,-1,12,2,0,L-4,CY);
-      for(let z=14;z<L-6;z+=9){rz(-5,-6,z,4,6,z+1,LG,2);V.set(-5,0,z,CY).set(4,0,z,CY)}V.box(-2,4,L,1,5,L+4,CY).box(-2,-5,L,1,-4,L+4,CY).box(-1,-1,L,0,0,L+1,'#ffffff');
-      rz(-2,8,4,1,11,26,D2,1);V.box(-1,9,27,0,10,27,CY).box(-1,9,3,0,10,3,'#3a3f4a').box(-1,6,8,0,7,9,D2).box(-1,6,21,0,7,22,D2).box(-2,-10,14,1,-6,24,D2).set(-2,-8,16,CY).set(1,-8,16,CY).box(-2,-6,-14,1,2,-1,D).paint(-2,-2,-10,1,-1,-4,'#3f6fd9').box(-2,-7,-15,1,3,-15,D2);grip(2);trig(7)}
-    else if(gi==='flare'){rz(-6,-6,6,5,5,L-8,'#d94f3d',2);rz(-6,-6,12,5,5,13,'#ffe45c',2);rz(-6,-6,L-16,5,5,L-15,'#ffe45c',2);V.paint(-4,5,6,3,5,L-8,'#e86a58');rz(-7,-7,L-8,6,6,L-1,'#ffe45c',2);for(let k=-6;k<6;k+=3)V.paint(k,-7,L-8,k,6,L-1,D2);V.box(-4,-4,L-1,3,3,L-1,'#3b1a14');
-      rz(-5,-5,0,4,4,5,D,1);V.box(-1,6,2,0,7,4,D2).box(-1,6,10,0,8,11,D2).box(-6,-2,3,-6,1,5,MT).box(5,-2,3,5,1,5,MT);grip(1);trig(6)}
-    else if(gi==='blade'){rz(-2,-3,0,1,2,12,'#5a3a22',1);V.set(-2,0,3,MT).set(1,0,3,MT).set(-2,0,9,MT).set(1,0,9,MT).box(-2,-4,-1,1,3,0,D2).box(-3,-5,13,2,4,14,MT);
-      for(let z=15;z<=L;z++){const hv=hs>0?3:0,up=Math.min(6+hv,((L-z)*1.3)|0),lo=(z>L*.6?-8:-7)-hv;V.box(-1,lo,z,0,up,z,'#dfe6ee').box(-1,lo,z,0,lo,z,'#ffffff');if(up>=6+hv){V.box(-1,6+hv,z,0,6+hv,z,'#b8c2cc');if(z<L-10)V.box(-1,3,z,0,3,z,'#b8c2cc')}
-        if(hv&&up>=5)V.box(-2,5,z,1,up,z,'#b8c2cc');if(hs<0&&z>17&&z<L-6){if(z%4<2)for(let y=lo;y<lo+3;y++){V.m.delete(VK(-1,y,z));V.m.delete(VK(0,y,z))}if(z%8>4)for(let y=0;y<3;y++){V.m.delete(VK(-1,y,z));V.m.delete(VK(0,y,z))}}}}
-    else if(gi==='katana'){for(let z=0;z<=16;z++)V.box(-1,-2,z,0,1,z,z%4<2?'#b53a2a':D2);for(let z=2;z<16;z+=4){V.set(-1,0,z,'#ffd23d');V.set(0,-1,z,'#ffd23d')}V.box(-1,-2,-1,0,1,-1,'#ffd23d');rz(-4,-5,17,3,4,18,'#ffd23d',2);V.box(-1,-2,19,0,1,20,'#c9a23a');
-      for(let z=21;z<=L;z++){const hv=hs>0?3:hs<0?-1:0,o=((z/L)**2*6)|0,up=Math.min(2+hv,L-z-1);V.box(-1,-1+o,z,0,up+o,z,'#eef4ff').box(-1,-1+o,z,0,-1+o,z,'#ffffff');if(up>=2+hv)V.box(-1,2+hv+o,z,0,2+hv+o,z,'#c9d3de');if(up>=1&&z%2)V.box(-1,o,z,0,o,z,'#ff9ab0');
-        if(hv>0&&up>=4)V.box(-2,3+o,z,1,up+o,z,'#c9d3de');if(hv<0&&z%6<2&&z<L-4)V.box(-1,o,z,0,o,z,'#3a3f4a')}}
-    else if(gi==='hammer'){const s=hs,z0=L-16-s;rz(-2,-2,0,1,1,z0-1,WD,1);for(let z=2;z<=12;z++)V.box(-2,-2,z,1,1,z,z%2?D2:'#2f323b');V.box(-2,-2,-1,1,1,-1,MT).box(-3,-3,z0-3,2,2,z0-1,D2);rz(-12-s,-9-s,z0,11+s,8+s,L-1,'#6b7280',2);
-      V.paint(-12-s,-9-s,z0,-12-s,8+s,L-1,MT).paint(11+s,-9-s,z0,11+s,8+s,L-1,MT).paint(-12-s,-1,z0,11+s,0,L-1,'#ffd070').paint(-1,-9-s,z0,0,8+s,L-1,'#ffd070').paint(-10-s,8+s,z0,9+s,8+s,L-1,'#7d8592');for(const x of [-7,6])V.set(x,3,L,'#3a3f4a').set(x,-4,L,'#3a3f4a')}
-    else if(gi==='mini'){rz(-6,-6,0,5,5,20,'#3a3f4a',2);V.paint(-4,5,0,3,5,20,'#4a4f5c');for(let z=3;z<19;z+=3)V.paint(-6,-2,z,-6,1,z,D2).paint(5,-2,z,5,1,z,D2);rz(-7,-7,21,6,6,24,'#ffc23d',2);
-      for(const q of [[-1,4],[-1,-5],[-5,2],[-5,-3],[3,2],[3,-3]])V.box(q[0],q[1],25,q[0]+1,q[1]+1,L-1,MT).box(q[0],q[1],L,q[0]+1,q[1]+1,L,D2);V.box(-1,-1,25,0,0,L-3,D2);rz(-6,-6,L-10,5,6,L-9,D2,2);rz(-6,-6,38,5,6,39,D2,2);
-      V.box(-1,6,4,0,9,5,D2).box(-1,9,4,0,10,16,D2).box(-1,6,15,0,9,16,D2).box(-10,-13,4,-5,-6,16,'#ffc23d').paint(-10,-13,4,-5,-13,16,'#c9952a').box(-4,-8,8,-3,-6,12,LG).box(-2,-4,-6,1,2,-1,D2);grip(1)}
-    else if(gi==='cannon'){rz(-7,-7,4,6,6,L-10,'#4a5a8a',2);V.paint(-5,6,4,4,6,L-10,'#6a7ab0').paint(-5,-7,4,4,-7,L-10,'#38466e');for(let z=8;z<L-12;z+=6)V.paint(-7,-3,z,-7,2,z+1,'#38466e').paint(6,-3,z,6,2,z+1,'#38466e');
-      rz(-8,-8,L-10,7,7,L-6,'#bfe0ff',2);rz(-5,-5,L-5,4,4,L-2,'#ffffff',2);V.box(-3,-3,L-1,2,2,L-1,CY).box(-1,7,10,0,10,L-14,'#bfe0ff').box(-9,-2,12,-8,1,L-16,'#bfe0ff').box(7,-2,12,8,1,L-16,'#bfe0ff');rz(-5,-5,0,4,4,3,D,1);grip(4);trig(9)}
-    else if(gi==='revolver'){rz(-2,-2,0,1,3,10,D,1);rz(-4,-4,10,3,3,20,MT,1);V.box(-4,-1,11,-4,0,19,D2).box(3,-1,11,3,0,19,D2).box(-1,3,11,0,3,19,D2).box(-1,-4,11,0,-4,19,D2);rz(-2,0,20,1,3,L-1,LG,1);V.box(-1,1,L,0,2,L,'#000000').box(-1,4,L-4,0,5,L-2,OR).box(-1,-2,20,0,-1,L-8,D).box(-1,4,2,0,5,5,D2);for(let i=0;i<12;i++)V.box(-2,-3-i,2-(i>>1),1,-3-i,7-(i>>1),i%4===3?WD2:WD);trig(9)}
-    else if(gi==='xbow'){V.box(-2,-7,-14,1,0,-8,WD).box(-2,-4,-7,1,1,0,WD).paint(-2,-7,-14,1,-7,-8,WD2);rz(-2,-2,1,1,2,L-8,WD,0);V.paint(-2,2,1,1,2,L-8,D).box(-1,3,6,0,3,L-10,MT);for(let i=0;i<14;i++){const z=L-10-(i>>1)-(i>9?i-9:0);V.box(-3-i,-1,z,-3-i,1,z+1,i%5===4?OR:D).box(2+i,-1,z,2+i,1,z+1,i%5===4?OR:D)}
-      for(let x=-16;x<=15;x++)V.set(x,0,L-26+((Math.abs(x+.5)/2.4)|0),LG);V.box(-1,3,L-9,0,4,L-1,LG).set(-1,4,L,'#c8ff9a').set(0,4,L,'#c8ff9a').box(-1,4,10,0,6,14,D2);grip(2);trig(8)}
-    else if(gi==='flamer'){rz(-3,-3,0,2,3,24,'#c9452f',1);V.paint(-3,-1,4,-3,1,20,D2).paint(2,-1,4,2,1,20,D2);rz(-2,-2,25,1,1,L-6,MT,1);rz(-3,-3,L-6,2,2,L-1,D,1);V.box(-1,-1,L,0,0,L,'#ffb04a').box(-1,3,L-8,0,5,L-7,D2).set(-1,6,L-6,'#6ad8ff');rz(-4,-13,6,3,-6,20,'#e9c04b',2);V.paint(-4,-10,6,3,-10,20,'#c99a2a').box(-1,-5,10,0,-4,14,MT).box(-1,4,8,0,5,18,D2);grip(1);trig(26)}
-    else if(gi==='launcher'){rz(-5,-5,2,4,4,L-6,'#59606c',2);V.paint(-3,4,2,2,4,L-6,'#7d8592');rz(-6,-6,L-6,5,5,L-1,'#b6f03a',2);V.box(-3,-3,L,2,2,L,'#000000');rz(-6,-6,14,5,5,16,D2,2);rz(-6,-6,30,5,5,32,D2,2);V.box(-1,5,18,0,8,20,D2).box(-1,8,18,0,8,26,D2).box(-2,-4,-6,1,2,1,D2);for(const z of [8,22])V.box(-9,-3,z,-7,1,z+6,'#c9ced6').paint(-9,-3,z,-7,-3,z+6,'#e8452f');grip(4);trig(10)}
-    else if(gi==='tesla'){rz(-3,-3,0,2,3,18,'#3a3f4a',1);V.box(-2,4,2,1,5,14,'#2f55b0');rz(-1,-1,19,0,0,L-4,LG,0);for(let z=21;z<L-6;z+=4)rz(-4,-4,z,3,3,z+1,'#d98a3d',1);rz(-3,-3,L-4,2,2,L-1,CY,1);V.box(-1,-1,L,0,0,L,'#ffffff').box(-5,-1,4,-4,1,12,CY).box(3,-1,4,4,1,12,CY).box(-2,-4,-6,1,2,-1,D2);grip(3);trig(9)}
-    else if(gi==='harpoon'){V.box(-2,-8,-14,1,0,-8,D).box(-2,-5,-7,1,1,0,D);rz(-3,-3,1,2,3,26,'#3f7a5a',1);V.paint(-3,-1,5,-3,1,22,D2).paint(2,-1,5,2,1,22,D2);rz(-1,-1,27,0,0,L-8,LG,0);V.box(-3,-1,L-8,2,0,L-7,MT).box(-2,-1,L-6,1,0,L-5,MT).box(-1,-1,L-4,0,0,L,LG).box(-4,-1,L-12,-3,0,L-9,MT).box(2,-1,L-12,3,0,L-9,MT);rz(-4,-12,8,3,-5,16,'#8a6238',2);V.paint(-4,-9,8,3,-8,16,'#e8e2d0').box(-1,4,6,0,5,20,D2);grip(2);trig(10)}
-    else if(gi==='boomer'){for(let x=-9;x<=8;x++)for(let z=6;z<=23;z++){const d=(x+.5)**2+(z-14.5)**2;if(d<81&&d>9)V.set(x,0,z,d>56?'#c9ced6':'#ffd070').set(x,1,z,d>56?'#8d96a3':'#e9b949')}for(let a=0;a<6;a++){const x=Math.round(Math.cos(a*1.047)*9.5-.5),z=Math.round(14.5+Math.sin(a*1.047)*9.5);V.box(x,0,z,x,1,z,'#ffffff')}V.box(-1,-1,12,0,2,16,D2);grip(8)}
-    else if(gi==='spear'){rz(-1,-1,-30,0,0,L-16,'#8a6238',0);for(let z=-26;z<L-20;z+=9)V.box(-1,-1,z,0,0,z+1,WD2);V.box(-2,-2,-4,1,1,6,D2);rz(-2,-2,L-18,1,1,L-15,MT,0);V.box(-2,-1,L-14,1,0,L-8,LG).box(-1,-1,L-7,0,0,L,'#f4f6f8').box(-3,-1,L-14,2,0,L-12,LG).box(-1,-3,L-22,0,-2,L-19,'#d94f3d').box(-1,-5,L-21,0,-4,L-20,'#d94f3d')}
-    else if(gi==='saw'){rz(-4,-4,0,3,4,18,'#e8862b',1);V.paint(-4,-1,3,-4,1,15,D2).paint(3,-1,3,3,1,15,D2).box(-2,5,4,1,8,6,D2).box(-2,8,4,1,9,16,D2).box(-2,5,15,1,8,16,D2).box(-1,-3,19,0,3,L-4,LG);for(let z=19;z<L-3;z+=2)V.set(-1,4,z,D2).set(0,4,z,D2).set(-1,-4,z+1,D2).set(0,-4,z+1,D2);V.box(-1,-2,L-3,0,2,L-1,LG).box(-1,-1,L,0,0,L,D2).paint(-1,0,21,0,0,L-6,MT).box(-2,-4,-6,1,2,-1,D2);grip(2);trig(8)}
-    else{rz(-4,-4,0,3,5,L-18,'#3a3f4a',1);rz(-4,3,2,3,7,L-22,OR,1);V.paint(-2,7,2,1,7,L-22,'#ffa24d');for(let z=6;z<L-26;z+=3)V.paint(-4,0,z,-4,2,z,D2).paint(3,0,z,3,2,z,D2);V.paint(-4,4,L-32,-4,5,L-25,'#ffe45c').paint(3,4,L-32,3,5,L-25,'#ffe45c');
-      rz(-3,-3,L-18,2,3,L-12,OR,1);rz(-2,-2,L-12,1,1,L-2,LG,1);V.box(-1,-1,L-1,0,0,L,MT).box(-2,-4,L-6,1,-3,L-1,D2);for(let i=0;i<15;i++)V.box(-2,-6-i,14+(i>>1),1,-6-i,19+(i>>1),i%4===3?D2:OR);
-      rz(-3,-3,-6,2,2,-1,MT,1);V.box(-2,-2,-7,1,1,-7,D2).box(-1,8,6,0,8,L-26,D2).box(-1,7,6,0,7,7,D2).box(-1,7,L-27,0,7,L-26,D2);grip(4);trig(9)}
-    /* custom parts (wmSync says which): the first option of a slot is the model as built above, every other one redraws its part */
-    const er=(x0,y0,z0,x1,y1,z1)=>{for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)V.m.delete(VK(x,y,z))},
-      AN={nail:{X:[[-2,1]],T:7,s0:8,B:-5,m0:18,S:[[-4,-1]],a0:8,rx:3,mb:[0,-2,0,1]},smg:{X:[[-9,-7],[6,8]],T:5,s0:4,B:-5,m0:10,S:[[-10,-1],[9,1]],a0:4,rx:2,mb:[0,-1,0,1]},scatter:{X:[[-2,1]],T:4,s0:6,B:-5,m0:18,S:[[-3,-1]],a0:8,rx:2,mb:[-2,0,2,3]},
-        rail:{X:[[-2,1]],T:5,s0:6,B:-6,m0:16,S:[[-3,-1]],a0:30,rx:2,mb:[-1,-3,1,3]},flare:{X:[[-2,1]],T:5,s0:12,B:-7,m0:16,S:[[-6,-1]],a0:18,rx:5,mb:[-4,-6,4,5]}}[gi],
-      MA={blade:[-2,-3,1,2,12,13,'#5a3a22',MT],katana:[-1,-2,0,1,16,17,'#b53a2a','#ffd23d'],hammer:[-2,-2,1,1,L-20-hs,L-23-hs,WD,MT]}[gi];
-    if(AN&&C.barrel){const a=AN;if(C.mag!=='std'){if(gi==='nail'){er(-2,-21,14,1,-6,28);trig(9)}else if(gi==='rail')er(-2,-10,14,1,-6,24);else if(gi==='smg')for(const X of a.X)er(X[0],-19,10,X[1],-5,14)}
-      if(C.stock==='light'||C.stock==='heavy'){if(gi==='nail')er(-3,-3,-7,2,2,-1);else if(gi==='rail')er(-2,-7,-15,1,3,-1);else if(gi==='scatter')er(-2,-9,-17,1,1,-6);else if(gi==='smg')for(const X of a.X)er(X[0],-2,-5,X[1],2,-1)}
-      if(gi==='rail'&&C.sight!=='std')er(-2,6,3,1,11,27);
-      for(const X of a.X){const x0=X[0],x1=X[1],B=a.B,m=a.m0,tp=a.T,s=a.s0,bx0=x0+a.mb[0],by0=a.mb[1],bx1=x1+a.mb[2],by1=a.mb[3];
-        if(C.mag==='ext')V.box(x0,B-13,m,x1,B,m+5,'#ffc23d').paint(x0,B-13,m,x1,B-13,m+5,'#c9952a');
-        else if(C.mag==='drum'){for(let y=-6;y<=6;y++)for(let z=-6;z<=6;z++){const q=y*y+z*z;if(q<=38)V.box(x0-1,B-6+y,m+3+z,x1+1,B-6+y,m+3+z,q<=5?MT:q>26?D2:'#4a4f5c')}}
-        else if(C.mag==='quick')V.box(x0,B-5,m,x1,B,m+4,LG).box(x0,B-7,m-1,x1,B-6,m+5,OR);
-        if(C.stock==='light'){V.box(x0,0,-16,x1,1,-1,MT).box(x0,-8,-18,x1,2,-17,D2);for(let i=0;i<16;i++)V.box(x0,-8+(i/3|0),-16+i,x1,-8+(i/3|0),-16+i,MT)}
-        else if(C.stock==='heavy')V.box(x0,-5,-8,x1,2,-1,D).box(x0,-10,-19,x1,3,-9,D).box(x0,4,-17,x1,4,-10,WD).box(x0,-10,-21,x1,3,-20,'#7a2a2a').paint(x0,-10,-19,x1,-10,-9,D2);
-        if(C.sight==='scope'){if(gi==='rail'){rz(-3,7,2,2,12,36,D2,1);V.box(-2,8,37,1,11,37,'#5aa9ff').box(-1,6,8,0,6,10,D2).box(-1,6,26,0,6,28,D2)}
-          else{rz(x0,tp+1,s,x1,tp+4,s+14,D2,1);V.box(x0+1,tp+2,s+15,x1-1,tp+3,s+15,'#5aa9ff').box(x0+1,tp-1,s+2,x1-1,T,s+3,D2).box(x0+1,tp-1,s+11,x1-1,T,s+12,D2)}}
-        else if(C.sight==='reflex')V.box(x0,tp+1,s+3,x1,tp+1,s+10,D2).box(x0,tp+2,s+8,x1,tp+5,s+9,'#ff4a6a').box(x0,tp+6,s+7,x1,tp+6,s+10,D2);
-        if(C.barrel==='long')rz(bx0-1,by0-1,L-8,bx1+1,by1+1,L-6,D2,1);else if(C.barrel==='drill')for(const z of [L-11,L-8,L-5])rz(bx0-1,by0-1,z,bx1+1,by1+1,z,'#8cc060',1);
-        if(C.muzzle==='brake'){rz(bx0-2,by0-2,L-2,bx1+2,by1+2,L+2,LG,1);V.paint(bx0-2,by0+1,L,bx0-2,by1-1,L,D2).paint(bx1+2,by0+1,L,bx1+2,by1-1,L,D2)}
-        else if(C.muzzle==='supp'){rz(bx0-1,by0-1,L,bx1+1,by1+1,L+10,D2,1);V.paint(bx0-1,by0-1,L+2,bx1+1,by1+1,L+2,'#4a4f5c').paint(bx0-1,by0-1,L+8,bx1+1,by1+1,L+8,'#4a4f5c')}
-        else if(C.muzzle==='cone')for(let k=0;k<6;k++)rz(bx0-1-(k>>1),by0-1-(k>>1),L+k,bx1+1+(k>>1),by1+1+(k>>1),L+k,k===5?'#ffe45c':OR,1)}
-      for(const q of a.S){const xa=q[1]<0?q[0]-2:q[0]+1,xb=xa+1,z=a.a0;if(C.ammo==='caps')V.box(xa,-2,z,xb,2,z+8,'#ff7a4a');else if(C.ammo==='slug')for(let k=0;k<4;k++)V.box(xa,-2,z+k*3,xb,1,z+k*3+1,'#c9952a').box(xa,2,z+k*3,xb,2,z+k*3+1,'#b3262e');
-        else if(C.ammo==='hot')V.box(xa,-1,z,xb,1,z+7,'#7fe6ff').box(xa,-2,z-1,xb,2,z-1,D2).box(xa,-2,z+8,xb,2,z+8,D2)}
-      if(C.stock==='laser'){const x=a.rx+1;V.box(x,-3,10,x+1,-1,20,D2).box(x,-2,21,x,-2,21,'#ff4a6a');gun.add(mk(BOX,MB('#ff4a6a',{transparent:true,opacity:.5}),{x:-(x+1)*GS,y:-.45,z:-36,sx:.35,sy:.35,sz:60,cast:false}))}}
-    if(MA&&C.head){const [x0,y0,x1,y1,he,gz,hc,gc]=MA;if(C.handle==='long'){for(let z=-11;z<-1;z++)V.box(x0,y0,z,x1,y1,z,z%3?hc:D2);rz(x0-1,y0-1,-13,x1+1,y1+1,-12,gc,1)}else if(C.handle==='wrap')for(let z=1;z<he;z+=3)V.paint(x0,y0,z,x1,y1,z+1,'#efe6d0');
-      if(C.guard!=='std'){if(gi==='blade')er(-3,-5,13,2,4,14);if(gi==='katana')er(-4,-5,17,3,4,18)}
-      if(C.guard==='wide')rz(x0-4,y0-5,gz,x1+4,y1+5,gz+1,gc,2);
-      else if(C.guard==='spike'){rz(x0-2,y0-2,gz,x1+2,y1+2,gz+1,D2,1);V.box(x0,y1+3,gz,x1,y1+7,gz,LG).box(x0,y0-7,gz,x1,y0-3,gz,LG).box(x0-2,y0+1,gz+2,x0-2,y1-1,gz+6,LG).box(x1+2,y0+1,gz+2,x1+2,y1-1,gz+6,LG)}}
-    /* paint: the model's main and accent colours are swapped for the scheme's, keeping each voxel's shade */
-    {const pt=WMP[C.paint],cc=WMC[gi];if(pt&&pt.m&&cc){const mp={},lum=h=>{vc.set(h);return vc.r*.3+vc.g*.59+vc.b*.11+.001},sh=(h,to,ref)=>{const k=clamp(lum(h)/lum(ref),.5,1.6);return '#'+vc.set(to).multiplyScalar(k).getHexString()};
-        for(const h of cc.m)mp[h]=sh(h,pt.m,cc.m[0]);for(const h of cc.a)mp[h]=sh(h,pt.a,cc.a[0]);V.m.forEach((h,k)=>{if(mp[h])V.m.set(k,mp[h])})}}
-    const gm=voxMesh(V.m,[0,0,0,0],GS);gm.rotation.y=Math.PI;gun.add(gm)}
+  /* the weapon model comes from gunMake (baked and cached, see the weapon models block above buildHero) */
+  gun=gunMake(gi,wmSync(gi));
   muzzle=new T.Group();muzzle.add(mk(BALL,MB('#fff6c8'),{s:2.6,cast:false}),mk(DISC,glowMat(g.col),{s:30,cast:false}));muzzle.position.z=-g.len-2;muzzle.visible=false;gun.add(muzzle);
   gun.rotation.y=Math.PI;gun.position.set(0,10.5,21);gun.scale.setScalar(1/HS);hTop.add(gun);G=g}
 buildHero(save.outfit,save.hat,save.gun);scene.add(hero);
@@ -3764,7 +3893,7 @@ function render(dt){
   const alive=state!=='lose',walk=state==='run'&&P.mv>.05;
   let da=P.a-ha;da=Math.atan2(Math.sin(da),Math.cos(da));ha+=da*Math.min(1,dt*18);
   recoil=Math.max(0,recoil-dt*8);jumpT=Math.max(0,jumpT-dt);
-  hero.visible=!(state==='run'&&P.inv>0&&!(P.dash>0)&&Math.floor(t*20)%2);anHero(dt,t);
+  hero.visible=!(state==='run'&&P.inv>0&&!(P.dash>0)&&Math.floor(t*20)%2);anHero(dt,t);anGun(dt,t);
   hGlow.visible=alive&&state!=='menu';hGlow.position.set(P.x,1,P.z);mLight.intensity=muz>0?1500:0;
   {const e=L.elite;eGlow.visible=!!e;if(e){eGlow.position.set(e.x,1.1,e.z);eGlow.scale.setScalar(80+Math.sin(t*6)*8)}}
   muzzle.visible=muz>0;muzzle.scale.setScalar((.8+Math.random()*.7)*HS);
