@@ -2317,8 +2317,11 @@ function useItem(){const k=save.item;if(state!=='run'||useCd>0||!(save.bag[k]>0)
   else if(k==='adr'){furyT=8;pop(P.x,P.z,46,'Adrenaline!','#ffd84a')}
   else{let tx=P.x+Math.sin(P.a)*70,tz=P.z+Math.cos(P.a)*70,bd=4e4;for(const z of zs){const d=(z.x-P.x)**2+(z.z-P.z)**2;if(d<bd){bd=d;tx=z.x;tz=z.z}}boom(tx,tz,50,true);blast(tx,tz,85,W.dmg*8+lvl.hp*4,230);const B=lvl.boss;if(B.on&&(B.x-tx)**2+(B.z-tz)**2<8100)hurtBoss(W.dmg*12)}}
 /* a pickup (medkit, magnet, frenzy bolt, bomb, supply bag, weapon crate, loot crate): it hops up where it drops and cannot be taken until it is down */
-function drop(x,z,k,gid){{/* at most 14 pickups lie about (gear on the ground does not count): a new one pushes out the oldest, which was about to time out anyway */
-    let n=0,o=null;for(const q of items)if(q.k!=='lt'&&q.t<21.4){n++;if(!o||q.t>o.t)o=q}if(n>=14&&o)o.t=21.4}const fx=x,fz=z;{const o={x,z};pushOut(o,9);x=o.x;z=o.z}if(k==='gun')gid=gid||rndGun();
+function drop(x,z,k,gid){{/* at most 14 pickups lie about (gear on the ground does not count): a new one makes room by collecting the oldest for you, exactly as if the hero had walked over it
+       (same effect, same flight to the hero), with a line in the pickup feed for the kinds that do not already write one */
+    let n=0,o=null;for(const q of items)if(q.k!=='lt'&&q.t<21.4){n++;if(!o||(!q.fly&&o.fly)||(!q.fly===!o.fly&&q.t>o.t))o=q}
+    if(n>=14&&o){o.t=99;o.gh=1;DV.gh.push({m:o.mesh,t0:performance.now()/1000,x:o.x,y:o.mesh.position.y,z:o.z,s:o.mesh.scale.x});take(o);
+      if(o.k!=='bag'&&o.k!=='loot'){const nm=o.k==='gun'?GUN[o.g].n:{heal:'Medkit',magnet:'Magnet',fury:'Frenzy bolt',nuke:'Bomb'}[o.k]||'Pickup';dvFeed('ac'+nm,'<span>Collected: '+nm+'</span>',o.c)}}}const fx=x,fz=z;{const o={x,z};pushOut(o,9);x=o.x;z=o.z}if(k==='gun')gid=gid||rndGun();
   const c=k==='loot'?RAR[gid][1]:{heal:'#59d96b',magnet:'#5aa9ff',nuke:'#ff5a3a',fury:'#ffd84a',gun:'#c78bff',bag:'#59d9c8'}[k]||'#ffffff',
     q=k==='loot'?dvGeo('lc'+gid,1,(V,G)=>DVM.loot(V,G,c)):k==='gun'?dvGeo('gc'+gid,1,(V,G)=>DVM.gun(V,G,GUN[gid].col)):dvGeo('p'+k,k==='nuke'||k==='bag'?1.05:.95,(V,G)=>(DVM[k]||DVM.relic)(V,G,c,c)),
     it=dvFx({x:fx,z:fz,k,g:gid,t:0,c,fly:.001,ax0:fx,az0:fz,ax1:x,az1:z},k==='loot'?gid:-1,k==='gun'?12:0);it.mesh=dvMesh(q,k==='magnet'||k==='fury'?.32:0);it.mesh.position.set(fx,2,fz);scene.add(it.mesh);items.push(it)}
