@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Horde Breaker</title>
 <meta name="description" content="Horde Breaker is a 3D low-poly arena survival shooter from Thira Games, styled after mobile game ads. Move freely around a fenced city lot while your nail gun fires on its own, collect green gems to level up, pick a new skill each time, outlast the clock and bring down the boss.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1d29">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -2598,6 +2602,29 @@ let nzB=null;function noise(d,v,f){if(!ac||muted)return;if(!nzB){nzB=ac.createBu
 sfx.boom=()=>{if(bT>0)return;bT=.09;noise(.5,.25,1600);tone(120,.4,'sine',.14,36)};sfx.dash=()=>{noise(.16,.08,3000);tone(500,.14,'sine',.05,1200)};
 /* ---------- input ---------- */
 const keys={};let joy=null;
+/* ---------- remappable keys ----------
+   KEYB lists the actions a player can rebind: [id, label, default key] (keys are KeyboardEvent.key, lowercased). save.set.keys maps id -> key;
+   kbBuild() repairs it (a missing, broken or clashing map falls back to the defaults, so old saves keep the default keys) and builds the lookups.
+   The game's own key handlers keep reading the default keys. This capture listener is registered before every other key listener: in a run
+   (ready, run or pause) it re-sends a rebound key as its action's default key and swallows a default key whose action moved to another key.
+   Menus, the skill pick (1 2 3) and text fields keep their own keys. KBR keys cannot be bound. kbCap, when set, takes the next key press
+   (the Controls rows in Settings). kbSend() is also how the gamepad fires actions; events it makes are marked in kbSyn and pass through. */
+const KEYB=[['up','Move up','w'],['left','Move left','a'],['down','Move down','s'],['right','Move right','d'],['run','Run (hold)','shift'],['jump','Jump',' '],['dash','Dash','e'],
+  ['swap','Swap weapon','q'],['item','Use item','f'],['cls','Class ability','g'],['a1','Active skill 1','1'],['a2','Active skill 2','2'],['auto','Auto pick','t'],['pause','Pause','p']];
+const KBR=/^(escape|enter|tab|i|c|x|[=+_-]|arrow\w+|f\d+|meta|os|control|alt|altgraph|capslock|contextmenu|dead|process|unidentified|)$/;
+const kbSyn=new WeakSet();let kbTo={},kbOff=new Set(),kbCap=null;
+const kbName=k=>k===' '?'Space':k.length===1?k.toUpperCase():k[0].toUpperCase()+k.slice(1);
+function kbBuild(){const q=save.set,d={};if(!q)return;for(const a of KEYB)d[a[0]]=a[2];let m=q.keys,ok=m&&typeof m==='object'&&!Array.isArray(m);
+  if(ok){const o={},seen=new Set();for(const a of KEYB){let v=m[a[0]];v=typeof v==='string'?v.toLowerCase():a[2];if(KBR.test(v)||seen.has(v)){ok=false;break}seen.add(v);o[a[0]]=v}if(ok)m=o}
+  q.keys=ok?m:d;kbTo={};kbOff=new Set();for(const a of KEYB){const k=q.keys[a[0]];if(k!==a[2]){kbTo[k]=a[2];kbOff.add(a[2])}}}
+function kbSend(type,key,t,e){const s=new KeyboardEvent(type,{key:key==='shift'?'Shift':key,code:e?e.code:'',repeat:!!(e&&e.repeat),bubbles:true,cancelable:true,shiftKey:key==='shift'});
+  kbSyn.add(s);(t||document.body).dispatchEvent(s);return s}
+kbBuild();
+for(const ty of ['keydown','keyup'])addEventListener(ty,e=>{if(kbSyn.has(e))return;
+  if(kbCap&&ty==='keydown'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)kbCap(e);return}
+  if(e.target&&e.target.tagName==='INPUT')return;const k=(e.key||'').toLowerCase(),to=kbTo[k];
+  if(to===undefined&&!kbOff.has(k)||ty==='keydown'&&state!=='run'&&state!=='ready'&&state!=='pause')return;
+  e.stopImmediatePropagation();if(to!==undefined&&kbSend(ty,to,e.target,e).defaultPrevented)e.preventDefault()},true);
 const MOVE=['a','d','w','s','arrowleft','arrowright','arrowup','arrowdown'];
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();keys[k]=1;if(k==='q'||k==='r')doSwap();if(k==='='||k==='+')setZoom(zm*.85);if(k==='-'||k==='_')setZoom(zm*1.18);if(k==='f')useItem();if(k.startsWith('arrow'))e.preventDefault();audio();
   if(state==='ready'&&MOVE.includes(k))state='run';
@@ -5406,13 +5433,87 @@ function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;cal
   /* the pause card is made by the UI pass below: add its Settings button once this script has run */
   queueMicrotask(()=>{const p=$('pause'),e=p&&p.querySelector('.endb');if(!e)return;const b=document.createElement('button');b.className='up';b.id='psSet';b.innerHTML=icon('ui','gear')+'<span>Settings</span>';e.after(b);b.addEventListener('click',()=>ovOpen('sets',b))});
   setApply();achChk()}
+/* offline play: the service worker (sw.js, next to this page) caches the game after the first visit. Only over https or on localhost.
+   It checks for a new sw.js on every load, so a deploy that bumps its VER replaces the cache. */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)))addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})});
+/* ---------- controls: the Controls rows in Settings, and gamepad play ----------
+   Controls: one row per KEYB action (see the remap layer by the key handlers). Click a key, then press the new one; Esc cancels. A key that
+   another action holds swaps with it. Saved in save.set.keys; Reset to default restores KEYB's keys.
+   Gamepad (standard mapping), polled once a frame. In a run: the left stick or D-pad drives the same joy input as the touch stick, and buttons
+   fire the actions through kbSend with their default keys (A jump, B dash, X swap, Y item, LB / RB active skills, RT class ability, LT or L3
+   run on or off, R3 the Vanguard Frame, Back inventory, Start pause). Anywhere else (menu, cards, windows): the stick or D-pad moves a focus
+   ring over the buttons of the top card (or the menu), A presses, B is Esc, left / right nudge a focused slider. */
+document.head.insertAdjacentHTML('beforeend','<style>'
+  +'.kbH{margin:6px 0 0;font:22px/1 var(--hd);text-align:left}.kbL{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px}.kbL .srow{min-height:36px;flex-wrap:nowrap}.kbL .srow span{flex:1 1 auto;min-width:0}'
+  +'.kbB{flex:none;min-width:72px;min-height:34px;padding:0 8px;border-radius:9px;border:1px solid var(--ln);background:#0000002e;color:var(--tx);cursor:pointer;font:800 14px/1 var(--bd)}'
+  +'.kbB kbd{margin:0;pointer-events:none}.kbB.on{background:var(--ac);color:var(--ink);border-color:transparent}.kbB.mv kbd{border-color:#ffc23d}'
+  +'.kbF{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.kbF .snote{flex:1 1 200px;margin:0}.kbR{min-height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--ln);background:#0000002e;color:var(--tx);font:15px/1 var(--hd);cursor:pointer}'
+  +'.gpf{outline:3px solid #6ad8ff!important;outline-offset:3px;box-shadow:0 0 0 7px #6ad8ff40!important}'
+  +'@media(max-width:560px){.kbL{grid-template-columns:1fr}}</style>');
+{const note=$('sets').querySelector('.snote');
+  note.insertAdjacentHTML('beforebegin','<h3 class="kbH" id="kbH">Controls</h3><div class="kbL" role="group" aria-labelledby="kbH" id="kbL">'+KEYB.map(a=>`<div class="srow"><span id="kbl-${a[0]}">${a[1]}</span><button class="kbB" data-a="${a[0]}" aria-describedby="kbl-${a[0]}"></button></div>`).join('')+'</div>'
+    +'<div class="kbF"><p class="snote" id="kbN" role="status"></p><button class="kbR" id="kbR">Reset to default</button></div>'
+    +'<p class="snote">Controller: left stick moves · A jump · B dash · X swap · Y item · LB / RB active skills · RT class ability · LT run · Start pause. In menus the stick moves the ring and A presses.</p>');
+  const N0='Click a key, then press the new one. Arrow keys always move.',say=t=>{$('kbN').textContent=t||N0};
+  let cur=null;
+  function kbPaint(){for(const b of document.querySelectorAll('.kbB')){const a=b.dataset.a,on=a===cur,d=KEYB.find(r=>r[0]===a),k=save.set.keys[a];
+    b.classList.toggle('on',on);b.classList.toggle('mv',k!==d[2]);b.innerHTML=on?'Press a key':'<kbd>'+kbName(k)+'</kbd>';b.setAttribute('aria-label',d[1]+': '+(on?'press a key':kbName(k)))}
+    /* the key hints on the HUD buttons follow the bindings */
+    for(const [a,s] of [['dash','#dash small'],['swap','#swap>small'],['item','#use>small'],['cls','#cls>small'],['jump','#jump>small'],['run','#run>small'],['a1','#act1>small'],['a2','#act2>small'],['jump','#mcA1 small'],['dash','#mcA2 small']]){const e=document.querySelector(s);if(e)e.textContent=kbName(save.set.keys[a])}}
+  const stop=t=>{cur=null;kbCap=null;kbPaint();say(t)};
+  kbCap=null;
+  $('kbL').addEventListener('click',e=>{const b=e.target.closest('.kbB');if(!b)return;audio();if(cur===b.dataset.a){stop();return}cur=b.dataset.a;say('Press a key for '+KEYB.find(r=>r[0]===cur)[1].toLowerCase()+'. Esc cancels.');kbPaint();
+    kbCap=ev=>{if($('sets').hidden){stop();return}const k=(ev.key||'').toLowerCase();if(k==='escape'){stop();return}
+      if(KBR.test(k)){say(kbName(k||'?')+' is kept for the menus and windows. Pick another key.');return}
+      const m=save.set.keys,old=m[cur],o=KEYB.find(r=>r[0]!==cur&&m[r[0]]===k);m[cur]=k;if(o)m[o[0]]=old;kbBuild();persist();sfx.good();
+      stop(o?kbName(k)+' was '+o[1].toLowerCase()+'; that now uses '+kbName(old)+'.':'')}});
+  $('kbR').addEventListener('click',()=>{audio();save.set.keys=null;kbBuild();persist();stop('Keys are back to the defaults.')});
+  $('sDone').addEventListener('click',()=>stop());
+  new MutationObserver(()=>{if($('sets').hidden&&cur)stop()}).observe($('sets'),{attributes:true,attributeFilter:['hidden']});
+  /* another player's save (the Players card goes back to the menu) brings its own keys */
+  {const m0=toMenu;toMenu=function(){m0.apply(this,arguments);kbBuild();kbPaint()}}
+  queueMicrotask(kbPaint);say()}
+{const G={id:null,prev:[],held:{},dir:'',rep:0,ring:null};
+  /* the joy marker is for touch; a pad drives joy without drawing it */
+  {const j0=joyPaint;joyPaint=function(){if(joy&&joy.pad){$('joy').hidden=true;return}j0()}}
+  const PLAY={0:' ',1:'e',2:'q',3:'f',4:'1',5:'2',7:'g',8:'i',9:'p',11:'x'};
+  const vis=el=>{if(el.disabled||el.closest('[hidden],[inert]'))return false;const r=el.getBoundingClientRect();if(r.width<2||r.height<2)return false;const s=getComputedStyle(el);return s.visibility!=='hidden'&&s.display!=='none'&&s.pointerEvents!=='none'};
+  function topOv(){const vs=[...document.querySelectorAll('.ov')].filter(o=>!o.hidden&&o.getClientRects().length);if(vs.length<2)return vs[0]||null;
+    const r=stage.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2),o=t&&t.closest('.ov');return vs.includes(o)?o:vs[vs.length-1]}
+  function cands(){const o=topOv(),root=o||document;return [...root.querySelectorAll('button,summary,a[href],input[type=range],select,[role=button],[tabindex]:not([tabindex="-1"])')].filter(el=>(o||!el.closest('.ov'))&&vis(el))}
+  const ring=el=>{if(G.ring&&G.ring!==el)G.ring.classList.remove('gpf');G.ring=el;if(!el)return;el.classList.add('gpf');try{el.focus({preventScroll:true})}catch(e){}el.scrollIntoView({block:'nearest',inline:'nearest'})};
+  const cen=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
+  function nav(dx,dy){const L=cands();if(!L.length)return;let c=document.activeElement;if(!L.includes(c)){if(G.ring&&L.includes(G.ring))c=G.ring;else{ring(L.find(e=>e.matches('.play,.sk'))||L[0]);return}}
+    if(c.matches('input[type=range]')&&dx){c[dx>0?'stepUp':'stepDown']();c.dispatchEvent(new Event('input',{bubbles:true}));ring(c);return}
+    const [cx,cy]=cen(c);let best=null,bs=1e9;for(const e of L){if(e===c||c.contains(e)||e.contains(c))continue;const [x,y]=cen(e),vx=x-cx,vy=y-cy,al=vx*dx+vy*dy;if(al<=4)continue;const s=al+2.5*Math.abs(vx*dy-vy*dx);if(s<bs){bs=s;best=e}}
+    ring(best||c)}
+  function press(){const L=cands();let c=document.activeElement;if(!L.includes(c))c=G.ring&&L.includes(G.ring)?G.ring:null;if(!c){nav(0,0);return}audio();ring(c);c.click()}
+  const key=(i,k,down)=>{if(down){G.held[i]=k;kbSend('keydown',k)}else if(G.held[i]){kbSend('keyup',G.held[i]);delete G.held[i]}};
+  const relAll=()=>{for(const i in G.held)key(i,0,false)};
+  const move=(x,y)=>{if(x||y){if(!joy||joy.pad){joy={pad:1,x,y,px:0,py:0,ox:0,oy:0};if(state==='ready')state='run'}}else if(joy&&joy.pad)joy=null};
+  addEventListener('pointerdown',()=>ring(null),true);addEventListener('keydown',e=>{if(!kbSyn.has(e))ring(null)},true);
+  function poll(){requestAnimationFrame(poll);let ps=[];try{ps=navigator.getGamepads?[...navigator.getGamepads()]:[]}catch(e){}
+    const p=ps.find(p=>p&&p.connected!==false&&p.mapping==='standard')||ps.find(p=>p&&p.connected!==false);
+    if(!p){if(G.id!==null){G.id=null;relAll();move(0,0);achBan('Controller disconnected')}return}
+    if(p.id!==G.id){const first=G.id===null;G.id=p.id;G.prev=p.buttons.map(()=>true);if(first)achBan('Controller connected')}
+    const B=i=>{const b=p.buttons[i];return !!b&&(b.pressed||b.value>.5)},dn=i=>B(i)&&!G.prev[i];
+    let x=+p.axes[0]||0,y=+p.axes[1]||0;const m=Math.hypot(x,y);if(m<.2){x=0;y=0}else{const s=Math.min(1,(m-.2)/.75)/m;x*=s;y*=s}
+    const px=(B(15)?1:0)-(B(14)?1:0),py=(B(13)?1:0)-(B(12)?1:0);if(px||py){const l=Math.hypot(px,py);x=px/l;y=py/l}
+    if((state==='run'||state==='ready')&&!topOv()&&!kbCap){move(x,y);
+      for(const i in PLAY){const n=+i;if(dn(n))key(n,PLAY[i],true);else if(!B(n))key(n,0,false)}
+      if((dn(6)||dn(10))&&state==='run')$('run').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));G.dir=''}
+    else{move(0,0);relAll();const d=Math.abs(x)>.5||Math.abs(y)>.5?(Math.abs(x)>Math.abs(y)?(x>0?'r':'l'):(y>0?'d':'u')):'',now=performance.now();
+      if(d&&(d!==G.dir||now>G.rep)){nav(d==='r'?1:d==='l'?-1:0,d==='d'?1:d==='u'?-1:0);G.rep=now+(d!==G.dir?380:130)}G.dir=d;
+      if(dn(0))press();else if(dn(1))kbSend('keydown','Escape',document.activeElement);else if(dn(9)&&state==='pause')kbSend('keydown','p')}
+    G.prev=p.buttons.map((b,i)=>B(i))}
+  requestAnimationFrame(poll)}
 /* ---------- UI pass: pause card, first-run guide, toast lane, keyboard shortcuts ----------
    Pause: P or Escape (or the HUD button) stops a run and shows Resume / Restart / Menu with the controls; the run also pauses when the tab is hidden.
    The old HUD restart button lives in the pause card now, so a stray tap can no longer throw a run away. */
-{const touch=()=>matchMedia('(hover:none),(pointer:coarse)').matches,kc=k=>`<kbd>${k}</kbd>`;
+{const touch=()=>matchMedia('(hover:none),(pointer:coarse)').matches,kc=k=>`<kbd>${k}</kbd>`;const kk=a=>kc(kbName(save.set.keys[a]));
   let pPrev='run';
   const ctl=()=>touch()?[['Move','Drag anywhere'],['Shoot','Automatic'],['Run · Jump · Dash','Buttons on the right; they use the blue bar'],['Level up','Green gems, then pick a skill'],['Vanguard Frame','Tap Board beside it; Jump is its blade, Dash its thrusters'],['Gear','Character and bag, top right']]
-    :[['Move',kc('W')+kc('A')+kc('S')+kc('D')+' or arrows, or drag',1],['Shoot','Automatic, nearest zombie in the ring',1],['Run · Jump · Dash',kc('Shift')+kc('Space')+kc('E')+' use the blue stamina bar',1],['Level up','Green gems; pick a skill with '+kc('1')+kc('2')+kc('3'),1],['Swap · Item · Class',kc('Q')+kc('F')+kc('G'),0],['Active skills',kc('1')+kc('2'),0],['Vanguard Frame',kc('X')+' board or leave · '+kc('Space')+' blade · '+kc('E')+' thrusters',0],['Gear',kc('C')+' character, '+kc('I')+' inventory',1],['Zoom',kc('+')+kc('-'),0],['Pause',kc('P')+' or '+kc('Esc'),1]];
+    :[['Move',kk('up')+kk('left')+kk('down')+kk('right')+' or arrows, or drag',1],['Shoot','Automatic, nearest zombie in the ring',1],['Run · Jump · Dash',kk('run')+kk('jump')+kk('dash')+' use the blue stamina bar',1],['Level up','Green gems; pick a skill with '+kc('1')+kc('2')+kc('3'),1],['Swap · Item · Class',kk('swap')+kk('item')+kk('cls'),0],['Active skills',kk('a1')+kk('a2'),0],['Vanguard Frame',kc('X')+' board or leave · '+kc('Space')+' blade · '+kc('E')+' thrusters',0],['Gear',kc('C')+' character, '+kc('I')+' inventory',1],['Zoom',kc('+')+kc('-'),0],['Pause',kk('pause')+' or '+kc('Esc'),1]];
   const ctlH=short=>'<dl class="ctl">'+ctl().filter(r=>!short||r[2]!==0).map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')+'</dl>';
   /* pause card */
   $('end').insertAdjacentHTML('afterend','<div class="ov" id="pause" hidden><div class="card"><h2>Paused</h2><p id="psTxt"></p><button class="play" id="psGo">'+icon('ui','play')+'<span>Resume</span></button><div class="endb"><button class="play alt" id="psRe">'+icon('ui','reset')+'<span>Restart</span></button><button class="play alt" id="psMenu"><span>Menu</span></button></div><details class="psc"><summary>Controls</summary><div id="psCtl"></div></details></div></div>');
