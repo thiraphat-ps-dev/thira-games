@@ -28,7 +28,7 @@ Goal: no two stages play the same, and stage 8 is not the end of the game.
 
 - **Stages 9–12:** a new region with new themes, hazards and bosses, behind a Nightmare clear of stage 8.
 - **Events:** random mid-run events, such as a supply drop defense, a survivor escort or a horde stampede.
-- **Bestiary:** a bestiary that fills in as you kill each monster type, and a lore line for each stage.
+- **Bestiary (done):** a Bestiary tab in the menu fills in as you kill each type: 22 monsters and the 8 bosses. An unmet one is a dark silhouette marked ???; a met one shows its kill count, how it fights and how to beat it, and the stages it lives in. Milestones at 10, 100 and 1000 kills (bosses and the Juggernaut at 1, 10 and 100 wins) pay a few coins, claimed in the tab. Each stage has a lore line, shown in the stage detail and in the Bestiary.
 
 ## Phase 4: Keep players coming back
 

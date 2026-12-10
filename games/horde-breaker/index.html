@@ -532,6 +532,10 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;margin:0 2
   .menu.fold .mlot{top:auto;bottom:188px}
   .menu.fold #go{left:10px;right:10px;bottom:104px;justify-content:center;font-size:30px;padding:18px 22px;border-radius:18px}
 }
+/* ---------- bestiary: unmet monsters are dark silhouettes; a lore line reads in italics ---------- */
+.ic.bsh{filter:brightness(0) invert(.2);opacity:.85}
+.dd.blo,.pk i.blo{color:#d9cfb8;font-style:italic}
+@media(max-width:640px){#tabs button{flex-basis:auto;padding:4px 1px}}
 /* ---------- windows v2: every card and window joins the HUD and menu glass. Inside a card or the menu sheet the slate tile colours turn to light glass over the panel, borders go thin, the one loud button stays red ---------- */
 .ov,.sheet{--p2:#ffffff0d;--p3:#ffffff1a;--ln:#ffffff21}
 .ov{background:radial-gradient(ellipse at 50% 42%,#0b0d1466,#05060ad0 78%)}
@@ -635,7 +639,7 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;margin:0 2
       <button class="play" id="go" data-ic="ui.play"><span>Play</span></button>
     </div>
     <div class="sheet"><button class="grip" id="grip" aria-label="Fold the menu"></button>
-      <div class="nav" id="tabs"><button data-t="load" data-ic="tab.load">Loadout</button><button data-t="look" data-ic="tab.look">Look</button><button data-t="cls" data-ic="tab.cls">Class</button><button data-t="pet" data-ic="tab.pet">Pets</button><button data-t="bag" data-ic="tab.bag">Bag</button><button data-t="shop" data-ic="tab.shop">Shop</button></div>
+      <div class="nav" id="tabs"><button data-t="load" data-ic="tab.load">Loadout</button><button data-t="look" data-ic="tab.look">Look</button><button data-t="cls" data-ic="tab.cls">Class</button><button data-t="pet" data-ic="tab.pet">Pets</button><button data-t="bag" data-ic="tab.bag">Bag</button><button data-t="shop" data-ic="tab.shop">Shop</button><button data-t="bst" data-ic="tab.bst">Bestiary</button></div>
       <div class="pane">
         <div class="mbody"><div class="sub" id="sub"></div><div class="opts" id="opts"></div><div class="opts" id="mods" hidden></div></div>
         <div class="mfoot"><div class="det" id="menuTxt" aria-live="polite"></div><div class="acts" id="acts"></div></div>
@@ -2760,7 +2764,7 @@ function paintMenu(){{const c=stageCur(),e=$('mObj');$('mLot').textContent=c.n;$
   else if(tab==='stage'){dk='cls';const SL=stageList(),C=stageCur(),k=SL.some(q=>q.id===sel)?sel:C.id,q=SL.find(v=>v.id===k),tr=k===C.id?C.tier:0,DI=[icon('tab','load'),icon('ui','set'),icon('ui','chest'),icon('ui','star')];
     sub.className='tools';for(let t=0;t<3;t++){const v=q.tiers[t];el(sub,'fl tr'+(k===C.id&&C.tier===t?' on':''),(v.unlocked?v.cleared?icon('ui','check'):'':icon('ui','lock'))+`<em>${v.n} · Lv ${v.lv}</em>`,()=>{stagePick(k,t);sel=k},!v.unlocked).title=(v.unlocked?v.n+', monster level '+v.lv:'Clear '+q.tiers[t-1].n+' here first')+(v.d?'. '+v.d:'')}
     for(const v of SL)el(box,'opt'+(k===v.id?' on':''),tile(tf(icon('ui',v.unlocked?'map':'lock',v.unlocked?'#ff9d2e':'#7d869c'),0,C.id===v.id?bdg('check'):''),v.n,v.unlocked?'Lv '+v.lv+' · '+(v.clears?icon('ui','check')+'x'+v.clears:'new'):'Locked'),()=>{sel=v.id;if(v.unlocked&&C.id!==v.id)stagePick(v.id,0)});
-    info=dHead(tf(icon('ui','map')),q.n,(q.unlocked?q.tiers[tr].n+' · monster level '+q.tiers[tr].lv:'Locked')+' · '+q.theme+(q.clears?' · cleared x'+q.clears:''))+note(q.d+' Two maps of zombie packs, a warp at the end of each, then the boss.')+q.tiers.map(v=>v.d?row(icon('ui',v.unlocked?'star':'lock'),v.n+': '+v.d):'').join('')+(q.unlocked?'':row(icon('ui','lock'),'Clear '+(SL.find(v=>v.id===q.req)||q).n+' first'))+row(icon('mon','w'),'Monsters: '+q.mons.join(', '))+row(icon('obj','boss'),'Boss: '+q.boss)+q.drops.map((d,i)=>row(DI[i]||icon('ui','chest'),d)).join('')}
+    info=dHead(tf(icon('ui','map')),q.n,(q.unlocked?q.tiers[tr].n+' · monster level '+q.tiers[tr].lv:'Locked')+' · '+q.theme+(q.clears?' · cleared x'+q.clears:''))+note(q.d+' Two maps of zombie packs, a warp at the end of each, then the boss.')+(BLORE[q.id]?row(icon('tab','bst'),'<i class="blo">'+BLORE[q.id]+'</i>'):'')+q.tiers.map(v=>v.d?row(icon('ui',v.unlocked?'star':'lock'),v.n+': '+v.d):'').join('')+(q.unlocked?'':row(icon('ui','lock'),'Clear '+(SL.find(v=>v.id===q.req)||q).n+' first'))+row(icon('mon','w'),'Monsters: '+q.mons.join(', '))+row(icon('obj','boss'),'Boss: '+q.boss)+q.drops.map((d,i)=>row(DI[i]||icon('ui','chest'),d)).join('')}
   else if(tab==='cls'&&ctV&&ctV!=='none'&&CLS[ctV]){dk='tree';const q=CLS[ctV],I=ctInfo(ctV),T=ctTree(ctV),KN={passive:'Passive',notable:'Notable',active:'Auto skill',mutation:q.ab+' upgrade',capstone:'Capstone'},KI={passive:['ui','plus'],notable:['ui','star'],active:['ui','power'],capstone:['ui','level']},nic=(n,c)=>n.kind==='mutation'?icon('cls',ctV,c):icon(KI[n.kind][0],KI[n.kind][1],c);let cur=null,cb=null;
     sub.className='sub cth';sub.innerHTML=`<span class="tf">${icon('cls',ctV,q.col)}</span><div><strong>${q.n} tree · Level ${I.lv}${I.lv>=I.cap?' (max)':''}</strong><span class="ctx"><i style="width:${I.need?Math.min(100,I.xp/I.need*100):100}%"></i></span><small>${I.need?I.xp+' / '+I.need+' class experience':'Top level reached'}</small></div><b class="ctp${I.pts?' on':''}">${I.pts}<small>point${I.pts===1?'':'s'}</small></b>`;
     box.className='opts ctg';for(const b of T.branches){const h=document.createElement('div');h.className='ctb';h.style.setProperty('--rc',b.col);h.innerHTML=b.n+`<small>${b.spent} spent</small>`;box.appendChild(h);
@@ -2781,6 +2785,7 @@ function paintMenu(){{const c=stageCur(),e=$('mObj');$('mLot').textContent=c.n;$
         for(const a of PAB){const ok=lv>=a[2],on=cur===a[0];info+=row(icon('ui',ok?(on?'check':'star'):'lock'),'<b>'+a[1]+'</b>'+(on?' (picked)':ok?'':' · level '+a[2])+': '+a[3])}}
       if(!own)act('Buy '+coinH(q.c),()=>{if(petBuy(k)){petSet(k);sfx.lvl()}},save.coins<q.c);else if(save.pet!==k)act('Take along',()=>{petSet(k);sfx.good()});else act('Leave at home',()=>{petSet('none');sfx.good()},0,1);
       if(own)for(const a of PAB){const ok=petLv(k)>=a[2],on=(save.pab||{})[k]===a[0];if(ok&&!on)act('Pick '+a[1],()=>{save.pab=save.pab||{};save.pab[k]=a[0];persist();sfx.good()},0,1)}}}
+  else if(tab==='bst'){dk='cls';info=bstMenu(box,sub,act)}
   else{const u=upLabel(),L=[];for(const k in ITM)L.push([k,ITM[k].n,icon('item',k),coinH(ITM[k].c),save.bag[k]||0]);L.push(['train','Training',icon('ui','train'),u.mx?'Max':coinH(u.c),'Lv '+save.gear],['crate','Supply crate',icon('ui','crate'),coinH(80),'']);if(!L.some(q=>q[0]===sel))sel='med';
     for(const q of L)el(box,'opt'+(sel===q[0]?' on':''),tile(tf(q[2],0,q[4]!==''?`<u>${q[4]}</u>`:''),q[1],q[3]),()=>sel=q[0]);
     if(ITM[sel]){const k=sel,it=ITM[k],n=save.bag[k]||0;info=dHead(tf(icon('item',k)),it.n,k===save.item?'Carrying':'Consumable')+pips(icon('ui','bag'),n,9,n+' of 9 in the bag')+note(it.d);act(n>=9?'Bag holds 9':'Buy 1 '+coinH(it.c),()=>{save.coins-=it.c;save.bag[k]=n+1;persist();sfx.lvl()},save.coins<it.c||n>=9)}
@@ -2788,6 +2793,80 @@ function paintMenu(){{const c=stageCur(),e=$('mObj');$('mLot').textContent=c.n;$
     else{const full=save.inv.length>=30;info=dHead(tf(icon('ui','crate')),'Supply crate','One random piece of gear')+(crateIt?row(gearIc(crateIt),'You got: '+ltName(crateIt)+', '+ltDesc(crateIt)+'.'):row(icon('gear','vest','#c9ced6'),'Armor, boots or a charm.'))+note(full?'Your bag is full. Sell or wear something first.':'The better the rarity, the stronger the piece.');
       act('Open a crate '+coinH(80),()=>{save.coins-=80;const lt=mkLoot(rollR(.05));addLoot(lt);crateIt=lt;crateMsg='You got: '+ltName(lt)+' ('+ltDesc(lt)+').';persist();sfx.lvl()},save.coins<80||full)}}
   D.innerHTML=info;D.dataset.k=dk;box.parentNode.scrollTop=sc;if(fp){const t=fp.children[Math.min(fi,fp.children.length-1)];if(t&&t.focus)t.focus({preventScroll:true})}hud();menuFit()}
+/* ---------- Bestiary (menu tab): kills per monster type in save.bst {type: kills}, bosses as 'B0'..'B7'. save.bsc {type: milestones claimed}.
+   A type never killed shows as a dark silhouette marked ???. Milestones at 10 / 100 / 1000 kills (bosses and the Juggernaut 1 / 10 / 100) pay a few coins, claimed here.
+   BLORE is one lore line per stage, shown in the stage detail and in the Bestiary. Hooks in the game: bstAdd in hurt and in hurtBoss. ---------- */
+Object.assign(ICD.mon,{c:'a2453a|///////.6o4/.5oe4o/.4oebe2beo/.2o3eoe2oeo3/.oe2oa6oe2o/oeo2a2ha4co2eo/ebo.oa5co.obe/o2.3o6.3o2',g:'3f6fa8|/.5o6/.4oa6o/.3oaha5co/.3o9o/.3oe8o/.3oeboe2obeo/.o7e4o/oi3w2i2oe2o/oiw5io4/oiwh3wia5o/oiw5ia5co/oi2w3i2oa3co/.oi5o.o5/.2o5',l:'7fe6d6|//.8o6/.7oe6o/.7oebe2beo/.7oeoe2oeo/.2o.5oe4o/.o.o.2o3f2o2/.4o2a6o/.3oa2ha4co/.2oa3o3acao/.oe2o2.2oa2o/.o3.4oe2o/.7oe2o/.7o3',h:'ff7ad0|/.4o6/.3of6o/.2oe8o.2a/.2oebe4beo.a/.2oeoe4oeo.a.a/.2oe2o5eo.a/.2oe2om3oeo.2a/.2oe2om3oeo/.3oe2o3eo/.2o3f4o3/.oa9ao/oa2ha8co/oa9a2co/.o9o3',o:'c8ff5a|/.5o6/.4oe6o/.4oebe2beo/.4oeoe2oeo/.3o3e4o3/.2oe9eo/.oe3ae8o/.oe8ae3o/oe9e5o/oe2ae9eco/oe8ae3c2o/.oe9ec2o/.2o3c6o3/.4o2.4o2',u:'c98a4b|////.5o6/.4oe6o/.3oe8o/.3oeb2e2b2eo/.3oeboe2obeo/.3oe8o/.o3e2o4e2o3/oa3o3a2o2a4o/oaha9a2co/oa3c2a4c2a2co/.o9o5',n:'7dff5a|/.6o4/.5od5o/.4od7o/.3od9o/.3od2o5d2o/.3odoe5odo/.3odoae2aeodo/.3odoe5odo/.3od2oe3od2o/.2od4o3d4o/.2od9d2o/.od2hd9o/.od9d2co/.2o9o3',t:'d9b24c|/.o6.2o6/oe6o2e6o/oebe2beo2ebe2beo/oeoe2oeo2eoe2oeo/oe6o2e6o/.oeo4.2o3e2o/.2o2f2o.2of2o2/.2oa4o2a4o/.oa2ha8co/.oa9a2co/.oa9a2co/.oa9a2co/.2o9o3',v:'6ad8ff|.4o8/.2o2a8o2/.oa2.8a2o/.oa.2o6.2ao/oa.2oe6o.2ao/oa.2oebe2beo.2ao/oa.2oeoe2oeo.2ao/oa.2oe6o.2ao/oa.o3f4o3.ao/oa.oi8o.ao/.oaoi2w3i3oao/.oaoi8oao/.2o9o4',i:'ff8ad8|//.5o6/.4oa6o/.3oa2ha5o/.3oab2a2b2ao/.3oaboa2oba.o/.2oa9ao2/.2oa3o4a3oao/.2oa2ha7co2/.2oa8c2o.o/.3oa4c4o.oa/.4o8.oao/.9.3oaco/.9.4o2',y:'b07aff|//.5d6/.4d8/.3d9d/.3d2a2d2a2d3/.3d9d/.4d8/.3d9d/.2d9d3/.2d3.d4.d3/.2d2.2d4.2d2/.d2.3d.2d.3d2/.d.4d.2d.4d',f:'7dff5a|/.5o6/.4oe6o/.3oe8o/.3oeb2e2b2eo/.3oeboe2obeo/.3oe8o/.4oe2o2e2o/.3o3f4o3/.2ow4a2w4o/.ow5a2w5o/.ow3a6w3o/.ow3a6w3o/.ow5a2w5o/.2o9o3',m:'d9b24c|/////.5o6/.4oe6o/.4oebe2beo/.4oeoe2oeo/.4oe6o/.5oeo2eo/.4oa6o/.3oa2ha4co/.3oa7co/.4o8',k:'8a6a4a|.5o6/.4oa6o/.3oaha5co/.3oa7co/.2o3c5o3/.oeo.o6.oeo/.oeo2e6oe2o/.2oeoebe2beoeo/.3o2eoe2oeo2/.4oe6o/.3o3f4o3/.2on9no/.on2tn9o/.on9n3o/.2o9o3',a:'ff5a3a|/.o2.9.o2/.owo.o6.owo/.2owod5o2wo/.3od8o/.2od2rd4rd2o/.2odr2d4r2do/.2od9do/.2odgo6gdo/.o2d9do2/od3a8d3o/odga2ha6cgdo/odga9cgdo/od2a9cd2o/.o9o5',q:'c8ff5a|/.6o4/.5oe4o/.4oe6o/.3oe2ae5o/.3oe6aeo/.2oe9eo/.2oeae8o/.2oe5ae4o/.2oe9co/.2oe3ae5co/.3oe7co/.3oe6c2o/.4oc6o/.5o6'});ICD.tab.bst='c98a4b|//.o7.o7/oa7oa6o/oahw4aoaw4co/oaw2rw2aoaw4co/oawrwrwaoawg2wco/oaw2rw2aoaw4co/oawrw3aoawg2wco/oaw5aoaw4co/oaw5aoawg2wco/oa7oa5co/oac6oc6o/.o7.o7';
+const BLORE={lot:'The barrier arm still lifts for anyone who honks. Nobody has honked in a long time.',
+  site:'The crane driver never came down. On still nights you can hear the hook swinging over the empty floors.',
+  market:'The lanterns were lit for a festival that never ended. They still burn, and something keeps them fed.',
+  dock:'The last ferry left with its lights off. The fog came in behind it and never went back out.',
+  rail:'Every signal stuck on red the night the trains stopped. One line still hums, and something rides it.',
+  scrap:'The yard hands built a church out of what nobody wanted. Now the bells ring on their own.',
+  roof:'The rooftop gardens fed the whole block once. Now they feed themselves, and the vines are always hungry.',
+  depot:'The last bus out leaves at midnight. It has been midnight here for a very long time.'},
+  BTIP={w:'Slow and steady, and there are always more. Keep moving and let your gun do the work.',
+  r:'Fast, and it weaves as it comes. Back away in a line so the pack strings out behind you.',
+  b:'Winds up, then charges in a straight line. Step aside: after a charge it stands dazed and takes 50% more damage.',
+  s:'Hangs back and spits acid you can see coming. Sidestep the shot and close in; it is soft up close.',
+  x:'Runs at you and bursts. Shoot it before it arrives; the blast also tears through the zombies around it.',
+  e:'The elite that turns up halfway through a map. Tough and hard-hitting, it drops healing, a gun and gear when it falls.',
+  c:'Low, fast and grabby: one holding on slows you by a third. Jump or dash to throw it off.',
+  g:'Its shield takes almost every hit from the front. Circle round and shoot it from the side or the back.',
+  l:'Crouches, then jumps to where you are heading, and the landing spot is marked. Change direction when it crouches.',
+  h:'Keeps its distance and screams, making the zombies near it half again as fast for a few seconds. Kill it first.',
+  o:'Slow and swollen, it leaves a pool of acid where it dies. Pop it away from where you want to stand.',
+  u:'Tunnels in under the ground and comes up close. Watch for the moving mounds and be ready when they break.',
+  n:'Stays back, heals hurt zombies near it and raises fresh walkers from new graves. Push through and kill it fast.',
+  t:'Splits into two halves when it dies. Keep some damage ready for the pair.',
+  m:'What is left of a twin: small, quick and weak. Sweep them up with area damage.',
+  v:'Shields up to six zombies from behind the pack. Every shield drops the moment it dies, so push in and get it.',
+  i:'Chip it with small hits and it buds copies of itself. Big hits win: bring heavy shots or a grenade.',
+  y:'Unseen and untargetable while it creeps round behind you, then it lunges after a short tell. Keep moving; a hit shows it.',
+  f:'Tethers to the toughest zombie near it and heals it, keeping behind it. Go round the big one and get to the mender.',
+  k:'Lobs rocks at where you are about to be. Change pace, and close the gap; it backs away as you come.',
+  a:'Guards the way out of the Midnight Depot. Takes 40% less damage and slams the ground round it; the ring is marked, so step out.',
+  q:'Laid by Mother Brood. Shoot it before it hatches into crawlers.',
+  B0:'Throws rocks and whistles up runners. Later it sweeps a girder and drives piles: jump or dash through the shock rings.',
+  B1:'Spits in a fan and lays egg sacs, so shoot the sacs. At the end she floods the ground with acid: stand on the marked islands.',
+  B2:'Marks a lane, charges down it and slams the ground. Step out of the lane and hit it while it recovers.',
+  B3:'Keeps its distance, calls down rings of lightning, blinks across the lot and raises the dead. Chase it down.',
+  B4:'Lights signal lanes that a ghost train then runs down end to end. Stay out of the lit lanes and watch for boomer barrels.',
+  B5:'Rains scrap in a ring round you, sinks into the junk and bursts up under a marked spot. Keep moving off the mark.',
+  B6:'Thorn lanes burst from its roots in a star, then it pounces and leaves spore pools. Stand between the lanes.',
+  B7:'Fires rings of lamp shot with gaps that turn each time: slip through a gap. A chain of strikes follows you, so keep moving.'},
+  BMS=[[10,25],[100,100],[1000,400]],BMSB=[[1,50],[10,150],[100,500]];
+let bstV='mon';
+function bstFix(){if(!save.bst||typeof save.bst!=='object'||Array.isArray(save.bst))save.bst={};if(!save.bsc||typeof save.bsc!=='object'||Array.isArray(save.bsc))save.bsc={}}
+function bstAdd(t){try{const b=save.bst||(save.bst={});b[t]=(b[t]||0)+1}catch(e){}}
+{const f0=fixSave;fixSave=function(...a){const r=f0(...a);bstFix();return r}}bstFix();
+/* the entries: monster types in the order the stages bring them in (a twin's halves after it, egg sacs with their boss), the two elites last; then the 8 bosses */
+function bstList(){const L=[],add=k=>{if(ZT[k]&&!L.includes(k))L.push(k)};for(const s of STAGES){for(const k of s.mons){add(k);if(k==='t')add('m')}if(s.boss===1)add('q')}
+  for(const k in ZT)if(k!=='e'&&k!=='a')add(k);add('e');add('a');return L}
+const bstBoss=()=>BOSSN.map((n,i)=>'B'+i),bstN=k=>k[0]==='B'?BOSSN[+k.slice(1)]:(ZT[k].n||ZNAME[k]||k),bstK=k=>(save.bst&&save.bst[k])|0,
+  bstMs=k=>k[0]==='B'||k==='a'?BMSB:BMS,bstCan=k=>{const n=bstK(k),c=(save.bsc&&save.bsc[k])|0;return bstMs(k).filter((m,i)=>i>=c&&n>=m[0])},bstAny=()=>bstList().concat(bstBoss()).some(k=>bstCan(k).length),
+  bstIc=(k,dark)=>{const s=k[0]==='B'?icon('obj','boss',(ZB[+k.slice(1)]||{}).gl||'#ff5a4a'):icon('mon',k);return dark?s.replace('class="ic"','class="ic bsh"'):s},
+  bstNum=n=>n>=1e4?Math.floor(n/1e3)+'k':''+n,
+  /* the stages a type turns up in: the stage list (and the Juggernaut flag); bruisers come to every stage, halves with twins, egg sacs and bosses with their boss stage */
+  bstWhere=k=>STAGES.filter(s=>k[0]==='B'?s.boss===+k.slice(1):k==='e'||s.mons.includes(k)||(k==='a'&&s.jug)||(k==='m'&&s.mons.includes('t'))||(k==='q'&&s.boss===1)).map(s=>s.n);
+function bstMenu(box,sub,act){const ML=bstList(),BL=bstBoss(),seen=L=>L.filter(k=>bstK(k)>0).length;
+  sub.className='tools';for(const [v,n,c] of [['mon','Monsters',seen(ML)+'/'+ML.length],['boss','Bosses',seen(BL)+'/'+BL.length],['stg','Stages','']])el(sub,'fl'+(bstV===v?' on':''),`<em>${n}${c?' · '+c:''}</em>`,()=>{bstV=v;sel=null});
+  if(bstV==='stg'){const k=STAGES.some(s=>s.id===sel)?sel:stageCur().id;
+    for(const s of STAGES){const op=stgOpen(s);el(box,'opt'+(k===s.id?' on':''),tile(tf(icon('ui',op?'map':'lock',op?'#ff9d2e':'#7d869c')),s.n,op?'Lv '+s.lv:'Locked'),()=>sel=s.id)}
+    const s=STAGES.find(q=>q.id===k),op=stgOpen(s),ms=s.mons.filter((q,i,a)=>a.indexOf(q)===i).concat(s.jug?['a']:[]),bk='B'+s.boss,met=ms.filter(q=>bstK(q)>0);
+    return dHead(tf(icon('ui',op?'map':'lock',op?'#ff9d2e':'#7d869c')),s.n,'Stage '+(STAGES.indexOf(s)+1)+' of '+STAGES.length+' · '+TH[s.th].n)+(op?`<p class="dd blo">${BLORE[s.id]}</p>`:note('Clear the stage before it to open this page.'))
+      +row(icon('mon','w'),'Monsters met: '+met.length+' of '+ms.length+(ms.length?' · '+ms.map(q=>bstK(q)?bstN(q):'???').join(', '):''))+row(icon('obj','boss'),'Boss: '+(bstK(bk)?bstN(bk)+' · beaten x'+bstNum(bstK(bk)):'???'))}
+  const L=bstV==='boss'?BL:ML,k=L.includes(sel)?sel:L[0];
+  for(const q of L){const n=bstK(q);el(box,'opt'+(k===q?' on':''),tile(tf(bstIc(q,!n)),n?bstN(q):'???',n?icon('ui','kills')+bstNum(n):'Not met'),()=>sel=q).classList.toggle('nw',bstCan(q).length>0)}
+  const n=bstK(k),W=bstWhere(k),M=bstMs(k),got=(save.bsc&&save.bsc[k])|0,can=bstCan(k),boss=k[0]==='B',kind=boss?'Boss':k==='e'||k==='a'?'Elite':'Monster';
+  if(!n)return dHead(tf(bstIc(k,1)),'???',kind+' · not met yet')+note((boss?'Beat it':'Kill one')+' to fill in this page.')+(W.length?row(icon('ui','map'),'Seen around: '+W.join(', ')):'');
+  let h=dHead(tf(bstIc(k)),bstN(k),kind+' · '+bstNum(n)+(boss?' beaten':' down'))+note(BTIP[k]||'')+(W.length?row(icon('ui','map'),'Found in: '+W.join(', ')):'');
+  M.forEach((m,i)=>{h+=row(icon('ui',i<got?'check':n>=m[0]?'star':'lock'),`${m[0]} ${boss?(m[0]>1?'wins':'win'):'kills'}: +${m[1]} coins${i<got?' (claimed)':n>=m[0]?' (ready)':' · '+bstNum(n)+' / '+m[0]}`)});
+  if(can.length){const c=can.reduce((a,m)=>a+m[1],0);act('Claim '+coinH(c),()=>{save.bsc[k]=got+can.length;save.coins+=c;persist();sfx.lvl()})}
+  else if(got<M.length)act('Next at '+M[got][0],()=>{},1);else act('All milestones claimed',()=>{},1);
+  return h}
+/* a dot on the tab while a milestone waits */
+{const p0=paintMenu;paintMenu=function(...a){const r=p0(...a);const b=document.querySelector('#tabs [data-t="bst"]');if(b)b.classList.toggle('nw',tab!=='bst'&&bstAny());return r}}
 for(const b of $('tabs').children)b.addEventListener('click',()=>{if(tab==='bag')bagSeen();tab=b.dataset.t;sel=null;ctV=ctN=null;wmSel=wmOpt=null;BG.ask=0;wmPreview(null);if(pv.gun){pv.gun=null;heroPv()}$('opts').parentNode.scrollTop=0;paintMenu()});
 for(const e of document.querySelectorAll('[data-ic]')){const q=e.dataset.ic.split('.');e.insertAdjacentHTML('afterbegin',icon(q[0],q[1]))}
 /* the weapon thumbnails are drawn in idle moments shortly after loading, so the loadout opens with its pictures ready */
@@ -2942,13 +3021,13 @@ function showEnd(win,reward){$('endLoot').innerHTML=runLoot.length?'<span>Gear f
   $('next').innerHTML=icon('ui','play')+(win?'Next: '+stageCur().n:'Try again');paintUp();$('end').hidden=false}
 /* ---------- combat ---------- */
 function hurt(z,d){if(z.hp<=0)return;d=zHit(z,d);z.hp-=d;z.hit=1;if(d>=3&&d<1e5&&pops.length<26)pop(z.x+(rnd()-.5)*8,z.z,24*ZT[z.t].s,Math.round(d),d>W.dmg*1.5?'#ffd84a':'#ffffff',1);
-  if(z.hp<=0){const S=ZT[z.t].s;kills++;combo++;comboT=2.4;if(W.vamp&&P.hp>0)P.hp=Math.min(P.max,P.hp+.5*W.vamp);if(combo%25===0){const f=combo%50===0;if(f)furyT=Math.max(furyT,2.5);pop(P.x,P.z,72,combo+' combo!'+(f?' Frenzy!':''),'#ffd84a');xp+=3;sfx.good()}
+  if(z.hp<=0){const S=ZT[z.t].s;kills++;bstAdd(z.t);combo++;comboT=2.4;if(W.vamp&&P.hp>0)P.hp=Math.min(P.max,P.hp+.5*W.vamp);if(combo%25===0){const f=combo%50===0;if(f)furyT=Math.max(furyT,2.5);pop(P.x,P.z,72,combo+' combo!'+(f?' Frenzy!':''),'#ffd84a');xp+=3;sfx.good()}
     if(dead.length<70)dead.push({x:z.x,z:z.z,a:z.a,t:0,ty:z.t,vx:z.kx,vz:z.kz,sz:z.sz,v:z.Avr});splats.push({x:z.x,z:z.z,s:S*(7+rnd()*5),r:rnd()*6.28,t:performance.now()/1000});if(splats.length>180)splats.shift();
     {const n=crCoin(z===lvl.elite?6:z.t==='b'?3:1+(Math.random()<.15*(W.greed||0)+(W.coinB||0)?1:0)),cv=z===lvl.elite?3:z.t==='b'?2:1;for(let i=0;i<n;i++){if(coinsD.length<MAXC)coinsD.push({x:z.x+(Math.random()-.5)*14,z:z.z+(Math.random()-.5)*14,v:cv,pull:false});else runC+=cv}}
     const v=crXp(ZT[z.t].xp);if(!v);else if(gems.length<MAXG)gems.push({x:z.x,z:z.z,v,pull:false});else xp+=v;bits(z.x,10,z.z,'#8cc060',z.t==='w'||z.t==='r'?2:6);spark(z.x,10,z.z,'#9cff6a',4,80,.45);flare(z.x,10,z.z,'#7dff5a',20*S,.18);if(kT<=0){kT=.05;sfx.kill()}
     zDie(z);if(z.t==='x')booms.push({x:z.x,z:z.z,t:.1});if(Math.random()<crPk())drop(z.x,z.z,pickKind());else zLoot(z);
     if(z===lvl.elite){lvl.elite=null;pop(z.x,z.z,50,(ZT[z.t].n||'Bruiser')+' down!','#ffc23d');drop(z.x,z.z,'heal');drop(z.x+20,z.z+6,'gun');drop(z.x-20,z.z-6,'loot',rollR(.1));boom(z.x,z.z,30,true)}}}
-function hurtBoss(d){const b=lvl.boss;if(!b.on||b.hp<=0||state!=='run')return;b.hp-=d*(W.bossK||1)*bossTake(b);b.hit=1;if(b.hp<=0)win();else bossPhase(b)}
+function hurtBoss(d){const b=lvl.boss;if(!b.on||b.hp<=0||state!=='run')return;b.hp-=d*(W.bossK||1)*bossTake(b);b.hit=1;if(b.hp<=0){bstAdd('B'+(b.k|0));win()}else bossPhase(b)}
 /* boss phases: at 2/3 and 1/3 health the boss breaks. It staggers for 3 seconds and takes 50% more damage, the zombies near the hero are blown back,
    a health pickup drops and the next phase is meaner (phase 3 is the rage). On Hard and Nightmare each break also calls champions.
    After 80 seconds the boss tires and takes 2% more damage every second, so no boss fight drags on. */
