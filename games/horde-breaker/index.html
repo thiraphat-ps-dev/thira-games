@@ -671,7 +671,7 @@ function stageList(){return STAGES.map(s=>{const e=save.stg[s.id];return {id:s.i
   tiers:TIER.map((q,t)=>({n:q[0],d:q[3],lv:s.lv+q[1],unlocked:stgOpen(s,t),cleared:!!e&&e.t>=t}))}})}
 function stagePick(id,tier){const s=stgOf(id),t=clamp(tier|0,0,2);if(!s||!stgOpen(s,t))return false;save.pk={id,t};persist();let m=false;try{m=state==='menu'}catch(e){}if(m){buildLevel(exL(),true);try{paintMenu()}catch(e){}}return true}
 /* ---- making items ---- */
-const lootCtx=()=>{const c=stageCur();let lv=c.lv,q=TIER[c.tier][2];if(exLive()&&lvl&&lvl.crawl){lv=lvl.L+RS.map-1;q+=.02*(RS.map-1)}return {lv,q,S:c.S}},
+const lootCtx=()=>{const c=stageCur();let lv=c.lv,q=TIER[c.tier][2]+(c.q||0);if(exLive()&&lvl&&lvl.crawl){lv=lvl.L+RS.map-1;q+=.02*(RS.map-1)}return {lv,q,S:c.S}},
   gearV=(k,r,lv,q)=>{const v=LT[k][2]*RM[r]*lvK(lv)*q*GSC;return v<10?r1(v):Math.round(v)},afV=(k,r,lv,q)=>{const v=AFX[k][1]*(.8+.25*Math.min(r,3))*(1+.03*((lv||1)-1))*q*GSC;return v<10?r1(v):Math.round(v)},
   rollAf=(skip,n,r,lv)=>{const ks=Object.keys(AFX).filter(k=>k!==skip),o=[];while(o.length<n&&ks.length){const k=ks.splice((Math.random()*ks.length)|0,1)[0];o.push([k,afV(k,r,lv,.85+.3*Math.random())])}return o};
 mkLoot=function(r,o){const c=Object.assign(lootCtx(),o),sl=c.sl||pick(GSL),fv=c.S&&c.S.drops.gear?c.S.drops.gear.filter(q=>LT[q][1]===sl):[],k=fv.length&&Math.random()<.65?pick(fv):pick(LTS[sl]),it={s:k,r,v:gearV(k,r,c.lv,.9+.2*Math.random()),lv:c.lv},n=Math.min(r,3);
@@ -3932,6 +3932,110 @@ buildLevel(exL(),true);P.max=P.hp=100+10*save.gear;paintUp();stage.classList.add
   /* skill cards show their number key on desktop */
   {const r0=rollSkills;rollSkills=function(){r0.apply(this,arguments);[...$('skills').children].slice(0,3).forEach((b,i)=>b.insertAdjacentHTML('beforeend',`<kbd class="skk">${i+1}</kbd>`))}}
 }
+  /* ---------- Rift mode and the daily run ----------
+     Self-contained block. The Rift opens once the depot (stage 8) is cleared on any tier: an endless run of floors. Each floor is one map of a random stage (its theme,
+     monsters and drops) with the usual zone quotas; every 5th floor is that stage's boss arena. Each floor rolls 1 or 2 modifiers (RFM). Zombie health, all damage taken,
+     monster level and loot level and quality rise with depth. After each floor the run stops on a choice card (state 'rfc'): press on (one more modifier, better loot),
+     patch up (heal) or gamble (reroll the next floor's modifiers). The best floor reached is saved per class.
+     Daily run: a normal 3-map expedition whose stage, tier, map layouts and 2 modifiers come from the date. The first run of the day is scored, later ones are practice.
+     RF is the live Rift or daily run (null otherwise); RFQ is the mode that Play again / Restart repeat. It hooks in by wrapping fixSave, stageCur, startLevel, exMap, exNext,
+     exTick, exClear, win, lose, showEnd, toMenu, update, hurt, damage, pop and paintMenu; the only edit outside it is the extra loot quality (c.q) read in lootCtx.
+     Save: save.rift = {u: opened by hand (tests), best: {class: floor}, dd: day of the scored daily, ds: its score, db: best daily score}. */
+  const RFM={frenzy:['Frenzy','Zombies move 30% faster.'],hides:['Thick Hides','Zombies have 50% more health.'],heavy:['Heavy Hands','Everything hits you 35% harder.'],vol:['Volatile','Fallen zombies often burst a moment later. Step away from them.'],
+    fog:['Thick Fog','You cannot see far.'],dry:['Bloodless','No healing of any kind.'],glass:['Glass Cannon','You deal 60% more damage but have 40% less health.'],swarm:['Swarm','Every zone needs 30% more kills.'],
+    gild:['Gilded Packs','Most packs are led by a champion.'],regrow:['Regrowth','Wounded zombies heal 3% of their health a second.']};
+  let RF=null,RFQ=null;const FOG0=[scene.fog.near,scene.fog.far];
+  const rfFix=()=>{const r=save.rift&&typeof save.rift==='object'?save.rift:{};save.rift={u:r.u?1:0,best:r.best&&typeof r.best==='object'?r.best:{},dd:typeof r.dd==='string'?r.dd:'',ds:+r.ds||0,db:+r.db||0}};
+  {const f0=fixSave;fixSave=function(...a){const r=f0(...a);rfFix();return r}}rfFix();
+  const rfOpen=()=>!!(save.stg&&save.stg.depot)||!!save.rift.u,riftUnlock=()=>{save.rift.u=1;persist();return true},rfHas=k=>!!RF&&RF.cur.mods.includes(k),
+    rfMN=l=>l.map(k=>RFM[k][0]).join(', ')||'none',rfBest=()=>save.rift.best[clsId()]||0,
+    rfRng=s=>{let a=s>>>0||1;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}},
+    rfMods=(n,boss,skip=[])=>{const ks=Object.keys(RFM).filter(k=>!skip.includes(k)&&!(boss&&k==='swarm')),o=[];while(o.length<n&&ks.length)o.push(ks.splice((Math.random()*ks.length)|0,1)[0]);return o},
+    rfFloor=(f,prev)=>{const boss=f%5===0,l=STAGES.filter(s=>s!==prev),S=l[(Math.random()*l.length)|0];return {S,boss,mods:rfMods(f<3?1:Math.random()<.5?1:2,boss)}},
+    /* depth scaling: monster level 15+floor, tier (champions) from floor 4 and 10, zombie health +7% and damage taken +4% a floor, loot quality up to +0.25 plus 0.03 a modifier */
+    rfCalc=R=>{if(R.mode==='rift'){const f=R.f;R.t=f<4?0:f<10?1:2;R.lv=15+f;R.hpK=1+.07*(f-1);R.dmK=1+.04*(f-1);R.q=Math.min(.25,.012*f)+.03*R.cur.mods.length+(R.push||0)}
+      else{R.lv=R.cur.S.lv+TIER[R.t][1];R.hpK=R.dmK=1;R.q=.03*R.cur.mods.length}return R};
+  /* the day's run: everything comes from a hash of the local date, so it is the same for every player that day */
+  function rfDay(d=new Date()){const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');let h=2166136261;for(const c of 'hb-daily-'+key){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
+    const r=rfRng(h),S=STAGES[(r()*STAGES.length)|0],t=(r()*3)|0,ks=Object.keys(RFM),mods=[];while(mods.length<2){const k=ks[(r()*ks.length)|0];if(!mods.includes(k))mods.push(k)}return {key,seed:h,S,t,mods}}
+  function rfNew(m){if(m==='daily'){const D=rfDay(),scored=save.rift.dd!==D.key;if(scored){save.rift.dd=D.key;save.rift.ds=0;persist()}return rfCalc({mode:m,f:1,cur:{S:D.S,boss:false,mods:D.mods.slice()},t:D.t,seed:D.seed,scored,day:D.key,vq:[],gl:0,push:0})}
+    return rfCalc({mode:m,f:1,cur:rfFloor(1,null),vq:[],gl:0,push:0,b0:rfBest(),coins:0})}
+  const rfScore=w=>kills+150*((RS?RS.map:1)-1)+(w?1000+2*Math.max(0,900-Math.round(time)):0);
+  function riftStart(m='rift'){if(!rfOpen())return false;RFQ=m;startLevel();return true}
+  /* floor modifiers that change the hero: Glass Cannon is put on and taken off with the floor */
+  function rfSet(){if(RF.gl){W.dmg/=1.6;P.max+=RF.gl;RF.gl=0}if(rfHas('glass')){RF.gl=Math.round(P.max*.4);P.max-=RF.gl;P.hp=Math.min(P.hp,P.max);W.dmg*=1.6}RF.vq=[];if(!rfHas('fog')){scene.fog.near=FOG0[0];scene.fog.far=FOG0[1];$('rfFog').hidden=true}}
+  function rfOff(){scene.fog.near=FOG0[0];scene.fog.far=FOG0[1];$('rfc').hidden=true;$('rfFog').hidden=true}
+  function rfEnd(w){if(!RF||RF.end)return;RF.end=1;if(RF.mode==='daily'){RF.sc=rfScore(w);if(RF.scored){save.rift.ds=Math.max(save.rift.ds,RF.sc);RF.rec=RF.sc>save.rift.db;if(RF.rec)save.rift.db=RF.sc}}else RF.rec=RF.f>RF.b0;persist()}
+  const rfReach=()=>{const k=clsId();if(RF.f>(save.rift.best[k]||0)){save.rift.best[k]=RF.f;persist()}};
+  {const c0=stageCur;stageCur=function(){if(!RF)return c0();const S=RF.cur.S,t=RF.t;return {id:S.id,tier:t,n:(RF.mode==='rift'?'Rift '+RF.f:'Daily')+' · '+S.n,tn:TIER[t][0],lv:RF.lv,S,q:RF.q}}}
+  {const s1=startLevel;startLevel=function(...a){if(RF&&!RF.end)rfEnd(false);rfOff();RF=null;if(!RFQ||!rfOpen()){RFQ=null;return s1(...a)}
+    RF=rfNew(RFQ);let r;if(RF.mode==='daily'){const mr=Math.random;Math.random=rfRng(RF.seed);try{r=s1(...a)}finally{Math.random=mr}}else r=s1(...a);rfSet();if(RF.mode==='rift')rfReach();hud();return r}}
+  {const m1=toMenu;toMenu=function(...a){if(RF&&!RF.end)rfEnd(false);rfOff();RF=null;RFQ=null;return m1(...a)}}
+  {const x0=exClear;exClear=function(...a){if(RF)return;return x0(...a)}}
+  /* per map: Rift floors need 60% of a stage map's kills (Swarm adds 30%), extra drops owed on deeper floors, extra drops owed on deeper floors, boss health, and a line naming the modifiers */
+  {const e0=exMap;exMap=function(...a){const r=e0(...a);if(!RF)return r;const L=lvl,R=RS;
+    if(L.route){const fq=(RF.mode==='rift'?.6:1)*(rfHas('swarm')?1.3:1);if(fq!==1){for(const z of L.route.zones)z.q=Math.round(z.q*fq);for(const d of R.deck)d[0]=Math.max(4,Math.round(d[0]*fq))}
+      if(RF.mode==='rift'){let qt=0;for(const z of L.route.zones)qt+=z.q;for(let n=Math.min(3,(RF.f/4)|0);n>0;n--)R.deck.push([4+((Math.random()*(qt*.9-4))|0),RF.f>8&&Math.random()<.3?'g':'l']);R.deck.sort((p,q)=>p[0]-q[0])}}
+    else{L.boss.hp*=RF.hpK;L.boss.max*=RF.hpK}
+    if(RF.cur.mods.length)pop(P.x,P.z,58,'Modifiers: '+rfMN(RF.cur.mods),'#d9b0ff');return r}}
+  {const t0=exTick;exTick=function(...a){const r=t0(...a);if(RF&&RF.mode==='rift'&&lvl){const L=lvl;if(L.hT&&/^Map \d\/3/.test(L.hT))L.hT=L.hT.replace(/^Map \d\/3/,'Floor '+RF.f);if(L.mk&&/^Warp to/.test(L.mk.tx))L.mk.tx='Warp to floor '+(RF.f+1)}return r}}
+  {const p0=pop;pop=function(x,z,h,t,...a){if(RF&&RF.mode==='rift'&&typeof t==='string'&&/^Map \d\/3/.test(t))t='Floor '+RF.f+(RF.cur.boss?' · Boss':'')+' · '+RF.cur.S.n;return p0(x,z,h,t,...a)}}
+  /* a floor is done when its warp is taken (route floor) or its boss chest is emptied (boss floor): stop on the choice card instead */
+  let rfStep=null;
+  {const n0=exNext;exNext=function(...a){if(!RF||RF.mode!=='rift'||RF.go)return n0(...a);rfDone()};
+    rfStep=()=>{const R=RS;R.map=RF.cur.boss?2:RF.f%2?0:1;$('boss').hidden=true;RF.go=1;try{n0()}finally{RF.go=0}}}
+  {const w1=win;win=function(...a){if(RF&&RF.mode==='rift'&&lvl.crawl&&RS&&RS.ph==='done'&&state==='run'){rfDone();return}const r=w1(...a);if(RF&&RF.mode==='daily'&&state==='win')rfEnd(true);return r}}
+  {const l1=lose;lose=function(...a){const r=l1(...a);if(RF&&state==='lose')rfEnd(false);return r}}
+  {const d0=damage;damage=function(d,...a){if(RF)d*=RF.dmK*(rfHas('heavy')?1.35:1);return d0(d,...a)}}
+  {const h0=hurt;hurt=function(z,d,...a){const al=z.hp>0,r=h0(z,d,...a);if(al&&z.hp<=0&&rfHas('vol')&&RF.vq.length<20&&Math.random()<.3){RF.vq.push({x:z.x,z:z.z,t:.8});wave(z.x,z.z,34,'#ff8a2b',.8)}return r}}
+  /* every frame of a Rift or daily run: new zombies get the depth and modifier changes once (z.rf), Regrowth, Bloodless, the Volatile bursts and the fog (scene fog past the hero plus a screen veil around him) */
+  {const u0=update;update=function(dt,...a){if(state==='rfc')return;if(!RF||state!=='run')return u0(dt,...a);const h=P.hp,r=u0(dt,...a);if(!RF||!lvl)return r;
+    if(rfHas('dry')&&P.hp>h&&h>0)P.hp=h;
+    const k=RF.hpK*(rfHas('hides')?1.5:1),fr=rfHas('frenzy'),gi=rfHas('gild'),rg=rfHas('regrow')?.03*dt:0;
+    for(const z of zs){if(z.hp<=0)continue;if(!z.rf){z.rf=1;if(gi&&z.idle&&z.pk&&!z.el&&!z.ch&&!z.pk.rfg){z.pk.rfg=1;if(!zs.some(o=>o.pk===z.pk&&o.ch)&&Math.random()<.6)exChamp(z,Math.max(1,RF.t))}if(k!==1){z.hp*=k;z.max*=k}if(fr)z.spd*=1.3}else if(rg&&z.hp<z.max)z.hp=Math.min(z.max,z.hp+z.max*rg)}
+    if(RF.vq.length){for(const q of RF.vq){q.t-=dt;if(q.t<=0){boom(q.x,q.z,18,false);if((P.x-q.x)**2+(P.z-q.z)**2<36*36)damage(9)}}RF.vq=RF.vq.filter(q=>q.t>0)}
+    if(rfHas('fog')){const d=Math.hypot(cam.position.x-P.x,cam.position.y,cam.position.z-P.z),w=stage.clientWidth,h=stage.clientHeight,m=Math.min(w,h),[x,y]=screen(P.x,10,P.z,w,h),e=$('rfFog');scene.fog.near=d+250;scene.fog.far=d+1100;
+      e.hidden=false;e.style.background=`radial-gradient(circle at ${x|0}px ${y|0}px,transparent ${m*.24|0}px,#${sky.getHexString()}ee ${m*.56|0}px)`}
+    return r}}
+  /* the choice card between floors */
+  fx.insertAdjacentHTML('afterbegin','<div id="rfFog" hidden style="position:absolute;inset:0"></div>');
+  $('end').insertAdjacentHTML('afterend','<div class="ov" id="rfc" hidden><div class="card"><h2 id="rfcT"></h2><p id="rfcX"></p><div id="rfcB"></div></div></div>');
+  document.head.insertAdjacentHTML('beforeend','<style>#rfc .card{width:min(600px,100%)}#rfcX{font-size:15px;line-height:1.4;color:#d3d9e4}#rfcX b{color:#d9b0ff}#rfcB{display:grid;gap:8px}#rfc .sk kbd{margin-left:auto;align-self:center}</style>');
+  function rfDone(){const R=RS;state='rfc';joy=null;joyPaint();for(const k in keys)keys[k]=0;const c=10+4*RF.f;runC+=c;RF.coins+=c;RF.nxt=rfFloor(RF.f+1,RF.cur.S);RF.ex=rfMods(1,RF.nxt.boss,RF.nxt.mods)[0];sfx.good();rfCard(c)}
+  function rfCard(c){const N=RF.nxt,f=RF.f+1,b=$('rfcB'),opt=[['Press on',RF.ex?'Add <b>'+RFM[RF.ex][0]+'</b> to floor '+f+' ('+RFM[RF.ex][1].toLowerCase().replace(/\.$/,'')+'). Better loot there.':'Better loot on floor '+f+'.'],
+      ['Patch up','Heal half your health now ('+Math.ceil(P.hp)+' / '+P.max+').'],['Gamble','Roll new modifiers for floor '+f+'. You see them when it starts.']];
+    $('rfcT').textContent='Floor '+RF.f+' cleared';
+    $('rfcX').innerHTML='+'+c+' coins. Next: <b>floor '+f+'</b> · '+N.S.n+(N.boss?' · boss: '+(BOSSN[N.S.boss]||'boss'):'')+' · monster level '+(15+f)+'.<br>Modifiers: <b>'+rfMN(N.mods)+'</b>'+(N.mods.length?' ('+N.mods.map(k=>RFM[k][1]).join(' ')+')':'');
+    b.textContent='';opt.forEach(([n,d],i)=>{const e=document.createElement('button');e.className='sk';e.innerHTML='<div><strong>'+n+'</strong><span>'+d+'</span></div><kbd>'+(i+1)+'</kbd>';e.addEventListener('click',()=>{audio();rfPick(i)});b.appendChild(e)});
+    $('rfc').hidden=false;b.firstChild.focus({preventScroll:true})}
+  function rfPick(i){if(state!=='rfc'||!RF)return;const N=RF.nxt;RF.push=0;if(i===0){if(RF.ex)N.mods.push(RF.ex);RF.push=.08}else if(i===1){const hh=Math.round(Math.min(P.max-P.hp,P.max*.5));P.hp+=hh;if(hh>0)pop(P.x,P.z,46,'Patched up +'+hh+' health','#7dff9a')}else N.mods=rfMods(Math.random()<.5?1:2,N.boss);
+    $('rfc').hidden=true;RF.f++;RF.cur=N;RF.nxt=null;rfCalc(RF);rfSet();state='run';rfStep();rfReach();try{last=performance.now()}catch(e){}hud()}
+  addEventListener('keydown',e=>{if(state==='rfc'&&'123'.includes(e.key)){const b=$('rfcB').children[+e.key-1];if(b){e.preventDefault();b.click()}}});
+  /* the end card speaks Rift and daily */
+  {const s1=showEnd;showEnd=function(w,rw,...a){const r=s1(w,rw,...a);if(!RF)return r;const cp=$('endStats').querySelectorAll('.cp');
+    if(RF.mode==='rift'){const b=rfBest();$('endTitle').textContent='The Rift took you';if(cp[2])cp[2].innerHTML=icon('ui','portal')+'<b>'+RF.f+'</b>floor';
+      $('endTxt').textContent='You fell on floor '+RF.f+' ('+RF.cur.S.n+'). '+(RF.rec?'New best for '+CLS[clsId()].n+'!':'Best for '+CLS[clsId()].n+': floor '+b+'.')+' '+kills+' zombies down. +'+rw+' coins, and you keep the gear you picked up.';$('next').innerHTML=icon('ui','play')+'Rift again'}
+    else{$('endTitle').textContent=w?'Daily run cleared!':'Daily run over';$('endTxt').textContent='Score '+RF.sc+(RF.scored?(RF.rec?': a new best daily!':'. Best daily: '+save.rift.db+'.'):' (practice, not scored). Today\'s score: '+save.rift.ds+'.')+' '+kills+' zombies down. +'+rw+' coins.';$('next').innerHTML=icon('ui','play')+'Practice again'}
+    return r}}
+  /* the pause card names the floor, not "map n of 3" */
+  new MutationObserver(()=>{if(RF&&RF.mode==='rift'&&!$('pause').hidden){const e=$('psTxt');e.textContent=e.textContent.replace(/^Map \d\/3 · /,'')}}).observe($('pause'),{attributes:true,attributeFilter:['hidden']});
+  /* lobby: two more tiles in the stage list, with their own detail and Play buttons */
+  function rfLobby(){if(tab!=='stage'||state!=='menu')return;const box=$('opts'),n0=box.children.length,sub=$('sub'),ac=$('acts'),D=$('menuTxt'),op=rfOpen(),bf=rfBest(),dy=rfDay(),dd=save.rift.dd===dy.key,last=STAGES[STAGES.length-1];
+    el(box,'opt rft'+(sel==='rift'?' on':''),tile(tf(icon('ui',op?'portal':'lock',op?'#b07aff':'#7d869c')),'The Rift',op?(bf?'Best floor '+bf:'Endless floors'):'Locked'),()=>{sel='rift'});
+    el(box,'opt rft'+(sel==='daily'?' on':''),tile(tf(icon('ui',op?'star':'lock',op?'#ffc23d':'#7d869c'),0,op&&!dd?bdg('new'):''),'Daily run',op?(dd?'Today: '+save.rift.ds:'Not played today'):'Locked'),()=>{sel='daily'});
+    /* once open they come first in the list */
+    if(op)for(const b of [...box.children].slice(n0).reverse())box.prepend(b);
+    if(sel!=='rift'&&sel!=='daily')return;for(const b of box.children)if(!b.classList.contains('rft'))b.classList.remove('on');sub.textContent='';ac.textContent='';
+    const act=(l,fn,dis,alt)=>el(ac,'ab'+(alt?' nb':''),l,fn,dis),lk=op?'':row(icon('ui','lock'),'Clear '+last.n+' on any tier to open it.');
+    if(sel==='rift'){const bs=Object.keys(CLS).filter(k=>save.rift.best[k]).map(k=>row(icon('cls',k,CLS[k].col),CLS[k].n+': best floor '+save.rift.best[k])).join('');
+      D.innerHTML=dHead(tf(icon('ui','portal'),'#b07aff'),'The Rift',op?'Endless floors · '+(bf?'your best: floor '+bf:'no record yet'):'Locked')+note('One map per floor, from any stage. Every 5th floor is a boss. Each floor rolls 1 or 2 modifiers, and zombies get tougher the deeper you go, as does the loot. Between floors choose: press on for better loot, patch up, or gamble on new modifiers.')+lk+bs+row(icon('ui','star'),'Modifiers: '+Object.values(RFM).map(m=>m[0]).join(', '));
+      act(icon('ui','play')+'Enter the Rift',()=>riftStart('rift'),!op)}
+    else{D.innerHTML=dHead(tf(icon('ui','star'),'#ffc23d'),'Daily run · '+dy.key,op?dy.S.n+' · '+TIER[dy.t][0]+' · monster level '+(dy.S.lv+TIER[dy.t][1]):'Locked')+note('The same stage, maps and modifiers for everyone today. Your first run each day is scored: kills, maps reached, and a bonus for clearing it fast. After that you can practice.')+lk+
+        row(icon('ui','star'),'Modifiers: '+dy.mods.map(k=>RFM[k][0]+' ('+RFM[k][1].replace(/\.$/,'')+')').join(', '))+row(icon('obj','boss'),'Boss: '+(BOSSN[dy.S.boss]||'?'))+row(icon('ui','level'),dd?'Today\'s score: '+save.rift.ds:'Scored run not played yet')+(save.rift.db?row(icon('ui','check'),'Best daily score: '+save.rift.db):'');
+      act(icon('ui','play')+(dd?'Practice (not scored)':'Play the daily'),()=>riftStart('daily'),!op)}
+    D.dataset.k='cls'}
+  {const p1=paintMenu;paintMenu=function(...a){const r=p1(...a);try{rfLobby()}catch(e){}return r}}
+  /* ---------- end Rift mode and the daily run ---------- */
 requestAnimationFrame(loop);
 }
 }
