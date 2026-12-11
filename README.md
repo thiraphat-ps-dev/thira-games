@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Hex Hop | [`games/hex-hop/`](games/hex-hop/) | Hexagon stack sorting: drag a stack of coloured tiles onto an empty hexagon; tiles that match the top of a neighbouring stack hop across, and ten of one colour in a row pop. Clear the level's tile count before the board jams. Endless levels with more colours and smaller boards, one smash and one swap per level. 2D canvas. |
 | Tower Tally | [`games/tower-tally/`](games/tower-tally/) | Number-tower puzzle: a small knight raids goblin towers one room at a time. Beat anything with a smaller number and add its power to yours; potions add, crystals double, ghosts subtract or halve, so the order matters. Endless generated levels that can always be finished, stars for ending on the highest possible power. 2D canvas. |
 | Mow Rush | [`games/mow-rush/`](games/mow-rush/) | Lawn mowing game: drive a mower straight where you point and cut thick swaying grass down to light and dark stripes. Every blade pays, non-stop fresh grass builds a combo up to x5, coins hide in the grass, and trees, gnomes and a dog get in the way. Upgrades turn the push mower into a ride-on and a tractor. Endless lawns: backyard, park, golf course, stadium. 3D (Three.js). |
 | Timber Rush | [`games/timber-rush/`](games/timber-rush/) | Chop trees, carry a tower of logs, build a campfire, cabin, bridge and house before winter. Sell logs for coins to upgrade your bag and axe, and hire helpers. 3D (Three.js). |
