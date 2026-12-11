@@ -3624,12 +3624,12 @@ const bstBoss=()=>BOSSN.map((n,i)=>'B'+i),bstN=k=>k[0]==='B'?BOSSN[+k.slice(1)]:
   bstIc=(k,dark)=>{const s=k[0]==='B'?icon('obj','boss',(ZB[+k.slice(1)]||{}).gl||'#ff5a4a'):icon('mon',k);return dark?s.replace('class="ic"','class="ic bsh"'):s},
   bstNum=n=>n>=1e4?Math.floor(n/1e3)+'k':''+n,
   /* the stages a type turns up in: the stage list (and the Juggernaut flag); bruisers come to every stage, halves with twins, egg sacs and bosses with their boss stage */
-  bstWhere=k=>STAGES.filter(s=>k[0]==='B'?s.boss===+k.slice(1):k==='e'||s.mons.includes(k)||(k==='a'&&s.jug)||(k==='m'&&s.mons.includes('t'))||(k==='q'&&s.boss===1)).map(s=>s.n);
+  bstWhere=k=>STAGES.filter(s=>k[0]==='B'?s.boss===+k.slice(1):k==='e'||s.mons.includes(k)||(s.mx||[]).includes(k)||(k==='a'&&s.jug)||(k==='m'&&s.mons.includes('t'))||(k==='q'&&s.boss===1)).map(s=>s.n);
 function bstMenu(box,sub,act){const ML=bstList(),BL=bstBoss(),seen=L=>L.filter(k=>bstK(k)>0).length;
   sub.className='tools';for(const [v,n,c] of [['mon','Monsters',seen(ML)+'/'+ML.length],['boss','Bosses',seen(BL)+'/'+BL.length],['stg','Stages','']])el(sub,'fl'+(bstV===v?' on':''),`<em>${n}${c?' · '+c:''}</em>`,()=>{bstV=v;sel=null});
   if(bstV==='stg'){const k=STAGES.some(s=>s.id===sel)?sel:stageCur().id;
     for(const s of STAGES){const op=stgOpen(s);el(box,'opt'+(k===s.id?' on':''),tile(tf(icon('ui',op?'map':'lock',op?'#ff9d2e':'#7d869c')),s.n,op?'Lv '+s.lv:'Locked'),()=>sel=s.id)}
-    const s=STAGES.find(q=>q.id===k),op=stgOpen(s),ms=s.mons.filter((q,i,a)=>a.indexOf(q)===i).concat(s.jug?['a']:[]),bk='B'+s.boss,met=ms.filter(q=>bstK(q)>0);
+    const s=STAGES.find(q=>q.id===k),op=stgOpen(s),ms=s.mons.filter((q,i,a)=>a.indexOf(q)===i).concat(s.jug?['a']:[],s.mx||[]),bk='B'+s.boss,met=ms.filter(q=>bstK(q)>0);
     return dHead(tf(icon('ui',op?'map':'lock',op?'#ff9d2e':'#7d869c')),s.n,'Stage '+(STAGES.indexOf(s)+1)+' of '+STAGES.length+' · '+TH[s.th].n)+(op?`<p class="dd blo">${BLORE[s.id]}</p>`:note('Clear the stage before it to open this page.'))
       +row(icon('mon','w'),'Monsters met: '+met.length+' of '+ms.length+(ms.length?' · '+ms.map(q=>bstK(q)?bstN(q):'???').join(', '):''))+row(icon('obj','boss'),'Boss: '+(bstK(bk)?bstN(bk)+' · beaten x'+bstNum(bstK(bk)):'???'))}
   const L=bstV==='boss'?BL:ML,k=L.includes(sel)?sel:L[0];
@@ -5788,7 +5788,7 @@ function render(dt){
     /* a type with only a few in view stays in one pool set (6 draws, not 12): the full model while one of them is near the hero, else the far one (decided on last frame's counts) */
     if(V.nT>16){if(dq>q0){const l=V.L;if(dq>q1&&l[1])V=l[1];else{V=l[0];n1++}}else n0++}else{if(dq<=q0)V.nc++;if(V.np)n0++;else{V=V.L[0];n1++}}
     col.setRGB(1,1,1);if(z.g)col.setRGB(1.5,1,.5);if(z.t==='e')col.setRGB(1.5,.62,.55);else if(z.ch)col.setRGB(1.7,1.3,.45);else if(z.t==='x'){const q=1+.35*Math.sin(t*12+z.ph);col.setRGB(q,q,q)}if(z.slow>0)col.multiply(ICEK);if(z.hit>0)col.addScalar(z.hit*1.6);
-    if(z.fast>0){col.r*=1.5;col.g*=.7;col.b*=.7}if(z.t==='m')col.b*=1.3;zPose(z,d,V,S,t,state==='run'?dt:0);{const i=V.n;zPut(V,S,col);if(shOn&&dq<shQ&&V.n>i)zSh(V,i)}}
+    if(z.fast>0){col.r*=1.5;col.g*=.7;col.b*=.7}if(z.t==='m')col.b*=1.3;if(HXT){const f=HXT[z.t];if(f)f(z,col,t)}zPose(z,d,V,S,t,state==='run'?dt:0);{const i=V.n;zPut(V,S,col);if(shOn&&dq<shQ&&V.n>i)zSh(V,i)}}
   /* the full-model ring breathes so about zB[0] zombies wear the full model, and the middle ring so about zB[1] wear the first far model; both are capped in screen terms */
   {const m0=150/vk,m1=300/vk;zR0=n0>zB[0]?Math.max(zRm,zR0-5):n0<zB[0]*.85?Math.min(m0,zR0+2.5):Math.min(m0,zR0);zR1=Math.max(zR0+30,n1>zB[1]?zR1-6:n1<zB[1]*.85?Math.min(m1,zR1+3):Math.min(m1,zR1))}
   for(const q of dead){q.t+=dt;const d=ZT[q.ty],S=d.vs*(q.sz||1),dq=((q.x-hx)**2+(q.z-hz)**2)/(S*S),V0=ZV[ZM[q.ty]||q.ty],V=V0.nT>16?dq>q0?dq>q1&&V0.L[1]?V0.L[1]:V0.L[0]:V0:V0.np?V0:V0.L[0],k=zFall(q,S,q.t);col.setRGB(1,1,1).addScalar(q.t<.16?.9*(1-q.t/.16):-Math.min(.3,(q.t-.16)*.6));{const i=V.n;zPut(V,S*k,col);if(shOn&&dq<shQ&&V.n>i)zSh(V,i)}}
@@ -6242,7 +6242,7 @@ function exClean(){const R=RS;if(!R)return;for(const m of R.om)if(m)scene.remove
   const zSh=inst(BLOB,MB('#0b0a10',{transparent:true,opacity:.3,depthWrite:false}),MAXZ,false),
     zRg=inst(SHOCK,new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75,depthWrite:false,blending:T.AdditiveBlending,fog:false}),MAXZ,false);
   zRg.instanceColor=new T.InstancedBufferAttribute(new Float32Array(MAXZ*3),3);
-  const TC={x:'#ff8a2b',s:'#9cff4a',o:'#c8ff5a',b:'#b07aff',g:'#6ab8ff',k:'#ffd23d',h:'#ff6ad0',n:'#9a8aff',l:'#ff5a4a',t:'#ff9a6a',u:'#d9b877',e:'#ff3b2b',a:'#ff3b2b'},TCc={};for(const k in TC)TCc[k]=new T.Color(TC[k]);
+  const TC={x:'#ff8a2b',s:'#9cff4a',o:'#c8ff5a',b:'#b07aff',g:'#6ab8ff',k:'#ffd23d',h:'#ff6ad0',n:'#9a8aff',l:'#ff5a4a',t:'#ff9a6a',u:'#d9b877',e:'#ff3b2b',a:'#ff3b2b',d:'#ff6a3a',j:'#ff7a1a',p:'#ff2a2a',z:'#c0c8d8',Q:'#d0a0ff',W:'#7ff0ff',K:'#ffd23d',I:'#a0b4c8'},TCc={};for(const k in TC)TCc[k]=new T.Color(TC[k]);
   const hRing=mk(new T.RingGeometry(.88,1,28).rotateX(-Math.PI/2),MB('#7fe6ff',{transparent:true,opacity:.7,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.6,s:15,cast:false}),
     hTick=mk(CONE,MB('#bff4ff',{transparent:true,opacity:.9,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.8,cast:false});hTick.rotation.order='YXZ';hTick.scale.set(2.6,4.4,1.2);
   scene.add(hRing,hTick);hRing.visible=hTick.visible=false;
@@ -6307,7 +6307,7 @@ function exClean(){const R=RS;if(!R)return;for(const m of R.om)if(m)scene.remove
     /* shadows, threat rings and the hero marker */
     let i=0,j=0;const sm=zSh.instanceMatrix.array,rm=zRg.instanceMatrix.array,rc=zRg.instanceColor.array;
     if(on)for(const z of zs){if(z.hp<=0)continue;const D=ZT[z.t],r=z.r*1.25;let o=i*16;sm.fill(0,o,o+16);sm[o]=r;sm[o+5]=1;sm[o+10]=r;sm[o+12]=z.x;sm[o+13]=1.05;sm[o+14]=z.z;sm[o+15]=1;i++;
-      const c=TCc[z.t];if(c&&j<MAXZ){const pu=z.t==='x'?.15*Math.sin(t*14+(z.ph||0)):.06*Math.sin(t*4+z.x*.1),R2=z.r*1.9*(1+pu);o=j*16;rm.fill(0,o,o+16);rm[o]=R2;rm[o+5]=1;rm[o+10]=R2;rm[o+12]=z.x;rm[o+13]=1.3;rm[o+14]=z.z;rm[o+15]=1;rc[j*3]=c.r;rc[j*3+1]=c.g;rc[j*3+2]=c.b;j++}}
+      const c=TCc[z.t];if(c&&j<MAXZ&&!z.ck){const pu=z.t==='x'?.15*Math.sin(t*14+(z.ph||0)):.06*Math.sin(t*4+z.x*.1),R2=z.r*1.9*(1+pu);o=j*16;rm.fill(0,o,o+16);rm[o]=R2;rm[o+5]=1;rm[o+10]=R2;rm[o+12]=z.x;rm[o+13]=1.3;rm[o+14]=z.z;rm[o+15]=1;rc[j*3]=c.r;rc[j*3+1]=c.g;rc[j*3+2]=c.b;j++}}
     let ci=0;if(on)for(const z of zs){if(z.hp<=0||!z.ch||ci>=64)continue;const D=ZT[z.t],S=D.vs*(z.sz||1),y=(D.top||36)*S+6+Math.sin(t*3+z.x)*1.2;dmy.rotation.set(0,t*1.5+z.x,0);dmy.position.set(z.x,y,z.z);dmy.scale.setScalar(.9+.3*S);dmy.updateMatrix();chC.setMatrixAt(ci,dmy.matrix);
       dmy.rotation.set(0,0,0);dmy.position.set(z.x,1.2,z.z);dmy.scale.set(z.r*6*(1+.12*Math.sin(t*5+z.z)),1,z.r*6*(1+.12*Math.sin(t*5+z.z)));dmy.updateMatrix();chA.setMatrixAt(ci++,dmy.matrix)}
     chC.count=chA.count=ci;chC.instanceMatrix.needsUpdate=chA.instanceMatrix.needsUpdate=true;
@@ -7056,6 +7056,289 @@ document.head.insertAdjacentHTML('beforeend','<style>'
     t=$('hTime'),gE=$('hGoal');if(t.textContent!==L.hT)t.textContent=L.hT;if(gE.textContent!==g)gE.textContent=g;$('hBar').style.width=svNP()*100+'%';
   if(!$('boss').hidden){const n=(B.on&&B.hp>0?B.nm:e&&e.bs?'Horde Champion':$('hBossN').textContent.split(' · ')[0])+' · '+tl,el=$('hBossN');if(el.textContent!==n)el.textContent=n}
   return r}}
+/* ---------- the bigger horde: eight new monster types, horde events, the Blood Moon ----------
+   Self-contained: wraps zAI, zHit, zDie, zFrame, zReset, svType, svOne, svSp, svSwarm, svTick and render.
+   d Ghoul hound: a low four-legged runner that comes in packs, faster than a walking hero, and pounces from close.
+   j Torchbearer: on fire; leaves burning patches where it walks and bursts into a ring of fire when it falls.
+   p Powder keg: carries a keg on its back. Killed, it blows a moment later (marked) and takes the crowd round it with it, other kegs too (chain reaction);
+     next to the hero it lights its own fuse. The blast also hurts the hero and the boss.
+   z Rammer: holds a steel plow in front, marks a long lane and charges down it, throwing zombies aside and knocking the hero back; stuck in a wall it is stunned.
+   Q Hookman: hangs back, swings a chain hook (the lane shows first) and drags a hooked hero to it. Dash or jump through the hook.
+   W Wraith: drifts through walls and the crowd, blinks in close (the spot is marked) and cannot be hit while it blinks.
+   K Houndmaster: keeps its distance and whistles a hound pack in from the edge every few seconds. Kill it to stop the packs.
+   I Ironclad: riveted plate shrugs off small hits (big hits go through); at half health the plate cracks and it speeds up.
+   Events (on the minute, between the bosses): ring, stampede, elite pack, hound packs, wall of the dead, mini-boss, powder ring, ghost tide, rammer herd, iron phalanx;
+   from 5:30 a smaller one on every half minute (flank, ambush, a pack ahead). Blood Moon at 7:30, 12:30, 17:30 (then every 5 minutes): a minute of a bigger, faster horde.
+   Clearing an event's crowd, a long keg chain and a Blood Moon pay out gems and coins. */
+Object.assign(ZT,{d:{n:'Ghoul hound',vs:1.25,hp:.45,spd:44,r:5,s:.7,dm:5,xp:1,top:24},j:{n:'Torchbearer',vs:1,hp:1.6,spd:27,r:5.2,s:1.1,dm:12,xp:3,top:42},
+  p:{n:'Powder keg',vs:1.05,hp:1.7,spd:21,r:6.2,s:1.2,dm:10,xp:3,top:38},z:{n:'Rammer',vs:1.5,hp:9,spd:17,r:10,s:2.4,dm:22,xp:8,top:38},
+  Q:{n:'Hookman',vs:1.05,hp:1.8,spd:23,r:5.4,s:1.1,dm:9,xp:4,top:40},W:{n:'Wraith',vs:1,hp:1.1,spd:30,r:5,s:.9,dm:13,xp:3,top:40},
+  K:{n:'Houndmaster',vs:1.15,hp:3.2,spd:22,r:6.4,s:1.3,dm:12,xp:6,top:42},I:{n:'Ironclad',vs:1.5,hp:7,spd:18,r:9.5,s:2.6,dm:20,xp:7,top:38}});
+Object.assign(BTIP,{d:'Comes in packs and outruns you on foot, then pounces from close. Weak alone: sweep the pack before it surrounds you.',
+  j:'Leaves burning patches where it walks and bursts into a ring of fire when it falls. Do not fight in its trail.',
+  p:'Kill it in a crowd: a moment later the keg blows (the ring shows) and takes the zombies round it, other kegs too. Next to you it lights its own fuse, so step away.',
+  z:'Marks a long lane and charges down it, throwing zombies aside. Step out of the lane; one that hits a wall is stunned and takes more damage.',
+  Q:'Swings a chain hook down a marked lane and drags you to it. Step aside, or dash or jump through the hook.',
+  W:'Drifts through walls and blinks in close; the spot is marked and it cannot be hit while it blinks. Keep moving.',
+  K:'Whistles a hound pack in from the edge every few seconds. Find it behind the pack and kill it to stop the packs.',
+  I:'Plate shrugs off small hits; big hits go through. At half health the plate cracks and it comes faster.'});
+{const ic=ICD.mon,cp=(k,c)=>c+ic[k].slice(6);Object.assign(ic,{d:cp('c','8a5a3a'),j:cp('w','ff7a1a'),p:cp('x','c0392b'),z:cp('b','7d8590'),Q:cp('w','a08a5a'),W:cp('h','7ff0ff'),K:cp('w','5a3a2a'),I:cp('b','8d96a3')})}
+/* where each type lives: the map's own list, in the order they join (2:30, then every 70 seconds); after 11:00 any of them may turn up anywhere */
+const HXM={lot:['d','p','K'],site:['j','p','I','z'],market:['d','j','W','Q'],dock:['W','Q','d','K'],rail:['z','p','I','d'],scrap:['j','p','z','I','Q'],roof:['W','K','d','Q'],depot:['d','j','z','W','I','K']},
+  HXALL=['d','j','p','Q','W','z','I','K'],HXCAP={d:8,j:2,p:5,Q:3,W:5,z:1.5,I:2,K:1},HXKR=64,HXRL=340,HXHL=230;
+for(const S of STAGES)S.mx=HXM[S.id]||[];
+/* ---- models ---- */
+/* ghoul hound: a skinned dog-thing on the zombie rig: the chest is its barrel body (the pose lays it flat), arms are its front legs, a raised head with a long jaw */
+zdef('d','hound',()=>{const Z=zP(),K='#8a5a46',KD=dk(K,.68),BL='#b98a6e',EY=GLW('#ff4a2a');
+  Z.c.cbox(-5,20,-5,4,46,4,K,2,1).paint(-4,24,4,3,44,4,BL).paint(1,32,-5,4,37,-5,GORE).paint(-5,40,-2,-5,43,1,GORE).box(-1,12,-3,0,21,-2,KD).box(-1,8,-4,0,11,-3,KD);
+  for(const y of [29,33,37,41])Z.c.box(-6,y,-3,-6,y+1,3,BONE).box(5,y,-3,5,y+1,3,BONE);for(const y of [27,35,43])Z.c.box(-1,y,-8,0,y+1,-6,BONE);
+  Z.h.cbox(-4,46,-1,3,54,6,K,1).box(-3,47,7,2,50,12,KD).paint(-3,50,7,2,50,12,K).set(-1,49,12,'#1c1416').set(0,49,12,'#1c1416').box(-3,43,6,2,45,11,KD).paint(-3,45,6,2,45,11,'#2b1a24')
+    .box(-3,46,8,-3,46,11,BONE).box(2,46,8,2,46,11,BONE).set(-1,46,12,BONE).set(0,46,12,BONE).box(-3,51,7,-2,52,7,EY).box(1,51,7,2,52,7,EY).box(-4,55,0,-3,58,1,KD).box(2,55,0,3,58,1,KD).paint(-4,53,-1,3,54,6,KD);
+  zsym(Z,'a',g=>{g(-7,22,-2,-4,44,1,K);g(-7,22,-2,-4,27,1,KD,'paint');g(-7,36,1,-4,40,1,GORE,'paint');g(-7,20,-2,-4,21,4,KD);g(-7,20,5,-7,20,6,BONE);g(-5,20,5,-5,20,6,BONE)});
+  zsym(Z,'l',g=>{g(-6,10,-3,-2,21,2,K);g(-6,10,-3,-2,12,2,KD,'paint');g(-5,2,-5,-3,10,-2,KD);g(-6,0,-4,-2,1,2,KD);g(-6,0,3,-6,0,4,BONE);g(-3,0,3,-3,0,4,BONE)})},{cap:420,rig:{hip:22,neck:[0,47,2],sh:[5.5,43,0],leg:3.5}});
+/* torchbearer: charred skin split by glowing cracks, its head on fire, a burning torch held high */
+zdef('j','torch',()=>{const Z=zP(),K='#3d322c',KD=dk(K,.7),CR=GLW('#ff6a1a'),EM=GLW('#ffb02a'),HOT=GLW('#fff0a0'),RG='#5a3a2a';
+  Z.c.cbox(-7,34,-4,6,37,3,'#2b2320',1,1).cbox(-8,38,-4,7,57,3,K,1,1).paint(-8,44,-4,7,46,3,RG).paint(-6,40,3,-5,53,3,CR).paint(2,47,3,3,56,3,CR).paint(-3,49,3,1,49,3,CR).paint(-2,38,-4,1,55,-4,CR).paint(4,40,-4,5,44,-4,EM).box(-2,58,-1,1,59,2,KD);
+  zHead(Z.h,K,null,'#ffd23d');Z.h.paint(-5,63,6,-4,68,6,CR).box(-6,72,-5,5,74,4,CR).box(-5,75,-4,4,77,3,EM).box(-3,78,-3,2,80,2,EM).box(-1,81,-1,0,83,0,HOT).box(-5,75,1,-4,78,2,HOT);
+  zsym(Z,'a',(g,V,sx)=>{zArm(g,-14,-9,57,24,K,RG,50,2);g(-14,30,1,-13,40,1,CR,'paint');if(sx>0){g(-12,6,0,-11,24,1,'#6b4a2e');g(-14,-2,-2,-9,5,3,CR);g(-13,0,-1,-10,4,2,EM);g(-12,-5,0,-11,-3,1,HOT)}});
+  zsym(Z,'l',g=>{zLeg(g,-6,-1,'#3a2a22','#1c1614');g(-5,10,2,-4,22,2,CR,'paint')})},{cap:120,tn:[ZTM]});
+/* powder keg: a hunched miner with a big red keg strapped on its back, hazard bands and a lit fuse on top */
+zdef('p','keg',()=>{const Z=zP(),K='#9fb07a',OV='#4a5a6a',RD='#c0392b',RDD=dk(RD,.7),YL='#ffd23d',FU=GLW('#ffe45c'),HOT=GLW('#fff0a0');
+  Z.c.cbox(-7,34,-4,6,37,3,'#3a3f4a',1,1).cbox(-8,38,-4,7,56,3,OV,1,1).paint(-5,50,3,4,56,3,K).paint(-8,52,-4,-6,56,3,'#2b2320').paint(5,52,-4,7,56,3,'#2b2320').box(-2,57,-1,1,58,2,dk(K,.75))
+    .cbox(-12,40,-19,11,67,-5,RD,3).paint(-12,47,-19,11,48,-5,YL).paint(-12,59,-19,11,60,-5,YL).paint(-12,41,-19,11,42,-5,RDD).paint(-12,66,-19,11,67,-5,RDD);
+  for(let x=-10;x<11;x+=4)Z.c.paint(x,47,-19,x+1,48,-19,'#1c1614').paint(x,59,-19,x+1,60,-19,'#1c1614').paint(-12,47,-19+(x+10)/2|0,-12,48,-18+(x+10)/2|0,'#1c1614').paint(11,59,-19+(x+10)/2|0,11,60,-18+(x+10)/2|0,'#1c1614');
+  Z.c.box(-9,68,-16,8,68,-8,'#7a2a22').box(-1,69,-13,0,73,-12,'#3a2f2a').box(-2,74,-14,1,75,-11,FU).set(-1,76,-13,HOT).set(0,76,-12,HOT);
+  zHead(Z.h,K,'#5a4a3a','#ff5a4a');Z.h.box(-6,66,6,5,67,6,'#2b2320').box(-5,66,7,-3,67,7,GLW('#9fe8ff')).box(2,66,7,4,67,7,GLW('#9fe8ff'));
+  zsym(Z,'a',g=>{zArm(g,-14,-9,57,26,K,OV,48,2)});zsym(Z,'l',g=>{zLeg(g,-6,-1,OV,'#2b2320')})},{cap:120,tn:[ZTM]});
+/* rammer: a hulk behind a riveted steel plow with hazard stripes, horned helmet, gauntlets */
+zdef('z','ram',()=>{const Z=zP(),K='#8aa08a',KD=dk(K,.7),ST='#7d8590',SD='#5d6672',RU='#8a5a3a',YL='#ffd23d',BK='#22252b';
+  Z.c.cbox(-9,34,-5,8,41,4,'#4a4038',1,1).cbox(-14,42,-8,13,59,7,K,2,1).paint(-14,48,-8,13,50,7,'#3a2f2a').paint(-6,51,7,5,57,7,KD).paint(-14,52,-8,-10,58,7,GORE)
+    .cbox(-19,28,11,18,58,14,ST,2).paint(-17,30,14,-8,40,14,RU).paint(6,44,14,15,50,14,RU).paint(-19,53,14,18,55,14,YL).paint(-19,31,14,18,32,14,YL);
+  for(let x=-17;x<18;x+=6)Z.c.paint(x,53,14,x+2,55,14,BK).paint(x+2,31,14,x+4,32,14,BK);for(const x of [-15,-8,0,7,14])Z.c.set(x,42,14,'#c9ced6').set(x,36,14,'#c9ced6');
+  for(const x of [-15,-5,5,14])Z.c.box(x,40,15,x+1,42,18,BONE);
+  zHead(Z.h,K,null,'#ff5a4a',{x:-6,y:58,w:12,h:11,z:-3,d:12});Z.h.cbox(-7,66,-4,6,70,9,ST,1).paint(-7,66,9,6,66,9,SD).box(-10,68,2,-8,70,4,BONE).box(-11,71,3,-10,75,4,BONE).box(7,68,2,9,70,4,BONE).box(9,71,3,10,75,4,BONE);
+  zsym(Z,'a',g=>{g(-22,30,-4,-14,58,4,K);g(-22,50,-5,-13,59,5,ST);g(-22,50,-5,-13,50,5,SD,'paint');g(-23,22,-5,-13,33,5,SD);g(-23,22,-5,-13,23,5,ST,'paint');for(const k of [0,3,6,9])g(-22+k,20,2,-22+k,21,4,BONE)});
+  zsym(Z,'l',g=>{g(-9,4,-4,-1,33,3,'#4a4038');g(-9,8,-5,0,18,4,SD);g(-9,17,-5,0,18,4,ST,'paint');g(-9,0,-4,-1,5,7,BK);g(-9,0,-4,-1,0,7,'#111418','paint')})},
+  {cap:60,rig:{neck:[0,57,3],sh:[17,53,0],leg:5}});
+/* hookman: tall and thin under a stitched sack hood, a stained butcher's apron, a chain and hook hanging from one hand */
+zdef('Q','hook',()=>{const Z=zP(),K='#c8b8a0',KD=dk(K,.75),SK='#a08a5a',AP='#e8e2d4',CH='#8d96a3',HK='#c9ced6',CL='#4a4038';
+  Z.c.cbox(-6,34,-4,5,37,3,'#3a3330',1,1).cbox(-7,38,-4,6,58,3,CL,1,1).paint(-6,36,3,5,56,3,AP).paint(-4,40,3,0,44,3,GORE).paint(2,47,3,4,50,3,GORE).paint(-1,51,3,1,52,3,GORE);
+  for(let i=0;i<9;i++)Z.c.box(-6+i,56-i*2,4,-6+i,57-i*2,4,CH).box(-6+i,56-i*2,-5,-6+i,57-i*2,-5,CH);
+  Z.h.cbox(-6,60,-6,5,74,5,SK,1).paint(-6,60,-6,5,61,5,'#6b4a2e').paint(-4,66,5,-2,68,5,'#141016').paint(1,66,5,3,68,5,'#141016').set(-3,67,5,GLW('#ff3a3a')).set(2,67,5,GLW('#ff3a3a'))
+    .paint(-3,63,5,2,63,5,'#3a2a1a').set(-3,64,5,'#3a2a1a').set(-1,62,5,'#3a2a1a').set(1,64,5,'#3a2a1a').paint(-6,70,-6,5,70,5,dk(SK,.8)).box(-1,75,-1,0,77,0,SK);
+  zsym(Z,'a',(g,V,sx)=>{zArm(g,-12,-8,57,22,K,CL,46,0);if(sx>0){g(-11,6,0,-10,21,1,CH);g(-11,9,0,-10,9,1,dk(CH,.7),'paint');g(-11,14,0,-10,14,1,dk(CH,.7),'paint');g(-13,0,0,-13,6,1,HK);g(-13,0,0,-9,1,1,HK);g(-9,1,0,-9,4,1,HK);g(-9,5,0,-8,5,1,HK)}});
+  zsym(Z,'l',g=>{zLeg(g,-5,-1,'#3a3330','#1c1614')})},{cap:60,rig:{sh:[10,54,0]}});
+/* wraith: a hooded robe with no feet, glowing seams and eyes, long arms ending in glowing claws */
+zdef('W','necro',()=>{const Z=zP(),RB='#5f7f96',RD=dk(RB,.7),GL=GLW('#7ff0ff'),PL=GLW('#d8fdff'),K='#9fb8c8';
+  Z.c.cbox(-7,34,-5,6,57,4,RB,1,1).paint(-1,36,4,0,56,4,GL).paint(-5,47,4,4,47,4,GL).paint(-4,43,4,3,43,4,GL).paint(-7,34,-5,6,35,4,RD).box(-2,58,-1,1,59,2,K);
+  Z.h.cbox(-6,60,-6,5,74,5,RB,1).paint(-4,61,5,3,70,5,'#0a0e14').paint(-3,66,5,-2,67,5,PL).paint(1,66,5,2,67,5,PL).paint(-6,73,-6,5,74,5,RD).box(-5,61,6,4,61,6,RD).box(-1,75,-5,0,76,0,RD);
+  zsym(Z,'a',g=>{g(-12,16,-2,-9,57,1,RB);g(-12,48,-2,-9,57,1,RD,'paint');g(-12,12,-2,-9,16,1,K);g(-12,5,0,-12,11,1,PL);g(-10,5,0,-10,11,1,PL);g(-12,30,1,-9,30,1,GL,'paint')});
+  zsym(Z,'l',g=>{g(-6,10,-4,-1,33,3,RB);g(-6,10,-4,-1,13,3,RD,'paint');g(-5,4,-3,-2,9,2,RD);g(-4,0,-1,-3,3,0,GL)})},{cap:160});
+/* houndmaster: a long coat with a fur collar, a fur hat, spare collars on the belt, a coiled whip and a brass whistle */
+zdef('K','master',()=>{const Z=zP(),CT='#5a3a2a',FUR='#c9b48a',K='#a8b88a',LE='#2b2320',CL='#c0392b',BR='#ffd23d';
+  Z.c.cbox(-7,34,-5,6,37,4,LE,1,1).cbox(-9,38,-5,8,57,4,CT,1,1).paint(-9,53,-5,8,57,4,FUR).paint(-9,42,-5,8,43,4,LE).box(-9,24,-5,8,33,4,CT).paint(-9,24,-5,8,25,4,dk(CT,.7)).box(-1,24,4,0,33,4,dk(CT,.7))
+    .box(-8,38,5,-6,41,5,CL).box(5,38,5,7,41,5,CL).set(-7,39,6,BR).set(6,39,6,BR).box(-2,58,-1,1,59,2,dk(K,.75));for(let i=0;i<7;i++)Z.c.set(-6+i*2,44+i*2,5,BR);
+  zHead(Z.h,K,'#3a2a1a','#ffd23d');Z.h.cbox(-7,70,-7,6,76,6,FUR,1).paint(-7,70,-7,6,70,6,dk(FUR,.8)).box(0,61,6,1,62,8,BR);
+  zsym(Z,'a',(g,V,sx)=>{zArm(g,-15,-10,57,26,K,CT,38,0);g(-15,38,-3,-10,40,2,FUR,'paint');if(sx>0){g(-15,16,-2,-10,24,3,LE);g(-14,18,4,-11,22,4,dk(LE,1.4),'paint');g(-13,2,1,-12,16,2,LE)}});
+  zsym(Z,'l',g=>{zLeg(g,-6,-1,'#3a3f4a',LE)})},{cap:40,rig:{sh:[12.5,54,0]}});
+/* ironclad: riveted plate over a brute's frame, a bucket helm with a glowing slit, heavy pauldrons and greaves */
+zdef('I','brute',()=>{const Z=zP(),ST='#8d96a3',SD='#5d6672',RV='#dfe4ea',K='#7a9a7a',VG=GLW('#ffb03a');
+  Z.c.cbox(-8,34,-5,7,41,4,SD,1,1).cbox(-13,42,-7,12,58,6,ST,2,1).paint(-13,49,-7,12,49,6,SD).paint(-13,42,-7,12,43,6,SD).box(-17,53,-6,-12,60,5,ST).box(11,53,-6,16,60,5,ST).paint(-17,53,-6,-12,53,5,SD).paint(11,53,-6,16,53,5,SD);
+  for(const x of [-11,-6,-1,4,9])for(const y of [45,52,56])Z.c.set(x,y,6,RV).set(x,y,-7,RV);Z.c.paint(-4,44,6,3,47,6,'#6a2a22');
+  Z.h.cbox(-6,58,-6,5,70,5,ST,1).paint(-5,64,5,4,65,5,VG).paint(-6,63,5,5,63,5,SD).box(-1,71,-5,0,72,4,SD);for(const x of [-5,4])Z.h.set(x,61,5,RV).set(x,68,5,RV);
+  zsym(Z,'a',g=>{g(-20,28,-4,-13,52,3,ST);g(-20,40,-4,-13,40,3,SD,'paint');g(-21,20,-5,-12,29,4,SD);g(-21,28,-5,-12,29,4,ST,'paint');g(-17,44,4,-16,45,4,RV,'paint');for(const k of [0,3,6,9])g(-20+k,18,2,-20+k,19,4,SD)});
+  zsym(Z,'l',g=>{g(-8,4,-4,-1,33,3,SD);g(-9,4,-5,0,16,4,ST);g(-9,10,-5,0,10,4,SD,'paint');g(-9,0,-4,-1,3,6,'#22252b');g(-9,0,-4,-1,0,6,'#111418','paint')})},
+  {cap:60,rig:{neck:[0,56,2],sh:[16.5,53,0],leg:4.5}});
+/* gaits and arm work for the new styles (see ZG / ZS) */
+Object.assign(ZG,{hound:[30,.8,2.4,1.4,.05,.03,0,-1.4,.05,.1,8,0],torch:[25,.5,1,.3,.14,.07,.05,-.2,.2,.12,5,.6],keg:[22,.4,1.4,.45,.12,.08,.12,-.1,.1,.1,5,.4],
+  ram:[19,.4,1.6,.3,.1,.06,.08,.05,.05,.12,7,0],hook:[24,.45,.9,.1,.1,.05,.04,-.1,.15,.1,0,0],master:[24,.45,.9,.12,.1,.06,.05,-.1,.15,.1,0,0]});
+Object.assign(ZS,{hound:(z,q,s,c,m,at,w,i)=>{const s2=Math.sin(z.Ap+.6);q.tilt=1.38;q.hx=-1.3+Math.sin(i*2.2)*.08-at*.35;q.aL=-1.38+s*.75*m;q.aR=-1.38+s2*.75*m;q.lL=-s*.7*m;q.lR=-s2*.7*m;
+      q.sL=q.sR=.05;q.kL=q.kR=1;q.ls=.06;q.bob=Math.abs(c)*2.2*m-1;q.yaw*=.3;q.roll*=.3;if(z.pw>0){const u=1-z.pw/.3;q.y-=5*u;q.tilt=1.45;q.aL=q.aR=-1.1;q.lL=q.lR=-.5*u;q.hx=-1.5}if(z.pn){q.tilt=1.2;q.aL=q.aR=-2.5;q.lL=q.lR=.9;q.hx=-1.1}},
+  torch:(z,q,s,c,m,at,w,i,t)=>{q.aL=-.35+s*.35*m+Math.sin(i*1.1)*.07;q.aR=-2.75+Math.sin(t*3+z.ph)*.12-at*.4;q.sL=.05;q.sR=.15},
+  keg:(z,q,s,c,m,at,w,i,t)=>{q.aL=-.5+s*.35*m;q.aR=-.5-s*.35*m;q.sL=q.sR=.2;if(z.fu>0){q.aL=q.aR=-2.6+Math.sin(t*30)*.2;q.yaw+=Math.sin(t*45)*.08;q.sq+=Math.sin(t*30)*.05}},
+  ram:(z,q,s,c,m,at,w,i,t)=>{q.aL=q.aR=-1.3+s*.08*m;q.sL=q.sR=-.05;const r=z.rs|0;
+    if(r===1){const u=Math.min(1,z.rt/.9);q.tilt+=.35*u;q.y-=5*u;q.yaw+=Math.sin(t*40)*.03*u}else if(r===2){q.tilt+=.55;q.hx-=.3}else if(r===3){q.tilt-=.15;q.hz+=Math.sin(t*6)*.3;q.aL=q.aR=-.4}},
+  hook:(z,q,s,c,m,at,w,i,t)=>{q.aL=-.3+s*.3*m;q.aR=-.4-s*.2*m;q.sL=q.sR=.1;const h=z.hs|0;
+    if(h===1){const u=Math.min(1,z.ht/.7);q.aR=-2.6-Math.sin(t*22)*.6*u;q.sR=.3+.4*Math.cos(t*22)*u;q.tilt-=.15*u}else if(h===2){q.aR=-1.6;q.sR=.1;q.tilt+=.2}},
+  master:(z,q,s,c,m,at,w,i,t)=>{q.aL=-.2+s*.3*m;q.aR=-.2-s*.3*m;q.sL=q.sR=.2;if(z.wh>0){const u=Math.min(1,1-z.wh/.6);q.aL=-2.3*u;q.sL=.5*u;q.hx-=.3*u;q.tilt-=.2*u}}});
+/* ---- run state: fire patches, kegs about to blow, hooks in flight, the push on the hero; tints per type (read by render) ---- */
+const HX={fire:[],keg:[],hook:[],kb:null,chain:0,chT:0};
+var HXT={W:(z,c,t)=>{const f=.8+.2*Math.sin(t*9+z.ph);c.setRGB(1.2*f+.2,1.8*f+.2,2*f+.2);if(z.wf>0)c.addScalar(z.wf*2)},
+  p:(z,c,t)=>{if(z.fu>0){const q=Math.sin(t*(30+(1.1-z.fu)*30))>0?2.4:1;c.setRGB(q,q*.55,q*.45)}},
+  z:(z,c,t)=>{if(z.rs===1){const q=1+.7*Math.abs(Math.sin(t*20));c.r*=q;c.g*=q*.75;c.b*=q*.75}else if(z.rs===3)c.multiplyScalar(.8+.2*Math.sin(t*12))},
+  j:(z,c,t)=>{const q=1+.18*Math.sin(t*13+z.ph);c.r*=q;c.g*=q}};
+HXT.I=(z,c,t)=>{if(z.brk){c.r*=1.5+.25*Math.sin(t*6+z.ph);c.g*=.85;c.b*=.7}};
+const hxM=(c,o)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:T.AdditiveBlending,fog:false}),
+  hxF=inst(BLOB,hxM('#ff5a1a',.55),90,false),hxF2=inst(BLOB,hxM('#ffc23d',.5),90,false),hxC=inst(BOX,MB('#9aa3ae'),24,false),hxH=inst(BOX,MB('#dfe4ea'),24,false);
+function hxFireAt(x,z,r,d,chk){const F=HX.fire;if(chk)for(const f of F)if((f.x-x)**2+(f.z-z)**2<81&&f.d-f.t>1)return;if(F.length>=90)F.shift();F.push({x,z,r,t:0,d,ph:Math.random()*6})}
+/* a push on the hero (a rammer hit): dist over a quarter second */
+function hxKnock(x,z,dist){if(typeof MC!=='undefined'&&MC.on)return;HX.kb={vx:x*dist/.25,vz:z*dist/.25,t:.25}}
+/* a keg blows: a big blast that kills most of the crowd round it (lights other kegs: chain), hurts the hero close by and the boss */
+function hxBlast(x,z){const L=lvl;boom(x,z,32,true);wave(x,z,HXKR*1.1,'#ff3b2b',.45);flare(x,20,z,'#ffd070',HXKR*3,.35);HX.chain++;HX.chT=1.6;
+  blast(x,z,HXKR,L.hp*7,210,0);if((P.x-x)**2+(P.z-z)**2<(HXKR*.8)**2)damage(14);const B=L.boss;if(B.on&&B.hp>0&&(B.x-x)**2+(B.z-z)**2<(HXKR+30)**2)hurtBoss(W.dmg*10);
+  if(HX.chain>=2&&pops.length<24)pop(x,z,58,'Chain x'+HX.chain+'!','#ffb03a')}
+/* ---- behaviour ---- */
+{const a0=zAI;zAI=function(z,dt,k,d,dx,dz,ux,uz,tg){const t=z.t;
+  if(t==='d'){if(z.pn){const j=z.pn;j.t+=dt;const u=Math.min(1,j.t/.32);z.x=j.x0+(j.x1-j.x0)*u;z.z=j.z0+(j.z1-j.z0)*u;z.y=Math.sin(u*Math.PI)*10;z.a=j.a;
+      if(!j.hit&&(P.x-z.x)**2+(P.z-z.z)**2<(z.r+9)**2){j.hit=1;z.at=1;damage(z.dm);if(state!=='run')return 3}if(u>=1){z.pn=null;z.y=0;z.pc=2+Math.random()*1.5}return 2}
+    if(z.pw>0){z.pw-=dt;z.a=Math.atan2(dx,dz);if(z.pw<=0){const L=Math.min(d+6,54);z.pn={x0:z.x,z0:z.z,x1:z.x+dx/d*L,z1:z.z+dz/d*L,t:0,a:z.a}}return 2}
+    z.pc=(z.pc==null?.5+Math.random()*1.5:z.pc)-dt;if(z.pc<=0&&d>20&&d<48&&!tg&&!z.wp){z.pw=.3;z.at=1;if((frame&1)===0)tone(420,.12,'sawtooth',.012,260);return 2}
+    if(d>70&&!z.wp){const st=z.spd*k*dt,sd=Math.sin(z.ph*3)>0?1:-1,w=.5;z.x+=(ux-uz*sd*w)*st*.9;z.z+=(uz+ux*sd*w)*st*.9;z.a=Math.atan2(ux-uz*sd*w,uz+ux*sd*w);return 1}return 0}
+  if(t==='j'){z.ft-=dt;if(z.ft<=0){z.ft=1;hxFireAt(z.x,z.z,11,3.5,1)}if((frame&7)===0)spark(z.x,44,z.z,'#ffb02a',1,30,.4,1.4);return 0}
+  if(t==='p'){if(z.fu>0){z.fu-=dt;if((frame&3)===0)spark(z.x,40,z.z,'#ffe45c',2,50,.3,1.2);if(z.fu<=0&&!z.bl){z.bl=1;hxBlast(z.x,z.z);hurt(z,1e9)}return 2}
+    if(d<z.r+20&&!tg&&z.born<=0){z.fu=1.1;z.at=1;zMark(z.x,z.z,1.1,HXKR);tone(300,.8,'square',.02,1200);if(pops.length<24)pop(z.x,z.z,40,'Fuse lit!','#ff5a3a',1)}return 0}
+  if(t==='z'){const s=z.rs|0;
+    if(s===1){z.rt+=dt;z.a=Math.atan2(z.cx,z.cz);if(z.rt>=.9){z.rs=2;z.rt=0;z.rh=0;z.x0=z.x;z.z0=z.z;sfx.thud();shk=Math.max(shk,.15)}return 1}
+    if(s===2){z.rt+=dt;const st=270*k*dt;z.x+=z.cx*st;z.z+=z.cz*st;z.a=Math.atan2(z.cx,z.cz);if((frame&3)===0)smoke(z.x,2,z.z,2,14);
+      for(const o of zs){if(o===z||o.hp<=0)continue;const ex=o.x-z.x;if(ex>26||ex<-26)continue;const ez=o.z-z.z;if(ez>26||ez<-26)continue;const rr=z.r+o.r+3;
+        if(ex*ex+ez*ez<rr*rr){const sd=ex*z.cz-ez*z.cx>0?1:-1;o.kx+=z.cz*sd*240+z.cx*110;o.kz+=-z.cx*sd*240+z.cz*110;o.hit=Math.max(o.hit,.5)}}
+      if(!z.rh&&d<z.r+12){z.rh=1;z.at=1;damage(z.dm*1.3);if(state!=='run')return 3;hxKnock(z.cx,z.cz,120);wave(P.x,P.z,40,'#ffffff',.3)}
+      const wall=inObs(z.x,z.z),far=(z.x-z.x0)**2+(z.z-z.z0)**2>HXRL*HXRL;
+      if(wall||far){if(wall){z.x-=z.cx*st;z.z-=z.cz*st;shk=Math.max(shk,.25);bits(z.x,10,z.z,'#8a8f9a',6,90);wave(z.x,z.z,34,'#ffe45c',.35);if(pops.length<24)pop(z.x,z.z,50,'Stunned!','#ffe45c',1)}z.rs=3;z.rt=0;z.rst=wall?2.4:1.1}return 2}
+    if(s===3){z.rt+=dt;if((frame&7)===0&&z.rst>2)spark(z.x+(Math.random()-.5)*12,50,z.z+(Math.random()-.5)*12,'#ffe45c',1,30,.4,.9);if(z.rt>=z.rst){z.rs=0;z.rc=3.5+Math.random()*2.5}return 1}
+    z.rc=(z.rc==null?1.5+Math.random()*2:z.rc)-dt;
+    if(z.rc<=0&&d>80&&d<300&&!tg&&!z.wp&&z.born<=0){z.rs=1;z.rt=0;z.cx=dx/d;z.cz=dz/d;ZJ.tg.push({k:'lane',x:z.x,z:z.z,a:Math.atan2(z.cx,z.cz),w:z.r*2.6,r:HXRL,t:0,d:.9});tone(90,.6,'sawtooth',.035,200);return 1}
+    return 0}
+  if(t==='Q'){const h=z.hs|0;z.ft-=dt;
+    if(h===1){z.ht+=dt;z.a=Math.atan2(z.qx-z.x,z.qz-z.z);if(z.ht>=.7){z.hs=2;z.ht=0;const a=z.a;HX.hook.push({z,x:z.x,zz:z.z,cx:Math.sin(a),cz:Math.cos(a),l:0,st:0,t:0});tone(600,.15,'square',.02,200)}return 1}
+    if(h===2){z.ht+=dt;if(z.ht>3)z.hs=0;return 1}
+    if(d>175){const st=z.spd*k*dt;z.x+=ux*st;z.z+=uz*st}else if(d<115){const st=z.spd*.75*k*dt;z.x-=dx/d*st;z.z-=dz/d*st}
+    if(z.ft<=0&&d>60&&d<HXHL-15&&!tg&&z.born<=0){z.ft=4.2+Math.random()*1.2;z.hs=1;z.ht=0;z.qx=P.x+(P.mx||0)*P.mv*14;z.qz=P.z+(P.mz||0)*P.mv*14;
+      ZJ.tg.push({k:'lane',x:z.x,z:z.z,a:Math.atan2(z.qx-z.x,z.qz-z.z),w:12,r:HXHL,t:0,d:.7});tone(240,.5,'triangle',.025,520)}return 1}
+  if(t==='W'){if(z.wf>0)z.wf=Math.max(0,z.wf-dt*3);
+    if(z.pz){z.pt-=dt;z.ck=1;if(z.pt<=0){z.x=z.bx;z.z=z.bz;z.ck=0;z.pz=0;z.wf=1;z.bt=2.6+Math.random()*1.8;flare(z.x,20,z.z,'#7ff0ff',60,.3);wave(z.x,z.z,26,'#7ff0ff',.3);tone(1100,.12,'sine',.02,500)}return 2}
+    z.bt=(z.bt==null?1+Math.random()*2:z.bt)-dt;
+    if(z.bt<=0&&d>70&&d<340&&z.born<=0){const a=Math.atan2(z.z-P.z,z.x-P.x)+(Math.random()-.5)*1.6,r=38+Math.random()*22;let bx=P.x+Math.cos(a)*r,bz=P.z+Math.sin(a)*r;
+      z.bx=bx;z.bz=bz;z.pz=1;z.pt=.55;z.ck=1;zMark(bx,bz,.55,13);flare(z.x,20,z.z,'#7ff0ff',50,.25);smoke(z.x,6,z.z,2,12);return 2}
+    if(d>z.r+6+pRx){const st=z.spd*k*dt;z.x+=dx/d*st;z.z+=dz/d*st;z.a=Math.atan2(dx,dz);return 2}return 0}
+  if(t==='K'){z.ft-=dt;if(z.wh>0){z.wh-=dt;z.a=Math.atan2(dx,dz);if(z.wh<=0)hxCall(z);return 1}
+    if(d>200){const st=z.spd*k*dt;z.x+=ux*st;z.z+=uz*st}else if(d<135){const st=z.spd*.8*k*dt;z.x-=dx/d*st;z.z-=dz/d*st}
+    if(z.ft<=0&&d<440&&z.born<=0){z.ft=7+Math.random()*1.5;z.wh=.6;z.at=1;tone(1600,.4,'sine',.05,2300);wave(z.x,z.z,60,'#ffd23d',.4);flare(z.x,40,z.z,'#ffd23d',40,.3)}return 1}
+  return a0(z,dt,k,d,dx,dz,ux,uz,tg)}}
+/* a houndmaster's whistle: a pack runs in from the edge of the view on its side */
+function hxCall(z){if(!SV)return;const room=MAXZ-60-zs.length,n=Math.min(room,Math.round((3+time/150)*Math.min(hzK(),4)*.45));if(n<2)return;
+  const a=Math.atan2(z.z-P.z,z.x-P.x)+(Math.random()-.5)*.7,p=hxEdgeP(a,20);for(let i=0;i<n;i++){const x=p[0]+(Math.random()-.5)*50,y=p[1]+(Math.random()-.5)*50;if(inObs(x,y))continue;const o=spawn('d',x,y,lvl.hp);if(o){svSp(o);o.spd*=1.1}}
+  if(pops.length<24)pop(z.x,z.z,46,'Pack called!','#ffd23d',1)}
+{const h0=zHit;zHit=function(z,d){d=h0(z,d);if(d>=1e5||d<=0)return d;const t=z.t;
+  if(t==='I'&&!z.brk){if(d<z.max*.07){d*=.3;if(Math.random()<.3)spark(z.x,22,z.z,'#e8eef6',2,80,.25,.6)}
+    if(z.hp-d<z.max*.5){z.brk=1;z.spd*=1.35;wave(z.x,z.z,40,'#ffb03a',.35);bits(z.x,22,z.z,'#8d96a3',8,110);sfx.thud();if(pops.length<24)pop(z.x,z.z,50,'Plate cracked!','#ffb03a',1)}}
+  else if(t==='z'&&z.rs===3)d*=1.5;return d}}
+{const d0=zDie;zDie=function(z){d0(z);const t=z.t;
+  if(t==='p'&&!z.bl){z.bl=1;HX.keg.push({x:z.x,z:z.z,t:0,d:.45});zMark(z.x,z.z,.45,HXKR)}
+  else if(t==='j'){hxFireAt(z.x,z.z,26,4);for(let i=0;i<3;i++){const a=i*2.094+z.ph;hxFireAt(z.x+Math.cos(a)*24,z.z+Math.sin(a)*24,12,3.5)}flare(z.x,16,z.z,'#ff8a2b',90,.35);wave(z.x,z.z,50,'#ff6a1a',.35)}
+  else if(t==='K'){let n=0;for(const o of zs)if(o.t==='d'&&o.hp>0&&(o.x-z.x)**2+(o.z-z.z)**2<300*300){o.spd*=.75;n++}if(n&&pops.length<24)pop(z.x,z.z,50,'The pack falters','#ffd23d',1)}
+  else if(t==='z'||t==='I'){shk=Math.max(shk,.25);bits(z.x,16,z.z,'#8d96a3',8,100);wave(z.x,z.z,50,'#c9ced6',.35)}}}
+{const r0=zReset;zReset=function(){r0();HX.fire=[];HX.keg=[];HX.hook=[];HX.kb=null;HX.chain=0}}
+/* once a frame in a run: fire patches, kegs going off, hooks flying and pulling, the push on the hero, the chain payout */
+function hxFrame(dt){const mech=typeof MC!=='undefined'&&MC.on;
+  if(HX.fire.length){for(const f of HX.fire)f.t+=dt;HX.fire=HX.fire.filter(f=>f.t<f.d);if(!(P.jmp>0)&&!mech)for(const f of HX.fire)if(f.t>.25&&(P.x-f.x)**2+(P.z-f.z)**2<(f.r*.8)**2){damage(4);if(Math.random()<.3)spark(P.x,6,P.z,'#ff8a2b',2,40,.3,1);break}
+    if(state!=='run')return 3}
+  if(HX.keg.length){for(const q of HX.keg){q.t+=dt;if(q.t>=q.d){q.done=1;hxBlast(q.x,q.z);if(state!=='run')return 3}}HX.keg=HX.keg.filter(q=>!q.done)}
+  if(HX.chT>0){HX.chT-=dt;if(HX.chT<=0){if(HX.chain>=3)hxPay('Chain reaction x'+HX.chain+'!',Math.min(30,4*HX.chain),HX.chain);HX.chain=0}}
+  if(HX.hook.length){for(const h of HX.hook){const z=h.z;if(z.hp<=0){h.dead=1;continue}
+      if(h.st===0){h.l+=430*dt;h.x=z.x+h.cx*h.l;h.zz=z.z+h.cz*h.l;
+        if(!(P.dash>0)&&!(P.jmp>0)&&!mech&&(P.x-h.x)**2+(P.z-h.zz)**2<13*13){h.st=2;h.t=0;damage(z.dm);if(state!=='run')return 3;if(pops.length<24)pop(P.x,P.z,44,'Hooked!','#d0a0ff',1);tone(200,.3,'sawtooth',.04,80)}
+        else if(h.l>=HXHL||inObs(h.x,h.zz))h.st=1}
+      else if(h.st===1){h.l-=560*dt;h.x=z.x+h.cx*h.l;h.zz=z.z+h.cz*h.l;if(h.l<=0)h.dead=1}
+      else{h.t+=dt;const ex=z.x-P.x,ez=z.z-P.z,e=Math.hypot(ex,ez)||1;if(e>26&&h.t<.7&&!(P.dash>0)){const st=Math.min(e-26,340*dt);P.x+=ex/e*st;P.z+=ez/e*st;pushOut(P,6)}else h.dead=1;h.x=P.x;h.zz=P.z;h.l=e;h.cx=-ex/e;h.cz=-ez/e}
+      if(h.dead)z.hs=0}
+    HX.hook=HX.hook.filter(h=>!h.dead)}
+  if(HX.kb){const k=HX.kb,s=Math.min(dt,k.t);P.x+=k.vx*s;P.z+=k.vz*s;pushOut(P,6);k.t-=dt;if(k.t<=0)HX.kb=null}
+  return 0}
+{const f0=zFrame;zFrame=function(dt,L,hpNow){const r=f0(dt,L,hpNow);if(r===3||state!=='run')return r;return hxFrame(dt)}}
+/* draw the fire patches and the hook chains */
+function hxDraw(t){let i=0;const D=dmy;D.rotation.set(0,0,0);
+  for(const f of HX.fire){const k=Math.min(1,f.t*5,(f.d-f.t)*2),r=f.r*k*(1+.08*Math.sin(t*11+f.ph));D.position.set(f.x,1.15,f.z);D.scale.set(r,1,r);D.updateMatrix();hxF.setMatrixAt(i,D.matrix);D.position.y=1.25;D.scale.set(r*.55*(1+.15*Math.sin(t*17+f.ph)),1,r*.55);D.updateMatrix();hxF2.setMatrixAt(i++,D.matrix)}
+  hxF.count=hxF2.count=i;hxF.instanceMatrix.needsUpdate=hxF2.instanceMatrix.needsUpdate=true;
+  i=0;for(const h of HX.hook){const z=h.z,x0=z.x,z0=z.z,x1=h.x,z1=h.zz,l=Math.hypot(x1-x0,z1-z0);if(l<2)continue;D.position.set((x0+x1)/2,13,(z0+z1)/2);D.rotation.set(0,Math.atan2(x1-x0,z1-z0),0);D.scale.set(1.3,1.3,l);D.updateMatrix();hxC.setMatrixAt(i,D.matrix);
+    D.position.set(x1,13,z1);D.rotation.set(t*9,Math.atan2(x1-x0,z1-z0),0);D.scale.set(4.5,4.5,2);D.updateMatrix();hxH.setMatrixAt(i++,D.matrix)}hxC.count=hxH.count=i;hxC.instanceMatrix.needsUpdate=hxH.instanceMatrix.needsUpdate=true}
+/* ---- the banner, the edge glow, the Blood Moon tint ---- */
+document.head.insertAdjacentHTML('beforeend','<style>#hxBan{position:absolute;left:50%;top:14%;transform:translate(-50%,-8px) scale(.92);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s,transform .25s;width:min(92%,640px)}#hxBan.on{opacity:1;transform:translate(-50%,0) scale(1)}'
+  +'#hxBan b{display:block;font:clamp(22px,5.4vw,38px)/1.05 var(--hd);letter-spacing:1px;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill}#hxBan i{display:block;margin-top:6px;font:600 clamp(12px,3.4vw,16px)/1.25 system-ui,sans-serif;font-style:normal;color:#ffe8dc;text-shadow:0 1px 3px #000,0 0 8px #000}'
+  +'#hxEdge{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}#hxMoon{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.5s;background:radial-gradient(ellipse at 50% 46%,rgba(255,20,30,0) 30%,rgba(190,0,20,.5) 100%)}</style>');
+$('fx').insertAdjacentHTML('afterbegin','<div id="hxMoon"></div><div id="hxEdge"></div><div id="hxBan"><b></b><i></i></div>');
+const hxU={ban:0,edge:0,moon:0};
+function hxBanner(h,s,c,d){const e=$('hxBan');e.firstChild.textContent=h;e.firstChild.style.color=c||'#ff8a7a';e.lastChild.textContent=s||'';e.lastChild.hidden=!s;e.classList.add('on');hxU.ban=d||3}
+/* a red glow on the side of the screen the trouble comes from; a is the world direction from the hero (x right, z down the screen) */
+function hxEdge(a,c){const e=$('hxEdge'),g=Math.atan2(Math.cos(a),-Math.sin(a))*180/Math.PI;e.style.background='linear-gradient('+g.toFixed(0)+'deg,transparent 58%,'+(c||'rgba(255,40,40,.55)')+')';e.style.opacity=1;hxU.edge=2.4}
+const hxDir=a=>['east','south-east','south','south-west','west','north-west','north','north-east'][((Math.round(a/(Math.PI/4))%8)+8)%8];
+{const r0=render;render=function(dt){const r=r0(dt);const run=lvl&&(state==='run'||state==='pause'||state==='pick');
+  if(lvl&&state!=='menu')hxDraw(performance.now()/1000);else if(hxF.count||hxC.count){hxF.count=hxF2.count=hxC.count=hxH.count=0}
+  if(hxU.ban>0&&state!=='pause'&&state!=='pick'){hxU.ban-=dt;if(hxU.ban<=0||!run)$('hxBan').classList.remove('on')}if(hxU.edge>0){hxU.edge-=dt;if(hxU.edge<=0||!run)$('hxEdge').style.opacity=0}
+  const mo=run&&SV&&SV.hx&&SV.hx.bm&&lvl.sv?1:0;if(mo!==hxU.moon){hxU.moon=mo;$('hxMoon').style.opacity=mo}if(!run&&hxU.ban>0){hxU.ban=0;$('hxBan').classList.remove('on')}return r}}
+/* ---- the survival spawner ---- */
+/* the awake count grows with the clock past 4:00 (to 45% more by 17:00; less on phones and low quality) and by 30% in a Blood Moon, held to what the build can draw.
+   Experience drops thin out by the same factor (svTick sets lvl.xpP), so the level pace stays near what it was. */
+function hxCapK(m,bm,L){const lim=lowQ?1.12:hzI()===0?1.22:1.45,k=Math.min(lim,1+Math.max(0,m-4)*.035)*(bm?1.3:1),top=lowQ?220:hzI()===0?600:hzI()>=2?980:820;return Math.min(k,top/Math.max(1,exCap(L)))}
+{const t0=svType;svType=function(sp){let t=t0(sp);const S=SV;if(!S)return t;const T=time,id=stageCur().id,L=HXM[id]||[];let pool=L.filter((k,i)=>T>=150+70*i);
+  if(T>=660)for(const k of HXALL)if(!pool.includes(k)&&Math.random()<.35)pool.push(k);
+  if(pool.length&&Math.random()<Math.min(.3,.07+T/2800)){const k=pool[(Math.random()*pool.length)|0];if((sp[k]||0)<Math.max(1,Math.round(HXCAP[k]*hzK()))){const V=ZV[k];if(V&&(V.nT||0)<V.cap-12)t=k}}return t}}
+/* past 4:00 a share of the top-up climbs out of the ground inside the view (not on top of the hero) instead of at the edge; hounds come three to five at a time */
+let hxPk=0;
+{const o0=svOne;svOne=function(t,r0,r1,bias,hp){let a=r0,b=r1;const m=time/60;if(r0<0&&m>4&&t!=='z'&&t!=='K'&&t!=='u'&&Math.random()<Math.min(.2,.015*(m-3))){a=130;b=200}
+  const o=o0(t,a,b,bias,hp);if(o&&a===130)o.born=.8;
+  if(o&&t==='d'&&!hxPk){hxPk=1;for(let i=0,n=1+(Math.random()*3|0);i<n;i++){const x=o.x+(Math.random()-.5)*36,z=o.z+(Math.random()-.5)*36;if(inObs(x,z))continue;const q=spawn('d',x,z,hp||lvl.hp);if(q)svSp(q)}hxPk=0}return o}}
+{const p0=svSp;svSp=function(o){p0(o);if(SV&&SV.hx&&SV.hx.bm)o.spd*=1.12}}
+/* ---- events ---- */
+function hxEdgeP(a,off){const v=SV.vw,c=Math.cos(a),s=Math.sin(a),r=Math.min(v.wx/Math.max(.01,Math.abs(c)),(s<0?v.zf:v.zn)/Math.max(.01,Math.abs(s)))+off;return [P.x+c*r,P.z+s*r]}
+function hxPut(t,x,z,k){if(inObs(x,z)||zs.length>=MAXZ-60)return null;const o=spawn(t,x,z,lvl.hp*(k||1));if(o)svSp(o);return o}
+const hxHead=()=>P.mv>.05?Math.atan2(P.mz||0,P.mx||0):Math.random()*6.283,hxRoom=()=>MAXZ-60-zs.length,hxBase=()=>SV.mons.includes('r')&&Math.random()<.3?'r':SV.base;
+/* a crowd from an event is watched: when 85% of it is down, it pays out */
+function hxGrp(nm,f){const n0=zs.length;f();const l=zs.slice(n0).filter(o=>o.hp>0);if(l.length>=8&&SV.hx)SV.hx.grp.push({l,n:l.length,nm,t0:time})}
+function hxPay(txt,g,c){for(let i=0;i<g&&gems.length<MAXG;i++){const a=i/g*6.283,r=30+Math.random()*40;gems.push({x:P.x+Math.cos(a)*r,z:P.z+Math.sin(a)*r,v:2,pull:true})}
+  for(let i=0;i<c&&coinsD.length<MAXC;i++)coinsD.push({x:P.x+(Math.random()-.5)*80,z:P.z+(Math.random()-.5)*80,v:1,pull:false});
+  wave(P.x,P.z,110,'#ffe45c',.5);flare(P.x,30,P.z,'#fff2b0',90,.4);sfx.good();hxBanner(txt,'','#ffe45c',1.8)}
+function hxLater(d,f){SV.hx.ev.push({t:time+d,f})}
+/* the big ones, on the minute */
+function hxWall(two,a0){const m=time/60,K=hzK(),v=SV.vw;for(let sd=0;sd<(two?2:1);sd++){const a=a0+sd*Math.PI,c=Math.cos(a),s=Math.sin(a),px=-s,pz=c,p=hxEdgeP(a,30),
+    n=Math.min(hxRoom(),Math.round((22+4*m)*K*.4/(two?1.5:1))),wd=(Math.abs(c)>.7?v.zf+v.zn:2*v.wx)+200,cols=Math.ceil(n/3),sp=wd/Math.max(1,cols);
+    for(let i=0;i<n;i++){const rk=i%3,cl=(i/3)|0,u=(cl-(cols-1)/2)*sp+(Math.random()-.5)*5,x=p[0]+px*u+c*rk*16,z=p[1]+pz*u+s*rk*16,
+        t=m>=4&&i%9===4?'p':m>=9&&i%15===7?'I':m>=12&&i%11===3?'g':hxBase();hxPut(t,x,z)}}
+  hxEdge(a0);return a0}
+function hxPacks(np){const m=time/60,K=hzK(),a0=Math.random()*6.283;for(let j=0;j<np;j++){const a=a0+j*6.283/np,p=hxEdgeP(a,25+Math.random()*30),n=Math.min(hxRoom(),Math.round((5+.55*m)*Math.min(K,4)*(m<6?.28:.4)));
+    for(let i=0;i<n;i++)hxPut('d',p[0]+(Math.random()-.5)*40,p[1]+(Math.random()-.5)*40);if(m>=8&&j===0)hxPut('K',p[0],p[1])}}
+function hxRing(t,every,k){const m=time/60,K=hzK(),r0=SV.r0,a0=Math.random()*6.283,n=Math.min(hxRoom(),Math.round((12+2.2*m)*K*.6*(k||1)));
+  for(let i=0;i<n;i++){const a=a0+i/n*6.283;hxPut(i%every===0?t:SV.base,P.x+Math.cos(a)*(r0+20),P.z+Math.sin(a)*(r0+20))}}
+function hxLine(list,a){const c=Math.cos(a),s=Math.sin(a),p=hxEdgeP(a,40);let i=0;for(const [t,rk] of list){const u=((i++)%12-5.5)*22+(Math.random()-.5)*6;hxPut(t,p[0]-s*u+c*rk*22,p[1]+c*u+s*rk*22)}}
+function hxMini(){const m=time/60,L=lvl,ct=Math.max(1,stageCur().tier),ops=m<6?['z']:m<11?['z','I']:['z','I','K'],t=ops[Math.round(m/5)%ops.length],a=hxHead()+(Math.random()-.5),p=hxEdgeP(a,40),K=hzK();
+  const o=hxPut(t,p[0],p[1]);if(!o)return;exChamp(o,ct);o.max=o.hp=o.max*(1+.05*m);o.sz=(o.sz||1)*1.15;o.el=1;if(!L.elite)L.elite=o;
+  for(let i=0,n=Math.min(hxRoom(),Math.round((8+.8*m)*K*.35));i<n;i++){const b=Math.random()*6.283,r=24+Math.random()*60;hxPut(t==='K'?'d':i%5===0&&m>=6?'p':hxBase(),o.x+Math.cos(b)*r,o.z+Math.sin(b)*r)}
+  hxEdge(a,'rgba(255,195,60,.55)');return {z:'Rammer Chief',I:'Iron Warlord',K:'Pack Leader'}[t]}
+const HXS={1:'ring',2:'stamp',3:'hounds',4:'mini',6:'wall',7:'elite',8:'hounds',9:'ghosts',11:'kegs',12:'mini',13:'phalanx',14:'hounds',16:'wall',17:'rams',18:'mini',19:'wall2'},
+  HXOT=['wall2','hounds','mini','kegs','ghosts','rams','phalanx','elite','ring'];
+function hxEvent(e,w0){const m=time/60,K=hzK(),S=SV,go=(d,nm,f)=>hxLater(d,()=>hxGrp(nm,f));
+  if(e==='ring'){hxBanner('Surrounded!','A ring of the dead closes in. Cut a way out.','#ff8a7a');go(1.2,'Ring',()=>w0(0))}
+  else if(e==='stamp'){const a=hxHead();hxBanner('Stampede!','A line of runners is coming.','#ff8a7a');go(1.2,'Stampede',()=>{w0(1);if(m>=4)hxRing('p',1,.12)})}
+  else if(e==='elite'){hxBanner('Elite pack!','Champions lead this one: they drop gold.','#ffc23d');go(1,'Elite pack',()=>w0(2))}
+  else if(e==='hounds'){const np=m<4?2:m<10?3:4;hxBanner('Hound packs!','From '+np+' sides at once. Keep moving.','#ff9a5a');go(1.5,'Hound packs',()=>hxPacks(np))}
+  else if(e==='wall'||e==='wall2'){const two=e==='wall2';const a=hxHead();hxBanner(two?'Walls of the dead!':'Wall of the dead!',(two?'From both sides. ':'From the '+hxDir(a)+'. ')+(m>=4?'Blow the kegs in it.':'Break through it.'),'#ff5a4a',3.4);
+    hxEdge(a);if(two)hxEdge(a,'rgba(255,40,40,.4)');go(1.8,two?'The walls':'The wall',()=>hxWall(two,a))}
+  else if(e==='mini'){hxBanner('Mini-boss!','A champion and its pack. Down it for gear.','#ffc23d');go(1.5,'The pack',()=>{const n=hxMini();if(n)hxBanner(n+'!','','#ffc23d',2)})}
+  else if(e==='kegs'){hxBanner('Powder ring!','Kegs in the ring: shoot them when it is thick.','#ff5a3a');go(1.3,'Powder ring',()=>hxRing('p',4))}
+  else if(e==='ghosts'){hxBanner('Ghost tide!','Wraiths through every wall. Watch the marks.','#7ff0ff');go(1.3,'Ghost tide',()=>{const n=Math.min(hxRoom(),Math.round((5+.45*m)*K*.5)),a0=Math.random()*6.283;
+      for(let i=0;i<n;i++){const p=hxEdgeP(a0+i/n*6.283,10+Math.random()*40);hxPut('W',p[0],p[1])}})}
+  else if(e==='rams'){const a=hxHead()+Math.PI*(Math.random()<.5?.5:-.5);hxBanner('Rammer herd!','From the '+hxDir(a)+'. Watch the lanes.','#c9ced6');hxEdge(a,'rgba(220,225,235,.5)');
+    go(1.5,'The herd',()=>{const l=[];for(let i=0,n=3+Math.floor(m/6);i<n;i++)l.push(['z',0]);for(let i=0,n=Math.round((10+1.2*m)*K*.35);i<n;i++)l.push([hxBase(),1+(i%3)]);hxLine(l,a)})}
+  else if(e==='phalanx'){const a=hxHead();hxBanner('Iron phalanx!','Plate and shields from the '+hxDir(a)+'. Hit hard or go round.','#a0b4c8');hxEdge(a,'rgba(160,180,200,.55)');
+    go(1.5,'The phalanx',()=>{const l=[];for(let i=0,n=3+Math.floor(m/5);i<n;i++)l.push(['I',0]);for(let i=0,n=5+Math.floor(m/3);i<n;i++)l.push(['g',1]);for(let i=0;i<3;i++)l.push(['Q',2]);for(let i=0,n=Math.round((8+m)*K*.3);i<n;i++)l.push([hxBase(),2+(i%2)]);hxLine(l,a)})}
+  sfx.thud();tone(110,.5,'sawtooth',.04,55)}
+/* the small ones, on the half minute from 5:30 */
+function hxMinor(i){const m=time/60,K=hzK(),k=i%3;
+  if(k===0){const a=hxHead()+(Math.random()<.5?1.5:-1.5),p=hxEdgeP(a,20),n=Math.min(hxRoom(),Math.round((8+.8*m)*K*.45)),c=Math.cos(a),s=Math.sin(a);hxEdge(a);if(pops.length<24)pop(P.x,P.z,64,'Flank! From the '+hxDir(a),'#ff8a7a');
+    hxGrp('Flank',()=>{for(let j=0;j<n;j++){const u=(j-(n-1)/2)*15;hxPut(hxBase(),p[0]-s*u,p[1]+c*u)}})}
+  else if(k===1){const n=Math.min(hxRoom(),Math.round((6+.5*m)*K*.4)),pts=[];for(let j=0;j<n;j++){const a=j/n*6.283+Math.random()*.3,r=85+Math.random()*40,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;if(!inObs(x,z)){pts.push([x,z]);zMark(x,z,.9,9)}}
+    hxBanner('Ambush!','They climb out all round you.','#ff5a4a',1.8);hxLater(.9,()=>hxGrp('Ambush',()=>{for(const q of pts){const o=hxPut(hxBase(),q[0],q[1]);if(o)o.born=.7}}))}
+  else{const a=hxHead(),p=hxEdgeP(a,30),n=Math.min(hxRoom(),Math.round((6+.5*m)*Math.min(K,4)*.4));hxEdge(a,'rgba(255,140,60,.5)');if(pops.length<24)pop(P.x,P.z,64,'Hounds ahead!','#ff9a5a');
+    hxGrp('Pack',()=>{for(let j=0;j<n;j++)hxPut('d',p[0]+(Math.random()-.5)*50,p[1]+(Math.random()-.5)*50);if(m>=12)hxPut('K',p[0],p[1])})}}
+{const w0=svSwarm;svSwarm=function(k){const S=SV;if(!S||!S.hx)return w0(k);const m=Math.round(time/60),e=S.ot||m>19?HXOT[(Math.random()*HXOT.length)|0]:HXS[m]||['ring','stamp','elite'][k%3];hxEvent(e,w0)}}
+{const s0=svTick;svTick=function(dt){const S=SV,T=time,m=T/60;if(!S.hx)S.hx={bm:0,bmT:0,bmN:450,h30:330,n2:0,ev:[],grp:[],gt:0,k0:0};const H=S.hx,ph=RS&&RS.ph;
+  if(!H.bm&&T>=H.bmN&&!ph){H.bm=1;H.bmT=60;H.k0=kills;hxBanner('Blood Moon','For one minute the horde is bigger and faster. Hold out!','#ff3b3b',4);tone(70,1.6,'sawtooth',.05,40);tone(55,1.8,'sine',.06,35);flashWv=.6}
+  if(H.bm){H.bmT-=dt;if(H.bmT<=0){H.bm=0;H.bmN+=300;const n=kills-H.k0;hxPay('Blood Moon survived!',Math.min(40,10+(n/15|0)),12)}}
+  S.capK=hxCapK(m,H.bm,lvl.L);lvl.xpP=.75/Math.max(1,S.capK);
+  s0(dt);if(state!=='run')return;
+  if(T>=H.h30){H.h30+=60;if(!ph&&!S.bz&&T>=330)hxMinor(H.n2++)}
+  if(H.ev.length){const due=H.ev.filter(q=>time>=q.t);if(due.length){H.ev=H.ev.filter(q=>time<q.t);for(const q of due)q.f()}}
+  if((H.gt-=dt)<=0){H.gt=.5;if(ph)H.grp=[];for(const g of H.grp){let a=0;for(const o of g.l)if(o.hp>0)a++;if(a<=g.n*.15){g.done=1;hxPay(g.nm+' cleared!',Math.min(24,6+(g.n/8|0)),Math.min(10,2+(g.n/20|0)))}else if(time-g.t0>50)g.done=1}H.grp=H.grp.filter(g=>!g.done)}}}
 requestAnimationFrame(loop);
 }
 }
