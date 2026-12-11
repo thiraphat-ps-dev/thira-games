@@ -28,6 +28,15 @@ Goal: no two stages play the same, and stage 8 is not the end of the game.
 
 ## Phase 2: Depth (now, playtest next)
 
+- **Skill paths (done, needs a playtest):** 42 new level-up skills in 7 paths, each a small tree: a root skill that takes a slot, nodes that need the root and take no slot, and a legendary capstone offered at 5 path points, level 15 and 5:00. Older skills count toward their path (Hot Rounds for Fire, Cold Snap for Water, Twin Shot for Arsenal and so on).
+  - Fire: Ember Rounds, Combustion, Spreading Blaze, Napalm, Fireball; capstone Meteor Storm.
+  - Water: Tide Rounds (soak and slow), Frost Nova, Ice Lance, Shatter Point, Deep Chill; capstone Tidal Wave.
+  - Wind: Gale Rounds, Tailwind, Gust Ring, Cyclone Shot, Piercing Gust; capstone Twin Tornado.
+  - Earth: Stone Rounds, Shrapnel, Quake, Rolling Boulder, Stoneskin; capstone Fault Line.
+  - Volt: Volt Rounds, Static Field, Overload; capstone Thunder Lord. Toxic: Venom Rounds (stacking poison), Plague Bloom, Corrode; capstone Pandemic.
+  - Arsenal (bullet mods, guns only): Gunsmith, Spread Shot, Big Bullets, Extra Rounds, Bouncing Rounds, Rear Guard, Seeker Rounds, Splitter, Orbit Rounds; capstone Bullet Hell.
+  - Fusions: two element paths at 4+ points with a capstone between them fuse: Firestorm (Fire + Wind), Conductive (Water + Volt), Magma (Earth + Fire), Blizzard (Water + Wind).
+  - Bullets take the colour and look of the element roots held, in turn, so a mixed build shows every colour; the level-up card shows the path colour, its points and the capstone it leads to.
 - **Classes (done):** 2 new classes with 15-node skill trees: the Stormcaller (Static arcs, Thunderhead) and the Trapper (Hunter's mark, Snare Field), each with its own hero look. Class mastery tints: Ash, Gilded and Eclipse unlock at class level 10, 20 and 30 and are picked in the Class tab.
 - **Monsters (done):** 4 new monster types that each need a different answer. The Warden (Switchyard) shields up to 6 zombies from behind the pack, so you push in and kill it. The Splitter (Scrap Cathedral) buds a copy when chipped by small hits, so heavy hits win. The Stalker (Fogbound Dock, Overgrown Rooftops) creeps in unseen and lunges after a short tell, so you keep moving. The Mender (Midnight Depot) tethers to the toughest zombie and heals it, so you go round and get to it.
 - **Gear (done):** 2 new item sets, Greenhouse (Overgrown Rooftops) and Night Watch (Midnight Depot). A reforge rerolls one second stat of a piece, in the bag or worn. Item lock was already in; a full bag no longer sells a locked piece.
