@@ -3309,8 +3309,8 @@ function efDraw(){const t=performance.now()/1000,on=state==='run'||state==='pick
   for(const q of efp){const u=q.t/q.d,k=q.s*(u>.7?(1-u)/.3:1);dmy.position.set(q.x,q.y,q.z);dmy.rotation.set(q.r+q.t*8,q.r+q.t*6,0);dmy.scale.setScalar(Math.max(.01,k));dmy.updateMatrix();efP.setMatrixAt(ip,dmy.matrix);efP.setColorAt(ip++,q.c)}
   for(const q of efs){const u=q.t/q.d,e=u*u,x=q.x+(P.x-q.x)*e,z=q.z+(P.z-q.z)*e,y=12+Math.sin(u*3.1416)*14,e0=Math.max(0,u-.12)**2;dQ(x,y,z,q.c,9,1);dB(q.x+(P.x-q.x)*e0,12+Math.sin(Math.max(0,u-.12)*3.1416)*14,q.z+(P.z-q.z)*e0,x,y,z,q.c,1.3,.6)}
   /* projectiles: one look per weapon. hv thickens them with Heavy Hitter */
-  const hv=1+.1*Math.min(5,sk.dmg||0);
-  for(const b of bullets){const c=ec(b.c||b.col||G.col),sa=Math.sin(b.a),ca=Math.cos(b.a),x=b.x,z=b.z,w=b.nx?'sh':EFN[b.g]?b.g:b.w,tl=(b.l0||b.life)-b.life,tr=tl*400+8;
+  const hv0=1+.1*Math.min(5,sk.dmg||0);
+  for(const b of bullets){const hv=hv0*(b.sz||1);if(b.ek||b.sz>1.3)elB(b,t);const c=ec(b.c||b.col||G.col),sa=Math.sin(b.a),ca=Math.cos(b.a),x=b.x,z=b.z,w=b.nx?'sh':EFN[b.g]?b.g:b.w,tl=(b.l0||b.life)-b.life,tr=tl*400+8;
     if(w==='revolver'){const l=Math.min(48,tr);dC(x,13,z,0,b.a,1.7*hv,1.7*hv,9,efW.copy(c).lerp(WHITE,.6));dB(x-sa*l,13,z-ca*l,x,13,z,c,1.9,.7);dB(x-sa*l*.5,13,z-ca*l*.5,x,13,z,E_W,.7,.8);dD(x,12.4,z,c,11,30,b.a,.7)}
     else if(w==='xbow'){const l=Math.min(26,tr);dC(x-sa*5,13,z-ca*5,0,b.a,1.2,1.2,20,E_BONE);dC(x+sa*5,13,z+ca*5,0,b.a,2.2,.6,3.4,E_W);dC(x-sa*13,13,z-ca*13,0,b.a,3,.5,4,c);dC(x-sa*13,13,z-ca*13,0,b.a,.5,3,4,c);dB(x-sa*l,13,z-ca*l,x,13,z,c,1,.45);dD(x,12.4,z,c,8,26,b.a,.5)}
     else if(w==='flamer'){const u=clamp(tl/(b.l0||1),0,1),f=1+.18*Math.sin(t*38+x*.7),r=(9+40*u)*f;dQ(x,12+u*7,z,u<.3?E_HOT:u<.7?E_FIRE:E_RED,r,.8*(1-u*.7));if(tr>18)dQ(x-sa*9,12+u*6,z-ca*9,u<.4?E_HOT:E_FIRE,r*.8,.6*(1-u*.7));if(u<.5)dQ(x,12,z,E_W,r*.4,.6*(1-u*2));dD(x,1.4,z,E_FIRE,r*1.3,r*1.3,0,.22)}
@@ -3349,6 +3349,7 @@ function efDraw(){const t=performance.now()/1000,on=state==='run'||state==='pick
     if(X.od>0){dR(1,P.x,1.8,P.z,E_GRN,11+Math.sin(t*14)*2,.8);dR(1,P.x,1.8,P.z,E_GRN,17+Math.sin(t*14+2)*2,.4)}
     if(X.dn>0)dR(1,P.x,2,P.z,E_RED,60,.35+.2*Math.sin(t*20));
     for(let k=0;k<(W.drone||0)&&k<3;k++){const a0=t*3.2+k*6.283/W.drone;for(let j=0;j<4;j++){const a=a0-j*.17,b=a0-(j+1)*.17;dB(P.x+Math.cos(a)*27,9,P.z+Math.sin(a)*27,P.x+Math.cos(b)*27,9,P.z+Math.sin(b)*27,E_SAW,2.4-j*.5,.6-j*.13)}}}
+  elDraw(t);
   efQ.count=nQi;efD.count=nDi;efR.count=nRi;efT.count=nTi;efH.count=nHi;efB.count=nBi;efCo.count=nCi;efP.count=ip;efIc.count=ii;
   for(const m of efAll)if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}
 /* ---- weapons ---- */
@@ -3577,10 +3578,10 @@ const MUT={
    hold (if any can still level), else a rarity roll: Legendary 5% (+0.5% per Luck point, 10% at most), Rare 26%, Common the rest, falling to the
    next lower tier when that tier is empty. Inside a tier: class favourites x2.5, weapon-bound x1.8. 22% of level-ups swap the third card for one
    cursed skill (never more than one). New passive skills stop at 8 held, new active skills at 2 held; Field Medic is always allowed. */
-function yOffers(){const held=s=>sk[s.id]>0,full=SK.filter(s=>held(s)&&s.id!=='heal'&&s.k!=='act').length>=8,actFull=!!(Y.act[0]&&Y.act[1]);
+function yOffers(){const held=s=>sk[s.id]>0,full=SK.filter(s=>held(s)&&s.id!=='heal'&&s.k!=='act'&&!s.node).length>=8,actFull=!!(Y.act[0]&&Y.act[1]);
   const pend=SK.filter(s=>MUT[s.id]&&!Y.mut[s.id]&&(sk[s.id]||0)>=s.max);if(pend.length)return {full,actFull,mut:pend[0],list:[{s:pend[0],m:0},{s:pend[0],m:1}]};
   const wOk=s=>!s.w||slotG.some(id=>id&&GUN[id]&&s.w(GUN[id]));
-  let pool=SK.filter(s=>(sk[s.id]||0)<s.max&&wOk(s)&&(!s.ok||s.ok())&&(s.id==='heal'||held(s)||(s.k==='act'?!actFull:!full)));
+  let pool=SK.filter(s=>(sk[s.id]||0)<s.max&&wOk(s)&&(!s.ok||s.ok())&&(s.id==='heal'||s.node||held(s)||(s.k==='act'?!actFull:!full)));
   const curs=pool.filter(s=>s.k==='cur'),list=[],wt=q=>clsWeight(q)*(q.k==='wpn'?1.8:1),pL=Math.min(.1,.05+.005*((save.st&&save.st.luk)||0)),nCur=curs.length&&Math.random()<.22?1:0;pool=pool.filter(s=>s.k!=='cur');
   for(let i=0;i<3-nCur&&pool.length;i++){const mine=pool.filter(s=>held(s)&&s.id!=='heal');let src=null;
     if(mine.length&&Math.random()<.45)src=mine;else{const u=Math.random();for(let t=u<pL?2:u<pL+.26?1:0;t>=0;t--){src=pool.filter(s=>(s.r||0)===t);if(src.length)break}if(!src.length)src=pool}
@@ -4009,6 +4010,285 @@ function ctTick(dt){const c=CT.r,B=lvl.boss,bIn=(x,z,r)=>B.on&&B.hp>0&&(B.x-x)**
     dot(P.x,P.z,7,'#0c0e14');dot(P.x,P.z,5,'#fff')};
   const tick=()=>{const on=!!lvl&&state!=='menu';if(mm.hidden===on)mm.hidden=!on;if(!nav.hidden)nav.hidden=true;if(on&&!(fr++%6))draw()};
   const r0=render;render=function(dt){r0(dt);tick()}}
+/* ---------- element paths and bullet mods ----------
+   Seven paths: Fire, Water, Wind, Earth, Volt, Toxic and Arsenal (bullet mods, guns only). Each path is a small tree:
+   - a root skill (takes one of the 8 skill slots),
+   - node skills that need the root and take no slot (offered more often once the root is held),
+   - a legendary capstone (no slot) offered once the path has PCAP points, the hero is level 15 and the clock is past 5:00. Path points are the levels of every skill
+     in the path, and the older skills count too (Hot Rounds, Firecrackers and Fury Ring for Fire, Cold Snap for Water and so on, see PATH.old).
+   Two element paths with 4+ points each and a capstone between them fuse (FUS): Firestorm, Conductive, Magma, Blizzard.
+   Bullets carry their element: b.el, colour b.c and glow b.ek. With several element roots held the bullets take turns, so a mixed build shows
+   every colour. A bullet hit applies its own element; a melee swing applies all of them.
+   Hooks (wrapped at the bottom): shoot, xsHit, hurt, damage, update, clearParts, startLevel, yOffers, yCard, paintSk.
+   Edits elsewhere: the bullet loop (b.dk damage factor, b.sz hit size, b.wb wall bounces, b.orb orbiting bullets skip walls), yOffers (s.node
+   takes no slot), efDraw (elDraw(t) before the counts, elB(b,t) per bullet, b.sz thickens the look). EL is the per-run state; every field
+   effect is drawn from the existing instanced pools, nothing here makes a mesh while playing. */
+const PCAP=5,PATH={
+  fire:{n:'Fire',col:'#ff6a2a',root:'eFire',cap:'fCap',old:['fire','boom','aura','corpse']},
+  water:{n:'Water',col:'#3fb2ff',root:'eTide',cap:'wCap',old:['frost','freeze','guard']},
+  wind:{n:'Wind',col:'#6dffc4',root:'eGale',cap:'aCap',old:['boots','range']},
+  earth:{n:'Earth',col:'#d39a52',root:'eStone',cap:'eCap',old:['armor','thorns']},
+  volt:{n:'Volt',col:'#ffe14a',root:'eVolt',cap:'vCap',old:['zap','chain','sOrb']},
+  toxic:{n:'Toxic',col:'#8be03a',root:'eTox',cap:'tCap',old:['pois']},
+  gun:{n:'Arsenal',col:'#ffb43d',root:'gSmith',cap:'gCap',old:['multi','pierce','rico','shard']}},
+  ELS=['fire','water','wind','earth','volt','toxic'],EOLD={},PSK={},
+  FUS=[{id:'firestorm',n:'Firestorm',a:'fire',b:'wind',d:'wind attacks set zombies on fire and tornadoes burn 50% hotter'},
+    {id:'conduct',n:'Conductive',a:'water',b:'volt',d:'soaked zombies take 20% more damage and arcs leap to 2 more soaked zombies for double damage'},
+    {id:'magma',n:'Magma',a:'earth',b:'fire',d:'quakes, fault lines and boulders leave burning lava'},
+    {id:'blizzard',n:'Blizzard',a:'water',b:'wind',d:'wind attacks soak zombies, and tornadoes and gusts freeze them'}];
+for(const k in PATH){SKC[k]=[PATH[k].n,PATH[k].col];for(const id of PATH[k].old)EOLD[id]=k}
+/* icons: one glyph per path, plus a small badge per node (capstones get a gold one) */
+const EGL={
+  fire:'.......oo/......oaao/......oaaao/.....oaahao..o/....oaahhaao.oo/...oaaahhaaooao/...oaahhbhaaaao/..oaahbbbhhaaao/..oaahbbbbhaaco/..oaahbbbbhaaco/..oaaahbbhaacco/...oaaahhaacco/....occcccco/.....oooooooo',
+  water:'.......oo/......oaao/......oaao/.....oaaaao/.....oahaao/....oahaaaao/...oahaaaaaao/...oahaaaaaao/..oahaaaaaaaao/..oahbaaaaaaco/..oaabaaaaaaco/..oaaaaaaaacco/...oaaaaaacco/....occcccco/.....oooooo',
+  wind:'/...ooooooooo/..oaaaaaaaaao/...ooooooohao/.ooooooo..oao/oaahaaaaooao/.oooooohaaao/.......oooo/..oooooooooo/.oaaaahaaaaao/..ooooooooohao/..........oaao/......ooooaao/.....oaaaaao/......ooooo',
+  earth:'/.....oooooo/....oahhaaao/...oahaaaaaoo/..oahaaaaaaaao/..oaaaaaaacaao/.oaaaaaaaccaaao/.oaaaacaaaaaaco/.oaaaccaaaaaaco/.oaaaaaaaaaacco/.oaaaaaaaaaccco/..occcaaaacccoo/...ooccccccoo/.....oooooo',
+  volt:'..........ooo/.........oaao/........oaao/.......oaao/......oahao/.....oahaooooo/....oahaaaaaao/...oaaaaaaaao/...ooooohaao/......oaao/.....oaao/....oaao/...oaao/...oao/...oo',
+  toxic:'.....oooooo/......owwo/......owwo/.....oowwoo/....oaaaaaao/...oaahaaaaao/..oaahaabaaaao/..oahaabbbaaao/..oaaaaabaaaco/..oaaaaaaaaaco/..oaaaaaaaacco/...oaaaaaacco/....occcccco/.....oooooo',
+  gun:'/......oo/.....oaao/....oahaao/....oahaao/....oahaao/....oahaao/...oooooooo/...owwwwwwo/...owbwwwgo/...owbwwwgo/...owwwwwgo/...oggggggo/...oddddddo/....oooooo'},
+  EBG={up:'.bb./bbbb/.bb./.bb.',ring:'bbbb/b..b/b..b/bbbb',x:'b..b/.bb./.bb./b..b',dot:'..../.bb./.bb./....',bars:'b.b./b.b./b.b./b.b.',line:'..../bbbb/bbbb/....',tri:'...b/..bb/.bbb/bbbb',dia:'.bb./b..b/b..b/.bb.',half:'bb../bb../bb../bb..',cap:'b..b/bbbb/bbbb/....'};
+function eIcon(el,bd){const g=EGL[el].split('/'),R=[];for(let y=0;y<16;y++)R.push(((g[y]||'')+'................').slice(0,16).split(''));
+  if(bd){const s=EBG[bd].split('/'),bg=bd==='cap'?'y':'d',fg=bd==='cap'?'o':'b';for(let y=0;y<6;y++)for(let x=0;x<6;x++){let c;if((y===0||y===5)&&(x===0||x===5))continue;if(y===0||y===5||x===0||x===5)c='o';else c=s[y-1][x-1]==='b'?fg:bg;R[10+y][10+x]=c}}
+  return R.map(r=>r.join('').replace(/\.+$/,'')).join('/')}
+/* the skills. kind: 0 root (takes a slot), 1 node (needs the root, no slot), 2 capstone (needs PCAP path points, level 15 and 5:00 on the clock, no slot) */
+const eUp=id=>()=>{up(id);eRe()},gunW=g=>!g.melee;
+function eDef(el,kind,id,n,max,bd,d,f,w){const p=PATH[el],s={id,c:el,el,n,d,max,i:eIcon(el,kind===2?'cap':bd),r:kind,f:f||eUp(id)};
+  if(kind)s.node=1;if(kind===1)s.ok=()=>sk[p.root]>0;if(kind===2)s.ok=()=>sk[p.root]>0&&ePts(el)>=PCAP&&plv>=15&&time>=300;if(w||el==='gun')s.w=w||gunW;
+  SK.push(s);YS[id]=s;(PSK[el]||(PSK[el]=[])).push(s);return s}
+eDef('fire',0,'eFire','Ember Rounds',3,0,'Hits set zombies on fire (+1 Fire power each level, as Hot Rounds) and burning zombies take +6% / 12% / 18% damage. Your shots turn to flame. Starts the Fire path.',()=>{up('eFire');up('fire');eRe()});
+eDef('fire',1,'fBlast','Combustion',2,'x','Burning zombies explode when they die: 70% / 140% damage in radius 30. One blast can set off the next.');
+eDef('fire',1,'fSpread','Spreading Blaze',2,'up','Every 3rd hit on a burning zombie sets 2 / 4 zombies within 44 on fire.');
+eDef('fire',1,'fTrail','Napalm',2,'line','Every 5th hit leaves a pool of fire (radius 22 / 30) for 3 seconds: 80% damage per second, and it sets zombies in it on fire.');
+eDef('fire',1,'fBall','Fireball',2,'dot','Every 3.2 / 2.3 seconds you lob a fireball at the nearest zombie: 250% damage in radius 40.');
+eDef('fire',2,'fCap','Meteor Storm',1,0,'Every 7 seconds 3 meteors fall on the crowd around you: 400% damage in radius 55 each, and the ground keeps burning for 3 seconds.');
+eDef('water',0,'eTide','Tide Rounds',3,0,'Hits soak zombies for 4 seconds: soaked zombies move 25% slower. Levels 2 and 3: a hit on a soaked zombie has a 5% / 10% chance to freeze it. Your shots turn to water. Starts the Water path.');
+eDef('water',1,'wNova','Frost Nova',2,'ring','Every 7 / 5 seconds a frost ring freezes up to 40 zombies within 75 for 1.2 seconds and hits them for 100% damage.');
+eDef('water',1,'wHail','Ice Lance',2,'up','Every 7th / 5th shot is an ice lance: 150% damage, it passes through everything and freezes what it hits for 0.8 seconds. Guns only.',0,gunW);
+eDef('water',1,'wShat','Shatter Point',2,'x','Frozen zombies take +25% / +50% damage, and burst into 4 / 6 ice shards when they die.');
+eDef('water',1,'wDeep','Deep Chill',1,'bars','Soaked zombies move 45% slower instead of 25%, and stay soaked for 6 seconds.');
+eDef('water',2,'wCap','Tidal Wave',1,0,'Every 8 seconds a wave 150 wide rolls 320 ahead of you: 300% damage, a hard push back, and everything it passes is soaked and frozen for 1 second.');
+eDef('wind',0,'eGale','Gale Rounds',3,0,'Shots fly 15% faster per level and every hit shoves the zombie back much harder. +5% attack speed per level. Your shots turn to wind. Starts the Wind path.',()=>{up('eGale');W.rate*=1.05;eRe()});
+eDef('wind',1,'aTail','Tailwind',2,'up','+8% move speed and +10% attack speed per level.',()=>{up('aTail');W.spd*=1.08;W.rate*=1.1;eRe()});
+eDef('wind',1,'aGust','Gust Ring',2,'ring','Every 5 / 4 seconds a gust blows every zombie within 95 away from you and hits it for 60% damage.');
+eDef('wind',1,'aCyc','Cyclone Shot',2,'dot','Every 8th / 5th attack sends a whirlwind 270 ahead. It drags the zombies it passes into its middle and hits them for 150% damage per second.');
+eDef('wind',1,'aDrill','Piercing Gust',2,'line','Shots pass through 1 more zombie per level.',()=>{up('aDrill');W.pierce++;eRe()});
+eDef('wind',2,'aCap','Twin Tornado',1,0,'Two tornadoes circle you about 100 out, pulling in every zombie within 70 and shredding it for 80% damage per second.');
+eDef('earth',0,'eStone','Stone Rounds',3,0,'+10% damage per level. Shots are 15% bigger per level, and hits have a 10% chance to stun the zombie for 0.6 seconds. Your shots turn to stone. Starts the Earth path.',()=>{up('eStone');W.dmg*=1.1;eRe()});
+eDef('earth',1,'eShr','Shrapnel',2,'x','Every 3rd hit throws 2 / 3 stone shards out of the zombie for 40% damage each.');
+eDef('earth',1,'eQk','Quake',2,'ring','Every 6 / 4.5 seconds the ground shakes around you: 150% damage within 85 and a 0.5 second stun.');
+eDef('earth',1,'eBld','Rolling Boulder',2,'dot','Every 5 / 3.5 seconds a boulder rolls 280 the way you face, crushing everything in its path for 200% damage.');
+eDef('earth',1,'eSkin','Stoneskin',2,'bars','Take 8% less damage and +20 max health per level.',()=>{up('eSkin');P.max+=20;P.hp+=20;eRe()});
+eDef('earth',2,'eCap','Fault Line',1,0,'Every 7 seconds three rings of rock burst out from you (70, 120 and 170 out): 300% damage each and a 1 second stun.');
+eDef('volt',0,'eVolt','Volt Rounds',3,0,'Hits have a 12% / 18% / 24% chance to arc to a zombie within 80 for 60% damage. Arced zombies stay shocked for 2 seconds. Your shots turn to lightning. Starts the Volt path.');
+eDef('volt',1,'vStat','Static Field',2,'ring','Every 3.5 / 2.5 seconds you zap the 3 nearest zombies within 140 for 120% damage.');
+eDef('volt',1,'vOver','Overload',2,'x','Shocked zombies burst when they die: 80% / 140% damage in radius 34.');
+eDef('volt',2,'vCap','Thunder Lord',1,0,'Every 4.5 seconds 5 lightning strikes hit the toughest zombies within 220: 400% damage in radius 26 each. Arcs reach 1 more zombie.');
+eDef('toxic',0,'eTox','Venom Rounds',3,0,'Hits poison zombies for 4 seconds, stacking up to 3 / 4 / 5 times: 12% damage per second per stack. Your shots turn to venom. Starts the Toxic path.');
+eDef('toxic',1,'tBloom','Plague Bloom',2,'dot','Poisoned zombies leave a toxic puddle (radius 28 / 38) for 2.5 seconds when they die. It poisons whatever walks in.');
+eDef('toxic',1,'tCorr','Corrode',2,'bars','Poisoned zombies take +4% / +8% damage per poison stack from everything.');
+eDef('toxic',2,'tCap','Pandemic',1,0,'Poison stacks 3 higher. A poisoned zombie that dies passes its stacks to 4 zombies around it, and every 5 seconds a toxic burst poisons everything within 100 twice.');
+eDef('gun',0,'gSmith','Gunsmith',2,0,'+8% damage and +6% attack speed per level. Opens the Arsenal path: bullet mods that take no skill slot. Guns only.',()=>{up('gSmith');W.dmg*=1.08;W.rate*=1.06;eRe()});
+eDef('gun',1,'gSpread','Spread Shot',2,'up','Every shot also fires 2 / 4 pellets in a wide cone for 55% damage each.');
+eDef('gun',1,'gBig','Big Bullets',2,'dot','Bullets are 50% / 100% bigger, hit a wider area and deal +20% / +40% damage. Level 2 also pierces 1 more zombie. They fly 10% slower.',()=>{up('gBig');if(W.gBig===2)W.pierce++;eRe()});
+eDef('gun',1,'gExtra','Extra Rounds',2,'bars','+1 / +2 bullets fired side by side with every shot, 70% damage each.');
+eDef('gun',1,'gBnc','Bouncing Rounds',2,'tri','Shots bounce off walls 1 / 2 times, and ricochet to 1 more zombie per level.',()=>{up('gBnc');up('rico');eRe()});
+eDef('gun',1,'gRear','Rear Guard',2,'dia','Also fire 1 / 3 bullets behind you for 80% damage.');
+eDef('gun',1,'gHome','Seeker Rounds',2,'ring','Bullets curve toward the nearest zombie, gently / sharply.');
+eDef('gun',1,'gSplit','Splitter',2,'x','A bullet that stops in a zombie splits into 2 / 3 fragments that fly on for 45% damage.');
+eDef('gun',1,'gOrb','Orbit Rounds',2,'half','2 / 4 bullets circle you, hitting what they touch for 60% damage every half second.');
+eDef('gun',2,'gCap','Bullet Hell',1,0,'Every 2.5 seconds a ring of 16 bullets bursts out of you with all your bullet mods. Every shot pierces 1 more zombie.',()=>{up('gCap');W.pierce++;eRe()});
+for(const k in PATH)PATH[k].ids=PATH[k].old.concat(PSK[k].filter(s=>s.id!==PATH[k].cap).map(s=>s.id));
+const ePts=k=>{let n=0;for(const id of PATH[k].ids)n+=sk[id]||0;return n};
+/* per-run state */
+const eNew=()=>({els:[],on:{},tagN:0,shotN:0,hitN:0,napN:0,lanN:0,cycN:0,fu:{},fuT:1,twId:0,
+  pools:[],fbs:[],mets:[],cyc:[],tor:[],bld:[],tw:[],rings:[],bq:[],orb:[],wl:[],psn:[],stn:[],kq:[],
+  fbT:2,mtT:4,nvT:3,twT:4,gsT:3,qkT:3,boT:2,ftT:4,stT:2,thT:3,pxT:3,bhT:2,orT:0,psT:.5,plT:0,hmI:0});
+let EL=eNew();
+/* recompute what the bullets carry and which elements are on; called after every pick */
+function eRe(){EL.on={};for(const k of ELS)if(sk[PATH[k].root]>0)EL.on[k]=1;EL.els=ELS.filter(k=>EL.on[k]).sort((a,b)=>ePts(b)-ePts(a))}
+const EK={};for(const k in PATH)EK[k]=ec(PATH[k].col);const EK_HOT=ec('#ffd070'),EK_ICE=ec('#e6f7ff'),EK_FOAM=ec('#f2fbff'),EK_LAVA=ec('#ff3a1a'),EK_DARK=ec('#8a6236'),EK_TOX2=ec('#d8ff7a'),EK_TEAL=ec('#1fae86'),EK_DEEP=ec('#1d6fd1');
+/* tag a new bullet with element, size, damage factor, speed and the bullet mods */
+function eTag(b,keepEl){if(!keepEl&&EL.els.length){const k=EL.els[EL.tagN++%EL.els.length];b.el=k;b.c=PATH[k].col;b.ek=EK[k]}
+  let s=1,dk=1,v=1;if(W.eStone)s+=.15*W.eStone;if(W.gBig){s+=.5*W.gBig;dk*=1+.2*W.gBig;v*=.9}if(W.eGale)v*=1+.15*W.eGale;
+  b.sz=(b.sz||1)*s;b.dk=(b.dk||1)*dk;if(v!==1){b.vx*=v;b.vz*=v;b.life/=v;b.l0=b.life}if(W.gHome)b.hm=1;if(W.gBnc)b.wb=W.gBnc}
+/* a bullet of our own (pellets, rear shots, lances, rings, shards): same fields the shoot() wrappers give a bullet */
+function eBul(x,z,a,dk,lk,o){if(bullets.length>=MAXB)return null;const sp=G.spd||BSPD,sx=Math.sin(a),sz=Math.cos(a),life=(lk||1)*W.range*1.12/sp,
+    b={x,z,vx:sx*sp,vz:sz*sp,a,life,p:W.pierce,h:null,w:G.fx||curGun,g:curGun,l0:life,c:G.col,dk:dk||1};if(o)Object.assign(b,o);bullets.push(b);return b}
+function eShards(z,n,dk,el,o){const a0=Math.random()*6.283,sp=G.spd||BSPD;for(let i=0;i<n&&bullets.length<MAXB;i++){const g=a0+i*6.283/n,b=eBul(z.x,z.z,g,dk,1,Object.assign({life:80/sp,l0:80/sp,p:0,h:[z],nx:1,el,c:PATH[el].col,ek:EK[el],sz:.8},o))}}
+/* a wall bounce from the bullet loop: step back and flip the side that hit */
+function eBounce(b,sx,sz){b.x-=sx;b.z-=sz;const bad=(x,z)=>Math.abs(x)>A||Math.abs(z)>A||inObs(x,z);let f=0;if(bad(b.x+sx,b.z)){b.vx=-b.vx;f=1}if(bad(b.x,b.z+sz)){b.vz=-b.vz;f=1}if(!f){b.vx=-b.vx;b.vz=-b.vz}
+  if(bad(b.x,b.z))return false;b.wb--;b.a=Math.atan2(b.vx,b.vz);b.h=null;b.life=Math.max(b.life,.15);eBurst(b.x,13,b.z,b.c||G.col,efn(3),90,.2,b.a,1.6,.3,1.2);return true}
+/* status lists: soaked (slowed by giving back part of each step), poisoned, stunned */
+const eWet=(z,t)=>{if(!(z.wet>time)){if(EL.wl.length>=180)return;EL.wl.push(z)}z.wet=Math.max(z.wet||0,time+t)},
+  eStun=(z,t)=>{if(z===lvl.elite)t*=.4;if(!(z.stn>time)){if(EL.stn.length>=100)return;EL.stn.push(z)}z.stn=Math.max(z.stn||0,time+t)},
+  ePsn=(z,n)=>{const cap=(W.eTox||1)+2+(W.tCap?3:0);if(!(z.pt>time)){if(EL.psn.length>=220)return;EL.psn.push(z);z.ps=0}z.ps=Math.min(cap,(z.ps||0)+n);z.pt=time+4},
+  eShock=z=>{z.shk=time+2},
+  eBossIn=(x,z,r)=>{const B=lvl.boss;return B.on&&B.hp>0&&(B.x-x)**2+(B.z-z)**2<(r+22)**2},
+  ePool=(x,z,r,t,d,k)=>{if(EL.pools.length>=14)EL.pools.shift();EL.pools.push({x,z,r,t,t0:t,d,k,tk:0});eR(x,z,PATH[k==='tox'?'toxic':'fire'].col,r*.4,r,.3,1)};
+/* an elemental blast: damage, knockback and the look of its element. Returns true when the run ended (the boss fell) */
+function eBlast(x,z,r,d,k,kn){const c=PATH[k].col;blast(x,z,r,d,kn||110);
+  if(k==='fire'){eQ(x,12,z,c,r*2.2,.22);eQ(x,12,z,'#fff2c8',r*.9,.12);eR(x,z,c,r*.3,r*1.1,.3,1);eBurst(x,8,z,'#ffb04a',efn(6),r*5,.4,0,6.283,1.2,1.6);eD(x,1.5,z,c,r*1.6,.4,1)}
+  else if(k==='volt'){eQ(x,12,z,c,r*1.8,.18);eR(x,z,'#ffffff',r*.2,r,.22,1);for(let i=0,n=efn(4);i<n;i++){const a=Math.random()*6.283;eZig(x,8,z,x+Math.sin(a)*r,4,z+Math.cos(a)*r,c,1.1,.18,.2)}}
+  else if(k==='earth'){eR(x,z,c,r*.3,r,.35,0);eP(x,4,z,c,efn(5),r*2.4,.7,2.6,110);smoke(x,4,z,1,r*.6)}
+  else{eQ(x,12,z,c,r*1.8,.2);eR(x,z,c,r*.3,r,.3,1);eBurst(x,8,z,c,efn(5),r*4,.4,0,6.283,1,1.5)}
+  if(eBossIn(x,z,r)){hurtBoss(d);return state!=='run'}return false}
+/* arcs from zombie z to n others (Volt Rounds, Static Field ends, Conductive) */
+function eZap(z,n,k){const wet=EL.fu.conduct&&z.wet>time,l=xNear(z.x,z.z,80+(wet?40:0),n+(W.vCap?1:0)+(wet?2:0),z);
+  for(const o of l){xBeam(z.x,z.z,o.x,o.z,'#fff27a',14,1.3);eZig(z.x,14,z.z,o.x,14,o.z,'#ffe14a',1,.14,.18);eShock(o);hurt(o,W.dmg*k*(EL.fu.conduct&&o.wet>time?2:1))}if(l.length&&X.zT<=0){X.zT=.12;sfx.zap()}}
+/* every hit by a bullet (b) or a swing (b = null) */
+function elHit(z,b,cr){if(state!=='run')return;const nx=b&&b.nx,el=b?b.el:0,on=k=>b?el===k:EL.on[k];EL.hitN++;
+  if(b&&b.ice){xFrz(z,.8);eWet(z,4)}
+  if(EL.on.fire&&on('fire')){if(W.fSpread&&z.burn>0&&EL.hitN%3===0){let n=0;for(const o of xNear(z.x,z.z,44,2*W.fSpread,z)){if(o.burn>0)continue;o.burn=3;n++;eB_(z,o,'#ff7a2a')}if(n)eBurst(z.x,14,z.z,'#ffb04a',efn(4),90,.35,0,6.283,1,1.4)}
+    if(W.fTrail&&!nx&&++EL.napN%5===0)ePool(z.x,z.z,14+8*W.fTrail,3,W.dmg*.8,'fire')}
+  if(EL.on.water&&on('water')){const fr=z.wet>time;eWet(z,W.wDeep?6:4);if(fr&&W.eTide>1&&Math.random()<.05*(W.eTide-1))xFrz(z,1)}
+  if(EL.on.wind&&on('wind')){const k=(25+25*W.eGale)/(ZT[z.t].s||1);let ux,uz;if(b){const v=Math.hypot(b.vx,b.vz)||1;ux=b.vx/v;uz=b.vz/v}else{const dx=z.x-P.x,dz=z.z-P.z,d=Math.hypot(dx,dz)||1;ux=dx/d;uz=dz/d}z.kx+=ux*k;z.kz+=uz*k}
+  if(EL.on.earth&&on('earth')){if(Math.random()<.1){eStun(z,.6);eP(z.x,20,z.z,'#d39a52',efn(2),50,.5,1.8,90)}if(W.eShr&&!nx&&EL.hitN%3===0)eShards(z,1+W.eShr,.4,'earth')}
+  if(EL.on.volt&&on('volt')&&!nx&&Math.random()<.06+.06*W.eVolt){eShock(z);eZap(z,1,.6)}
+  if(EL.on.toxic&&on('toxic'))ePsn(z,1);
+  if(b&&!nx&&!b.orb&&W.gSplit&&b.p<=0&&!(b.rc>0)){const n=1+W.gSplit;for(let i=0;i<n;i++){const g=b.a+(i-(n-1)/2)*.7;eBul(z.x,z.z,g,.45*(b.dk||1),.35,{p:0,h:[z],nx:1,el:b.el,c:b.c,ek:b.ek,sz:.7*(b.sz||1)})}}}
+const eB_=(z,o,c)=>xBeam(z.x,z.z,o.x,o.z,c,14,1.2);
+/* kill effects run from a queue in the tick, so a blast that kills never recurses */
+function eKillQ(z){if(EL.kq.length>=60)return;const s=(z.burn>0&&W.fBlast?1:0)|(z.fz>0&&W.wShat?2:0)|(z.pt>time&&(W.tBloom||W.tCap)?4:0)|(z.shk>time&&W.vOver?8:0);if(s)EL.kq.push({x:z.x,z:z.z,s,ps:z.ps||0,o:z})}
+/* in-place filter, so the lists that are trimmed every frame make no garbage */
+const eCmp=(a,f)=>{let j=0;for(let i=0;i<a.length;i++)if(f(a[i]))a[j++]=a[i];a.length=j};
+/* the per-frame part */
+function elPre(dt){/* stunned: hold still; soaked: remember where they stand; Seeker Rounds steer */
+  if(EL.stn.length){eCmp(EL.stn,z=>z.hp>0&&z.stn>time);for(const z of EL.stn)z.born=Math.max(z.born,.03)}
+  if(EL.wl.length){eCmp(EL.wl,z=>z.hp>0&&z.wet>time);for(const z of EL.wl){z._wx=z.x;z._wz=z.z}}
+  if(W.gHome&&bullets.length){const tr=(W.gHome>1?9:5)*dt;let bud=14;for(let i=0;i<bullets.length;i++){const b=bullets[(i+EL.hmI)%bullets.length];if(!b.hm||b.orb)continue;let g=b.tg;
+      if(!g||g.hp<=0||(b.h&&b.h.includes(g))){g=b.tg=null;if(bud-->0)g=b.tg=xNear(b.x,b.z,110,1,null,b.h)[0]||null;if(!g)continue}
+      const want=Math.atan2(g.x-b.x,g.z-b.z);let d=want-b.a;d-=Math.round(d/6.283185)*6.283185;b.a+=clamp(d,-tr,tr);const v=Math.hypot(b.vx,b.vz);b.vx=Math.sin(b.a)*v;b.vz=Math.cos(b.a)*v}EL.hmI+=7}}
+function elTick(dt){const t=time,B=lvl.boss,x=P.x,z=P.z,dm=W.dmg;
+  if(EL.wl.length){const k=1-(W.wDeep?.45:.25);for(const o of EL.wl)if(o._wx!==undefined){o.x=o._wx+(o.x-o._wx)*k;o.z=o._wz+(o.z-o._wz)*k}}
+  /* poison ticks twice a second */
+  if((EL.psT-=dt)<=0){EL.psT=.5;EL.psn=EL.psn.filter(o=>o.hp>0&&o.pt>time);for(const o of EL.psn)hurt(o,dm*.06*o.ps)}
+  /* fusions */
+  if((EL.fuT-=dt)<=0){EL.fuT=.5;for(const f of FUS)if(!EL.fu[f.id]&&(sk[PATH[f.a].cap]||sk[PATH[f.b].cap])&&ePts(f.a)>=4&&ePts(f.b)>=4){EL.fu[f.id]=1;pop(x,z,72,'Fusion: '+f.n+'!',PATH[f.a].col);sfx.lvl();flashWv=Math.max(flashWv,.4);
+      eR(x,z,PATH[f.a].col,10,150,.6,1);eR(x,z,PATH[f.b].col,10,120,.6,1,.12);efCele(PATH[f.a].col,1.4);efCele(PATH[f.b].col,1)}}
+  /* kill queue */
+  let nb=0;while(EL.kq.length&&nb<10){const q=EL.kq.shift();nb++;
+    if(q.s&1&&eBlast(q.x,q.z,30,dm*.7*W.fBlast,'fire',90))return;
+    if(q.s&2){eShards(q,2+2*W.wShat,.5,'water',{ice:0});eQ(q.x,16,q.z,'#e6f7ff',30,.15);eP(q.x,14,q.z,'#cfeeff',efn(4),110,.45,2,80)}
+    if(q.s&4){if(W.tBloom)ePool(q.x,q.z,18+10*W.tBloom,2.5,dm*.3,'tox');if(W.tCap&&q.ps){for(const o of xNear(q.x,q.z,60,4,q.o)){ePsn(o,q.ps);eB_(q,o,'#8be03a')}}}
+    if(q.s&8&&eBlast(q.x,q.z,34,dm*(.2+.6*W.vOver),'volt',60))return}
+  /* ground pools: fire, lava, toxic */
+  if(EL.pools.length&&(EL.plT-=dt)<=0){EL.plT=.25;for(const q of EL.pools){const r=q.r,d=q.d*.25;for(const o of zs){if(o.hp<=0)continue;const ex=o.x-q.x;if(ex>r+14||ex<-r-14)continue;if(ex*ex+(o.z-q.z)**2<(r+o.r)**2){if(q.k==='tox')ePsn(o,1);else o.burn=Math.max(o.burn||0,1.5);hurt(o,d)}}if(eBossIn(q.x,q.z,r)){hurtBoss(d);if(state!=='run')return}}}
+  for(const q of EL.pools)q.t-=dt;if(EL.pools.length)EL.pools=EL.pools.filter(q=>q.t>0);
+  /* Fire: fireballs and meteors */
+  if(W.fBall&&(EL.fbT-=dt)<=0){const o=xNear(x,z,W.range+40,1)[0]||(eBossIn(x,z,W.range)?B:null);EL.fbT=o?4.1-.9*W.fBall:.4;if(o){const d=Math.hypot(o.x-x,o.z-z);EL.fbs.push({x0:x,z0:z,x:o.x,z:o.z,t:0,d:Math.max(.25,d/260)});tone(220,.12,'sawtooth',.03,90)}}
+  for(const f of EL.fbs){f.t+=dt;if(f.t>=f.d){f.done=1;if(eBlast(f.x,f.z,40,dm*2.5,'fire',150))return;shk=Math.max(shk,.08)}}if(EL.fbs.length)EL.fbs=EL.fbs.filter(f=>!f.done);
+  if(W.fCap&&(EL.mtT-=dt)<=0){const l=xNear(x,z,240,12);EL.mtT=l.length?7:.5;for(let i=0;i<3&&l.length;i++){const o=l.splice((Math.random()*l.length)|0,1)[0];EL.mets.push({x:o.x,z:o.z,t:-i*.18,d:.7,ox:(Math.random()-.5)*160})}if(l.length||EL.mets.length)tone(120,.5,'sawtooth',.04,40)}
+  for(const m of EL.mets){m.t+=dt;if(m.t>=m.d){m.done=1;boom(m.x,m.z,34,false);light(m.x,m.z,'#ff8a3a',3800);shk=Math.max(shk,.22);ePool(m.x,m.z,40,3,dm*.6,'fire');if(eBlast(m.x,m.z,55,dm*4,'fire',220))return}}if(EL.mets.length)EL.mets=EL.mets.filter(m=>!m.done);
+  /* Water: frost nova and the tidal wave */
+  if(W.wNova&&(EL.nvT-=dt)<=0){const l=xNear(x,z,75,40);EL.nvT=l.length?9-2*W.wNova:.4;if(l.length){for(const o of l){xFrz(o,1.2);eWet(o,4);hurt(o,dm)}eR(x,z,'#bfeaff',8,80,.35,1);eR(x,z,'#ffffff',8,60,.3,1,.05);eR(x,z,'#3fb2ff',80,20,.4,1,.1);eP(x,10,z,'#cfeeff',efn(10),190,.5,2.2,60);eBurst(x,10,z,'#e6f7ff',efn(14),220,.3,0,6.283,.4,1.6);tone(900,.2,'sine',.04,1800);if(eBossIn(x,z,75)){hurtBoss(dm);if(state!=='run')return}}}
+  if(W.wCap&&(EL.twT-=dt)<=0){EL.twT=8;const a=P.a;EL.tw.push({x0:x-Math.sin(a)*20,z0:z-Math.cos(a)*20,ux:Math.sin(a),uz:Math.cos(a),d:0,id:++EL.twId,bh:0});tone(160,.6,'sine',.06,60);shk=Math.max(shk,.2)}
+  for(const w of EL.tw){w.d+=300*dt;const f0=w.d-34,f1=w.d+12,hw=75,id=w.id,fz=EL.fu.blizzard?2:1;
+    for(const o of zs){if(o.hp<=0||o._tw===id)continue;const ex=o.x-w.x0,ez=o.z-w.z0,tt=ex*w.ux+ez*w.uz;if(tt<f0||tt>f1)continue;if(Math.abs(ex*w.uz-ez*w.ux)>hw+o.r)continue;o._tw=id;const s=ZT[o.t].s||1;o.kx+=w.ux*320/s;o.kz+=w.uz*320/s;eWet(o,4);xFrz(o,fz);hurt(o,dm*3)}
+    if(!w.bh&&B.on&&B.hp>0){const ex=B.x-w.x0,ez=B.z-w.z0,tt=ex*w.ux+ez*w.uz;if(tt>f0&&tt<f1+20&&Math.abs(ex*w.uz-ez*w.ux)<hw+22){w.bh=1;hurtBoss(dm*3);if(state!=='run')return}}
+    if(frame%3===0){const s=(Math.random()-.5)*2*hw,fx=w.x0+w.ux*w.d+w.uz*s,fz2=w.z0+w.uz*w.d-w.ux*s;eBurst(fx,26,fz2,'#e6f7ff',efn(2),80,.4,Math.atan2(w.ux,w.uz),1.2,1.5,1.4,200)}}
+  if(EL.tw.length)EL.tw=EL.tw.filter(w=>w.d<320);
+  /* Wind: gusts, cyclones, tornadoes */
+  const wf=EL.fu.firestorm,wb=EL.fu.blizzard,wHit=(o,d)=>{if(wf)o.burn=Math.max(o.burn||0,3);if(wb){eWet(o,3);if(Math.random()<.08)xFrz(o,.6)}hurt(o,d)};
+  if(W.aGust&&(EL.gsT-=dt)<=0){const l=xNear(x,z,95,60);EL.gsT=l.length?6-W.aGust:.4;if(l.length){for(const o of l){const ex=o.x-x,ez=o.z-z,d=Math.hypot(ex,ez)||1,s=ZT[o.t].s||1;o.kx+=ex/d*300/s;o.kz+=ez/d*300/s;wHit(o,dm*.6)}
+      eR(x,z,'#6dffc4',10,100,.35,1);eR(x,z,'#2fd39a',10,80,.3,1,.04);for(let i=0,n=efn(10);i<n;i++){const a=i*6.283/n+Math.random()*.3;eB(x+Math.sin(a)*14,6,z+Math.cos(a)*14,x+Math.sin(a+.25)*95,8,z+Math.cos(a+.25)*95,'#6dffc4',.8,.25,0,i*.01)}tone(300,.25,'sine',.04,90)}}
+  for(const c of EL.cyc){c.t-=dt;c.x+=c.ux*190*dt;c.z+=c.uz*190*dt;if(inObs(c.x,c.z)||Math.abs(c.x)>A||Math.abs(c.z)>A)c.t=0;if((c.tk-=dt)>0)continue;c.tk=.2;
+    for(const o of zs){if(o.hp<=0)continue;const ex=c.x-o.x;if(ex>50||ex<-50)continue;const ez=c.z-o.z,d2=ex*ex+ez*ez;if(d2>2500)continue;const d=Math.sqrt(d2)||1,s=ZT[o.t].s||1;o.kx+=ex/d*Math.min(140,d*5)/s;o.kz+=ez/d*Math.min(140,d*5)/s;wHit(o,dm*.3*(wf?1.5:1))}
+    if(eBossIn(c.x,c.z,40)){hurtBoss(dm*.3);if(state!=='run')return}}if(EL.cyc.length)EL.cyc=EL.cyc.filter(c=>c.t>0);
+  if(W.aCap){while(EL.tor.length<2)EL.tor.push({a:EL.tor.length*3.1416,x,z,tk:0});for(const q of EL.tor){q.a+=.85*dt;const R=95+18*Math.sin(t*.9+q.a*2),tx=x+Math.cos(q.a)*R,tz=z+Math.sin(q.a)*R,k=Math.min(1,dt*4);q.x+=(tx-q.x)*k;q.z+=(tz-q.z)*k;
+      if((q.tk-=dt)>0)continue;q.tk=.25;const d=dm*.2*(wf?1.5:1);for(const o of zs){if(o.hp<=0)continue;const ex=q.x-o.x;if(ex>70||ex<-70)continue;const ez=q.z-o.z,d2=ex*ex+ez*ez;if(d2>4900)continue;const dd=Math.sqrt(d2)||1,s=ZT[o.t].s||1;o.kx+=ex/dd*Math.min(160,dd*4)/s;o.kz+=ez/dd*Math.min(160,dd*4)/s;wHit(o,d)}
+      if(eBossIn(q.x,q.z,60)){hurtBoss(d);if(state!=='run')return}}}
+  /* Earth: quake, boulders, fault line */
+  const mg=EL.fu.magma;
+  if(W.eQk&&(EL.qkT-=dt)<=0){const l=xNear(x,z,85,50);EL.qkT=l.length?7.5-1.5*W.eQk:.4;if(l.length){for(const o of l)eStun(o,.5);shk=Math.max(shk,.18);eR(x,z,'#ffc070',10,90,.4,0);eR(x,z,'#fff0c8',10,70,.4,1,.06);eP(x,3,z,'#c48a4a',efn(12),170,.8,3.4,160);eP(x,3,z,'#7a5230',efn(6),120,.8,2.6,140);smoke(x,3,z,3,60);tone(70,.35,'square',.05,40);
+      if(mg)for(let i=0;i<3;i++){const a=Math.random()*6.283;ePool(x+Math.cos(a)*50,z+Math.sin(a)*50,24,3,dm*.6,'fire')}if(eBlast(x,z,85,dm*1.5,'earth',150))return}}
+  if(W.eBld&&(EL.boT-=dt)<=0){EL.boT=6.5-1.5*W.eBld;const a=P.a;EL.bld.push({x:x+Math.sin(a)*14,z:z+Math.cos(a)*14,ux:Math.sin(a),uz:Math.cos(a),t:1.45,id:++EL.twId,r:0});tone(90,.3,'triangle',.05,50)}
+  for(const q of EL.bld){q.t-=dt;q.x+=q.ux*195*dt;q.z+=q.uz*195*dt;q.r+=dt*12;if(inObs(q.x,q.z)||Math.abs(q.x)>A||Math.abs(q.z)>A){q.t=0;eP(q.x,8,q.z,'#d39a52',efn(8),120,.6,3,120);shk=Math.max(shk,.12)}
+    for(const o of zs){if(o.hp<=0||o._bo===q.id)continue;const ex=o.x-q.x;if(ex>30||ex<-30)continue;const ez=o.z-q.z;if(ex*ex+ez*ez>(16+o.r)**2)continue;o._bo=q.id;const s=ZT[o.t].s||1,sd=ex*q.uz-ez*q.ux>0?1:-1;o.kx+=(q.uz*sd*200+q.ux*120)/s;o.kz+=(-q.ux*sd*200+q.uz*120)/s;if(mg)o.burn=3;hurt(o,dm*2)}
+    if(!q.bh&&eBossIn(q.x,q.z,10)){q.bh=1;hurtBoss(dm*2);if(state!=='run')return}if(mg&&frame%8===0&&EL.pools.length<14)ePool(q.x,q.z,16,1.6,dm*.5,'fire')}if(EL.bld.length)EL.bld=EL.bld.filter(q=>q.t>0);
+  if(W.eCap&&(EL.ftT-=dt)<=0){EL.ftT=7;[70,120,170].forEach((r,i)=>EL.rings.push({x,z,r,t:i*.22}))}
+  for(const q of EL.rings){q.t-=dt;if(q.t>0)continue;q.done=1;EL.lr=time;const r=q.r,d=dm*3;for(const o of zs){if(o.hp<=0)continue;const ex=o.x-q.x;if(ex>r+20||ex<-r-20)continue;const ez=o.z-q.z,dd=Math.hypot(ex,ez);if(dd>r+o.r||dd<r-55)continue;const s=ZT[o.t].s||1;o.kx+=ex/(dd||1)*160/s;o.kz+=ez/(dd||1)*160/s;eStun(o,1);hurt(o,d)}
+    eR(q.x,q.z,'#ffc070',r*.55,r+10,.45,0);eR(q.x,q.z,'#fff0c8',r-24,r+4,.3,1);for(let i=0,n=efn(14);i<n;i++){const a=i*6.283/n+Math.random()*.2,px=q.x+Math.sin(a)*r,pz=q.z+Math.cos(a)*r;eP(px,3,pz,i%2?'#c48a4a':'#7a5230',2,45,.9,4.5,210);if(i%3===0)eQ(px,6,pz,'#ffc070',26,.25)}
+    smoke(q.x,4,q.z,3,r);shk=Math.max(shk,.22);tone(60,.3,'square',.05,30);
+    if(mg)for(let i=0;i<2;i++){const a=Math.random()*6.283;ePool(q.x+Math.sin(a)*r,q.z+Math.cos(a)*r,22,3,dm*.6,'fire')}
+    if(eBossIn(q.x,q.z,r)){hurtBoss(d);if(state!=='run')return}}if(EL.rings.length)EL.rings=EL.rings.filter(q=>!q.done);
+  /* Volt: static field and thunder */
+  if(W.vStat&&(EL.stT-=dt)<=0){const l=xNear(x,z,140,3);EL.stT=l.length?4.5-W.vStat:.4;for(const o of l){eZig(x,14,z,o.x,14,o.z,'#ffe14a',1.4,.16,.2);eZig(x,14,z,o.x,14,o.z,'#ffffff',.6,.12,.15);eQ(o.x,14,o.z,'#fff27a',26,.14);eShock(o);hurt(o,dm*1.2);if(EL.fu.conduct&&o.wet>time)eZap(o,1,.6)}if(l.length&&X.zT<=0){X.zT=.12;sfx.zap()}}
+  if(W.vCap&&(EL.thT-=dt)<=0){const l=xNear(x,z,220,5,null,null,1);EL.thT=l.length?4.5:.5;l.forEach((o,i)=>EL.bq.push({o,x:o.x,z:o.z,t:i*.12}));if(!l.length&&eBossIn(x,z,220))EL.bq.push({o:B,x:B.x,z:B.z,t:0})}
+  for(const q of EL.bq){q.t-=dt;if(q.t>0)continue;q.done=1;const o=q.o,px=o.hp>0?o.x:q.x,pz=o.hp>0?o.z:q.z;bolt(px,pz);if(o===B){if(B.on&&B.hp>0){hurtBoss(dm*4);if(state!=='run')return}continue}eShock(o);if(eBlast(px,pz,26,dm*4,'volt',80))return;if(EL.fu.conduct)for(const w of xNear(px,pz,90,3))if(w.wet>time){eZig(px,14,pz,w.x,14,w.z,'#ffe14a',1.2,.16,.2);hurt(w,dm*2)}}if(EL.bq.length)EL.bq=EL.bq.filter(q=>!q.done);
+  /* Toxic: pandemic burst */
+  if(W.tCap&&(EL.pxT-=dt)<=0){const l=xNear(x,z,100,80);EL.pxT=l.length?5:.5;if(l.length){for(const o of l)ePsn(o,2);eR(x,z,'#8be03a',10,105,.45,0);eR(x,z,'#d8ff7a',10,90,.35,1,.05);eBurst(x,6,z,'#8be03a',efn(16),200,.6,0,6.283,1.2,1.8,80);smoke(x,4,z,3,70);tone(200,.3,'sine',.04,90)}}
+  /* Arsenal: orbiting bullets and the bullet ring */
+  {const n=2*(W.gOrb||0);if(n){if((EL.orT-=dt)<=0){EL.orT=.5;for(const b of EL.orb)if(b&&b.life>0){b.h=null;if(bullets.indexOf(b)<0)b.life=0}}
+      for(let i=0;i<n;i++){let b=EL.orb[i];if(!b||b.life<=0){if(b&&!b.dead)b.dead=t;if(b&&t-b.dead<.6)continue;b=eBul(x,z,0,.6,1,{orb:1,p:1e9});if(!b)continue;EL.orb[i]=b;eTag(b);b.life=b.l0=1e9;b.sz=Math.max(1.2,b.sz)}
+        const a=t*4.2+i*6.283/n,R=38+4*Math.sin(t*3+i);b.x=x+Math.sin(a)*R;b.z=z+Math.cos(a)*R;b.a=a+1.5708;b.vx=Math.sin(b.a)*60;b.vz=Math.cos(b.a)*60}}
+    else if(EL.orb.length){for(const b of EL.orb)if(b)b.life=0;EL.orb.length=0}}
+  if(W.gCap&&(EL.bhT-=dt)<=0){EL.bhT=2.5;const a0=Math.random()*6.283;for(let i=0;i<16;i++){const b=eBul(x,z,a0+i*.3927,1,1);if(b){b.x+=Math.sin(b.a)*14;b.z+=Math.cos(b.a)*14;eTag(b)}}eR(x,z,'#ffb43d',8,46,.3,1);eQ(x,13,z,'#ffe08a',50,.15);tone(500,.12,'square',.04,900)}}
+/* per-bullet element look, drawn inside efDraw's bullet loop */
+function elB(b,t){const s=b.sz||1,x=b.x,z=b.z,sa=Math.sin(b.a),ca=Math.cos(b.a),k=b.el;
+  if(k==='fire'){const f=1+.2*Math.sin(t*40+x);dQ(x,13,z,EK.fire,15*s*f,.75);dQ(x-sa*7,13.5,z-ca*7,EK_HOT,8*s,.55);dQ(x-sa*15,15,z-ca*15,EK.fire,7*s,.35)}
+  else if(k==='water'){dQ(x,13,z,EK.water,13*s,.65);dQ(x,13,z,EK_FOAM,5*s,.6);dD(x,1.4,z,EK.water,8*s,16*s,b.a,.45);if(b.ice){dB(x-sa*26,13,z-ca*26,x+sa*4,13,z+ca*4,EK_ICE,3.2*s,.8)}}
+  else if(k==='wind'){const px=ca*3*s,pz=-sa*3*s,l=26*s;dB(x-sa*l+px,13,z-ca*l+pz,x+px,13,z+pz,EK.wind,.7,.7);dB(x-sa*l*.7-px,13,z-ca*l*.7-pz,x-px,13,z-pz,EK.wind,.6,.55);dQ(x,13,z,EK.wind,9*s,.45)}
+  else if(k==='earth'){dC(x,13,z,t*9+x,t*7,5*s,4.4*s,4.6*s,EK.earth);dC(x-sa*8,12,z-ca*8,t*5,t*11,2.2*s,2.2*s,2.2*s,EK_DARK);dD(x,1.4,z,EK_DARK,8*s,8*s,0,.3)}
+  else if(k==='volt'){dQ(x,13,z,EK.volt,12*s,.7);const q=Math.random()*6.283,r=7*s;dB(x,13,z,x+Math.sin(q)*r,13+(Math.random()-.5)*6,z+Math.cos(q)*r,E_W,.5,.9);dB(x-sa*14,13,z-ca*14,x,13,z,EK.volt,.8,.5)}
+  else if(k==='toxic'){dQ(x,13,z,EK.toxic,13*s,.65);dQ(x-sa*9,12,z-ca*9,EK_TOX2,6*s,.45);dD(x,1.4,z,EK.toxic,7*s,7*s,0,.35)}
+  else{dQ(x,13,z,EK.gun,7*s,.6);dQ(x-sa*6*s,13,z-ca*6*s,EK_HOT,4*s,.4);dD(x,1.4,z,EK.gun,5*s,9*s,b.a,.35)}}
+/* everything on the field that lasts, drawn every frame from the pools */
+function elDraw(t){if(!lvl||!(state==='run'||state==='pick'||state==='pause'))return;const x=P.x,z=P.z;
+  {let i=0;for(const k of EL.els){dR(1,x,1.8+.25*i,z,EK[k],15+5*i+Math.sin(t*5+i)*1.2,.55);i++}if(sk.gSmith)dR(1,x,1.6,z,EK.gun,13+Math.sin(t*7),.35)}
+  {let n=0;const m=efn(40);for(const o of EL.wl){if(n++>=m)break;if(o.hp<=0)continue;const S=ZT[o.t].vs*(o.sz||1);dQ(o.x,30*S,o.z+2,EK.water,9*S,.45);dD(o.x,1.3,o.z,EK.water,o.r*2.4,o.r*2.4,0,.3)}}
+  {let n=0;const m=efn(40);for(const o of EL.psn){if(n++>=m)break;if(o.hp<=0)continue;const S=ZT[o.t].vs*(o.sz||1),f=Math.sin(t*6+o.ph);dQ(o.x,(26+f*3)*S,o.z+2,EK.toxic,(6+1.6*o.ps)*S,.5)}}
+  {let n=0;const m=efn(30);for(const o of EL.stn){if(n++>=m)break;if(o.hp<=0)continue;const S=ZT[o.t].vs*(o.sz||1),a=t*8+o.ph;for(let j=0;j<2;j++){const b=a+j*3.1416;dQ(o.x+Math.sin(b)*7*S,42*S,o.z+Math.cos(b)*7*S,EK_HOT,5,.8)}}}
+  if(EL.on.volt||W.vStat||W.vCap){let n=0;const m=efn(24);for(const o of zs){if(n>=m)break;if(o.hp<=0||!(o.shk>time))continue;n++;if(Math.random()<.35){const S=ZT[o.t].vs*(o.sz||1),q=Math.random()*6.283;dB(o.x,30*S,o.z,o.x+Math.sin(q)*9,30*S+(Math.random()-.5)*12,o.z+Math.cos(q)*9,EK.volt,.6,.9)}}}
+  for(const q of EL.pools){const u=q.t/q.t0,c=q.k==='tox'?EK.toxic:EK.fire,k=Math.min(1,u*3);dD(q.x,1.5,q.z,c,q.r*2.3,q.r*2.3,0,.55*k);dD(q.x,1.6,q.z,q.k==='tox'?EK_TOX2:EK_LAVA,q.r*1.2,q.r*1.2,0,.35*k);
+    for(let i=0,n=efn(4);i<n;i++){const a=i*1.9+t*(i%2?1.3:-1.1),r=q.r*(.3+.5*((i*3)%4)/4),f=Math.sin(t*13+i*2);dQ(q.x+Math.cos(a)*r,5+f*2+(q.k==='tox'?0:3),q.z+Math.sin(a)*r,q.k==='tox'?(i%2?EK_TOX2:EK.toxic):(i%2?EK_HOT:EK.fire),(q.k==='tox'?14:12)+f*3,.55*k)}}
+  for(const f of EL.fbs){const u=f.t/f.d,px=f.x0+(f.x-f.x0)*u,pz=f.z0+(f.z-f.z0)*u,y=13+Math.sin(u*3.1416)*40,v=.97;dQ(px,y,pz,EK.fire,26,.9);dQ(px,y,pz,EK_HOT,11,.9);dD(px,1.4,pz,EK.fire,14,14,0,.4);
+    const u0=Math.max(0,u-.12);dB(f.x0+(f.x-f.x0)*u0,13+Math.sin(u0*3.1416)*40,f.z0+(f.z-f.z0)*u0,px,y,pz,EK.fire,3,.6*v)}
+  for(const m of EL.mets){const u=clamp(m.t/m.d,0,1),y=230*(1-u),px=m.x+m.ox*(1-u),pz=m.z-60*(1-u);dR(1,m.x,2,m.z,EK.fire,14+40*(1-u),.7*u+.2);if(m.t<0)continue;dQ(px,y,pz,EK.fire,44,.95);dQ(px,y,pz,EK_HOT,20,1);dC(px,y,pz,t*6,t*4,9,9,9,EK_DARK);dB(px+m.ox*.25,y+60,pz-15,px,y,pz,EK.fire,7,.6);dB(px+m.ox*.12,y+30,pz-7,px,y,pz,EK_HOT,3,.7)}
+  for(const w of EL.tw){const fx=w.x0+w.ux*w.d,fz=w.z0+w.uz*w.d,a=Math.atan2(w.ux,w.uz),k=Math.min(1,(320-w.d)/60,w.d/40);for(let j=-4;j<=4;j++){const s=j*17,px=fx+w.uz*s,pz=fz-w.ux*s,h=(30+9*Math.sin(t*9+j*1.3))*k*(1-Math.abs(j)*.06);
+      dC(px,h/2,pz,0,a,17,Math.max(.5,h),10,EK.water);dC(px-w.ux*7,h*.35,pz-w.uz*7,0,a,17,Math.max(.5,h*.7),8,EK_DEEP);dQ(px,h+2,pz,EK_FOAM,15,.55*k);dD(px-w.ux*18,1.4,pz-w.uz*18,EK.water,22,40,a,.35*k)}}
+  const tc=EL.fu.firestorm?EK.fire:EL.fu.blizzard?EK.water:EK.wind,tc2=EL.fu.firestorm?EK_HOT:EL.fu.blizzard?EK_ICE:EK_TEAL;
+  for(const c of EL.cyc){const n=efn(6);for(let i=0;i<n;i++){const y=4+i*6,r=(7+i*3.2)*(1+.1*Math.sin(t*12+i));dR(1,c.x+Math.sin(t*9+i)*2,y,c.z+Math.cos(t*9+i)*2,i%2?tc2:tc,r,.4)}dD(c.x,1.4,c.z,tc,40,40,0,.3)}
+  for(const q of EL.tor){const n=efn(9);for(let i=0;i<n;i++){const y=4+i*10,r=(10+i*5)*(1+.08*Math.sin(t*10+i)),ox=Math.sin(t*3+i*.6)*i*1.2;dR(1,q.x+ox,y,q.z+Math.cos(t*3+i*.6)*i*1.2,i%3?tc:tc2,r,.32)}
+    for(let i=0,n=efn(6);i<n;i++){const a=t*7+i*1.05,r=20+i*7,y=6+i*12;dQ(q.x+Math.sin(a)*r,y,q.z+Math.cos(a)*r,i%2?tc2:tc,7,.6)}dD(q.x,1.4,q.z,tc,90,90,0,.25)}
+  for(const q of EL.bld){const a=Math.atan2(q.ux,q.uz);dC(q.x,12,q.z,q.r,a,22,22,22,EK.earth);dC(q.x,12,q.z,q.r+.8,a+.6,17,24,17,EK_DARK);dD(q.x,1.4,q.z,EK_DARK,30,30,0,.45);if(frame%4===0)eP(q.x-q.ux*14,3,q.z-q.uz*14,'#d39a52',1,40,.5,2,60)}
+  if(EL.orb.length)dR(1,x,13,z,EK.gun,38,.18)}
+/* hooks */
+{const s0=shoot,x0=xsHit,h0=hurt,d0=damage,u0=update,c0=clearParts,st0=startLevel,yo0=yOffers,yc0=yCard;
+  shoot=function(a,...r){const n0=bullets.length;s0(a,...r);if(state!=='run')return;const n1=bullets.length,sn=++EL.shotN;
+    if(W.aCyc&&sn%(11-3*W.aCyc)===0&&EL.cyc.length<4){EL.cyc.push({x:P.x+Math.sin(a)*20,z:P.z+Math.cos(a)*20,ux:Math.sin(a),uz:Math.cos(a),t:1.4,tk:0});tone(260,.2,'sine',.03,520)}
+    if(G.melee)return;for(let i=n0;i<n1;i++)eTag(bullets[i]);const x=P.x+Math.sin(a)*16,z=P.z+Math.cos(a)*16;
+    if(W.gSpread){const n=2*W.gSpread;for(let i=0;i<n;i++){const j=(i>>1)+1,g=a+(i%2?1:-1)*(.2+.14*j),b=eBul(x,z,g,.55,.75);if(b)eTag(b)}}
+    if(W.gExtra){const px=Math.cos(a),pz=-Math.sin(a);for(let i=0;i<W.gExtra;i++){const o=(i%2?-1:1)*(7+6*(i>>1)),b=eBul(x+px*o,z+pz*o,a,.7,1);if(b)eTag(b)}}
+    if(W.gRear){const l=W.gRear>1?[0,-.5,.5]:[0];for(const d of l){const b=eBul(P.x-Math.sin(a)*12,P.z-Math.cos(a)*12,a+3.1416+d,.8,.8);if(b)eTag(b)}}
+    if(W.wHail&&++EL.lanN%(9-2*W.wHail)===0){const b=eBul(x,z,a,1.5,1.2,{p:99,ice:1,el:'water',c:PATH.water.col,ek:EK.water,sz:1.6});if(b){eTag(b,1);eQ(x,13,z,'#e6f7ff',30,.12)}}};
+  xsHit=function(z,b,cr){x0(z,b,cr);elHit(z,b,cr)};
+  hurt=function(z,d,...a){if(d<1e5&&d>0){let k=1;if(W.eFire&&z.burn>0)k+=.06*W.eFire;if(W.wShat&&z.fz>0)k+=.25*W.wShat;if(W.tCorr&&z.pt>time)k+=.04*W.tCorr*(z.ps||0);if(EL.fu.conduct&&z.wet>time)k+=.2;d*=k}
+    const al=z.hp>0;h0(z,d,...a);if(al&&z.hp<=0)eKillQ(z)};
+  damage=function(d,...a){if(W.eSkin&&state==='run'&&!(P.inv>0)){d*=1-.08*W.eSkin;eP(P.x,14,P.z,'#d39a52',efn(3),90,.4,1.8,70)}return d0(d,...a)};
+  update=function(dt,...a){const run=state==='run',d2=slowT>0?dt*.3:dt;if(run)elPre(d2);u0(dt,...a);if(run&&state==='run')elTick(d2)};
+  clearParts=function(...a){c0(...a);for(const b of EL.orb)if(b)b.life=0;EL=eNew()};
+  startLevel=function(...a){st0(...a);EL=eNew();eRe()};
+  /* path cards: a capstone that just opened is offered first most of the time, and a node of a held path often takes the last card */
+  yOffers=function(){const o=yo0();if(o.mut)return o;const L=o.list,ids=new Set(L.map(q=>q.s.id)),av=[];let cap=null;
+    const wOk=s=>!s.w||slotG.some(id=>id&&GUN[id]&&s.w(GUN[id]));
+    for(const k in PATH){const p=PATH[k];if(!(sk[p.root]>0))continue;for(const s of PSK[k]){if(s.id===p.root||ids.has(s.id)||(sk[s.id]||0)>=s.max||(s.ok&&!s.ok())||!wOk(s))continue;if(s.id===p.cap)cap=cap||s;else av.push(s)}}
+    const put=(s,i)=>{if(i>=L.length)L.push({s});else L[i]={s};ids.add(s.id)};
+    if(cap&&Math.random()<.75)put(cap,0);
+    if(av.length&&Math.random()<.6){const s=av[(Math.random()*av.length)|0];let i=L.length<3?L.length:2;if(i<L.length&&L[i].s.k==='cur')i=1;if(i>0||!L.length)put(s,i)}
+    return o};
+  /* the card: path colour on the edge and a line saying where the path stands and what it leads to */
+  yCard=function(o){const b=yc0(o),s=o.s;if(o.m!=null)return b;const k=s.el||EOLD[s.id];if(!k)return b;const p=PATH[k],pts=ePts(k),cs=YS[p.cap],
+      after=Math.min(PCAP,pts+(s.id===p.cap?0:1));let dots='';for(let i=0;i<PCAP;i++)dots+=`<u${i<pts?' class="on"':i<after?' class="nx"':''}></u>`;
+    let line;if(s.id===p.cap){const f=FUS.filter(f=>f.a===k||f.b===k).map(f=>f.n+' with '+PATH[f.a===k?f.b:f.a].n);line=`<b>Capstone</b> of the ${p.n} path${f.length?' · fuses: '+f.join(', '):''}`}
+    else if(s.id===p.root)line=`<b>${p.n} path</b> root · leads to ${cs.n} (${PCAP} points, from 5:00)`;
+    else line=`${dots}<b>${p.n}</b> ${Math.min(pts,PCAP)}/${PCAP} → ${cs.n}${s.node?' · no slot':''}`;
+    b.classList.add('ep');b.style.setProperty('--ec',p.col);const dv=b.querySelector('div');if(dv)dv.insertAdjacentHTML('beforeend',`<small class="epl">${line}</small>`);return b};
+  paintSk=function(){$('skbar').innerHTML=SK.filter(s=>sk[s.id]&&s.id!=='heal'&&s.k!=='act'&&(!s.node||s.id===PATH[s.el].cap)).map(s=>{const p=s.el&&PATH[s.el],rt=p&&p.root===s.id;
+    return `<i class="${Y.mut[s.id]?'mu':''}${p?' ep':''}"${p?` style="--ec:${p.col}"`:''}>${ico(s)}<b>${rt?ePts(s.el):p?'':sk[s.id]}</b></i>`}).join('')}}
+document.head.insertAdjacentHTML('beforeend','<style>.sk.ep{border-color:var(--ec)!important;box-shadow:inset 4px 0 0 var(--ec)!important}.sk.ep.r2{box-shadow:inset 4px 0 0 var(--ec),0 0 18px #ffc23d55!important}'
+  +'.sk .epl{display:block;margin-top:5px;font:600 11.5px/1.35 var(--bd);color:#e8ecf4}.sk .epl b{color:var(--ec);font-weight:800}'
+  +'.sk .epl u{display:inline-block;vertical-align:-1px;width:8px;height:8px;margin-right:3px;border-radius:50%;border:1.5px solid var(--ec)}.sk .epl u.on{background:var(--ec)}.sk .epl u.nx{background:var(--ec);opacity:.45}'
+  +'.skbar i.ep{border-color:var(--ec)!important;box-shadow:0 0 8px var(--ec)}</style>');
 /* ---------- auto skill pick: when on, a level-up picks the best offered card at once (no pause). Score: no cursed, rarity, levels in skills
    already held (keeps a build focused), evolution partners, class favourites, weapon-bound, Field Medic only when hurt. Toggle: T, the HUD button or the picker. ---------- */
 {let on=false,last=null;try{on=localStorage.getItem('tg-hordebreaker-auto')==='1'}catch(e){}
@@ -4406,12 +4686,12 @@ function update(dt){
     else if(P.mv>.05){let d=Math.atan2(P.mx||0,P.mz||0)-P.a;d-=Math.round(d/6.283185)*6.283185;P.a+=d*Math.min(1,dt*12)}
     if(cool<0)cool=0;if(state!=='run')return;
     /* nails */
-    for(const b of bullets){const sx=b.vx*dt,sz=b.vz*dt;b.x+=sx;b.z+=sz;b.life-=dt;if(Math.abs(b.x)>A||Math.abs(b.z)>A||inObs(b.x,b.z)){b.life=0;continue}
-      if(B.on&&B.hp>0&&(B.x-b.x)**2+(B.z-b.z)**2<484){hurtBoss(W.dmg);spark(b.x,30,b.z,G.col,2,80,.3,.6);b.life=0;if(state!=='run')return;continue}
+    for(const b of bullets){const sx=b.vx*dt,sz=b.vz*dt;b.x+=sx;b.z+=sz;b.life-=dt;if(!b.orb&&(Math.abs(b.x)>A||Math.abs(b.z)>A||inObs(b.x,b.z))){if(b.wb>0&&eBounce(b,sx,sz))continue;b.life=0;continue}
+      if(B.on&&B.hp>0&&(B.x-b.x)**2+(B.z-b.z)**2<484){hurtBoss(W.dmg*(b.dk||1));spark(b.x,30,b.z,G.col,2,80,.3,.6);b.life=0;if(state!=='run')return;continue}
       if(L.nests){let hitN=0;for(const q of L.nests)if(q.hp>0&&(q.x-b.x)**2+(q.z-b.z)**2<324){hurtNest(q,W.dmg);spark(b.x,16,b.z,G.col,2,80,.3,.6);hitN=1;break}if(hitN){b.life=0;continue}}
       {let hitB=0;for(const q of L.barrels)if(q.on&&(q.x-b.x)**2+(q.z-b.z)**2<49){detonate(q);hitB=1;break}if(hitB){b.life=0;if(state!=='run')return;continue}}
-      for(const z of zs){if(z.hp<=0)continue;const dx=z.x-b.x,dz=z.z-b.z,rr=(z.r+2.5)**2;if(Math.abs(dx)>40||Math.abs(dz)>40)continue;if(dx*dx+dz*dz>rr&&(dx+sx*.5)**2+(dz+sz*.5)**2>rr)continue;if(b.h&&b.h.includes(z))continue;
-        {const cr=Math.random()<W.crit,kb=KBv/ZT[z.t].s;z.kx+=b.vx/G.spd*kb;z.kz+=b.vz/G.spd*kb;hurt(z,W.dmg*(cr?2.2:1));spark(b.x,13,b.z,cr?'#ffe45c':G.col,cr?7:2,cr?110:70,.25,.6);glow(b.x,13,b.z,'#ffd070',cr?34:20,.09);xsHit(z,b,cr)}if(W.frost){z.slow=2.2;spark(b.x,13,b.z,'#bfeaff',1,40,.3,.5)}if(W.fire)z.burn=3;
+      for(const z of zs){if(z.hp<=0)continue;const dx=z.x-b.x,dz=z.z-b.z,rr=(z.r+2.5+4*((b.sz||1)-1))**2;if(Math.abs(dx)>40||Math.abs(dz)>40)continue;if(dx*dx+dz*dz>rr&&(dx+sx*.5)**2+(dz+sz*.5)**2>rr)continue;if(b.h&&b.h.includes(z))continue;
+        {const cr=Math.random()<W.crit,kb=KBv/ZT[z.t].s;z.kx+=b.vx/G.spd*kb;z.kz+=b.vz/G.spd*kb;hurt(z,W.dmg*(b.dk||1)*(cr?2.2:1));spark(b.x,13,b.z,cr?'#ffe45c':G.col,cr?7:2,cr?110:70,.25,.6);glow(b.x,13,b.z,'#ffd070',cr?34:20,.09);xsHit(z,b,cr)}if(W.frost){z.slow=2.2;spark(b.x,13,b.z,'#bfeaff',1,40,.3,.5)}if(W.fire)z.burn=3;
         if(W.boom||G.boom){const br=(G.boom||14)+7*W.boom;ring(z.x,z.z,br);for(const o of zs)if(o!==z&&o.hp>0&&(o.x-z.x)**2+(o.z-z.z)**2<br*br)hurt(o,W.dmg*(G.boom?.7:.5))}
         if(b.p>0){b.p--;(b.h||(b.h=[])).push(z)}else{b.life=0;break}}}
     bullets=bullets.filter(b=>b.life>0);
