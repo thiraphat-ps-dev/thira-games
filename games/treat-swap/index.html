@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treat Swap</title>
+<meta name="claude:search" content="Treat Swap is a match-three puzzle from Thira Games, styled after mobile game ads. Swap two neighbouring winter treats to line up three or more of a kind. Four in a line makes a striped treat that clears its row or column, five or an L or T shape makes a burst that clears around it. Treats fall and cascades score more. Reach the target score within the moves to clear each level, with stars for moves left. Endless levels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sweet and upbeat, "Yum!" and "Sweet!" on big cascades
+   IDEA: a tray of winter treats where lining up three makes them vanish and more tumble in
+   PICTURE: glossy candies, stars, hearts and gems on a frosted tray
+   COLOUR and TYPE: berry pink backdrop, six bright treat colours, frosted white tray; Lilita One + Nunito
+   LAYOUT: slim brand bar, level, moves and score with a goal bar on top, the 8 by 8 tray centred */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#c2457a;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1;flex-wrap:wrap}
+.pill{background:#0006;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:var(--gold);font-weight:400}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0006;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#3a0f24a0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.stars{font:40px/1 'Lilita One',system-ui;color:var(--gold);margin:0 0 8px;letter-spacing:4px}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+@media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Treat Swap</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="An 8 by 8 tray of treats. Drag a treat onto a neighbour to swap them."></canvas>
+  <div class="hud">
+    <span class="pill" id="hLv">Level 1</span>
+    <span class="pill"><b>Moves</b> <span id="hMv">20</span></span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Three makes a treat vanish</h2>
+    <p>Drag a treat onto its neighbour to swap. Line up three or more of a kind. Four makes a striped treat, five or an L makes a burst. Reach the goal before the moves run out.</p>
+    <button class="play" id="go">Play</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <div class="stars" id="endStars"></div>
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Next</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+const KEY='tg-treatswap';let save={level:1};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.level>0)save.level=s.level|0}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+const N=8,COL=['#ff4d6d','#ffa62b','#ffd93d','#3ecf6e','#3fa7ff','#a66bff'],DK=['#b81f3f','#c56f00','#c9a100','#1b8e46','#1b6fc0','#6c39c4'];
+let grid=[],L=1,moves=20,score=0,goal=1000,state='intro',phase='idle',sel=null,drag=null,fx=[],texts=[],cascade=0,timer=0,swapA=null,swapB=null,shown=0,endT=0,muted=false,nTypes=5,said=0;
+const rnd=n=>(Math.random()*n)|0,inb=(x,y)=>x>=0&&y>=0&&x<N&&y<N,at=(x,y)=>grid[y*N+x];
+const tile=t=>({t,sp:0,ox:0,oy:0,vy:0,pop:0,born:0});
+function fill(){grid=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++){let t;do t=rnd(nTypes);while((x>1&&at(x-1,y).t===t&&at(x-2,y).t===t)||(y>1&&at(x,y-1).t===t&&at(x,y-2).t===t));grid.push(tile(t))}
+  if(!hasMove())fill()}
+function start(){L=save.level;nTypes=L<4?5:6;moves=Math.max(14,22-Math.floor(L/3));goal=Math.round((900+L*450)/50)*50;score=0;shown=0;sel=null;cascade=0;fx=[];texts=[];fill();
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const c=at(x,y);c.oy=-(N+2)+(RM?N+2:0)-y*.3;c.vy=0}phase='fall';state='play';$('intro').hidden=true;$('end').hidden=true;hud()}
+function hud(){$('hLv').textContent='Level '+L;$('hMv').textContent=moves}
+/* ---------- matching ---------- */
+function runs(){const out=[];
+  for(let y=0;y<N;y++){let x=0;while(x<N){let e=x+1;while(e<N&&at(e,y).t===at(x,y).t)e++;if(e-x>=3)out.push({dir:'h',cells:[...Array(e-x)].map((_,k)=>[x+k,y])});x=e}}
+  for(let x=0;x<N;x++){let y=0;while(y<N){let e=y+1;while(e<N&&at(x,e).t===at(x,y).t)e++;if(e-y>=3)out.push({dir:'v',cells:[...Array(e-y)].map((_,k)=>[x,y+k])});y=e}}
+  return out}
+function hasMove(){for(let y=0;y<N;y++)for(let x=0;x<N;x++)for(const [dx,dy] of [[1,0],[0,1]]){const X=x+dx,Y=y+dy;if(!inb(X,Y))continue;
+  if(at(x,y).sp||at(X,Y).sp)return true;swapRaw(x,y,X,Y);const ok=runs().length>0;swapRaw(x,y,X,Y);if(ok)return true}return false}
+function swapRaw(a,b,c,d){const i=b*N+a,j=d*N+c,t=grid[i];grid[i]=grid[j];grid[j]=t}
+// resolve one wave of matches: clear, trigger specials, create new ones
+function resolve(){const rs=runs();if(!rs.length)return false;const kill=new Set(),make=new Map(),key=(x,y)=>y*N+x,cnt=new Map();
+  for(const r of rs)for(const [x,y] of r.cells){kill.add(key(x,y));cnt.set(key(x,y),(cnt.get(key(x,y))||0)+1)}
+  const prefer=c=>{for(const p of [swapA,swapB])if(p&&c.some(([x,y])=>x===p[0]&&y===p[1]))return p;return c[c.length>>1]};
+  for(const [k,n] of cnt)if(n>1)make.set(k,'b');
+  for(const r of rs){if(r.cells.some(([x,y])=>make.has(key(x,y))))continue;const p=prefer(r.cells);if(r.cells.length>=5)make.set(key(...p),'b');else if(r.cells.length===4)make.set(key(...p),r.dir)}
+  for(const k of make.keys())kill.delete(k);
+  // specials caught in the blast go off too
+  const queue=[...kill];while(queue.length){const k=queue.pop(),c=grid[k];if(!c||!c.sp)continue;const x=k%N,y=(k/N)|0,area=[];
+    if(c.sp==='h')for(let i=0;i<N;i++)area.push(key(i,y));else if(c.sp==='v')for(let i=0;i<N;i++)area.push(key(x,i));else for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(inb(x+dx,y+dy))area.push(key(x+dx,y+dy));
+    flash(x,y,c.sp);c.sp=0;for(const a of area)if(!kill.has(a)&&!make.has(a)){kill.add(a);queue.push(a)}}
+  cascade++;const gain=kill.size*20*cascade;score+=gain;
+  let sx=0,sy=0;for(const k of kill){const x=k%N,y=(k/N)|0;sx+=x;sy+=y;burst(x,y,grid[k].t);grid[k]=null}
+  for(const [k,sp] of make){grid[k].sp=sp;grid[k].pop=1}
+  texts.push({x:sx/kill.size,y:sy/kill.size,s:'+'+gain,t:0});
+  if(cascade>=3&&said<cascade){said=cascade;sayIt(cascade>=5?'Delicious!':cascade>=4?'Sweet!':'Yum!')}
+  tone(500+cascade*90,.12,'triangle',.05,900+cascade*90);return true}
+function gravity(){for(let x=0;x<N;x++){let w=N-1;for(let y=N-1;y>=0;y--){const c=at(x,y);if(c){if(w!==y){grid[w*N+x]=c;grid[y*N+x]=null;c.oy-=w-y;c.vy=0}w--}}
+  let k=0;for(let y=w;y>=0;y--){const c=tile(rnd(nTypes));k++;c.oy=-(w+1)-.3*k+(y-w)+0;c.oy=-(w+1)-k*.15;grid[y*N+x]=c}}}
+// specials swapped together or into anything fire at once
+function fireSwap(){const A=at(...swapA),B=at(...swapB);if(!A.sp&&!B.sp)return false;const kill=new Set(),key=(x,y)=>y*N+x;
+  for(const [p,c] of [[swapA,A],[swapB,B]])if(c.sp){kill.add(key(...p))}
+  // reuse the chain logic by faking a match set
+  const queue=[...kill];while(queue.length){const k=queue.pop(),c=grid[k];if(!c||!c.sp)continue;const x=k%N,y=(k/N)|0,area=[];
+    if(c.sp==='h')for(let i=0;i<N;i++)area.push(key(i,y));else if(c.sp==='v')for(let i=0;i<N;i++)area.push(key(x,i));else for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(inb(x+dx,y+dy))area.push(key(x+dx,y+dy));
+    flash(x,y,c.sp);c.sp=0;for(const a of area)if(!kill.has(a)){kill.add(a);queue.push(a)}}
+  cascade++;score+=kill.size*20;for(const k of kill){burst(k%N,(k/N)|0,grid[k].t);grid[k]=null}tone(300,.25,'sawtooth',.05,900);return true}
+/* ---------- turn flow ---------- */
+function trySwap(a,b){if(phase!=='idle'||state!=='play')return;if(Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])!==1)return;
+  swapA=a;swapB=b;swapRaw(...a,...b);const A=at(...a),B=at(...b);A.ox=b[0]-a[0];A.oy=b[1]-a[1];B.ox=a[0]-b[0];B.oy=a[1]-b[1];sel=null;
+  phase='swap';timer=.16;tone(420,.06,'triangle',.04)}
+function step(dt){if(state!=='play'&&state!=='over')return;
+  for(const c of grid){if(!c)continue;c.pop=Math.max(0,c.pop-dt*3);
+    if(phase==='swap'||phase==='back'){c.ox-=Math.sign(c.ox)*Math.min(Math.abs(c.ox),dt/.16);if(phase==='swap'||phase==='back')c.oy-=Math.sign(c.oy)*Math.min(Math.abs(c.oy),dt/.16)}
+    else if(c.oy<0){c.vy+=40*dt;c.oy=Math.min(0,c.oy+c.vy*dt);if(c.oy===0)c.vy=0}}
+  timer-=dt;
+  if(phase==='swap'&&timer<=0){cascade=0;said=0;
+    if(fireSwap()||runs().length){moves--;hud();phase='clear';timer=0}
+    else{swapRaw(...swapA,...swapB);const A=at(...swapA),B=at(...swapB);A.ox=swapB[0]-swapA[0];A.oy=swapB[1]-swapA[1];B.ox=-A.ox;B.oy=-A.oy;phase='back';timer=.16;tone(200,.1,'square',.03)}}
+  else if(phase==='back'&&timer<=0){phase='idle';swapA=swapB=null}
+  else if(phase==='clear'&&timer<=0){if(grid.some(c=>!c)){gravity();phase='fall'}else if(resolve()){timer=RM?.05:.22}else settle()}
+  else if(phase==='fall'&&grid.every(c=>c&&c.oy===0)){if(resolve()){phase='clear';timer=RM?.05:.22}else settle()}}
+function settle(){swapA=swapB=null;phase='idle';
+  if(score>=goal){win();return}if(moves<=0){lose();return}
+  if(!hasMove()){sayIt('Shuffle!');let ts=grid.map(c=>c.t);for(let k=0;k<50;k++){ts.sort(()=>Math.random()-.5);grid.forEach((c,i)=>c.t=ts[i]);if(!runs().length&&hasMove())break}}}
+function win(){state='over';endT=1;const st=moves>=5?3:moves>=2?2:1;save.level=L+1;persist();$('endStars').textContent='★'.repeat(st)+'☆'.repeat(3-st);$('endTitle').textContent='Sweet win!';
+  $('endTxt').textContent=`${score.toLocaleString('en-US')} points with ${moves} moves to spare.`;$('next').textContent='Level '+(L+1);[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.05,0,i*.09))}
+function lose(){state='over';endT=1;$('endStars').textContent='';$('endTitle').textContent='Out of moves';$('endTxt').textContent=`${score.toLocaleString('en-US')} of ${goal.toLocaleString('en-US')} points. So close.`;$('next').textContent='Try again';tone(300,.6,'sawtooth',.05,80)}
+let sayS='',sayT=0;function sayIt(s){sayS=s;sayT=1.1}
+/* ---------- input ---------- */
+let B={x:0,y:0,c:40};
+const cellAt=e=>{const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left-B.x)/B.c),y=Math.floor((e.clientY-r.top-B.y)/B.c);return inb(x,y)?[x,y]:null};
+cv.addEventListener('pointerdown',e=>{audio();if(state!=='play')return;const c=cellAt(e);if(!c)return;
+  if(sel&&Math.abs(sel[0]-c[0])+Math.abs(sel[1]-c[1])===1){trySwap(sel,c);return}
+  sel=c;drag={c,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.max(Math.abs(dx),Math.abs(dy))<B.c*.35)return;
+  const d=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)],to=[drag.c[0]+d[0],drag.c[1]+d[1]];drag=null;if(inb(...to))trySwap(sel,to)});
+cv.addEventListener('pointerup',()=>{drag=null});
+$('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
+$('reset').addEventListener('click',()=>{if(state!=='intro')start()});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at2=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at2;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+/* ---------- drawing ---------- */
+function burst(x,y,t){for(let k=0;k<(RM?2:7);k++){const a=Math.random()*6.283,v=1.5+Math.random()*4;fx.push({x:x+.5,y:y+.5,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,t:0,d:.5+Math.random()*.3,c:COL[t]})}}
+const flashes=[];function flash(x,y,sp){flashes.push({x,y,sp,t:0})}
+function shape(t,r){cx.beginPath();
+  if(t===0){cx.arc(0,0,r,0,6.283)}
+  else if(t===1){for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,q=k%2?r*.5:r*1.05;cx.lineTo(Math.cos(a)*q,Math.sin(a)*q)}cx.closePath()}
+  else if(t===2){cx.roundRect(-r*.85,-r*.85,r*1.7,r*1.7,r*.45)}
+  else if(t===3){cx.moveTo(0,-r);cx.quadraticCurveTo(r*1.1,-r*.1,r*.7,r*.8);cx.quadraticCurveTo(0,r*1.1,-r*.7,r*.8);cx.quadraticCurveTo(-r*1.1,-r*.1,0,-r)}
+  else if(t===4){cx.moveTo(0,-r);cx.lineTo(r*.9,-r*.2);cx.lineTo(0,r);cx.lineTo(-r*.9,-r*.2);cx.closePath()}
+  else{cx.moveTo(0,r*.9);cx.bezierCurveTo(-r*1.3,0,-r*.6,-r*1.1,0,-r*.4);cx.bezierCurveTo(r*.6,-r*1.1,r*1.3,0,0,r*.9)}}
+function treat(c,px,py,s,hl){const r=s*.38*(1+c.pop*.25);cx.save();cx.translate(px,py);
+  cx.fillStyle='#00000030';cx.save();cx.translate(0,r*.12);shape(c.t,r);cx.fill();cx.restore();
+  const g=cx.createLinearGradient(0,-r,0,r);g.addColorStop(0,COL[c.t]);g.addColorStop(1,DK[c.t]);cx.fillStyle=g;shape(c.t,r);cx.fill();
+  cx.lineWidth=Math.max(1.5,s*.04);cx.strokeStyle='#ffffff90';cx.stroke();
+  if(c.sp==='h'||c.sp==='v'){cx.save();shape(c.t,r);cx.clip();cx.fillStyle='#ffffffcc';for(let k=-3;k<=3;k++){if(c.sp==='h')cx.fillRect(-r,k*r*.32-r*.06,r*2,r*.12);else cx.fillRect(k*r*.32-r*.06,-r,r*.12,r*2)}cx.restore()}
+  if(c.sp==='b'){cx.strokeStyle='#fff';cx.lineWidth=s*.06;cx.beginPath();cx.arc(0,0,r*1.12,0,6.283);cx.stroke();cx.fillStyle='#fff';cx.beginPath();cx.arc(0,0,r*.25,0,6.283);cx.fill()}
+  cx.fillStyle='#ffffff99';cx.beginPath();cx.ellipse(-r*.3,-r*.42,r*.26,r*.14,-.5,0,6.283);cx.fill();
+  if(hl){cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(0,0,s*.48,0,6.283);cx.stroke()}
+  cx.restore()}
+function draw(dt,t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);const dark=isDark();
+  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#4a1230':'#e0628f');g.addColorStop(1,dark?'#24081a':'#a93268');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  cx.fillStyle='#ffffff14';for(let i=0;i<14;i++){cx.beginPath();cx.arc((i*137)%w,(i*251+t*12)%h,10+(i%4)*8,0,6.283);cx.fill()}
+  const top=112,S=Math.min(w-20,h-top-16,580),c=S/N;B={x:(w-S)/2,y:top+(h-top-16-S)/2,c};
+  // goal bar
+  shown+=(score-shown)*Math.min(1,dt*8);const bw=Math.min(S,420),bx=(w-bw)/2,by=64,k=Math.min(1,shown/goal);
+  cx.fillStyle='#0006';cx.beginPath();cx.roundRect(bx,by,bw,30,15);cx.fill();cx.fillStyle='#ffc23d';cx.beginPath();cx.roundRect(bx+3,by+3,Math.max(24,(bw-6)*k),24,12);cx.fill();
+  cx.font="16px 'Lilita One',system-ui";cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.lineWidth=4;cx.strokeStyle='#5a1a38';const lbl=`${Math.round(shown).toLocaleString('en-US')} / ${goal.toLocaleString('en-US')}`;cx.strokeText(lbl,w/2,by+15);cx.fillText(lbl,w/2,by+15);
+  // tray
+  cx.fillStyle='#00000030';cx.beginPath();cx.roundRect(B.x-8,B.y-4,S+16,S+16,18);cx.fill();cx.fillStyle=dark?'#2b1a33ee':'#fff4f8ee';cx.beginPath();cx.roundRect(B.x-8,B.y-8,S+16,S+16,18);cx.fill();
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if((x+y)%2){cx.fillStyle=dark?'#ffffff0a':'#f6d5e3';cx.fillRect(B.x+x*c,B.y+y*c,c,c)}
+  cx.save();cx.beginPath();cx.rect(B.x-8,B.y-8,S+16,S+16);cx.clip();
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const q=at(x,y);if(!q)continue;treat(q,B.x+(x+.5+q.ox)*c,B.y+(y+.5+q.oy)*c,c,sel&&sel[0]===x&&sel[1]===y&&phase==='idle')}
+  cx.restore();
+  for(const f of flashes){f.t+=dt;const a=1-f.t/.35;cx.fillStyle=`rgba(255,255,255,${Math.max(0,a)*.7})`;
+    if(f.sp==='h')cx.fillRect(B.x,B.y+f.y*c+c*.3,S,c*.4);else if(f.sp==='v')cx.fillRect(B.x+f.x*c+c*.3,B.y,c*.4,S);else{cx.beginPath();cx.arc(B.x+(f.x+.5)*c,B.y+(f.y+.5)*c,c*1.6*(1+f.t),0,6.283);cx.fill()}}
+  for(let i=flashes.length-1;i>=0;i--)if(flashes[i].t>.35)flashes.splice(i,1);
+  for(const q of fx){q.t+=dt;q.vy+=12*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=q.c;cx.beginPath();cx.arc(B.x+q.x*c,B.y+q.y*c,c*.08,0,6.283);cx.fill()}fx=fx.filter(q=>q.t<q.d);cx.globalAlpha=1;
+  cx.font=`${c*.5}px 'Lilita One',system-ui`;for(const q of texts){q.t+=dt;cx.globalAlpha=Math.max(0,1-q.t);cx.lineWidth=5;cx.strokeStyle='#5a1a38';const X=B.x+(q.x+.5)*c,Y=B.y+(q.y+.5-q.t)*c;cx.strokeText(q.s,X,Y);cx.fillStyle='#fff';cx.fillText(q.s,X,Y)}texts=texts.filter(q=>q.t<1);cx.globalAlpha=1;
+  if(sayT>0){sayT-=dt;cx.globalAlpha=Math.min(1,sayT*3);cx.font=`${Math.min(56,w*.12)}px 'Lilita One',system-ui`;cx.lineWidth=9;cx.strokeStyle='#5a1a38';cx.strokeText(sayS,w/2,B.y+S*.45);cx.fillStyle='#ffd93d';cx.fillText(sayS,w/2,B.y+S*.45);cx.globalAlpha=1}
+  if(state==='over'&&endT>0){endT-=dt;if(endT<=0)$('end').hidden=false}}
+nTypes=5;fill();
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;step(dt);draw(dt,now/1000);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

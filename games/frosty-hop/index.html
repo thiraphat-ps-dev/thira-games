@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frosty Hop</title>
+<meta name="claude:search" content="Frosty Hop is an endless jumping game from Thira Games, styled after mobile game ads. A penguin bounces on its own from ice ledge to ice ledge; steer it left and right with the pointer or arrow keys and climb as high as you can. Moving ledges slide, cracked ledges break after one bounce, springs launch you far, and the sides wrap around. Fall off the bottom and the run ends. Best height is saved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bouncy and light, one-word cheers like "Boing!"
+   IDEA: a penguin that never stops bouncing, and you only choose where it lands
+   PICTURE: a cold sky climbing from morning blue to starry night, white ice ledges, a round penguin
+   COLOUR and TYPE: sky blue to deep navy, ice white and teal ledges, red springs; Lilita One + Nunito
+   LAYOUT: slim brand bar, height and best on top, a portrait column that scrolls upward */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#7fb6ea;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0007;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:var(--gold);font-weight:400}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0007;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730a0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Frosty Hop</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="A penguin bouncing up ice ledges. Move the pointer or use the arrow keys to steer."></canvas>
+  <div class="hud">
+    <span class="pill"><b>Height</b> <span id="hH">0</span></span>
+    <span class="pill"><b>Best</b> <span id="hB">0</span></span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Hop to the stars</h2>
+    <p>The penguin bounces by itself. Move your finger or mouse, or use the arrow keys, to steer it onto the ledges. Cracked ice breaks, springs launch. Don't fall.</p>
+    <button class="play" id="go">Hop!</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Hop again</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+const KEY='tg-frostyhop';let save={best:0};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+// world: 400 units wide, y grows upward
+const WW=400,GRAV=1500,JUMP=760,SPRING=1350,PW=64,PH=12;
+let state='intro',P=null,plats=[],fx=[],cam=0,top=0,maxH=0,keys={l:0,r:0},aim=null,muted=false,endT=0,V={sc:1,ox:0,w:400,h:700},lastPlatY=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function addPlat(y){const h=y/10,kindR=Math.random();let k='n';
+  if(h>150&&kindR<Math.min(.28,.08+h/6000))k='m';else if(h>250&&kindR<Math.min(.42,.3+h/9000))k='c';
+  const p={x:rnd(PW/2+4,WW-PW/2-4),y,k,vx:k==='m'?rnd(50,90)*(Math.random()<.5?-1:1):0,broken:0,spring:k==='n'&&h>60&&Math.random()<.08};plats.push(p);
+  // a cracked ledge is never the only way up: add a solid one at the same height
+  if(k==='c')plats.push({x:Math.max(PW/2+4,Math.min(WW-PW/2-4,(p.x+WW/2)%WW)),y:y+rnd(-14,14),k:'n',vx:0,broken:0,spring:false});
+  lastPlatY=y}
+function gap(){const h=lastPlatY/10;return Math.min(150,rnd(44,70)+h*.035)}
+function start(){P={x:WW/2,y:40,vx:0,vy:JUMP,sq:0,face:1};plats=[];fx=[];cam=0;maxH=0;lastPlatY=0;
+  plats.push({x:WW/2,y:20,k:'n',vx:0,broken:0,spring:false});lastPlatY=20;while(lastPlatY<1400)addPlat(lastPlatY+gap());
+  state='play';$('intro').hidden=true;$('end').hidden=true;hud()}
+function hud(){$('hH').textContent=Math.floor(maxH/10);$('hB').textContent=Math.max(save.best,Math.floor(maxH/10))}
+function over(){if(state!=='play')return;state='over';endT=.8;const h=Math.floor(maxH/10),rec=h>save.best;save.best=Math.max(save.best,h);persist();hud();
+  $('endTitle').textContent=rec&&h>0?'New best!':'Splash!';$('endTxt').textContent=`You reached ${h} m. Best: ${save.best} m.`;tone(500,.6,'sine',.06,90)}
+function update(dt){
+  // steering: follow the pointer, or arrow keys
+  let ax=0;if(keys.l)ax-=1;if(keys.r)ax+=1;
+  if(ax)P.vx+=ax*2400*dt;else if(aim!==null){let d=aim-P.x;if(d>WW/2)d-=WW;if(d<-WW/2)d+=WW;P.vx=d*7}else P.vx*=Math.pow(.02,dt);
+  P.vx=Math.max(-460,Math.min(460,P.vx));if(Math.abs(P.vx)>20)P.face=Math.sign(P.vx);
+  P.x+=P.vx*dt;if(P.x<0)P.x+=WW;if(P.x>WW)P.x-=WW;
+  const py0=P.y;P.vy-=GRAV*dt;P.y+=P.vy*dt;P.sq=Math.max(0,P.sq-dt*4);
+  if(P.vy<0)for(const p of plats){if(p.broken)continue;const dx=Math.abs(((P.x-p.x+WW*1.5)%WW)-WW/2);
+    if(dx<PW/2+10&&py0>=p.y&&P.y<=p.y){P.y=p.y;
+      if(p.k==='c'){p.broken=1;P.vy=JUMP;tone(260,.12,'square',.04,120);for(let k=0;k<8;k++)fx.push({x:p.x+rnd(-30,30),y:p.y,vx:rnd(-80,80),vy:rnd(0,150),t:0,d:.8,c:'#cfe6f7',s:6})}
+      else if(p.spring&&Math.abs(P.x-p.x)<18){P.vy=SPRING;p.sprung=.3;tone(300,.3,'triangle',.06,1200)}
+      else{P.vy=JUMP;tone(520,.07,'sine',.05,760)}
+      P.sq=1;break}}
+  for(const p of plats){if(p.k==='m'){p.x+=p.vx*dt;if(p.x<PW/2||p.x>WW-PW/2){p.vx*=-1;p.x=Math.max(PW/2,Math.min(WW-PW/2,p.x))}}if(p.broken)p.broken+=dt;if(p.sprung)p.sprung=Math.max(0,p.sprung-dt)}
+  maxH=Math.max(maxH,P.y);
+  const view=V.h/V.sc,camT=Math.max(0,P.y-view*.45);if(camT>cam)cam+=(camT-cam)*Math.min(1,dt*10);
+  while(lastPlatY<cam+view+300)addPlat(lastPlatY+gap());
+  plats=plats.filter(p=>p.y>cam-60&&p.broken<1.2);
+  for(const q of fx){q.t+=dt;q.vy-=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}fx=fx.filter(q=>q.t<q.d);
+  if(P.y<cam-40)over();hud()}
+/* ---------- input ---------- */
+const toWorld=e=>{const r=cv.getBoundingClientRect();return (e.clientX-r.left-V.ox)/V.sc};
+cv.addEventListener('pointerdown',e=>{audio();aim=Math.max(0,Math.min(WW,toWorld(e)));try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)aim=Math.max(0,Math.min(WW,toWorld(e)))});
+cv.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')aim=null});
+cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')aim=null});
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a'){keys.l=1;aim=null}if(e.key==='ArrowRight'||e.key==='d'){keys.r=1;aim=null}if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.l=0;if(e.key==='ArrowRight'||e.key==='d')keys.r=0});
+$('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+/* ---------- drawing ---------- */
+const stars=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.4}));
+const clouds=Array.from({length:7},(_,i)=>({x:Math.random()*WW,y:i*260+rnd(0,120),s:rnd(.7,1.4)}));
+function penguin(x,y,s){const sq=RM?0:P.sq;cx.save();cx.translate(x,y);cx.scale(P.face*(1+sq*.15),1-sq*.18);
+  cx.fillStyle='#22293a';cx.beginPath();cx.ellipse(0,-22,17,22,0,0,6.283);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.ellipse(3,-18,11,16,0,0,6.283);cx.fill();
+  cx.fillStyle='#22293a';cx.beginPath();cx.ellipse(-14,-20,5,11,.4,0,6.283);cx.fill();
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(6,-33,5,0,6.283);cx.fill();cx.fillStyle='#111';cx.beginPath();cx.arc(7.5,-33,2.4,0,6.283);cx.fill();
+  cx.fillStyle='#ff9f1c';cx.beginPath();cx.moveTo(11,-29);cx.lineTo(21,-27);cx.lineTo(11,-24);cx.fill();
+  cx.beginPath();cx.ellipse(-5,-1,6,3,0,0,6.283);cx.ellipse(7,-1,6,3,0,0,6.283);cx.fill();
+  cx.fillStyle='#e8452f';cx.fillRect(-15,-44,30,6);cx.beginPath();cx.arc(0,-46,9,Math.PI,0);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(0,-56,4,0,6.283);cx.fill();
+  cx.restore()}
+function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  const cw=Math.min(w,520),sc=cw/WW;V={sc,ox:(w-cw)/2,w,h};cx.setTransform(dpr,0,0,dpr,0,0);
+  const k=Math.min(1,cam/9000),dark=isDark(),mix=(a,b)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join()})`;
+  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0b1230':mix([88,160,230],[14,20,58]));g.addColorStop(1,dark?'#25325e':mix([190,228,255],[40,52,110]));cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  cx.fillStyle='#fff';const sa=dark?.8:Math.max(0,k*1.4-.3);if(sa>0)for(const s of stars){cx.globalAlpha=sa*(.5+.5*Math.sin(t*2+s.x*40));cx.beginPath();cx.arc(s.x*w,((s.y*h+cam*.05*sc)%h),s.r,0,6.283);cx.fill()}cx.globalAlpha=1;
+  // play column edges on wide screens
+  if(cw<w){cx.fillStyle='#00000018';cx.fillRect(0,0,V.ox,h);cx.fillRect(V.ox+cw,0,w-V.ox-cw,h)}
+  cx.save();cx.translate(V.ox,h);cx.scale(sc,sc);// world: x right, y up => screen y = -(y-cam)
+  const Y=y=>-(y-cam);
+  cx.fillStyle='#ffffff55';for(const c of clouds){const cy=Y(((c.y-cam*.4)%1800+1800)%1800+cam);cx.beginPath();cx.ellipse(c.x,cy,46*c.s,16*c.s,0,0,6.283);cx.ellipse(c.x+30*c.s,cy-8*c.s,30*c.s,14*c.s,0,0,6.283);cx.fill()}
+  if(cam<60){cx.fillStyle='#f4f9ff';cx.fillRect(-10,Y(8),WW+20,400)}
+  for(const p of plats){const a=p.broken?Math.max(0,1-p.broken):1,yy=Y(p.y)+(p.broken?p.broken*p.broken*300:0);cx.globalAlpha=a;
+    const col=p.k==='m'?['#7fe0d6','#2aa79c']:p.k==='c'?['#d9e6ef','#9fb4c4']:['#ffffff','#8fc3e6'];
+    cx.fillStyle=col[1];cx.beginPath();cx.roundRect(p.x-PW/2,yy-2,PW,PH+3,6);cx.fill();cx.fillStyle=col[0];cx.beginPath();cx.roundRect(p.x-PW/2,yy-3,PW,PH-2,6);cx.fill();
+    if(p.k==='c'){cx.strokeStyle='#7d93a5';cx.lineWidth=2;cx.beginPath();cx.moveTo(p.x-14,yy-3);cx.lineTo(p.x-6,yy+4);cx.lineTo(p.x+2,yy-1);cx.lineTo(p.x+10,yy+7);cx.stroke()}
+    if(p.spring){const ex=p.sprung?14:6;cx.fillStyle='#e8452f';cx.fillRect(p.x-9,yy-6-ex,18,5);cx.strokeStyle='#888';cx.lineWidth=2;cx.beginPath();for(let i=0;i<=4;i++)cx.lineTo(p.x+(i%2?6:-6),yy-3-i*ex/4);cx.stroke()}
+    cx.globalAlpha=1}
+  for(const q of fx){cx.globalAlpha=1-q.t/q.d;cx.fillStyle=q.c;cx.fillRect(q.x-q.s/2,Y(q.y)-q.s/2,q.s,q.s)}cx.globalAlpha=1;
+  if(P){penguin(P.x,Y(P.y),1);if(P.x<26)penguin(P.x+WW,Y(P.y),1);if(P.x>WW-26)penguin(P.x-WW,Y(P.y),1)}
+  cx.restore();
+  if(state==='over'&&endT>0){endT-=1/60;if(endT<=0)$('end').hidden=false}}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state==='play'){update(dt/2);update(dt/2)}draw(now/1000);requestAnimationFrame(loop)}
+hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
