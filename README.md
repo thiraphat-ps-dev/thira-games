@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Tile Trio | [`games/tile-trio/`](games/tile-trio/) | Triple tile match: tap uncovered picture tiles off a layered pile into a seven-slot tray; three of a kind vanish. Clear the pile before the tray fills. Endless generated levels built around a known winning order, with undo, shuffle and hint. 2D canvas. |
 | Park It | [`games/park-it/`](games/park-it/) | Draw-the-path parking puzzle: drag a line from each car to the bay of its colour; when every car has a path they all drive at once. Lines may cross but cars must not meet, so one has to take the long way. Snowmen, cones and trees block paths, and a snowplough patrols from level 6. Endless generated levels. 2D canvas. |
 | Hex Hop | [`games/hex-hop/`](games/hex-hop/) | Hexagon stack sorting: drag a stack of coloured tiles onto an empty hexagon; tiles that match the top of a neighbouring stack hop across, and ten of one colour in a row pop. Clear the level's tile count before the board jams. Endless levels with more colours and smaller boards, one smash and one swap per level. 2D canvas. |
 | Tower Tally | [`games/tower-tally/`](games/tower-tally/) | Number-tower puzzle: a small knight raids goblin towers one room at a time. Beat anything with a smaller number and add its power to yours; potions add, crystals double, ghosts subtract or halve, so the order matters. Endless generated levels that can always be finished, stars for ending on the highest possible power. 2D canvas. |
