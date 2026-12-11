@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Crowd Gates | [`games/crowd-gates/`](games/crowd-gates/) | Crowd runner: steer a running crowd down a snowy road through number gates (+, x, -, /), dodge snowballs and ice saws, then fight an enemy crowd or a frost brute one for one and climb the bonus steps. Endless levels. Pseudo-3D on 2D canvas. |
 | Bolt Jam | [`games/bolt-jam/`](games/bolt-jam/) | Screw-pin puzzle: tap free bolts to unscrew them into boxes of their colour; full boxes slide away. Covered bolts are blocked, spare bolts wait in a five-slot tray and a full tray loses. Plates fall when their last bolt is out. Generated levels that are always solvable. 2D canvas. |
 | Pipe Thaw | [`games/pipe-thaw/`](games/pipe-thaw/) | Rotate-the-pipes puzzle: tap tiles to turn pipes so warm water flows from the boiler to every frozen house, which thaws as it connects. Grids grow from 4x4 to 8x8 with more houses and locked tiles; always solvable, stars for taps against par. Endless levels. 2D canvas. |
 | Frosty Hop | [`games/frosty-hop/`](games/frosty-hop/) | Endless jumper: a penguin bounces by itself; steer it with the pointer or arrow keys onto ice ledges. Moving ledges, cracked ledges that break, springs, wrap-around sides. Fall and the run ends; best height saved. 2D canvas. |
