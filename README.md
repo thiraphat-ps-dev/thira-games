@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Pipe Thaw | [`games/pipe-thaw/`](games/pipe-thaw/) | Rotate-the-pipes puzzle: tap tiles to turn pipes so warm water flows from the boiler to every frozen house, which thaws as it connects. Grids grow from 4x4 to 8x8 with more houses and locked tiles; always solvable, stars for taps against par. Endless levels. 2D canvas. |
 | Frosty Hop | [`games/frosty-hop/`](games/frosty-hop/) | Endless jumper: a penguin bounces by itself; steer it with the pointer or arrow keys onto ice ledges. Moving ledges, cracked ledges that break, springs, wrap-around sides. Fall and the run ends; best height saved. 2D canvas. |
 | Treat Swap | [`games/treat-swap/`](games/treat-swap/) | Match-three puzzle: swap neighbouring winter treats to line up three or more. Four makes a striped treat that clears a row or column, five or an L/T shape makes a burst. Cascades score more; reach the goal within the moves. Endless levels with stars. 2D canvas. |
 | Sky Crane | [`games/sky-crane/`](games/sky-crane/) | Crane tower builder: a crane swings each floor on a rope; tap to drop it on the tower. Perfect drops snap into place and bring more residents, off-centre ones make the tower lean and sway, three misses or a tipped tower end the run. Endless, with best height. 2D canvas. |
