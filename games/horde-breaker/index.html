@@ -4914,7 +4914,7 @@ function exFlood(obs,sx,sz){const H=A,N=Math.ceil(2*H/10),g=new Uint8Array(N*N),
   return (x,z)=>g[ci(x,z)]===2}
 /* horde size (settings): hzK scales how many are alive at once, hzQ (fixed when a map is laid out) scales kill quotas and packs, and per-kill
    experience, coins and pickups shrink by the same factor so a stage pays what it did. In a bigger horde each zombie has a little less health. Low quality always plays the Normal size. */
-const HZK=[1.8,2.6,3.4,4.4],HZQ=[1.4,1.8,2.4,3],hzI=()=>!save.set?0:Math.min(3,save.set.hz|0),hzK=()=>lowQ?1:HZK[hzI()]||1;let hzQ=1;
+const HZK=[3,4,5,6.2],HZQ=[1.4,1.8,2.4,3],hzI=()=>!save.set?0:Math.min(3,save.set.hz|0),hzK=()=>lowQ?1:HZK[hzI()]||1;let hzQ=1;
 /* room shapes [width, depth, kind]; kill quota of a zone (30% lower on the first map of stage 1, so a first run warms up); how many awake zombies the waves keep up */
 const EXS=[[1000,700,'yard'],[1200,650,'street'],[900,900,'plaza'],[1000,800,'ell'],[800,800,'yard'],[1150,750,'yard'],[700,1000,'street']],
   exQ=(L,i,ar)=>Math.round(hzQ*Math.min(260,80+36*L)*(i?1:.6)*clamp(ar/75e4,.85,1.15)*(L<3&&(RS?RS.map:1)===1?.7:1)),exCap=L=>Math.min(MAXZ-120,Math.round(hzK()*(L<3?140:Math.min(170,140+4*(L-2)))));
@@ -4980,7 +4980,7 @@ function exRoute(L,pl,st,bare,force){const S=stageCur().S,ti=pl.ti,th=TH[ti],tk=
   if(!force&&zones.some(z=>!ok(z.in.x,z.in.z)||!ok(z.out.x,z.out.z)||!ok(z.cx,z.cz)))return null;
   for(const z of zones){z.sp=z.sp.filter(s=>s.el||ok(s.x,s.z));z.spn=z.spn.filter(s=>ok(s.x,s.z))}
   if(!force&&zones.some(z=>z.spn.length<3))return null;
-  return {obs,barrels,traps,th,ti,obj:'route',route:{zones,gates,warp,wt,ti,rooms:R},crane:{t:6},gen:null,cart:null,sx,sz,plan:pl,sup:null,nests:nests.length?nests:null,left:nests.length,zone:null,dur:1e9,hp:16*(1+(L<3?.18:.05)*(L-1))*(st===2?1.25:1)*.6*difHp(L),dmK:difDm(L),elite:null,eliteDone:true,jugDone:true,gd:1,
+  return {obs,barrels,traps,th,ti,obj:'route',route:{zones,gates,warp,wt,ti,rooms:R},crane:{t:6},gen:null,cart:null,sx,sz,plan:pl,sup:null,nests:nests.length?nests:null,left:nests.length,zone:null,dur:1e9,hp:16*(1+(L<3?.18:.05)*(L-1))*(st===2?1.25:1)*.7*difHp(L),dmK:difDm(L),elite:null,eliteDone:true,jugDone:true,gd:1,
     boss:{on:false,x:0,z:0,a:0,hp:2200*(1+(L<3?.3:.2)*(L-1))*bossFor(L).hpK*difHp(L),max:0,hit:0,fall:0,thr:2,sum:5,bite:0}}}
 /* gates, warp, spawn hatches, the buildings behind the walls and the ground dressing; called from buildObj once the level group exists */
 const exC=new T.Color(),EXG=['#f4f6f8','#e9c04b','#e8c9a0','#e9c04b','#d6cfc0','#f4f6f8','#c9a36a','#ffd84a'];
