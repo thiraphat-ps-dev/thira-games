@@ -16,6 +16,17 @@ The core loop: a horde that keeps growing, level-ups every half minute early on,
 - **Daily run:** a seeded survival run (the day's map, tier and two modifiers), scored by time survived and kills.
 - **Vanguard Frame:** drops at 6:00 and 14:00, and with every boss on maps 2, 4, 6 and 8.
 
+## Bigger horde (done, needs a playtest)
+
+- **More of them:** past 4:00 the awake cap grows with the clock (up to 45% more by 17:00, held lower on phones and low quality), and part of the top-up climbs out of the ground inside the view instead of at the edge.
+- **Eight new monsters**, each map with its own three to six (they join from 2:30, one every 70 seconds; after 11:00 any of them can turn up anywhere):
+  Ghoul hound (packs, outruns a walking hero, pounces), Torchbearer (fire trail, a ring of fire on death), Powder keg (kill it in a crowd: a marked blast that chains to other kegs),
+  Rammer (long marked lane charge that throws zombies aside and knocks the hero back), Hookman (marked hook lane that drags the hero in; dash or jump through it),
+  Wraith (through walls, marked blinks), Houndmaster (whistles hound packs in from the edge), Ironclad (shrugs off small hits; the plate cracks at half health).
+- **Events:** each minute between bosses has its own: ring, hound packs, mini-boss (a champion Rammer Chief, Iron Warlord or Pack Leader with a health bar and the elite drops), stampede, wall of the dead (with kegs), elite pack, ghost tide, powder ring, iron phalanx, rammer herd, walls from both sides. From 5:30 a smaller one every half minute (flank, ambush from the ground, hounds ahead). A banner and a red glow on the side they come from warn first.
+- **Blood Moon:** 7:30, 12:30, 17:30 and every 5 minutes in overtime: one minute of a 30% bigger, faster horde under a red sky.
+- **Payoffs:** clearing an event's crowd, a keg chain of three or more and surviving a Blood Moon each pay a ring of gems and some coins.
+
 ## Phase 1: Every stage feels different (done)
 
 Goal: no two stages play the same, and stage 8 is not the end of the game.
