@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tangle Lights</title>
+<meta name="claude:search" content="Tangle Lights is an untangle puzzle from Thira Games, styled after mobile game ads. A string of Christmas lights is in a knot: drag the bulbs around until no two wires cross. Clear wires glow green and light their bulbs, crossed wires stay red and dim. Endless generated levels that can always be solved, growing from 5 to 18 bulbs, with frozen bulbs that cannot move, hints, and stars for finishing in few moves.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cosy and a little smug, "why can nobody untangle this?" ad energy
+   IDEA: the box of Christmas lights that always comes out in a knot, and the joy when the whole string finally lights
+   PICTURE: glowing bulbs on dark green wire in front of a pine tree at night
+   COLOUR and TYPE: midnight blue, pine green wire, candy-bright bulbs, red for trouble; Lilita One + Nunito
+   LAYOUT: slim brand bar, level and crossings on top, the tangle fills the stage, moves and hint at the bottom */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:480px;max-width:1040px;margin:0 auto;overflow:hidden;background:#111a3c;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab;outline:0}
+canvas:focus-visible{box-shadow:inset 0 0 0 3px var(--gold)}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0009;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:#ff8d7c;font-weight:400}
+.pill.ok b{color:#6dea9f}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0009;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+.tools{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:10px;z-index:1;pointer-events:none}
+.tool{border:0;border-radius:999px;background:#fff;color:#1f3346;font:16px/1 'Lilita One',system-ui;padding:11px 16px;cursor:pointer;box-shadow:0 4px 0 #7f93b8;display:flex;gap:8px;align-items:center;pointer-events:auto}
+.tool b{background:#2f7fe0;color:#fff;border-radius:999px;padding:3px 8px;font-weight:400;font-size:14px}
+.tool:disabled{opacity:.45;cursor:default}
+.tool:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 #7f93b8}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.toast{position:absolute;left:0;right:0;top:62px;text-align:center;pointer-events:none;z-index:1;padding:0 12px}
+.toast span{display:inline-block;background:#0009;border-radius:999px;padding:8px 16px;font:800 15px/1.2 Nunito,system-ui,sans-serif;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s}
+.toast span.on{opacity:1;transform:none}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0a1230b0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.stars{font-size:40px;line-height:1;letter-spacing:6px;color:#c9d3df;margin:0 0 10px}
+.stars b{color:var(--gold);font-weight:400}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+.link{display:block;margin:14px auto 0;border:0;background:none;color:inherit;font:800 15px/1.2 Nunito,system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:6px 10px}
+.link[hidden]{display:none}
+@media(max-width:420px){.pill{padding:8px 10px;font-size:15px}.tool{padding:10px 13px;font-size:15px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Tangle Lights</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" tabindex="0" aria-label="A tangled string of lights. Drag the bulbs until no wires cross. Keyboard: Tab picks a bulb, arrow keys move it."></canvas>
+  <div class="hud">
+    <span class="pill" id="hLv">Level 1</span>
+    <span class="pill" id="hX"><b id="hXn">0</b> crossed</span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Scramble this level again">↺</button></span>
+  </div>
+  <div class="toast"><span id="toast"></span></div>
+  <div class="tools">
+    <span class="pill" id="hMv">Moves 0</span>
+    <button class="tool" id="hint">Hint <b id="hintN">2</b></button>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Untangle the lights</h2>
+    <p>Drag the bulbs until no two wires cross. Clear wires glow and light their bulbs. Crossed wires stay red. Fewer moves, more stars.</p>
+    <button class="play" id="go">Play level 1</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <div class="stars" id="endStars"></div>
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Next level</button>
+    <button class="link" id="again" hidden>Replay for three stars</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+let save={level:1,stars:{}};try{const s=JSON.parse(localStorage.getItem('tg-tanglelights')||'null');if(s)save=Object.assign(save,s)}catch(e){}
+if(!save.stars||typeof save.stars!=='object')save.stars={};if(!(save.level>=1))save.level=1;
+const persist=()=>{try{localStorage.setItem('tg-tanglelights',JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+const seeded=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+/* ---------- crossing test ----------
+   Two strings cross when the segments properly intersect, or when an end of one lies on (within tol of) the other.
+   Strings that share a bulb never cross. Points are [x,y]; tol2 is the squared tolerance. */
+const orient=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+function segD2(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy;let t=l?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l:0;t=t<0?0:t>1?1:t;const qx=a[0]+dx*t-p[0],qy=a[1]+dy*t-p[1];return qx*qx+qy*qy}
+function hit(P,a,b,c,d,tol2){if(a===c||a===d||b===c||b===d)return false;const A=P[a],B=P[b],C=P[c],D=P[d];
+  const o1=orient(A,B,C),o2=orient(A,B,D),o3=orient(C,D,A),o4=orient(C,D,B);
+  if(((o1>0&&o2<0)||(o1<0&&o2>0))&&((o3>0&&o4<0)||(o3<0&&o4>0)))return true;
+  return segD2(C,A,B)<=tol2||segD2(D,A,B)<=tol2||segD2(A,C,D)<=tol2||segD2(B,C,D)<=tol2}
+/* ---------- level generator ----------
+   Scatter points, join them shortest-first without ever crossing (a greedy planar triangulation), then cut strings
+   until every bulb has 2 to 4. That flat layout is the hidden solution, so every level can be solved. */
+function gen(L){const n=Math.min(18,5+Math.floor((L-1)*.75)),want=Math.round(n*(1.15+Math.min(.4,L*.025))),CL2=.055*.055;
+  for(let at=0;at<400;at++){const r=seeded(L*7919+at*104729),pts=[],dmin=.62/Math.sqrt(n);
+    for(let k=0;k<600&&pts.length<n;k++){const p=[.07+r()*.86,.07+r()*.86];if(pts.every(q=>Math.hypot(p[0]-q[0],p[1]-q[1])>=dmin))pts.push(p)}
+    if(pts.length<n)continue;
+    const pairs=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)pairs.push([i,j,Math.hypot(pts[i][0]-pts[j][0],pts[i][1]-pts[j][1])]);
+    pairs.sort((u,v)=>u[2]-v[2]);const ed=[];
+    for(const [i,j] of pairs){if(pts.some((p,k)=>k!==i&&k!==j&&segD2(p,pts[i],pts[j])<CL2))continue;if(ed.some(e=>hit(pts,i,j,e[0],e[1],0)))continue;ed.push([i,j])}
+    const deg=()=>{const d=Array(n).fill(0);for(const e of ed){d[e[0]]++;d[e[1]]++}return d};
+    const conn=E=>{const seen=new Set([0]),q=[0];while(q.length){const v=q.pop();for(const e of E){const o=e[0]===v?e[1]:e[1]===v?e[0]:-1;if(o>=0&&!seen.has(o)){seen.add(o);q.push(o)}}}return seen.size===n};
+    for(;;){const d=deg(),mx=Math.max(...d);if(mx<=4&&ed.length<=want)break;let best=-1,bs=-1;
+      ed.forEach((e,k)=>{const da=d[e[0]],db=d[e[1]];if(da<3||db<3||(mx>4&&da<5&&db<5))return;const s=Math.max(da,db)+r();if(s>bs&&conn(ed.filter((_,q)=>q!==k))){bs=s;best=k}});
+      if(best<0)break;ed.splice(best,1)}
+    const d=deg();if(!conn(ed)||Math.min(...d)<2||Math.max(...d)>4)continue;
+    // stretch to fill the play area
+    for(const a of [0,1]){const lo=Math.min(...pts.map(p=>p[a])),hi=Math.max(...pts.map(p=>p[a]));for(const p of pts)p[a]=.06+(p[a]-lo)/(hi-lo)*.88}
+    const hues=pts.map((_,i)=>(i*360/n+8)%360);for(let i=n-1;i>0;i--){const j=(r()*(i+1))|0;[hues[i],hues[j]]=[hues[j],hues[i]]}
+    return {n,pts,ed,hues,fz:L>=7&&L%3?(r()*n)|0:-1}}
+  // never reached in practice: a plain ring
+  const n2=Math.min(18,5+Math.floor((L-1)*.75)),pts=[],ed=[];for(let i=0;i<n2;i++){pts.push([.5+.42*Math.cos(i/n2*6.283),.5+.42*Math.sin(i/n2*6.283)]);ed.push([i,(i+1)%n2])}
+  return {n:n2,pts,ed,hues:pts.map((_,i)=>i*360/n2),fz:-1}}
+/* ---------- state ---------- */
+let level=save.level,bulbs=[],edges=[],P=[],xm=new Uint8Array(0),total=0,moves=0,hints=2,hint=null,state='intro',muted=false;
+let drag=null,sel=-1,kb=-1,fx=[],winT=0,G={w:0,h:0,R:16,x0:0,y0:0,pw:1,ph:1,tol2:1,minD:1};
+function fit(){const w=stage.clientWidth,h=stage.clientHeight,R=clamp(Math.min(w,h)*.034,13,21),pad=R+12,y0=64+R*1.5;
+  G={w,h,R,x0:pad,y0,pw:w-pad*2,ph:h-y0-70-R,tol2:(R*.45)**2,minD:R*2.15}}
+const toPx=()=>{P=bulbs.map(b=>[G.x0+b.x*G.pw,G.y0+b.y*G.ph])};
+// live count: only the pairs that involve the moved bulb are tested again (only<0 tests every pair)
+function recount(only){const E=edges.length;
+  for(let i=0;i<E;i++){const e=edges[i];if(only>=0&&e.a!==only&&e.b!==only)continue;
+    for(let j=only<0?i+1:0;j<E;j++){if(j===i)continue;const f=edges[j],v=hit(P,e.a,e.b,f.a,f.b,G.tol2)?1:0,o=xm[i*E+j];
+      if(v!==o){xm[i*E+j]=xm[j*E+i]=v;e.n+=v-o;f.n+=v-o;total+=v-o}}}}
+function countAll(){let c=0;for(let i=0;i<edges.length;i++)for(let j=i+1;j<edges.length;j++)if(hit(P,edges[i].a,edges[i].b,edges[j].a,edges[j].b,G.tol2))c++;return c}
+function scramble(){const mv=bulbs.map((b,i)=>i).filter(i=>!bulbs[i].fz),m=mv.length,need=Math.min(level+1,edges.length);let best=null,bc=-1;
+  for(let k=0;k<3000&&(k<120||bc<1);k++){const ph=Math.random()*6.283;for(let i=m-1;i>0;i--){const j=(Math.random()*(i+1))|0;[mv[i],mv[j]]=[mv[j],mv[i]]}
+    mv.forEach((i,q)=>{const a=ph+(q+(Math.random()-.5)*.4)/m*6.283,rr=.4+Math.random()*.06;bulbs[i].x=.5+Math.cos(a)*rr;bulbs[i].y=.5+Math.sin(a)*rr});
+    toPx();if(P.some((p,i)=>P.some((q,j)=>j>i&&Math.hypot(p[0]-q[0],p[1]-q[1])<G.minD*1.3)))continue;
+    const c=countAll();if(level<3?(c>=1&&(bc<0||c<bc)):c>bc){bc=c;best=bulbs.map(b=>[b.x,b.y])}
+    if(level>=3&&c>=need)break}
+  if(best)bulbs.forEach((b,i)=>{b.x=best[i][0];b.y=best[i][1]});
+  toPx();xm=new Uint8Array(edges.length*edges.length);edges.forEach(e=>e.n=0);total=0;recount(-1)}
+function setup(L){level=L;const g=gen(L);fit();
+  bulbs=g.pts.map((p,i)=>({x:p[0],y:p[1],sx:p[0],sy:p[1],h:g.hues[i],fz:i===g.fz,lit:0,wob:0,dep:0,pop:false}));
+  edges=g.ed.map(e=>({a:e[0],b:e[1],n:0,g:0}));scramble();
+  moves=0;hints=g.n>=12?3:2;hint=null;sel=-1;kb=-1;drag=null;fx=[];winT=0}
+function start(L){setup(L);state='play';$('intro').hidden=true;$('end').hidden=true;hud();
+  if(L===1)toastMsg('Drag a bulb to move it.',3);else if(bulbs.some(b=>b.fz)&&L<10)toastMsg('The frosty bulb is frozen in place.',3);else toastT=.01}
+let hudKey='';
+function hud(){const k=[level,total,moves,hints,state].join();if(k===hudKey)return;hudKey=k;
+  $('hLv').textContent=`Level ${level}`;$('hXn').textContent=total;$('hX').classList.toggle('ok',!total);$('hMv').textContent=`Moves ${moves}`;
+  $('hintN').textContent=hints;$('hint').disabled=state!=='play'||!hints||!total}
+let toastT=0;function toastMsg(t,d=2.2){$('toast').textContent=t;$('toast').classList.add('on');toastT=d}
+// move bulb i to a pixel spot: keep it off other bulbs and inside the play area
+function moveTo(i,x,y){for(let k=0;k<3;k++)for(let j=0;j<P.length;j++){if(j===i)continue;const dx=x-P[j][0],dy=y-P[j][1],d=Math.hypot(dx,dy);
+    if(d<G.minD){if(d<.01)y=P[j][1]-G.minD;else{x=P[j][0]+dx/d*G.minD;y=P[j][1]+dy/d*G.minD}}}
+  x=clamp(x,G.x0,G.x0+G.pw);y=clamp(y,G.y0,G.y0+G.ph);P[i]=[x,y];bulbs[i].x=(x-G.x0)/G.pw;bulbs[i].y=(y-G.y0)/G.ph;recount(i);hud()}
+function win(){state='won';winT=0;sel=-1;hint=null;const par=bulbs.filter(b=>!b.fz).length,st=moves<=par?3:moves<=Math.ceil(par*1.5)?2:1;
+  save.level=Math.max(save.level,level+1);save.stars[level]=Math.max(save.stars[level]||0,st);persist();
+  // the sparkle runs outward along the wire from the last bulb moved
+  const dep=bulbs.map(()=>-1),q=[kb>=0?kb:0];dep[q[0]]=0;let mx=0;
+  while(q.length){const v=q.shift();for(const e of edges){const o=e.a===v?e.b:e.b===v?e.a:-1;if(o>=0&&dep[o]<0){dep[o]=dep[v]+1;mx=Math.max(mx,dep[o]);q.push(o)}}}
+  bulbs.forEach((b,i)=>{b.dep=Math.max(0,dep[i]);b.pop=false});
+  $('endStars').innerHTML='<b>★</b>'.repeat(st)+'★'.repeat(3-st);$('endTitle').textContent=['All lit up!','Not a knot left!','Merry and bright!'][level%3];
+  $('endTxt').textContent=`Level ${level} untangled in ${moves} move${moves===1?'':'s'}. Three stars: ${par} or fewer.`;$('next').textContent=`Level ${level+1}`;$('again').hidden=st===3;
+  setTimeout(()=>{if(state==='won')$('end').hidden=false},RM?600:mx*130+1500);hud()}
+function useHint(){if(state!=='play'||!hints||drag||!total)return;audio();
+  const after=(i,x,y)=>{const o=P[i];P[i]=[x,y];let c=0;for(const e of edges){if(e.a!==i&&e.b!==i)continue;for(const f of edges)if(f!==e&&hit(P,e.a,e.b,f.a,f.b,G.tol2))c++}P[i]=o;return c};
+  const free=(i,x,y)=>P.every((q,j)=>j===i||Math.hypot(q[0]-x,q[1]-y)>=G.minD*1.2);let best=null,bg=0;
+  bulbs.forEach((b,i)=>{if(b.fz)return;const b0=edges.reduce((s,e)=>s+(e.a===i||e.b===i?e.n:0),0);if(!b0)return;
+    const cand=[[G.x0+b.sx*G.pw,G.y0+b.sy*G.ph]];for(let u=0;u<10;u++)for(let v=0;v<8;v++)cand.push([G.x0+(u+.5)/10*G.pw,G.y0+(v+.5)/8*G.ph]);
+    for(const c of cand){if(!free(i,c[0],c[1]))continue;const g=b0-after(i,c[0],c[1]);if(g>bg){bg=g;best={b:i,x:c[0],y:c[1]}}}});
+  if(!best){let far=.02;bulbs.forEach((b,i)=>{const d=Math.hypot(b.x-b.sx,b.y-b.sy);if(!b.fz&&d>far){far=d;best={b:i,x:G.x0+b.sx*G.pw,y:G.y0+b.sy*G.ph}}})}
+  if(!best)return;hints--;hint={b:best.b,x:(best.x-G.x0)/G.pw,y:(best.y-G.y0)/G.ph};sfx.hint();hud()}
+$('go').addEventListener('click',()=>{audio();start(level)});
+$('next').addEventListener('click',()=>start(level+1));
+$('again').addEventListener('click',()=>start(level));
+$('reset').addEventListener('click',()=>{if(state!=='intro')start(level)});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('hint').addEventListener('click',useHint);
+/* ---------- input ---------- */
+const pt=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+cv.addEventListener('pointerdown',e=>{if(state!=='play')return;audio();const p=pt(e);let best=-1,bd=Math.max(G.R*2.3,36);
+  P.forEach((q,i)=>{const d=Math.hypot(p.x-q[0],p.y-q[1]);if(d<bd){bd=d;best=i}});
+  if(best<0){sel=-1;return}
+  if(bulbs[best].fz){bulbs[best].wob=1;sfx.nope();toastMsg('That bulb is frozen in place.');return}
+  drag={i:best,ox:P[best][0]-p.x,oy:P[best][1]-p.y,sx:p.x,sy:p.y,moved:false,before:total};sel=best;kb=-1;try{cv.setPointerCapture(e.pointerId)}catch(_){}sfx.pick()});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);if(!drag.moved&&Math.hypot(p.x-drag.sx,p.y-drag.sy)>4)drag.moved=true;if(drag.moved)moveTo(drag.i,p.x+drag.ox,p.y+drag.oy)});
+const drop=()=>{if(!drag)return;const d=drag;drag=null;if(state!=='play'||!d.moved)return;
+  if(hint&&hint.b===d.i){const gx=G.x0+hint.x*G.pw,gy=G.y0+hint.y*G.ph;if(Math.hypot(P[d.i][0]-gx,P[d.i][1]-gy)<G.R*2.2)moveTo(d.i,gx,gy);hint=null}
+  moves++;bulbs[d.i].wob=.6;sel=-1;kb=d.i;if(total<d.before)sfx.good(d.before-total);else if(total>d.before)sfx.bad();else sfx.drop();
+  hud();if(!total)win()};
+cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',drop);
+addEventListener('keydown',e=>{if(state!=='play'||drag)return;const mv=bulbs.map((b,i)=>i).filter(i=>!bulbs[i].fz);
+  if(e.key==='Escape'){sel=-1;return}
+  if(e.key==='Tab'){if(document.activeElement!==cv)return;let k=mv.indexOf(sel);k=e.shiftKey?(k<0?mv.length:k)-1:k+1;kb=-1;
+    if(k<0||k>=mv.length){sel=-1;return}sel=mv[k];e.preventDefault();return}
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return;e.preventDefault();
+  if(sel<0){sel=mv[0];return}
+  const s=(e.shiftKey?.006:.03)*Math.min(G.pw,G.ph);moveTo(sel,P[sel][0]+d[0]*s,P[sel][1]+d[1]*s);
+  if(kb!==sel){kb=sel;moves++}if(hint&&hint.b===sel)hint=null;hud();if(!total)win()});
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const BELL=[523,587,659,784,880,1047,1175,1319,1568,1760];
+const sfx={pick:()=>tone(520,.06,'triangle',.04,700),drop:()=>tone(300,.07,'triangle',.04,240),good:n=>{tone(660,.12,'sine',.06,880);if(n>1)tone(990,.14,'sine',.05,1320,.07)},
+  bad:()=>tone(210,.12,'sine',.06,150),nope:()=>tone(180,.12,'square',.035,120),hint:()=>{tone(880,.1,'sine',.05);tone(1175,.14,'sine',.05,0,.09)},
+  bell:k=>{const f=BELL[Math.min(k,BELL.length-1)];tone(f,.5,'sine',.055);tone(f*2,.25,'triangle',.02)}};
+/* ---------- drawing ---------- */
+function burst(x,y,h,n){for(let k=0;k<n;k++){const a=Math.random()*6.28,s=40+Math.random()*150;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,t:0,d:.5+Math.random()*.5,c:k%3?`hsl(${h},100%,70%)`:'#fff',r:1.5+Math.random()*2.5})}}
+const bgc=document.createElement('canvas');let bgKey='';
+function paintBg(w,h,dpr,dark){bgc.width=Math.round(w*dpr);bgc.height=Math.round(h*dpr);const c=bgc.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#060a1c':'#121b44');g.addColorStop(1,dark?'#111b3e':'#2b3b7c');c.fillStyle=g;c.fillRect(0,0,w,h);
+  const r=seeded(11);c.fillStyle='#fff';for(let k=0;k<80;k++){c.globalAlpha=.12+r()*.45;c.beginPath();c.arc(r()*w,r()*h*.85,.5+r()*1.2,0,7);c.fill()}c.globalAlpha=1;
+  // pine tree silhouette, bottom tier first
+  const ty=58,tb=h-46,th=tb-ty,tw=Math.min(w*.98,th*.95),tx=w/2;
+  c.fillStyle=dark?'#1c120f':'#2a1b17';c.fillRect(tx-tw*.045,tb-10,tw*.09,40);
+  for(let k=3;k>=0;k--){const top=ty+th*k*.2,bot=ty+th*(.4+k*.2),hw=tw/2*(.4+k*.2),n=5+k*2;
+    c.fillStyle=dark?['#12403a','#0f3833','#0d302d','#0b2927'][k]:['#1d5a4f','#194f47','#16453f','#133c38'][k];
+    c.beginPath();c.moveTo(tx,top);c.lineTo(tx+hw,bot);for(let i=1;i<=n*2;i++)c.lineTo(tx+hw-hw*i/n,bot-(i%2?th*.035:0));c.closePath();c.fill()}
+  c.fillStyle=dark?'#d6e4ff24':'#eaf2ff38';c.beginPath();c.ellipse(w/2,h+18,w*.75,70,0,0,7);c.fill();
+  const v=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*.75);v.addColorStop(0,'#0000');v.addColorStop(1,'#0008');c.fillStyle=v;c.fillRect(0,0,w,h)}
+const flakes=Array.from({length:36},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*1.8,s:.012+Math.random()*.03,d:Math.random()*6}));
+const rr=(x,y,w,h,r)=>{cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,h,r);else cx.rect(x,y,w,h)};
+const sag=(A,B)=>Math.min(5,Math.hypot(B[0]-A[0],B[1]-A[1])*.04);
+function wirePath(A,B){cx.beginPath();cx.moveTo(A[0],A[1]);cx.quadraticCurveTo((A[0]+B[0])/2,(A[1]+B[1])/2+sag(A,B),B[0],B[1])}
+const wireAt=(A,B,k)=>{const u=1-k,mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2+sag(A,B);return [u*u*A[0]+2*u*k*mx+k*k*B[0],u*u*A[1]+2*u*k*my+k*k*B[1]]};
+function glowDot(p,r,a){cx.fillStyle=`rgba(255,236,170,${a*.28})`;cx.beginPath();cx.arc(p[0],p[1],r*2.8,0,7);cx.fill();cx.fillStyle=`rgba(255,250,225,${a})`;cx.beginPath();cx.arc(p[0],p[1],r,0,7);cx.fill()}
+function drawBulb(x,y,R,h,lit,fz){
+  if(lit>.03){cx.globalCompositeOperation='lighter';const g=cx.createRadialGradient(x,y,R*.4,x,y,R*3.3);g.addColorStop(0,`hsla(${h},100%,60%,${.5*lit})`);g.addColorStop(1,`hsla(${h},100%,60%,0)`);cx.fillStyle=g;cx.beginPath();cx.arc(x,y,R*3.3,0,7);cx.fill();cx.globalCompositeOperation='source-over'}
+  cx.fillStyle='#0a2a1d';rr(x-R*.46,y-R*1.42,R*.92,R*.72,R*.16);cx.fill();cx.fillStyle='#2f7d55';cx.fillRect(x-R*.46,y-R*1.22,R*.92,R*.11);
+  const L=30+32*lit,g=cx.createRadialGradient(x-R*.3,y-R*.3,R*.05,x,y,R);
+  g.addColorStop(0,`hsl(${h},100%,${L+10+26*lit}%)`);g.addColorStop(.55,`hsl(${h},${50+45*lit}%,${L}%)`);g.addColorStop(1,`hsl(${h},${50+40*lit}%,${L*.62}%)`);
+  cx.fillStyle=g;cx.beginPath();cx.arc(x,y,R,0,7);cx.fill();cx.strokeStyle='#0009';cx.lineWidth=1.5;cx.stroke();
+  cx.fillStyle=`rgba(255,255,255,${.28+.45*lit})`;cx.beginPath();cx.ellipse(x-R*.36,y-R*.4,R*.24,R*.13,-.6,0,7);cx.fill();
+  if(fz){cx.fillStyle='rgba(196,232,255,.5)';cx.beginPath();cx.arc(x,y,R,0,7);cx.fill();cx.strokeStyle='#e4f6ff';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,R+2.5,0,7);cx.stroke();
+    cx.lineWidth=1.6;cx.beginPath();for(let k=0;k<8;k++){const a=k*.785+.39;cx.moveTo(x+Math.cos(a)*(R+2.5),y+Math.sin(a)*(R+2.5));cx.lineTo(x+Math.cos(a)*(R+7),y+Math.sin(a)*(R+7))}cx.stroke();
+    const lx=x+R*.78,ly=y+R*.82,s=R*.42;cx.strokeStyle='#17304f';cx.lineWidth=s*.34;cx.beginPath();cx.arc(lx,ly-s*.55,s*.42,Math.PI,0);cx.stroke();
+    cx.fillStyle='#f2f9ff';cx.strokeStyle='#17304f';cx.lineWidth=1.4;rr(lx-s*.85,ly-s*.55,s*1.7,s*1.35,s*.3);cx.fill();cx.stroke();cx.fillStyle='#17304f';cx.beginPath();cx.arc(lx,ly+s*.1,s*.24,0,7);cx.fill()}}
+function update(dt){
+  for(const b of bulbs)b.wob=Math.max(0,b.wob-dt*2.5);
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
+  if(state==='won'){winT+=dt;bulbs.forEach((b,i)=>{if(!b.pop&&(RM||winT>=b.dep*.13)){b.pop=true;b.wob=.8;if(!RM)burst(P[i][0],P[i][1],b.h,12);if(!RM||!b.dep)sfx.bell(b.dep)}})}}
+function draw(dt,t){
+  const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1),dark=isDark();
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  if(w!==G.w||h!==G.h){fit();toPx();recount(-1);hud()}
+  const key=[w,h,dpr,dark].join();if(key!==bgKey){bgKey=key;paintBg(w,h,dpr,dark)}
+  update(dt);cx.setTransform(1,0,0,1,0,0);cx.drawImage(bgc,0,0);cx.setTransform(dpr,0,0,dpr,0,0);
+  const {R}=G,won=state==='won',lw=Math.max(3.2,R*.25),ease=Math.min(1,dt*9);
+  cx.fillStyle='#fff';for(const f of flakes){if(!RM)f.y=(f.y+f.s*dt)%1;cx.globalAlpha=.22;cx.beginPath();cx.arc(((f.x+Math.sin(t*.4+f.d)*.012+1)%1)*w,f.y*h,f.r,0,7);cx.fill()}cx.globalAlpha=1;
+  // wires: crossed ones underneath, the dragged bulb's on top
+  const top=drag?drag.i:-1,rank=e=>(e.n?0:1)+(e.a===top||e.b===top?2:0),clean=bulbs.map(()=>0),deg=bulbs.map(()=>0);
+  cx.lineCap='round';
+  for(const e of edges.slice().sort((a,b)=>rank(a)-rank(b))){const A=P[e.a],B=P[e.b],i=e.a*31+e.b;e.g+=((e.n?0:1)-e.g)*(RM?1:ease);deg[e.a]++;deg[e.b]++;if(!e.n){clean[e.a]++;clean[e.b]++}
+    wirePath(A,B);if(e.g>.02){cx.strokeStyle=`rgba(110,255,165,${.2*e.g})`;cx.lineWidth=lw*3.2;cx.stroke()}
+    cx.strokeStyle='#03130cd9';cx.lineWidth=lw+3;cx.stroke();
+    cx.lineWidth=lw;cx.strokeStyle=`rgba(207,78,66,${(1-e.g)*.85})`;cx.stroke();cx.strokeStyle=`rgba(46,186,112,${e.g})`;cx.stroke();
+    cx.save();cx.translate(-.8,-1);wirePath(A,B);cx.strokeStyle=`rgba(255,255,255,${.1+.22*e.g})`;cx.lineWidth=1.2;cx.stroke();cx.restore();
+    if(e.g>.3)for(const k of [.25,.5,.75])glowDot(wireAt(A,B,k),lw*.4,e.g*(RM?.8:.55+.45*Math.sin(t*4+i*1.7+k*9)));
+    if(won&&!RM){const lo=Math.min(bulbs[e.a].dep,bulbs[e.b].dep),fwd=bulbs[e.a].dep<=bulbs[e.b].dep,k=(winT-lo*.13)/.13;
+      if(k>=0&&k<=1)glowDot(wireAt(A,B,fwd?k:1-k),lw*.9,1);else if(k>1){const q=(t*.7+i*.37)%1;glowDot(wireAt(A,B,q),lw*.6,.9)}}}
+  if(hint&&bulbs[hint.b]){const b=bulbs[hint.b],p=P[hint.b],gx=G.x0+hint.x*G.pw,gy=G.y0+hint.y*G.ph,pu=RM?.5:.5+.5*Math.sin(t*6);
+    cx.setLineDash([6,6]);cx.strokeStyle=`hsla(${b.h},100%,75%,.85)`;cx.lineWidth=2;cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(gx,gy);cx.stroke();
+    cx.fillStyle=`hsla(${b.h},100%,70%,.22)`;cx.beginPath();cx.arc(gx,gy,R*(1.05+pu*.12),0,7);cx.fill();cx.stroke();cx.setLineDash([]);
+    cx.strokeStyle=`rgba(255,255,255,${.9-pu*.6})`;cx.lineWidth=3;cx.beginPath();cx.arc(p[0],p[1],R*(1.4+pu*.7),0,7);cx.stroke()}
+  bulbs.forEach((b,i)=>{const tg=won?(b.pop?(RM?1:.82+.18*Math.sin(t*7-b.dep*.9)):b.lit):deg[i]?.12+.88*clean[i]/deg[i]*(clean[i]===deg[i]?1:.6):0;b.lit+=(tg-b.lit)*(RM?1:ease)});
+  const order=bulbs.map((b,i)=>i);if(top>=0){order.splice(top,1);order.push(top)}
+  for(const i of order){const b=bulbs[i],p=P[i],up=i===top,s=1+(up?.16:0)+(RM?0:b.wob*.22*Math.abs(Math.sin(b.wob*9)));
+    cx.save();cx.translate(p[0]+(b.fz&&!RM?Math.sin(b.wob*30)*4*b.wob:0),p[1]);cx.scale(s,s);
+    if(up){cx.fillStyle='#0005';cx.beginPath();cx.ellipse(2,R*.5,R*1.05,R*.9,0,0,7);cx.fill()}
+    drawBulb(0,0,R,b.h,b.lit,b.fz);
+    if(i===sel&&!drag){cx.setLineDash([5,5]);cx.strokeStyle='#ffc23d';cx.lineWidth=2.5;cx.beginPath();cx.arc(0,0,R*1.55,0,7);cx.stroke();cx.setLineDash([])}
+    cx.restore()}
+  cx.globalCompositeOperation='lighter';
+  for(const q of fx){q.t+=dt;cx.globalAlpha=Math.max(0,1-q.t/q.d);q.vy+=160*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;cx.fillStyle=q.c;cx.beginPath();cx.arc(q.x,q.y,q.r,0,7);cx.fill()}
+  fx=fx.filter(q=>q.t<q.d);cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(dt,now/1000);requestAnimationFrame(loop)}
+$('go').textContent=`Play level ${level}`;setup(level);hud();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
