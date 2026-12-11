@@ -4844,7 +4844,7 @@ function loop(now){tune(now-last);const dt=Math.min(.05,(now-last)/1000);last=no
    taken (lvl.dmK) follow the clock (SVH, SVD) on top of the map's level and tier (difHp, difDm), and compound in overtime.
    Bosses at 5, 10, 15 and 20 minutes (svBoss): a Horde Champion (a giant champion elite), the map's own boss, a guest boss from the next map, then the map's boss at full
    strength; in overtime the map's boss comes back every 5 minutes, stronger each time. Each falls to a chest (exBossDown, exOpen); the one at 20:00 opens the win card
-   (state 'svc'): keep going or leave with the loot. A Vanguard Frame drops at 6:00 and 14:00 and with every boss on maps 2, 4, 6 and 8 (svMech, via mcDrop).
+   (state 'svc'): keep going or leave with the loot. A Vanguard Frame drops at 3:00 and 14:00 and with every boss on maps 2, 4, 6 and 8 (svMech, via mcDrop).
    Save: save.sv[id] = {t10: survived 10:00 there (opens the next map), w: best tier won (-1 none; a win opens the next tier), bt / bk: best time and kills per tier}.
    Hooks into the old code: genLevel (svGen), buildLevel (svGround, obMesh, scatter, barrelMesh, trapMesh, bossMake), inObs / pushOut / route (ogAt, ogSeg), exTick,
    hurt (coins, gems, pickups), win, lose, showEnd, hud, the minimap and the lobby's stage tab. */
@@ -5033,7 +5033,7 @@ function svGone(){const L=lvl,B=L.boss,e=L.elite;if(e&&e.bs){e.bs=0;L.elite=null
 /* after the chest: the next boss may come; the one at 20:00 opens the win card */
 function svAfter(){const B=lvl.boss;if(B.hp<=0){B.on=false;B.g.visible=false}SV.bz=0;if(SV.bi===4&&!SV.won)svWinCard()}
 /* a Vanguard Frame drops a little ahead of the hero (not while one is piloted) */
-function svMech(){if(typeof mcDrop!=='function'||typeof MC==='undefined'||MC.on)return;const a=P.a||0;try{mcDrop(P.x+Math.sin(a)*80,P.z+Math.cos(a)*80)}catch(e){}}
+function svMech(){if(typeof mcDrop!=='function'||typeof MC==='undefined'||MC.on)return;const a=P.a||0;try{mcDrop(P.x+Math.sin(a)*45,P.z+Math.cos(a)*45)}catch(e){}}
 /* ---- records and the win card ---- */
 function svSave(won){if(RF)return;const c=stageCur(),e=svE(c.id),t=c.tier;e.bt[t]=Math.max(e.bt[t]||0,Math.floor(time));e.bk[t]=Math.max(e.bk[t]||0,kills);if(time>=600)e.t10=1;if(won)e.w=Math.max(e.w,t);persist()}
 function svTen(){const S=SV;S.t10=1;if(RF)return;const e=svE(stageCur().id),nx=STAGES[svIdx()+1],was=e.t10;e.t10=1;persist();
@@ -5053,7 +5053,7 @@ addEventListener('keydown',e=>{if(state==='svc'&&'12'.includes(e.key)){const b=$
 /* ---- the run starts: survival state, every chunk around the hero ---- */
 function exMap(){const L=lvl,R=RS,c=stageCur(),S0=c.S,ct=c.tier,e=svE(c.id);if(!RF&&(!save.pk||save.pk.id!==c.id||save.pk.t!==ct)){save.pk={id:c.id,t:ct};persist()}/* the run stays on this map even when a win opens the next */
   L.crawl=1;R.pat=[];R.ph='';R.tr=0;R.deck=[];spawnT=0;surgeT=99;if(R.ch){scene.remove(R.ch);R.ch=null}
-  SV={seed:exSeed>>>0,ch:new Map(),hk:'',full:0,st:0,rt:0,vt:0,r0:480,vw:{wx:330,zf:300,zn:220},ev:60,evn:0,bi:0,bz:0,won:0,ot:0,leave:0,clr:0,end:0,t10:0,calm:0,nl:40,owe:[],mt:[360,840],sp:{},
+  SV={seed:exSeed>>>0,ch:new Map(),hk:'',full:0,st:0,rt:0,vt:0,r0:480,vw:{wx:330,zf:300,zn:220},ev:60,evn:0,bi:0,bz:0,won:0,ot:0,leave:0,clr:0,end:0,t10:0,calm:0,nl:40,owe:[],mt:[180,840],sp:{},
     jug:!!S0.jug,mons:S0.mons.slice(),spl:[...new Set(S0.mons.filter(k=>!SVBAS.includes(k)))],base:S0.mons.find(k=>SVBAS.includes(k))||'w',hp0:L.hp,dm0:L.dmK,chp:ct>1?.025:ct?.012:L.L>=3?.004:0,capK:1,pb:e.bt[ct]||0,p10:e.t10};
   SV.r0=svView();L.og=new Map();svWorld(1);pop(P.x,P.z,74,'Survive!','#ffe45c');exTick(0)}
 /* ---- every frame of a run ---- */
@@ -5072,8 +5072,8 @@ function svTick(dt){const L=lvl,S=SV,R=RS,T=time,m=T/60,K=hzK(),B=L.boss;
   /* a swarm on the minute, a boss on the five (the next one waits until the last is down and its chest is open) */
   if(T>=S.ev){S.ev+=60;if(Math.round(T/60)%5&&!R.ph&&!S.bz)svSwarm(S.evn++%3)}
   if(!R.ph&&T>=svNB(S.bi)&&(S.bi<4||S.ot)){if(!S.bz)svBoss(S.bi);else if(T>=svNB(S.bi)+45)svGone()}
-  /* loot owed by the clock drops from the next kill; the Frame at 6:00 and 14:00 */
-  if(T>=S.nl){S.nl+=70+Math.random()*35;S.owe.push(Math.random()<.35?'g':Math.random()<.08?'f':'l')}
+  /* loot owed by the clock (every 38-60 s, half of it guns, the first one a gun) drops from the next kill; champions add a gun 30% of the time; the Frame at 3:00 and 14:00 */
+  if(T>=S.nl){S.nl+=38+Math.random()*22;S.owe.push(!S.gn||Math.random()<.5?'g':Math.random()<.08?'f':'l');S.gn=1}
   if(S.mt.length&&T>=S.mt[0]){S.mt.shift();svMech()}
   /* a boss chest: walk up to it (it opens by itself after 40 seconds), then the pieces slide out and are picked up */
   if(R.ph==='chest'){R.pt+=dt;const c=R.ch;c.rotation.y=Math.sin(T*2)*.12;c.position.y=Math.abs(Math.sin(T*3))*1.5;if(R.pt>.8&&((P.x-c.position.x)**2+(P.z-c.position.z)**2<26*26||R.pt>40))exOpen()}
@@ -5143,7 +5143,7 @@ function exHit(z,b,cr){const R=RS,U=EQX.u,gi=EQX.gi;if(!R||exDp>1)return;exDp++;
   if(cr){if(U.fuse&&time>=R.fcd){R.fcd=time+.25;wave(z.x,z.z,30,'#ff8a2b',.25);spark(z.x,10,z.z,'#ffb04a',6,90,.4,1.2);for(const o of exNear(z.x,z.z,30,12,z))hurt(o,W.dmg*.8)}
     if(EQX.set.lantern>=4&&time>=R.lcd){R.lcd=time+.8;bolt(z.x,z.z);if(z.hp>0)hurt(z,W.dmg*2);else for(const o of exNear(z.x,z.z,40,1,z))hurt(o,W.dmg*2)}}
   exDp--}
-function exKill(z){const R=RS,U=EQX.u,gi=EQX.gi;if(z.ch&&!z.chd){z.chd=1;exChampDie(z)}if(R&&lvl.sv&&SV){if(z.bs)svChampDown(z);if(SV.owe.length){const k=SV.owe.shift(),q=lootCtx().q;lootDrop(z.x,z.z,k==='g'?mkGun(exR(q)):k==='f'?mkFash():mkLoot(exR(q)))}}
+function exKill(z){const R=RS,U=EQX.u,gi=EQX.gi;if(z.ch&&!z.chd){z.chd=1;exChampDie(z);if(lvl.sv&&SV&&!z.bs&&Math.random()<.3)SV.owe.unshift('g')}if(R&&lvl.sv&&SV){if(z.bs)svChampDown(z);if(SV.owe.length){const k=SV.owe.shift(),q=lootCtx().q;lootDrop(z.x,z.z,k==='g'?mkGun(exR(q)):k==='f'?mkFash():mkLoot(exR(q)))}}
   if(!R||exDp>1)return;exDp++;R.killN++;if(EQX.vamp&&P.hp>0)P.hp=Math.min(P.max,P.hp+EQX.vamp);if(U.overalls&&R.killN%25===0&&dashCd>0){dashCd=0;pop(P.x,P.z,46,'Dash ready!','#ffd84a')}
   if(U.locket&&Math.random()<.25&&R.pat.filter(p=>p.k==='mist').length<4){exPat(z.x,z.z,30,4,'mist');wave(z.x,z.z,30,'#7dff8a',.4)}
   if(U.egg&&R.killN%12===0){wave(z.x,z.z,70,'#c8ff5a',.45);flare(z.x,12,z.z,'#c8ff5a',110,.35);spark(z.x,8,z.z,'#c8ff5a',14,150,.6,1.4);blast(z.x,z.z,70,W.dmg*2.5,120)}

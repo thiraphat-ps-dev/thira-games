@@ -14,7 +14,7 @@ The core loop: a horde that keeps growing, level-ups every half minute early on,
 - **Bosses:** 5:00 a Horde Champion, 10:00 the map's own boss, 15:00 a guest boss from the next map, 20:00 the map's boss at full strength. Each drops a chest. Beating the 20:00 boss opens the win card: keep going (overtime, the map's boss every 5 minutes) or leave.
 - **Removed:** route maps, rooms, gates, warps, kill quotas, the 3-map expedition and the guide arrow. The Rift is gone too: overtime is the endless mode now.
 - **Daily run:** a seeded survival run (the day's map, tier and two modifiers), scored by time survived and kills.
-- **Vanguard Frame:** drops at 6:00 and 14:00, and with every boss on maps 2, 4, 6 and 8.
+- **Vanguard Frame:** drops at 3:00 and 14:00, and with every boss on maps 2, 4, 6 and 8.
 
 ## Phase 1: Every stage feels different (done)
 
