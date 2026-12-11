@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Bauble Pop | [`games/bauble-pop/`](games/bauble-pop/) | Bubble shooter: aim from the bottom, bounce shots off the candy cane walls and match three or more baubles to pop them; anything left hanging falls for bonus points. Misses lower the garland. Endless generated levels, up to six colours. 2D canvas. |
 | Tangle Lights | [`games/tangle-lights/`](games/tangle-lights/) | Untangle puzzle: drag the bulbs of a knotted string of lights until no two wires cross; clear wires glow, crossed ones stay red. Endless generated levels from 5 to 18 bulbs, always solvable, with frozen bulbs later, hints and stars for few moves. 2D canvas. |
 | Ice Blocks | [`games/ice-blocks/`](games/ice-blocks/) | Block puzzle: drag three ice pieces at a time onto an 8x8 board; full rows and columns shatter, several at once and back-to-back clears score more. No timer or gravity; it ends when nothing fits. Drag, or pick a piece and tap the board. 2D canvas. |
 | Snow Claim | [`games/snow-claim/`](games/snow-claim/) | Territory capture arena: steer a snowplough that never stops; leave your ice to draw a trail and close the loop to claim everything inside. Cross a rival's open trail to knock them out, and keep them off yours. Five AI rivals, 90-second rounds, early win at 40% of the arena. 2D canvas. |
