@@ -5512,8 +5512,8 @@ document.head.insertAdjacentHTML('beforeend','<style>'
    The old HUD restart button lives in the pause card now, so a stray tap can no longer throw a run away. */
 {const touch=()=>matchMedia('(hover:none),(pointer:coarse)').matches,kc=k=>`<kbd>${k}</kbd>`;const kk=a=>kc(kbName(save.set.keys[a]));
   let pPrev='run';
-  const ctl=()=>touch()?[['Move','Drag anywhere'],['Shoot','Automatic'],['Run · Jump · Dash','Buttons on the right; they use the blue bar'],['Level up','Green gems, then pick a skill'],['Vanguard Frame','Tap Board beside it; Jump is its blade, Dash its thrusters'],['Gear','Character and bag, top right']]
-    :[['Move',kk('up')+kk('left')+kk('down')+kk('right')+' or arrows, or drag',1],['Shoot','Automatic, nearest zombie in the ring',1],['Run · Jump · Dash',kk('run')+kk('jump')+kk('dash')+' use the blue stamina bar',1],['Level up','Green gems; pick a skill with '+kc('1')+kc('2')+kc('3'),1],['Swap · Item · Class',kk('swap')+kk('item')+kk('cls'),0],['Active skills',kk('a1')+kk('a2'),0],['Vanguard Frame',kc('X')+' board or leave · '+kc('Space')+' blade · '+kc('E')+' thrusters',0],['Gear',kc('C')+' character, '+kc('I')+' inventory',1],['Zoom',kc('+')+kc('-'),0],['Pause',kk('pause')+' or '+kc('Esc'),1]];
+  const ctl=()=>touch()?[['Move','Drag anywhere'],['Shoot','Automatic'],['Run · Jump · Dash','Buttons on the right; they use the blue bar'],['Level up','Green gems, then pick a skill'],['Vanguard Frame','Tap Board beside it; it fires by itself, Jump launches its missiles, Dash its thrusters'],['Gear','Character and bag, top right']]
+    :[['Move',kk('up')+kk('left')+kk('down')+kk('right')+' or arrows, or drag',1],['Shoot','Automatic, nearest zombie in the ring',1],['Run · Jump · Dash',kk('run')+kk('jump')+kk('dash')+' use the blue stamina bar',1],['Level up','Green gems; pick a skill with '+kc('1')+kc('2')+kc('3'),1],['Swap · Item · Class',kk('swap')+kk('item')+kk('cls'),0],['Active skills',kk('a1')+kk('a2'),0],['Vanguard Frame',kc('X')+' board or leave · '+kc('Space')+' missiles · '+kc('E')+' thrusters',0],['Gear',kc('C')+' character, '+kc('I')+' inventory',1],['Zoom',kc('+')+kc('-'),0],['Pause',kk('pause')+' or '+kc('Esc'),1]];
   const ctlH=short=>'<dl class="ctl">'+ctl().filter(r=>!short||r[2]!==0).map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')+'</dl>';
   /* pause card */
   $('end').insertAdjacentHTML('afterend','<div class="ov" id="pause" hidden><div class="card"><h2>Paused</h2><p id="psTxt"></p><button class="play" id="psGo">'+icon('ui','play')+'<span>Resume</span></button><div class="endb"><button class="play alt" id="psRe">'+icon('ui','reset')+'<span>Restart</span></button><button class="play alt" id="psMenu"><span>Menu</span></button></div><details class="psc"><summary>Controls</summary><div id="psCtl"></div></details></div></div>');
@@ -5673,22 +5673,31 @@ document.head.insertAdjacentHTML('beforeend','<style>'
      (from its second zone on), and from the date's seed in the daily run. Walk up to it and press X (or tap Board) to climb in; X again climbs out and the Frame waits.
      While piloting (MC.on) the hero takes no damage: hits go to the Frame's own health. It has an energy cell that runs down while it is piloted. When either runs out
      the Frame bursts (a blast that clears the zombies around it) and the hero is thrown clear with a short spell of invulnerability.
-     Controls keep their keys: the gun is replaced by the rail cannon (same auto-aim rule as the gun, but the torso has to turn to the target and the shot pierces a whole line),
-     Jump (Space) is the blade sweep, Dash (E) is the thruster dash. Walking into small zombies crushes them. Passive skills, drones, pets, active skills and the class ability
+     Controls keep their keys: the gun is replaced by two big rotary miniguns, one on each forearm (same auto-aim rule as the gun, but the torso has to turn to the target;
+     the barrels spin up for 0.4 s, then the arms fire in turn, a fast hitscan stream that stops in the first zombie and clips the one behind it).
+     Two missile pods on the back fire a homing salvo by themselves every few seconds at the boss, elites and the busiest parts of the horde; Jump (Space) empties both pods
+     in one big salvo (cooldown), Dash (E) is the thruster dash. Walking into small zombies crushes them. Passive skills, drones, pets, active skills and the class ability
      keep working from the cockpit; damage is the larger of the hero's damage and the map's zombie health, so it is worth boarding on stage 8 and not a win button on stage 1.
      Model: one merged fine-block geometry per rigid bone (same bake as the hero: vPol edges, voxGeo corner shade, half resolution on lowQ), posed by rotating the bones.
      It hooks in by wrapping buildLevel, exMap, update, damage, shoot, slash, doJump, doDash, lose, anHero, render and hud; the only edits outside it are the minimap mark and the controls list.
+     Missiles are a fixed pool (MCMS) drawn by three instanced meshes; tracers, flashes and casings go through the effects layer's pools (eB, eQ, eP), so firing allocates no meshes.
      Nothing is saved except two achievements (achEv 'mech', 'stomp'). Tests: MC.auto=1 drops a Frame beside the hero on every map and boards it; mcDrop(x,z) drops one now. */
   var MC={g:null,on:0,auto:0,plan:null,near:0};
   /* MCF: the footprint zombies stop at while it is piloted */
   const MCF=17,MCV=2,MCR=235,MCS=11,MCSEAT=[0,-2,6],MCK=.72,MCM=VM.clone(),
     /* bones in world units: [parent, x, y, z] from the parent's pivot */
     MCB={hips:[null,0,0,0],torso:['hips',0,16,0],head:['torso',0,35,-8],canopy:['torso',0,31,-4],padL:['torso',-32,22,-2],padR:['torso',32,22,-2],
-      upL:['torso',-33,14,-2],upR:['torso',33,14,-2],foreL:['upL',0,-18,0],foreR:['upR',0,-18,0],blade:['foreL',0,-30,0],shield:['foreL',-9,-12,0],
-      thrL:['torso',-10,8,-26],thrR:['torso',10,8,-26],flL:['thrL',0,-16,0],flR:['thrR',0,-16,0],finL:['torso',-14,25,-23],finR:['torso',14,25,-23],
+      upL:['torso',-33,14,-2],upR:['torso',33,14,-2],foreL:['upL',0,-18,0],foreR:['upR',0,-18,0],barL:['foreL',0,-36,0],barR:['foreR',0,-36,0],muzL:['barL',0,-50,0],muzR:['barR',0,-50,0],
+      thrL:['torso',-10,8,-26],thrR:['torso',10,8,-26],flL:['thrL',0,-16,0],flR:['thrR',0,-16,0],podL:['torso',-18,32,-20],podR:['torso',18,32,-20],mslL:['podL',0,0,0],mslR:['podR',0,0,0],
       thighL:['hips',-19,-2,0],thighR:['hips',19,-2,0],shinL:['thighL',0,-26,0],shinR:['thighR',0,-26,0],footL:['shinL',0,-27,0],footR:['shinR',0,-27,0]};
   const MCG=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.3,transparent:true,opacity:.36,depthWrite:false});MCM.emissive=new T.Color('#bfeaff');MCM.emissiveIntensity=0;MCM.roughness=.66;
   let mcVX=null,mcId=0;const mcTQ=matchMedia('(hover:none),(pointer:coarse)');
+  /* weapons. MCRT: minigun rounds a second (both arms together), MCDM: one round's damage and MCMD one missile's, as multiples of mcMD(), MCRB its blast radius; MCAS auto salvo size and gap, MCBS the big one (Jump) and its cooldown */
+  const MCRT=16,MCDM=2.2,MCMD=2.4,MCRB=18,MCAS=4,MCAT=4,MCBS=12,MCBT=6,MSN=40,mcV=new T.Vector3(),
+    /* the missile pool and its three instanced meshes: body along the velocity, red nose, an additive exhaust glow */
+    MCMS=Array.from({length:MSN},(_,i)=>({on:0,i,x:0,y:0,z:0,vx:0,vy:0,vz:0,t:0,dl:0,tg:null,tx:0,tz:0,big:0,s:1})),
+    msB=inst(BOX,new T.MeshStandardMaterial({color:'#eef2f8',roughness:.5,flatShading:true}),MSN,false),msN=inst(BOX,new T.MeshBasicMaterial({color:'#e0402f',fog:false}),MSN,false),
+    msG=inst(new T.PlaneGeometry(1,1),efM({map:GLOW,color:'#ffb040'}),MSN,false),mcGC=new Int16Array(196),mcGR=new Int32Array(196),mcTg=[];
   /* the Frame's voxels, one Vox per bone ('+' = unlit glowing bits, '~' = see-through glass). Sizes and centres are in world units; a voxel is MCV units */
   function mcVox(){const B={},V=k=>B[k]||(B[k]=Vox()),q=v=>Math.round(v/MCV),WH='#f2f5fa',W2='#bcc3cf',BL='#2b6cd4',B2='#1c4690',DK='#23262e',D2='#3a404d',RD='#d6362b',CY='#3ff0ff',CR='#c9ced8',GS='#8fdcff',
       vb=(k,w,h,d,x,y,z,c,m)=>{let a=q(x-w/2),a2=Math.max(a,q(x+w/2)-1);const b=q(y-h/2),e=q(z-d/2);if(m){const t=a;a=-1-a2;a2=-1-t}V(k).box(a,b,e,a2,Math.max(b,q(y+h/2)-1),Math.max(e,q(z+d/2)-1),c)},
@@ -5714,21 +5723,22 @@ document.head.insertAdjacentHTML('beforeend','<style>'
     lr('pad','',20,16,24,2,0,0,WH);lr('pad','',22,4,26,2,5,0,BL);lr('pad','',16,4,20,1,10,0,WH);lr('pad','',10,4,14,0,14,0,B2);lr('pad','',2,8,8,13,-1,0,RD);lr('pad','',10,10,2,2,0,-13,DK);lr('pad','+',6,6,2,2,0,-15,CY);lr('pad','+',4,2,2,7,-3,13,CY);
     for(const z of [-6,2])lr('pad','',12,2,4,2,-9,z,DK);
     lr('up','',10,16,10,0,-8,0,D2);lr('up','',12,8,12,0,-18,0,DK);lr('up','',4,4,14,0,-18,0,CR);
-    /* right forearm: the rail cannon (it is modelled pointing down the arm) */
-    vb('foreR',14,18,14,0,-10,0,DK);vb('foreR',16,4,16,0,-6,0,RD);vb('foreR',6,10,6,10,-10,0,BL);vb('foreR',4,8,4,0,-12,9,W2);for(const z of [-6,6])vb('foreR',4,44,4,0,-40,z,WH);vb('foreR+',4,40,8,0,-40,0,CY);
-    for(let i=0;i<5;i++)vb('foreR',8,2,16,0,-24-i*8,0,DK);vb('foreR',8,4,8,0,-63,0,DK);vb('foreR+',4,2,4,0,-66,0,'#ffffff');
-    /* left forearm, the energy blade (flat, so it shows from above) and a buckler on the outside of the arm, clear of the arm from the front */
-    vb('foreL',12,22,12,0,-11,0,WH);vb('foreL',14,4,14,0,-6,0,BL);vb('foreL',10,8,10,0,-26,0,DK);vb('foreL',16,4,4,0,-31,0,WH);
-    vb('blade+',12,50,4,0,-27,0,CY);vb('blade+',4,46,4,0,-27,0,'#ffffff');vb('blade+',8,4,4,0,-54,0,CY);vb('blade+',4,4,4,0,-58,0,CY);
-    {const S=V('shield');S.box(-2,-8,-6,-1,7,5,BL).paint(-2,-8,-6,-1,-8,5,B2).paint(-2,7,-6,-1,7,5,B2).paint(-2,-8,-6,-1,7,-6,B2).paint(-2,-8,5,-1,7,5,B2);
-      for(let j=-6;j<=5;j++)for(let k=-5;k<=4;k++){const u=Math.abs(k+.5)+(j+2)*.6;if(u>=1&&u<3)S.set(-2,j,k,WH)}S.box(-2,4,-1,-2,5,0,RD).box(0,-3,-2,0,2,1,DK)}
-    /* back: two thrusters with their flames, two swept fins */
+    /* forearms: a big rotary minigun on each, modelled pointing down the arm (+z is its top once the arm is levelled): elbow, receiver with a blue band,
+       ammo drum and feed chute on the outside, motor on top. The barrel cluster is its own bone (barL/barR) so it can spin; widths are multiples of 4 so it turns true */
+    lr('fore','',16,14,16,0,-6,0,DK);lr('fore','',24,24,24,0,-24,0,WH);lr('fore','',28,4,28,0,-16,0,BL);lr('fore','',28,2,28,0,-35,0,DK);lr('fore','',4,12,2,6,-25,13,RD);
+    lr('fore','',12,20,20,18,-23,0,D2);lr('fore','',14,2,24,18,-16,0,CR);lr('fore','',14,2,24,18,-30,0,CR);lr('fore','',4,16,4,24,-23,0,DK);lr('fore','',8,6,8,12,-32,10,DK);lr('fore','+',2,4,2,25,-23,6,'#ffb340');
+    lr('fore','',12,18,8,0,-23,-15,D2);lr('fore','',8,14,2,0,-23,-19,CR);lr('fore','',12,16,8,0,-23,15,D2);for(const y of [-18,-23,-28])lr('fore','',8,2,2,0,y,19,DK);
+    for(const [x,z] of [[8,0],[-8,0],[4,6],[-4,6],[4,-6],[-4,-6]]){lr('bar','',4,48,4,x,-24,z,'#555b68');lr('bar','',4,4,4,x,-46,z,CR);lr('bar','',2,2,2,x,-47,z,DK)}
+    lr('bar','',20,4,20,0,-2,0,DK);lr('bar','',4,44,4,0,-22,0,DK);lr('bar','',24,4,24,0,-18,0,D2);lr('bar','',24,6,24,0,-38,0,WH);lr('bar','',24,2,24,0,-41,0,BL);lr('bar','',4,2,24,0,-35,0,RD);
+    /* back: two thrusters with their flames, and over the shoulders two missile pods: six launch tubes on top, the missiles (mslL/mslR, hidden while the pod reloads) */
     lr('thr','',10,14,10,0,-7,0,D2);lr('thr','',12,4,12,0,-14,0,CR);lr('thr','+',8,2,8,0,-17,0,CY);lr('fl','+',8,8,8,0,-5,0,CY);lr('fl','+',4,10,4,0,-12,0,'#ffffff');
-    lr('fin','',4,36,10,0,18,0,WH);lr('fin','',4,6,12,0,27,0,BL);lr('fin','',4,6,6,0,38,-1,RD);lr('fin','',4,16,6,0,6,7,WH);lr('fin','+',4,30,2,0,18,-6,CY);
+    lr('pod','',16,14,24,0,0,0,WH);lr('pod','',16,2,24,0,8,0,DK);lr('pod','',2,10,24,9,0,0,BL);lr('pod','',2,4,24,9,-5,0,B2);lr('pod','',16,4,2,0,-3,-13,DK);lr('pod','+',4,2,2,4,-3,-14,CY);lr('pod','',2,2,6,-9,3,-8,RD);
+    lr('pod','',8,10,10,-8,-9,4,D2);lr('pod','',18,2,26,0,-7,0,B2);
+    for(const x of [-4,4])for(const z of [-8,0,8]){lr('msl','',4,4,4,x,10,z,WH);lr('msl','',4,2,4,x,13,z,RD)}
     for(const k in B)if(!/[+~]$/.test(k))vPol(B[k]);return B}
   function mcRig(){const R={root:new T.Group()};for(const k in MCB){const b=MCB[k],o=new T.Group();o.position.set(b[1],b[2],b[3]);(b[0]?R[b[0]]:R.root).add(o);R[k]=o}
     for(const k of ['torso','upL','upR','head','hips'])R[k].rotation.order='YXZ';
-    R.padL.rotation.z=.14;R.padR.rotation.z=-.14;R.shield.rotation.y=-.5;for(const s of [-1,1]){R[s<0?'thrL':'thrR'].rotation.set(.5,0,s*.28);R[s<0?'finL':'finR'].rotation.set(-.55,s*.5,s*-.62)}return R}
+    R.padL.rotation.z=.14;R.padR.rotation.z=-.14;for(const s of [-1,1]){R[s<0?'thrL':'thrR'].rotation.set(.5,0,s*.28);R[s<0?'podL':'podR'].rotation.set(-.3,0,s*-.22)}return R}
   /* one merged mesh per bone (plus an unlit one for its lights); rebuilt at half resolution when the quality drops */
   function mcSkin(){const m=MC,J=m.J,lq=!!lowQ,lo=M=>{const o=new Map();M.forEach((c,k)=>{o.set(VK((k&127)-64>>1,((k>>7)&255)-64>>1,(k>>15)-64>>1),c)});return o};m.lq=lq;mcVX=mcVX||mcVox();
     for(const k in MCB){const o=J[k];for(const x of o.children.filter(c=>c.userData.vx)){o.remove(x);x.geometry.dispose()}
@@ -5736,7 +5746,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'
   const mcMD=()=>Math.max(W.dmg,lvl.hp*1.2*(RF?RF.hpK*(rfHas('hides')?1.5:1):1));
   /* put a Frame on the map at x,z: it falls in, lands, then waits crouched with the canopy up */
   function mcDrop(x,z,quiet){mcClear();const m=MC,o={x,z};pushOut(o,22);const J=mcRig(),g=J.root,mx=240+2*P.max;
-    Object.assign(m,{g,J,on:0,x:o.x,z:o.z,ax:o.x,az:o.z,la:0,ta:0,hp:mx,max:mx,en:100,st:0,cv:1.15,ph:0,sp:0,dv:0,rk:{x:0,v:0},sw:0,dsh:0,dcd:0,bcd:0,fcd:0,inv:0,hit:0,bt:0,cdB:0,fall:quiet?0:1.1,land:quiet?1:0,near:0,stomp:0,did:0,ddx:0,ddz:1,spd:80,zk:1,stp:0,hd:0});
+    Object.assign(m,{g,J,on:0,x:o.x,z:o.z,ax:o.x,az:o.z,la:0,ta:0,hp:mx,max:mx,en:100,st:0,cv:1.15,ph:0,sp:0,dv:0,rk:{x:0,v:0},rl:{x:0,v:0},rr:{x:0,v:0},spn:0,bs:0,fa:0,sd:0,sl:1,pkL:0,pkR:0,mcd:1.5,ms:0,dsh:0,dcd:0,bcd:0,fcd:0,inv:0,hit:0,bt:0,cdB:0,fall:quiet?0:1.1,land:quiet?1:0,near:0,stomp:0,did:0,ddx:0,ddz:1,spd:80,zk:1,stp:0,hd:0});
     mcSkin();m.ring=mk(SHOCK,new T.MeshBasicMaterial({color:'#3ff0ff',transparent:true,opacity:.8,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.6,s:40,cast:false});
     m.beam=mk(BOX,new T.MeshBasicMaterial({color:'#3ff0ff',transparent:true,opacity:.22,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:230,sx:7,sy:340,sz:7,cast:false});g.add(m.ring,m.beam);
     m.lb=document.createElement('div');m.lb.className='pop n';m.lb.style.color='#9fe8ff';m.lb.style.display='none';fx.appendChild(m.lb);
@@ -5744,7 +5754,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'
   /* take the hero out of the cockpit and give the hero group back to the scene */
   function mcOut(){const m=MC;if(!m.on)return;m.on=0;m.bt=0;m.dsh=0;scene.add(hero);hero.scale.setScalar(1);hero.rotation.set(0,ha,0);hero.position.set(P.x,0,P.z);if(gun)gun.visible=true;m.zk=1}
   /* remove the Frame and free its geometries (a new map, the menu, or it was destroyed) */
-  function mcClear(){const m=MC;mcOut();m.plan=null;m.near=0;if(!m.g)return;if(m.stomp){try{achEv('stomp',{n:m.stomp,v:m.stomp},1)}catch(e){}m.stomp=0}m.g.traverse(o=>{if(o.userData.vx)o.geometry.dispose()});m.ring.material.dispose();m.beam.material.dispose();scene.remove(m.g);m.lb.remove();m.g=m.J=m.ring=m.beam=m.lb=null;MCM.emissiveIntensity=0}
+  function mcClear(){const m=MC;mcOut();m.plan=null;m.near=0;for(const q of MCMS)q.on=0;m.ms=0;msB.count=msN.count=msG.count=0;if(!m.g)return;if(m.stomp){try{achEv('stomp',{n:m.stomp,v:m.stomp},1)}catch(e){}m.stomp=0}m.g.traverse(o=>{if(o.userData.vx)o.geometry.dispose()});m.ring.material.dispose();m.beam.material.dispose();scene.remove(m.g);m.lb.remove();m.g=m.J=m.ring=m.beam=m.lb=null;MCM.emissiveIntensity=0}
   function mcBoard(){const m=MC;if(m.on||!m.g||!m.land||state!=='run'||m.cdB>0||P.dash>0||P.jmp>0)return;const T0=m.J.torso;m.on=1;m.bt=.7;m.inv=1;m.la=m.ta=Math.atan2(m.x-P.x,m.z-P.z)||0;m.g.rotation.y=m.la;m.g.updateMatrixWorld(true);
     m.h0=T0.worldToLocal(new T.Vector3(P.x,0,P.z));m.hr=aW(ha-m.la);T0.add(hero);P.x=m.x;P.z=m.z;P.a=m.ta;m.spd=(W.spd||64)*1.25;blast(m.x,m.z,46,mcMD()*2,170,1);wave(m.x,m.z,60,'#3ff0ff',.4);sfx.good();tone(140,.5,'sawtooth',.05,420);
     pop(m.x,m.z,150,'Vanguard Frame online','#9fe8ff');if(!m.was){m.was=1;achEv('mech',{n:1})}}
@@ -5754,20 +5764,41 @@ document.head.insertAdjacentHTML('beforeend','<style>'
     boom(x,z,44,true);wave(x,z,130,'#3ff0ff',.5);wave(x,z,90,'#ffffff',.35);flare(x,50,z,'#9fe8ff',220,.5);bits(x,40,z,'#e6eaf0',14,150,1);bits(x,30,z,'#2b6cd4',8,120,1);sfx.boom();
     blast(x,z,120,d,300,1);if(B.on&&B.hp>0&&(B.x-x)**2+(B.z-z)**2<150*150)hurtBoss(d);pop(x,z,70,why?'Energy spent: ejected!':'Frame destroyed: ejected!','#ff8a7a')}
   function mcHurt(d){const m=MC;if(m.inv>0||m.bt>0||state!=='run')return;if(RF)d*=RF.dmK*(rfHas('heavy')?1.35:1);m.hp-=d;m.inv=.12;m.hit=1;shk=Math.max(shk,.12);if(sT<=0){sT=.09;tone(180,.08,'square',.04,70)}if(m.hp<=0)mcBurst(0)}
-  /* rail cannon: one shot down a line that goes through everything until a wall stops it */
-  function mcFire(a){const m=MC,B=lvl.boss,sx=Math.sin(a),sz=Math.cos(a),d=mcMD()*6;let len=0;while(len<MCR+30&&!inObs(P.x+sx*(len+10),P.z+sz*(len+10))&&Math.abs(P.x+sx*len)<A&&Math.abs(P.z+sz*len)<A)len+=10;
-    let n=0;for(const z of zs){if(z.hp<=0)continue;const dx=z.x-P.x,dz=z.z-P.z,t=dx*sx+dz*sz;if(t<-z.r||t>len+z.r||Math.abs(dx*sz-dz*sx)>z.r+5)continue;const cr=Math.random()<W.crit;z.kx+=sx*90/ZT[z.t].s;z.kz+=sz*90/ZT[z.t].s;hurt(z,d*(cr?2.2:1));if(n++<3){spark(z.x,13,z.z,'#9fe8ff',3,90,.3,.7);xsHit(z,null,cr)}}
-    if(lvl.nests)for(const q of lvl.nests)if(q.hp>0){const dx=q.x-P.x,dz=q.z-P.z,t=dx*sx+dz*sz;if(t>0&&t<len+16&&Math.abs(dx*sz-dz*sx)<21)hurtNest(q,d)}
-    for(const q of lvl.barrels)if(q.on){const dx=q.x-P.x,dz=q.z-P.z,t=dx*sx+dz*sz;if(t>20&&t<len&&Math.abs(dx*sz-dz*sx)<8)detonate(q)}
-    if(B.on&&B.hp>0){const dx=B.x-P.x,dz=B.z-P.z,t=dx*sx+dz*sz;if(t>-22&&t<len+22&&Math.abs(dx*sz-dz*sx)<27){hurtBoss(d*.4);spark(B.x,30,B.z,'#9fe8ff',5,110,.35,.8)}}
-    const ox=P.x+sz*31+sx*58,oz=P.z-sx*31+sz*58,ex=P.x+sx*len,ez=P.z+sz*len;eB(ox,52,oz,ex,13,ez,'#3ff0ff',11,.3);eB(ox,52,oz,ex,13,ez,'#ffffff',4,.22);eQ(ox,52,oz,'#bff4ff',60,.12);eQ(ex,13,ez,'#3ff0ff',40,.16);eR(ex,ez,'#3ff0ff',3,30,.24);
-    m.rk.v+=13;shk=Math.max(shk,.07);if(sT<=0){sT=.09;tone(1100,.2,'sawtooth',.045,90);noise(.14,.07,5200)}}
-  /* blade sweep: a wide arc in front of the torso */
-  function mcBlade(){const m=MC;if(!m.on||m.bt>0||m.bcd>0||state!=='run')return;const a=m.ta,R=82,arc=2.7,d=mcMD()*10,B=lvl.boss;m.bcd=3.2;m.sw=1;
-    for(const z of zs){if(z.hp<=0)continue;const dx=z.x-P.x,dz=z.z-P.z,r=Math.hypot(dx,dz)||1;if(r>R+z.r||Math.abs(aW(Math.atan2(dx,dz)-a))>arc/2)continue;z.kx+=dx/r*230/ZT[z.t].s;z.kz+=dz/r*230/ZT[z.t].s;hurt(z,d*(Math.random()<W.crit?2.2:1));spark(z.x,13,z.z,'#9fe8ff',2,90,.3,.7)}
-    if(B.on&&B.hp>0&&Math.hypot(B.x-P.x,B.z-P.z)<R+24)hurtBoss(d);if(lvl.nests)for(const q of lvl.nests)if(Math.hypot(q.x-P.x,q.z-P.z)<R+16)hurtNest(q,d);
-    const geo=new T.RingGeometry(.3,1,18,1,a-Math.PI/2-arc/2,arc).rotateX(-Math.PI/2),mesh=new T.Mesh(geo,new T.MeshBasicMaterial({color:'#3ff0ff',transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));
-    mesh.position.set(P.x,20,P.z);mesh.scale.setScalar(R);scene.add(mesh);parts.push({k:'slash',mesh,t:0,d:.26,own:1,geo:1});shk=Math.max(shk,.16);tone(260,.2,'sawtooth',.05,70);noise(.18,.08,4200)}
+  /* minigun: one round from the arm whose turn it is (they alternate), down the torso's aim with a little spread. Hitscan along the aim from beside the Frame's centre, on that arm's side:
+     a nest or the boss in front stops it (the boss takes the usual 40%), else the first zombie takes the round and the one right behind it a third; a barrel it crosses goes off */
+  function mcFire(a,len){const m=MC,B=lvl.boss,s=m.sd^=1,a1=a+(Math.random()-.5)*.1,sx=Math.sin(a1),sz=Math.cos(a1),d=mcMD()*MCDM;
+    (s?m.J.muzR:m.J.muzL).getWorldPosition(mcV);const ox=mcV.x,oy=mcV.y,oz=mcV.z,o=s?30:-30,qx=P.x+Math.cos(a)*o,qz=P.z-Math.sin(a)*o;let end=len,hb=0;
+    if(B.on&&B.hp>0){const dx=B.x-qx,dz=B.z-qz,t=dx*sx+dz*sz;if(t>-22&&t<end&&Math.abs(dx*sz-dz*sx)<24){end=Math.max(0,t-16);hb=1}}
+    if(lvl.nests)for(const q of lvl.nests)if(q.hp>0){const dx=q.x-qx,dz=q.z-qz,t=dx*sx+dz*sz;if(t>0&&t<end&&Math.abs(dx*sz-dz*sx)<18){end=t-10;hb=q}}
+    let z1=null,t1=end,z2=null,t2=end;for(const z of zs){if(z.hp<=0)continue;const dx=z.x-qx,dz=z.z-qz,t=dx*sx+dz*sz;if(t<-z.r||t>t2)continue;if(Math.abs(dx*sz-dz*sx)>z.r+2)continue;if(t<t1){z2=z1;t2=t1;z1=z;t1=t}else{z2=z;t2=t}}
+    for(const q of lvl.barrels)if(q.on){const dx=q.x-qx,dz=q.z-qz,t=dx*sx+dz*sz;if(t>20&&t<t1&&Math.abs(dx*sz-dz*sx)<7){detonate(q);break}}
+    let ex,ez;if(z1){const cr=Math.random()<W.crit,k=ZT[z1.t].s;z1.kx+=sx*22/k;z1.kz+=sz*22/k;hurt(z1,d*(cr?2.2:1));xsHit(z1,null,cr);if(z2)hurt(z2,d*.35);ex=qx+sx*Math.max(0,t1);ez=qz+sz*Math.max(0,t1);if(!lowQ||s)spark(ex,13,ez,'#ffd070',1,70,.18,.5)}
+    else{ex=qx+sx*end;ez=qz+sz*end;if(hb===1){hurtBoss(d*.4);if(s)spark(ex,30,ez,'#ffd070',2,90,.25,.7)}else if(hb)hurtNest(hb,d)}
+    eB(ox,oy,oz,ex,z1?13:hb===1?30:13,ez,'#ffd27a',2.6,.09);if(!lowQ)eB(ox,oy,oz,ex,z1?13:hb===1?30:13,ez,'#ffffff',.9,.05);eQ(ox+sx*5,oy,oz+sz*5,'#ffe6a0',20,.06);if(!lowQ)eP(ox-sx*44,oy+5,oz-sz*44,'#e8b84a',1,45,.45,1.1,70);
+    (s?m.rr:m.rl).v+=7;shk=Math.max(shk,.035);if(sT<=0){sT=.07;noise(.05,.05,2600);tone(150,.05,'square',.022,80)}}
+  /* missile salvo marks for n missiles: the boss and elites in range first, then the busiest 40-unit cells of the awake horde past 60 units (closer ones are left to the guns and the feet; one pass; a cell's count halves each time it gets one) */
+  function mcAim(n){const R=MCR*1.15,B=lvl.boss;mcGC.fill(0);mcTg.length=0;if(B.on&&B.hp>0&&(B.x-P.x)**2+(B.z-P.z)**2<R*R)for(let i=n>6?4:2;i>0;i--)mcTg.push(B);let el=0,nr=-1;
+    for(let i=0;i<zs.length;i++){const z=zs[i];if(z.hp<=0||z.idle||z.born>0)continue;const dx=z.x-P.x,dz=z.z-P.z,d2=dx*dx+dz*dz;if(d2>R*R)continue;if(z.el&&el<2&&mcTg.length<n-1){el++;mcTg.push(z)}if(d2<60*60){nr=i;continue}
+      const k=((dx+R)/40|0)*14+((dz+R)/40|0);if(++mcGC[k]===1||Math.random()*mcGC[k]<1)mcGR[k]=i}
+    while(mcTg.length<n){let b=0,bk=-1;for(let k=0;k<196;k++)if(mcGC[k]>b){b=mcGC[k];bk=k}if(bk<0)break;mcTg.push(zs[mcGR[bk]]);mcGC[bk]=b>>1}if(!mcTg.length&&nr>=0)mcTg.push(zs[nr]);return mcTg.length}
+  /* load n missiles into the pool, staggered and alternating pods; they leave the pods when their delay runs out (mcMs). Returns how many went */
+  function mcSalvo(n,big){const m=MC,L=mcAim(n);if(!L)return 0;let k=0;for(const q of MCMS){if(k>=n)break;if(q.on)continue;const g=mcTg[k%L],j=k>=L?18:4;
+      Object.assign(q,{on:1,dl:k*(big?.04:.07),t:0,tg:g,tx:g.x+(Math.random()-.5)*j,tz:g.z+(Math.random()-.5)*j,big,s:k&1?1:-1});k++}
+    m.ms+=k;m.sl=0;return k}
+  /* missiles in flight: thrown up and back out of the pod, then they turn and dive on their mark (following it while it lives and does not jump away); a blast where they land */
+  function mcMs(dt){const m=MC,J=m.J,md=mcMD(),B=lvl.boss;let n=0;
+    for(const q of MCMS){if(!q.on)continue;n++;
+      if(q.dl>0){q.dl-=dt;if(q.dl>0)continue;if(!J){q.on=0;continue}(q.s>0?J.podR:J.podL).getWorldPosition(mcV);const a=m.ta,sx=Math.sin(a),sz=Math.cos(a),o=(Math.random()*.8+.6)*q.s,b=-50-Math.random()*40;
+        q.x=mcV.x;q.y=mcV.y+10;q.z=mcV.z;q.vx=sx*b+sz*o*60;q.vz=sz*b-sx*o*60;q.vy=230+Math.random()*80;q.s>0?m.pkR=1:m.pkL=1;eQ(q.x,q.y,q.z,'#ffd070',18,.12);smoke(q.x,q.y,q.z,1,10);if(sT<=0){sT=.05;noise(.12,.05,1400);tone(520,.16,'sawtooth',.02,1300)}continue}
+      q.t+=dt;const g=q.tg;if(g&&(g===B?B.on&&B.hp>0:g.hp>0)&&(g.x-q.tx)**2+(g.z-q.tz)**2<900){q.tx=g.x;q.tz=g.z}else q.tg=null;
+      const dx=q.tx-q.x,dy=6-q.y,dz=q.tz-q.z,d=Math.hypot(dx,dy,dz)||1;
+      if(q.t>.3){const sp=Math.min(460,200+q.t*520),k=Math.min(1,dt*(q.t>.55?10:5));q.vx+=(dx/d*sp-q.vx)*k;q.vy+=(dy/d*sp-q.vy)*k;q.vz+=(dz/d*sp-q.vz)*k}else{q.vy-=380*dt;q.vx*=1-1.5*dt;q.vz*=1-1.5*dt}
+      q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;if((frame+q.i)%(lowQ?6:3)===0)smoke(q.x,q.y,q.z,1,5);
+      if(d<10||q.y<3||q.t>3){q.on=0;n--;const R=q.big?MCRB+4:MCRB,dm=md*MCMD;blast(q.x,q.z,R,dm,110);if(B.on&&B.hp>0&&(B.x-q.x)**2+(B.z-q.z)**2<(R+24)**2)hurtBoss(dm*.4);
+        boom(q.x,q.z,R*.5,false);eR(q.x,q.z,'#ffb040',4,R*1.15,.3);eQ(q.x,14,q.z,'#ffd070',R*1.5,.16);shk=Math.max(shk,.08)}}
+    return n}
+  /* Jump: both pods at once */
+  function mcJump(){const m=MC;if(!m.on||m.bt>0||m.bcd>0||state!=='run')return;if(!mcSalvo(lowQ>1?8:MCBS,1)){if(pops.length<20)pop(P.x,P.z,150,'No targets','#9fe8ff',1);return}m.bcd=MCBT;m.mcd=Math.max(m.mcd,1.5);m.rk.v+=10;shk=Math.max(shk,.2);tone(300,.3,'sawtooth',.04,900)}
   /* thruster dash: a short burst along the way it is walking (or facing) that throws zombies aside */
   function mcDash(){const m=MC;if(!m.on||m.bt>0||m.dcd>0||m.dsh>0||state!=='run')return;const mv=P.mv>.05;m.ddx=mv?P.mx:Math.sin(m.la);m.ddz=mv?P.mz:Math.cos(m.la);m.la=Math.atan2(m.ddx,m.ddz);m.dsh=.36;m.dcd=4.5;m.did=++mcId;m.en=Math.max(.5,m.en-6);m.inv=Math.max(m.inv,.45);
     wave(P.x,P.z,50,'#3ff0ff',.3);sfx.dash();tone(90,.4,'sawtooth',.05,300)}
@@ -5793,10 +5824,14 @@ document.head.insertAdjacentHTML('beforeend','<style>'
         else if(!(z.mcT>time)){z.mcT=time+.45;z.kx+=dx/d*(big?70:150);z.kz+=dz/d*(big?70:150);hurt(z,md*(big?1.5:5));if(z.hp<=0){m.stomp++;if(pops.length<20&&m.stomp%10===0)pop(P.x,P.z,150,m.stomp+' crushed','#9fe8ff',1)}}}}
     /* the Frame is solid: the crowd pressing in from behind cannot squeeze the front rank in underneath it (a leaper in mid-jump still lands on it) */
     for(const z of zs){if(z.hp<=0||z.jp||z.born>0)continue;const dx=z.x-P.x,dz=z.z-P.z,rr=MCF+z.r*.6;if(dx>=rr||dx<=-rr||dz>=rr||dz<=-rr)continue;const d2=dx*dx+dz*dz;if(d2>=rr*rr)continue;if(d2<.01){z.x=P.x+Math.sin(z.a+Math.PI)*rr;z.z=P.z+Math.cos(z.a+Math.PI)*rr}else{const k=rr/Math.sqrt(d2);z.x=P.x+dx*k;z.z=P.z+dz*k}}
-    /* aim like the gun does (nearest in range, the boss first unless something is on top of the hero; ), but the torso has to turn there before the cannon fires */
-    {let tg=null,td=MCR*MCR;for(const z of zs){if(z.hp<=0)continue;const d=(z.x-P.x)**2+(z.z-P.z)**2-z.r*z.r;if(d<td){td=d;tg=z}}
+    /* aim like the gun does (nearest in range, weighted towards what is already in front of the guns; the boss first unless something is on top of the hero), but the torso has to turn there; the barrels spin up while there is a target and the guns fire once they are up to speed and roughly on it */
+    {let tg=null,td=MCR*MCR,ts=1e12;const fx=Math.sin(m.ta),fz=Math.cos(m.ta);for(const z of zs){if(z.hp<=0)continue;const dx=z.x-P.x,dz=z.z-P.z,d=dx*dx+dz*dz-z.r*z.r;if(d>=MCR*MCR)continue;const q=d*(2.6-1.6*(dx*fx+dz*fz)/(Math.sqrt(dx*dx+dz*dz)||1));if(q<ts){ts=q;td=d;tg=z}}
       if(B.on&&B.hp>0){const d=(B.x-P.x)**2+(B.z-P.z)**2-400;if(d<td||(d<MCR*MCR&&td>60*60)){td=d;tg=B}}if(L.nests)for(const q of L.nests)if(q.hp>0){const d=(q.x-P.x)**2+(q.z-P.z)**2-256;if(d<td){td=d;tg=q}}
-      const want=tg?Math.atan2(tg.x-P.x,tg.z-P.z):m.la,d=aW(want-m.ta);m.ta=aW(m.ta+clamp(d,-3.2*dt,3.2*dt));P.a=m.ta;if(tg&&Math.abs(d)<.14&&m.fcd<=0&&m.bt<=0&&m.dsh<=0){m.fcd=.62;mcFire(want);if(state!=='run'||!m.on)return}}
+      const want=tg?Math.atan2(tg.x-P.x,tg.z-P.z):m.la,d=aW(want-m.ta),go=tg&&m.bt<=0&&m.dsh<=0;m.ta=aW(m.ta+clamp(d,-3.6*dt,3.6*dt));P.a=m.ta;m.spn=go?Math.min(1,m.spn+dt/.4):Math.max(0,m.spn-dt*.8);
+      if(go&&m.spn>=1&&Math.abs(d)<.4){const sx=Math.sin(m.ta),sz=Math.cos(m.ta);let len=0;while(len<MCR+30&&!inObs(P.x+sx*(len+10),P.z+sz*(len+10))&&Math.abs(P.x+sx*len)<A&&Math.abs(P.z+sz*len)<A)len+=10;
+        m.fa+=dt*MCRT;while(m.fa>=1){m.fa-=1;mcFire(m.ta,len);if(state!=='run'||!m.on)return}}else m.fa=Math.min(m.fa,.9)}
+    /* the pods fire a salvo by themselves every MCAT seconds while something is in range */
+    if((m.mcd-=dt)<=0&&m.bt<=0){m.mcd=mcSalvo(lowQ>1?3:MCAS,0)?MCAT:.5}
     m.en-=1.8*dt;if(m.en<=0)mcBurst(1)}
   function mcWait(dt){const m=MC,p=m.plan;if(p&&time>=p.t&&(!p.w||(RS&&RS.zc>=1))){m.plan=null;mcDrop(p.x,p.z)}if(!m.g||m.on)return;m.cdB-=dt;
     if(m.fall>0){m.fall-=dt;if(m.fall<=0){m.land=1;wave(m.x,m.z,90,'#3ff0ff',.5);smoke(m.x,3,m.z,8,40);shk=Math.max(shk,.35);sfx.thud();glow(m.x,2,m.z,'#3ff0ff',110,.4)}}
@@ -5805,7 +5840,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'
   function mcPose(dt,t){const m=MC,J=m.J,on=m.on;if(m.lq!==!!lowQ)mcSkin();
     let sp=0;if(dt>1e-4){sp=Math.hypot(m.x-m.ax,m.z-m.az)/dt;if(sp>700)sp=0}m.ax=m.x;m.az=m.z;m.sp+=(sp-m.sp)*aK(12,dt);
     const dsh=m.dsh>0?1:0;m.dv+=(dsh-m.dv)*aK(dsh?30:7,dt);m.st+=((on?1:0)-m.st)*aK(on?4.5:3,dt);m.cv+=((on?(m.bt>0?1.2:.3):1.15)-m.cv)*aK(6,dt);m.zk+=((on?1.16:1)-m.zk)*aK(3,dt);
-    const st=m.st,w=Math.min(1,m.sp/60)*st*(1-m.dv),p0=m.ph;m.ph=(m.ph+m.sp*dt/76*A2*(1-m.dv))%A2;aSp(m.rk,0,15,.42,dt);m.sw=Math.max(0,m.sw-dt*2.4);m.hit=Math.max(0,m.hit-dt*5);MCM.emissiveIntensity=m.hit*.55;
+    const st=m.st,w=Math.min(1,m.sp/60)*st*(1-m.dv),p0=m.ph;m.ph=(m.ph+m.sp*dt/76*A2*(1-m.dv))%A2;aSp(m.rk,0,15,.42,dt);aSp(m.rl,0,26,.4,dt);aSp(m.rr,0,26,.4,dt);m.bs+=m.spn*m.spn*24*dt;m.sl=Math.min(1,m.sl+dt*.7);m.pkL=Math.max(0,m.pkL-dt*6);m.pkR=Math.max(0,m.pkR-dt*6);m.hit=Math.max(0,m.hit-dt*5);MCM.emissiveIntensity=m.hit*.55;
     const rk=clamp(m.rk.x,-.4,1.2),br=Math.sin(t*1.7),fy=m.fall>0?520*Math.pow(Math.max(0,m.fall-.12)/.98,2):0;
     /* reverse-jointed legs: the thigh swings, the shin folds on the way forward, the foot stays flat; the hips ride on whichever foot is lower */
     let hy=0;for(let i=0;i<2;i++){const p=(m.ph/A2+i*.5)%1,du=.56;let c,lf=0;if(p<du)c=1-2*p/du;else{const s=(p-du)/(1-du);c=-1+2*s*s*(3-2*s);lf=Math.sin(Math.PI*s)}
@@ -5815,15 +5850,13 @@ document.head.insertAdjacentHTML('beforeend','<style>'
       /* a foot comes down: dust and a small thud */
       if(on&&w>.4&&dt>0&&(p0/A2+i*.5)%1>p+.5){const sx=Math.sin(m.la),sz=Math.cos(m.la),s=i?1:-1;smoke(m.x+sz*19*s+sx*14,2,m.z-sx*19*s+sz*14,2,12);shk=Math.max(shk,.045);if(kT<=0){kT=.12;tone(70,.1,'triangle',.05,40)}}}
     m.g.position.set(m.x,fy,m.z);m.g.rotation.y=m.la;J.hips.position.y=hy+2+7*m.dv+br*.4*st;J.hips.rotation.set(.04*w-.25*m.dv,0,Math.sin(m.ph)*.05*w);
-    /* torso follows the aim; arms: cannon kicks back, the blade arm sweeps across */
-    const q=m.sw>0?1-m.sw:1,e=m.sw>0?1-(1-Math.min(1,q/.55))**3:0,sws=m.sw>0?Math.sin(Math.min(1,q/.8)*Math.PI):0,idle=Math.sin(t*1.3)*.03;
-    J.torso.rotation.set(.05*w+.32*m.dv-.07*rk+.3*(1-st)+br*.01,aW(m.ta-m.la)+(m.sw>0?(.55-1.3*e)*sws:0)+idle*st,-Math.sin(m.ph)*.03*w);J.torso.position.y=MCB.torso[2]-1.5*rk*st;
+    /* torso follows the aim; arms: both miniguns held level, each kicks back on its own rounds while its barrels spin; the pods sink a little as each missile leaves and refill */
+    const idle=Math.sin(t*1.3)*.03;
+    J.torso.rotation.set(.05*w+.32*m.dv-.07*rk+.3*(1-st)+br*.01,aW(m.ta-m.la)+idle*st,-Math.sin(m.ph)*.03*w);J.torso.position.y=MCB.torso[2]-1.5*rk*st;
     J.head.rotation.set(.35*(1-st)-.05*rk,Math.sin(t*.7)*.25*st*(1-w),0);J.canopy.rotation.x=-m.cv;
-    J.upR.rotation.set(-.28+.22*rk-.5*(1-st)+idle,0,-.1);J.foreR.rotation.x=-1.02-.12*rk+.9*(1-st);J.foreR.position.z=-6*rk;
-    J.upL.rotation.set(-.5+.55*(1-st)-.75*sws+Math.sin(m.ph)*.1*w,(1.25-2.5*e)*sws,.1+.25*sws);J.foreL.rotation.x=-.78+.75*(1-st)-.2*sws;
-    J.blade.visible=st>.3;J.blade.scale.set(1+.3*sws,Math.max(.02,(st-.3)/.7)*(1+.35*sws),1);
-    J.padL.position.y=MCB.padL[2]+.8*br*st+2*sws;J.padR.position.y=MCB.padR[2]+.8*br*st+1.5*rk;
-    for(const s of [-1,1]){const F=J[s<0?'flL':'flR'],N=J[s<0?'thrL':'thrR'],Fn=J[s<0?'finL':'finR'];F.visible=st>.5;F.scale.set(1+.3*m.dv,.35+.5*w+2.6*m.dv+.12*Math.sin(t*43+s),1+.3*m.dv);N.rotation.x=.5+.25*w+.5*m.dv;Fn.rotation.set(-.55-.25*m.dv-.06*w+idle,s*(.5+.25*m.dv),s*(-.62-.2*m.dv))}
+    for(const s of [-1,1]){const R=s>0,r=clamp((R?m.rr:m.rl).x,-.4,1.2),F=R?J.foreR:J.foreL,Q=R?J.mslR:J.mslL;(R?J.upR:J.upL).rotation.set(-.32+.08*r-.5*(1-st)+idle,0,-.1*s);F.rotation.x=-1.02-.05*r+.9*(1-st);F.position.z=-3.5*r;
+      (R?J.barR:J.barL).rotation.y=s*m.bs;Q.visible=m.sl>.08;Q.scale.set(1,Math.max(.08,m.sl),1);(R?J.podR:J.podL).position.y=MCB.podR[2]+.8*br*st-2.5*(R?m.pkR:m.pkL);(R?J.padR:J.padL).position.y=MCB.padR[2]+.8*br*st+1.2*r;
+      const Fl=J[R?'flR':'flL'],N=J[R?'thrR':'thrL'];Fl.visible=st>.5;Fl.scale.set(1+.3*m.dv,.35+.5*w+2.6*m.dv+.12*Math.sin(t*43+s),1+.3*m.dv);N.rotation.x=.5+.25*w+.5*m.dv}
     /* the pilot: the hero group itself rides in the chest (during boarding it hops from the ground to the seat) */
     if(on){const u=m.bt>0?clamp(1-m.bt/.7,0,1):1,k=u*u*(3-2*u),h=m.h0;if(gun)gun.visible=false;hero.scale.setScalar(1+(MCK-1)*k);hero.rotation.set(0,(1-k)*m.hr,0);
       hero.position.set(h.x+(MCSEAT[0]-h.x)*k,h.y+(MCSEAT[1]-h.y)*k+Math.sin(u*Math.PI)*34*(u<1?1:0),h.z+(MCSEAT[2]-h.z)*k)}
@@ -5831,18 +5864,24 @@ document.head.insertAdjacentHTML('beforeend','<style>'
   /* ---- hooks ---- */
   {const b0=buildLevel;buildLevel=function(...a){mcClear();return b0(...a)}}
   {const e0=exMap;exMap=function(...a){const r=e0(...a);mcPlan();return r}}
-  {const u0=update;update=function(dt,...a){const m=MC;pRx=m.on?MCF:0;if(!m.g&&!m.plan&&!m.auto)return u0(dt,...a);const run=state==='run';if(run&&m.on)mcBefore(dt);const r=u0(dt,...a);if(m.on||m.f)mcAfter(dt);if(run&&state==='run'&&lvl)mcWait(dt);return r}}
+  {const u0=update;update=function(dt,...a){const m=MC;pRx=m.on?MCF:0;if(!m.g&&!m.plan&&!m.auto)return u0(dt,...a);const run=state==='run';if(run&&m.on)mcBefore(dt);const r=u0(dt,...a);if(m.on||m.f)mcAfter(dt);if(m.ms&&state==='run'&&lvl)m.ms=mcMs(dt);if(run&&state==='run'&&lvl)mcWait(dt);return r}}
   {const d0=damage;damage=function(d,...a){if(MC.on){mcHurt(d);return}return d0(d,...a)}}
   {const s0=shoot;shoot=function(...a){if(!MC.on)return s0(...a)}}{const s0=slash;slash=function(...a){if(!MC.on)return s0(...a)}}
-  {const j0=doJump;doJump=function(...a){if(MC.on)return mcBlade();return j0(...a)}}{const q0=doDash;doDash=function(...a){if(MC.on)return mcDash();return q0(...a)}}
+  {const j0=doJump;doJump=function(...a){if(MC.on)return mcJump();return j0(...a)}}{const q0=doDash;doDash=function(...a){if(MC.on)return mcDash();return q0(...a)}}
   {const l0=lose;lose=function(...a){mcOut();return l0(...a)}}
   {const a0=anHero;anHero=function(dt,t){a0(dt,t);if(MC.g)mcPose(state==='pause'||state==='pick'?0:dt,t)}}
-  {const r0=render;render=function(dt){const m=MC;if(!m.g||!lvl||state==='menu')return r0(dt);const z0=zm,g0=W.range;zm*=m.zk;if(m.on)W.range=MCR;try{r0(dt)}finally{zm=z0;W.range=g0}
+  /* missiles: written into their instanced meshes just before the frame is drawn */
+  function mcMsDraw(){let i=0;for(const q of MCMS){if(!q.on||q.dl>0)continue;const v=Math.hypot(q.vx,q.vy,q.vz)||1,ux=q.vx/v,uy=q.vy/v,uz=q.vz/v;
+      dmy.rotation.set(-Math.asin(clamp(uy,-1,1)),Math.atan2(ux,uz),0);dmy.position.set(q.x,q.y,q.z);dmy.scale.set(3.4,3.4,12);dmy.updateMatrix();msB.setMatrixAt(i,dmy.matrix);
+      dmy.position.set(q.x+ux*7,q.y+uy*7,q.z+uz*7);dmy.scale.set(3.6,3.6,3);dmy.updateMatrix();msN.setMatrixAt(i,dmy.matrix);
+      dmy.position.set(q.x-ux*8,q.y-uy*8,q.z-uz*8);dmy.quaternion.copy(cam.quaternion);dmy.scale.set(q.big?17:14,q.big?17:14,1);dmy.updateMatrix();msG.setMatrixAt(i++,dmy.matrix)}
+    msB.count=msN.count=msG.count=i;if(i){msB.instanceMatrix.needsUpdate=msN.instanceMatrix.needsUpdate=msG.instanceMatrix.needsUpdate=true}}
+  {const r0=render;render=function(dt){const m=MC;if(m.ms||msB.count)mcMsDraw();if(!m.g||!lvl||state==='menu')return r0(dt);const z0=zm,g0=W.range;zm*=m.zk;if(m.on)W.range=MCR;try{r0(dt)}finally{zm=z0;W.range=g0}
     const w=stage.clientWidth,h=stage.clientHeight,lb=m.lb;
     if(m.on){const [x,y,ok]=screen(m.x,150,m.z,w,h);if(ok&&state!=='lose'){$('life').style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;$('stam').style.transform=`translate(${x}px,${y}px) translate(-50%,2px)`;const r=clamp(m.hp/m.max,0,1);$('hHp').style.width=r*100+'%';$('hHp').style.background=r>.3?'#dfe8ff':'#e8452f';$('hSt').style.width=clamp(m.en,0,100)+'%';$('hSt').style.background=m.en>25?'#3ff0ff':'#ff7a4a'}}
     const show=!m.on&&m.land&&state!=='lose'&&state!=='win';if(show){const [x,y,ok]=screen(m.x,96,m.z,w,h),tx=m.near&&!mcTQ.matches?'Board: X':'Vanguard Frame';if(lb.textContent!==tx)lb.textContent=tx;lb.style.display=ok&&x>-40&&x<w+40?'':'none';lb.style.transform=`translate(${clamp(x,90,Math.max(90,w-90))}px,${y}px) translate(-50%,-50%)`}else if(lb.style.display!=='none')lb.style.display='none'}}
-  /* HUD: Frame health and energy, the three abilities with their cooldowns, and the Board / Exit button (X) */
-  $('swap').insertAdjacentHTML('beforebegin','<div id="mcH" hidden aria-label="Vanguard Frame"><b><span>Vanguard Frame</span><span id="mcT"></span></b><div class="bar mhp"><i id="mcHp"></i></div><div class="bar men"><i id="mcEn"></i></div><div class="mcA"><span>Rail<small>auto</small></span><span id="mcA1"><i></i><em>Blade</em><small>Space</small></span><span id="mcA2"><i></i><em>Dash</em><small>E</small></span></div></div><button class="mini mc" id="mcB" aria-label="Board or leave the Vanguard Frame (X)" hidden><span id="mcBT">Board</span><small>X</small></button>');
+  /* HUD: Frame health and energy, the three weapons (Minigun auto, Missiles on Jump with its cooldown, Dash), and the Board / Exit button (X) */
+  $('swap').insertAdjacentHTML('beforebegin','<div id="mcH" hidden aria-label="Vanguard Frame"><b><span>Vanguard Frame</span><span id="mcT"></span></b><div class="bar mhp"><i id="mcHp"></i></div><div class="bar men"><i id="mcEn"></i></div><div class="mcA"><span>Minigun<small>auto</small></span><span id="mcA1"><i></i><em>Missiles</em><small>Space</small></span><span id="mcA2"><i></i><em>Dash</em><small>E</small></span></div></div><button class="mini mc" id="mcB" aria-label="Board or leave the Vanguard Frame (X)" hidden><span id="mcBT">Board</span><small>X</small></button>');
   document.head.insertAdjacentHTML('beforeend','<style>#mcH{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);z-index:1;width:250px;padding:6px 9px 7px;border-radius:12px;background:#12141ce8;border:2px solid #3ff0ff80;pointer-events:none;display:grid;gap:4px}#mcH[hidden]{display:none}'+
     '#mcH b{display:flex;justify-content:space-between;gap:8px;font:14px/1 var(--hd);color:#bfeaff;white-space:nowrap}#mcH b span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}#mcH .bar{height:12px}#mcH .bar.men{height:7px}#mcHp{background:linear-gradient(#f4f8ff,#8fb4ff)}#mcEn{background:#3ff0ff}'+
     '.mcA{display:flex;gap:4px}.mcA span{position:relative;flex:1;overflow:hidden;text-align:center;border-radius:7px;background:#ffffff14;border:1px solid #ffffff2e;font:12px/1.1 var(--hd);padding:3px 0 2px;color:#fff}.mcA em{position:relative;font-style:normal}.mcA small{position:relative;display:block;font:800 10px/1.2 var(--bd);color:var(--mu)}.mcA i{position:absolute;left:0;right:0;bottom:0;height:0;background:#000c}'+
@@ -5852,17 +5891,17 @@ document.head.insertAdjacentHTML('beforeend','<style>'
   $('mcB').addEventListener('pointerdown',e=>{e.preventDefault();audio();mcKey()});
   addEventListener('keydown',e=>{if(e.target.tagName!=='INPUT'&&!e.repeat&&e.key.toLowerCase()==='x')mcKey()});
   {const h0=hud;let jl='';hud=function(){h0();const m=MC,H=$('mcH'),Bn=$('mcB'),live=state==='run'||state==='pause'||state==='pick',on=!!m.on&&live,can=!m.on&&!!m.g&&!!m.near&&state==='run',sb=(on&&m.bt<=0)||can;
-    if(H.hidden===on)H.hidden=!on;if(Bn.hidden===sb)Bn.hidden=!sb;const l=on?'Blade':'Jump';if(l!==jl){jl=l;$('jump').firstChild.textContent=l}if(!on&&!can)return;
+    if(H.hidden===on)H.hidden=!on;if(Bn.hidden===sb)Bn.hidden=!sb;const l=on?'Salvo':'Jump';if(l!==jl){jl=l;$('jump').firstChild.textContent=l}if(!on&&!can)return;
     {const t=on?'Exit':'Board',e=$('mcBT');if(e.textContent!==t){e.textContent=t;Bn.classList.toggle('go',!on)}}if(!on)return;
     $('mcHp').style.width=clamp(m.hp/m.max,0,1)*100+'%';$('mcEn').style.width=clamp(m.en,0,100)+'%';{const t=Math.max(0,Math.ceil(m.hp))+' · '+Math.max(0,Math.ceil(m.en/1.8))+'s',e=$('mcT');if(e.textContent!==t)e.textContent=t}
-    $('mcA1').firstChild.style.height=clamp(m.bcd/3.2,0,1)*100+'%';$('mcA2').firstChild.style.height=clamp(m.dcd/4.5,0,1)*100+'%';$('dashCd').style.height=clamp(m.dcd/4.5,0,1)*100+'%'}}
+    $('mcA1').firstChild.style.height=clamp(m.bcd/MCBT,0,1)*100+'%';$('mcA2').firstChild.style.height=clamp(m.dcd/4.5,0,1)*100+'%';$('dashCd').style.height=clamp(m.dcd/4.5,0,1)*100+'%'}}
   ACH.push({id:'mc1',g:'Vanguard Frame',n:'Suit Up',d:'Pilot a Vanguard Frame.',goal:1,val:()=>acN('mech'),r:{c:80}},{id:'mc2',g:'Vanguard Frame',n:'Underfoot',d:'Crush 60 zombies under one Frame.',goal:60,val:()=>acM('stomp'),r:{c:200}});
   /* ---------- end Vanguard Frame ---------- */
   /* ---------- combat feel layer ----------
      Self-contained and last, so its wrappers are the outermost ones. It adds weight to what the layers above already draw:
      - hits: a directional blood spray, a white flash and a stagger that grow with the weapon's weight (CW), louder critical hits, pooled damage numbers that merge
      - kills: the body goes down the way it was killed (blown apart, thrown, run through, cut down, burnt to char, shocked), blood and ash decals on the ground
-     - multi-kills: one blast or one rail shot that drops several at once gets a shock ring, a fountain, a kill count, a thump and a short slow-motion beat
+     - multi-kills: one blast or one missile salvo that drops several at once gets a shock ring, a fountain, a kill count, a thump and a short slow-motion beat
      - the hero: a wedge around the hero and a red edge on the side the hit came from, a damage number, a heartbeat when health is low, and the end card names what took you down
      - camera: a small kick against heavy shots (follows the Screen shake setting, off with Reduced motion), slow motion and a short zoom only for bosses, elites and big multi-kills
      - sound: one shot sound per weapon, impact / critical / multi-kill sounds, all through a small voice limiter
