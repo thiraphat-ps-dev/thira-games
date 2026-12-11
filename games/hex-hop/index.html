@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hex Hop</title>
+<meta name="claude:search" content="Hex Hop is a hexagon stack sorting puzzle from Thira Games, styled after mobile game ads. Drag a stack of coloured tiles onto an empty hexagon; tiles that match the top colour of a neighbouring stack hop across and pile up, and ten of one colour in a row pop off the board. Clear enough tiles to finish the level before the board jams. Endless levels with more colours, plus a smash and a swap per level.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm and moreish, "just one more stack" ad energy
+   IDEA: a tray of candy-coloured tiles that sort themselves when you put them in the right spot
+   PICTURE: chunky hexagon tiles hopping between stacks and popping at ten
+   COLOUR and TYPE: deep teal table, cream board, bright tile colours; Lilita One + Nunito
+   LAYOUT: slim brand bar, level and progress on top, board in the middle, three stacks to place, two helpers at the bottom */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#17565c;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0009;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.goal{position:relative;flex:1;max-width:240px;height:33px;background:#0009;border-radius:999px;overflow:hidden;font:16px/33px 'Lilita One',system-ui;text-align:center}
+.goal i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(#59d98a,#2fa866);border-radius:999px;transition:width .3s}
+.goal span{position:relative}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0009;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+.tools{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:12px;z-index:1}
+.tool{border:0;border-radius:999px;background:#fff;color:#1f3346;font:16px/1 'Lilita One',system-ui;padding:11px 16px;cursor:pointer;box-shadow:0 4px 0 #8fb0b4;display:flex;gap:8px;align-items:center}
+.tool b{background:#2f7fe0;color:#fff;border-radius:999px;padding:3px 8px;font-weight:400;font-size:14px}
+.tool[aria-pressed=true]{background:var(--gold)}
+.tool:disabled{opacity:.45;cursor:default}
+.tool:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 #8fb0b4}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.toast{position:absolute;left:0;right:0;top:62px;text-align:center;pointer-events:none;z-index:1;padding:0 12px}
+.toast span{display:inline-block;background:#e8452f;border-radius:999px;padding:8px 16px;font:16px/1.2 'Lilita One',system-ui;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s}
+.toast span.on{opacity:1;transform:none}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0b2a2eb0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+@media(max-width:420px){.pill{padding:8px 10px;font-size:15px}.tool{padding:10px 13px;font-size:15px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Hex Hop</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="Hexagon board. Drag one of the three stacks at the bottom onto an empty hexagon."></canvas>
+  <div class="hud">
+    <span class="pill" id="hLv">Level 1</span>
+    <span class="goal" role="status"><i id="hBar"></i><span id="hGot">0 / 60</span></span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+  </div>
+  <div class="toast"><span id="toast"></span></div>
+  <div class="tools">
+    <button class="tool" id="smash" aria-pressed="false">Smash <b id="smashN">1</b></button>
+    <button class="tool" id="swap">Swap <b id="swapN">1</b></button>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Stack, hop, pop</h2>
+    <p>Drag a stack onto an empty hexagon. Tiles that match the top of a neighbour hop across. Ten of one colour in a row pop off the board. Don't let it fill up.</p>
+    <button class="play" id="go">Play level 1</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Next level</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+let save={level:1};try{const s=JSON.parse(localStorage.getItem('tg-hexhop')||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem('tg-hexhop',JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+const SQ=.8,POP=10;
+// top, left side, right side
+const COLS=[['#ff5a68','#d23a4c','#a82a3a'],['#ffb02e','#dd8a1c','#b36b10'],['#ffe14a','#ddb52a','#b38f14'],['#3fd07f','#27a862','#1a8049'],['#4f9dff','#2f74d6','#2057a8'],['#a56bf0','#8048c8','#62329e'],['#ff7ad6','#d955ae','#ae3a88']];
+const rnd=n=>(Math.random()*n)|0;
+/* ---------- board ---------- */
+const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+let level=save.level,cells=[],tray=[null,null,null],nC=3,goal=60,got=0,state='intro',muted=false;
+let op=null,fly=[],fx=[],texts=[],active=-1,hot=[],combo=0,sel=-1,drag=null,smashOn=false,smashN=1,swapN=1,trayPop=[0,0,0],wob={};
+const topRun=s=>{if(!s.length)return 0;const c=s[s.length-1];let n=0;for(let i=s.length-1;i>=0&&s[i]===c;i--)n++;return n};
+const pure=s=>topRun(s)===s.length;
+function build(L){cells=[];const edge=[[1,-2],[-1,2],[2,-1],[-2,1],[1,1],[-1,-1]],cut=new Set();
+  if(L>=4){const k=(L%3)*2;cut.add(edge[k]+'');cut.add(edge[k+1]+'')}
+  for(let r=-2;r<=2;r++)for(let q=-2;q<=2;q++){if(Math.abs(q+r)>2||cut.has([q,r]+''))continue;cells.push({q,r,stack:[],x:0,y:0})}
+  cells.forEach(c=>c.nb=DIRS.map(([dq,dr])=>cells.findIndex(o=>o.q===c.q+dq&&o.r===c.r+dr)).filter(i=>i>=0))}
+function newStack(){const tops=cells.filter(c=>c.stack.length).map(c=>c.stack[c.stack.length-1]),pick=()=>tops.length&&Math.random()<.6?tops[rnd(tops.length)]:rnd(nC);
+  const groups=Math.random()<.5?1:(level>5&&Math.random()<.12?3:2),s=[];let last=-1;
+  for(let g=0;g<groups;g++){let c=pick(),tries=0;while(c===last&&tries++<8)c=rnd(nC);last=c;const n=1+rnd(groups===1?4:3)+(groups===1?1:0);for(let i=0;i<n;i++)s.push(c)}
+  return s}
+function start(L){level=L;nC=Math.min(6,3+Math.floor((L-1)/2));goal=Math.min(240,40+20*L);got=0;build(L);
+  op=null;fly=[];fx=[];texts=[];active=-1;hot=[];combo=0;sel=-1;drag=null;smashN=1;swapN=1;setSmash(false);wob={};
+  // three starter stacks on corners, which never touch each other
+  const corners=cells.map((c,i)=>Math.max(Math.abs(c.q),Math.abs(c.r),Math.abs(c.q+c.r))===2&&(c.q===0||c.r===0||c.q+c.r===0)?i:-1).filter(i=>i>=0);
+  for(let k=0;k<3;k++){const i=corners.splice(rnd(corners.length),1)[0];cells[i].stack=newStack()}
+  tray=[newStack(),newStack(),newStack()];trayPop=[0,.08,.16];state='play';$('intro').hidden=true;$('end').hidden=true;hud()}
+function hud(){$('hLv').textContent=`Level ${level}`;$('hGot').textContent=`${Math.min(got,goal)} / ${goal}`;$('hBar').style.width=Math.min(100,got/goal*100)+'%';
+  $('smashN').textContent=smashN;$('swapN').textContent=swapN;const off=state!=='play'||!!op||fly.length>0;$('smash').disabled=!smashN||off||!cells.some(c=>c.stack.length);$('swap').disabled=!swapN||off}
+function setSmash(v){smashOn=v;$('smash').setAttribute('aria-pressed',v)}
+let toastT=0;function toastMsg(t,d=2.2){$('toast').textContent=t;$('toast').classList.add('on');toastT=d}
+/* ---------- the hop rules ----------
+   Two neighbours with the same colour on top: one gives its whole top run to the other.
+   The receiver is the stack that is one single colour; failing that the longer run; failing that the stack you just placed. */
+function findPair(){const order=[...new Set([...hot,...cells.keys()])];
+  for(const a of order){const A=cells[a].stack;if(!A.length)continue;const c=A[A.length-1];
+    for(const b of cells[a].nb){const B=cells[b].stack;if(!B.length||B[B.length-1]!==c)continue;
+      const pa=pure(A),pb=pure(B),ra=topRun(A),rb=topRun(B);let to;
+      if(pa!==pb)to=pa?a:b;else if(ra!==rb)to=ra>rb?a:b;else to=b===active?b:a;
+      return {from:to===a?b:a,to,c}}}
+  return null}
+function place(ti,ci){cells[ci].stack=tray[ti];tray[ti]=null;active=ci;hot=[ci];combo=0;sel=-1;wob[ci]=1;sfx.place();nextOp()}
+function nextOp(){const p=findPair();if(p){op={type:'move',from:p.from,to:p.to,c:p.c,n:topRun(cells[p.from].stack),sent:0,timer:RM?0:.12};hud()}else{op=null;settle()}}
+function settle(){if(got>=goal)return win();
+  if(tray.every(s=>!s)){tray=[newStack(),newStack(),newStack()];trayPop=[0,.08,.16]}
+  if(!cells.some(c=>!c.stack.length)){if(smashN>0)toastMsg('Board is full. Smash a stack to make room.',3.5);else return lose()}
+  hud()}
+function win(){state='won';save.level=Math.max(save.level,level+1);persist();sfx.win();confetti();
+  $('endTitle').textContent=['Board cleared!','So tidy!','Popped the lot!'][level%3];$('endTxt').textContent=`Level ${level} done: ${got} tiles popped.`+(nC<Math.min(6,3+Math.floor(level/2))?' A new colour joins next.':'');$('next').textContent=`Level ${level+1}`;$('next').dataset.go='next';setTimeout(()=>{if(state==='won')$('end').hidden=false},1000);hud()}
+function lose(){state='lost';sfx.lose();$('endTitle').textContent='Jammed!';$('endTxt').textContent=`No room left. You popped ${got} of ${goal} tiles.`;$('next').textContent='Try again';$('next').dataset.go='again';setTimeout(()=>{if(state==='lost')$('end').hidden=false},700);hud()}
+const busy=()=>!!op||fly.length>0;
+$('go').addEventListener('click',()=>{audio();start(level)});
+$('next').addEventListener('click',()=>start($('next').dataset.go==='next'?level+1:level));
+$('reset').addEventListener('click',()=>{if(state!=='intro')start(level)});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('smash').addEventListener('click',()=>{if(state!=='play'||busy()||!smashN)return;audio();setSmash(!smashOn);sel=-1;if(smashOn)toastMsg('Tap a stack to smash it.')});
+$('swap').addEventListener('click',()=>{if(state!=='play'||busy()||!swapN)return;audio();swapN--;tray=[newStack(),newStack(),newStack()];trayPop=[0,.08,.16];sel=-1;sfx.place();hud()});
+/* ---------- layout and input ---------- */
+let G={R:40,th:8,cx:0,cy:0,ty:0,tg:80,tr:30,w:0,h:0};
+function layout(w,h){const top=64,bottom=74,trayH=Math.min(130,h*.2);
+  const R=Math.max(22,Math.min(56,(w-20)/8.9,(h-top-bottom-trayH-30)/(6.4*SQ+1.6)));
+  const tg=Math.min(R*2.3,(w-24)/3),tr=Math.min(R*.86,tg*.44);
+  G={R,th:R*.2,cx:w/2,cy:top+R*1.5+(h-top-bottom-trayH-R*1.5)/2,ty:h-bottom-trayH*.38,tg,tr,w,h};
+  for(const c of cells){c.x=G.cx+R*Math.sqrt(3)*(c.q+c.r/2);c.y=G.cy+R*1.5*c.r*SQ}}
+const trayPos=i=>({x:G.cx+(i-1)*G.tg,y:G.ty});
+function cellAt(x,y){let best=-1,bd=G.R*.95;cells.forEach((c,i)=>{const d=Math.hypot(x-c.x,(y-c.y)/SQ);if(d<bd){bd=d;best=i}});return best}
+const pt=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+cv.addEventListener('pointerdown',e=>{if(state!=='play')return;audio();const p=pt(e);
+  if(smashOn){const i=cellAt(p.x,p.y+G.th*2);if(i>=0&&cells[i].stack.length){const c=cells[i];c.stack.forEach((col,k)=>burst(c.x,c.y-(k+1)*G.th,COLS[col][0],4));c.stack=[];smashN--;setSmash(false);sfx.smash();shake=.2;hud()}else setSmash(false);return}
+  if(busy())return;
+  for(let i=0;i<3;i++){if(!tray[i])continue;const t=trayPos(i);if(Math.abs(p.x-t.x)<G.tg*.5&&p.y>t.y-G.tr*1.2-tray[i].length*G.tr*.23&&p.y<t.y+G.tr*1.2){drag={ti:i,x:p.x,y:p.y,sx:p.x,sy:p.y,moved:false,lift:e.pointerType==='mouse'?G.R*.3:G.R*1.5,was:sel===i};sel=i;try{cv.setPointerCapture(e.pointerId)}catch(_){}sfx.pick();return}}
+  if(sel>=0){const i=cellAt(p.x,p.y);if(i>=0&&!cells[i].stack.length)place(sel,i);else sel=-1}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);drag.x=p.x;drag.y=p.y;if(Math.hypot(p.x-drag.sx,p.y-drag.sy)>8)drag.moved=true});
+const drop=e=>{if(!drag)return;const d=drag;drag=null;if(state!=='play')return;
+  if(d.moved){const i=cellAt(d.x,d.y-d.lift);if(i>=0&&!cells[i].stack.length&&!busy())place(d.ti,i);else sel=-1}
+  else if(d.was)sel=-1};
+cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',()=>{drag=null;sel=-1});
+addEventListener('keydown',e=>{if(state!=='play'||busy())return;const k=parseInt(e.key,10);if(k>=1&&k<=3&&tray[k-1]){sel=sel===k-1?-1:k-1;setSmash(false)}if(e.key==='Escape'){sel=-1;setSmash(false)}});
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const sfx={pick:()=>tone(520,.06,'triangle',.04,700),place:()=>tone(220,.1,'sine',.07,150),hop:n=>tone(440*Math.pow(1.06,Math.min(n,14)),.07,'triangle',.045),
+  pop:n=>tone(660*Math.pow(1.05,n),.08,'sine',.05,1300),clear:()=>[784,1047,1319].forEach((f,i)=>tone(f,.13,'sine',.06,0,i*.06)),smash:()=>tone(160,.2,'sawtooth',.07,50),
+  lose:()=>tone(260,.5,'sawtooth',.05,70),win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.16,'square',.05,0,i*.09))};
+/* ---------- effects ---------- */
+let shake=0;
+function burst(x,y,c,n){for(let k=0;k<n;k++){const a=Math.random()*6.28,s=50+Math.random()*170;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-90,t:0,d:.45+Math.random()*.35,c:k%4?c:'#fff',r:2.5+Math.random()*3.5})}}
+function confetti(){for(let k=0;k<110;k++){const a=-Math.PI/2+(Math.random()-.5)*2.3,s=260+Math.random()*380;fx.push({x:G.cx,y:G.cy+G.R,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,d:1.9,c:COLS[k%COLS.length][0],r:3+Math.random()*3,sq:1})}}
+/* ---------- drawing ---------- */
+function hexPath(x,y,r){cx.beginPath();for(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3;cx[k?'lineTo':'moveTo'](x+r*Math.cos(a),y+r*Math.sin(a)*SQ)}cx.closePath()}
+// one tile: x,y is the centre of its top face
+function tile(x,y,r,ci,th){const [c,l,d]=COLS[ci],vx=r*.866,vy=r*.5*SQ,by=r*SQ;
+  cx.fillStyle=l;cx.beginPath();cx.moveTo(x-vx,y+vy);cx.lineTo(x,y+by);cx.lineTo(x,y+by+th);cx.lineTo(x-vx,y+vy+th);cx.fill();
+  cx.fillStyle=d;cx.beginPath();cx.moveTo(x+vx,y+vy);cx.lineTo(x,y+by);cx.lineTo(x,y+by+th);cx.lineTo(x+vx,y+vy+th);cx.fill();
+  cx.fillStyle=c;hexPath(x,y,r);cx.fill();cx.strokeStyle='#ffffff5c';cx.lineWidth=Math.max(1,r*.06);hexPath(x,y,r*.74);cx.stroke()}
+function drawStack(x,y,s,R,th){const r=R;cx.fillStyle='#00000030';hexPath(x+R*.08,y+R*.14,r*1.02);cx.fill();
+  for(let i=0;i<s.length;i++)tile(x,y-(i+1)*th,r,s[i],th+.5);
+  if(s.length){const n=topRun(s),ty=y-s.length*th;cx.font=`${R*.62}px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=R*.14;cx.strokeStyle='#0000004d';cx.strokeText(n,x,ty+R*.03);cx.fillStyle='#fff';cx.fillText(n,x,ty+R*.03)}}
+const flakes=Array.from({length:40},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2,s:.01+Math.random()*.03,d:Math.random()*6}));
+function update(dt){
+  for(const f of fly){f.t+=dt;if(f.t>=f.d){cells[f.to].stack.push(f.c);wob[f.to]=.6;f.done=true;sfx.hop(f.k)}}
+  fly=fly.filter(f=>!f.done);
+  if(op&&op.type==='move'){op.timer-=dt;
+    while(op.sent<op.n&&op.timer<=0){const src=cells[op.from];src.stack.pop();const inflight=fly.filter(f=>f.to===op.to).length;
+      fly.push({c:op.c,from:op.from,fi:src.stack.length,to:op.to,ti:cells[op.to].stack.length+inflight,t:0,d:RM?.12:.3,k:op.sent});op.sent++;op.timer+=RM?.03:.075}
+    if(op.sent===op.n&&!fly.length){const to=op.to,n=topRun(cells[to].stack);
+      if(n>=POP){op={type:'clear',cell:to,c:op.c,n,done:0,timer:.14}}else{hot=[op.to,op.from];nextOp()}}}
+  else if(op&&op.type==='clear'){op.timer-=dt;const c=cells[op.cell];
+    while(op.done<op.n&&op.timer<=0){c.stack.pop();burst(c.x,c.y-(c.stack.length+1)*G.th,COLS[op.c][0],5);sfx.pop(op.done);op.done++;op.timer+=RM?.01:.04}
+    if(op.done===op.n){got+=op.n;combo++;shake=.12;sfx.clear();texts.push({x:c.x,y:c.y-(c.stack.length+2)*G.th,s:'+'+op.n,c:COLS[op.c][0],t:0,d:1});
+      if(combo>1)toastMsg(`Combo ×${combo}!`,1.4);hot=[op.cell];hud();nextOp()}}
+  for(const k in wob)wob[k]=Math.max(0,wob[k]-dt*3);
+  for(let i=0;i<3;i++)trayPop[i]=Math.max(0,trayPop[i]-dt);
+  shake=Math.max(0,shake-dt);
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}}
+function draw(dt,t){
+  const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);const dark=isDark();
+  if(!cells.length)build(level);layout(w,h);if(state!=='intro')update(dt);const {R,th}=G;
+  // table
+  const g=cx.createRadialGradient(w/2,G.cy,R,w/2,G.cy,Math.max(w,h)*.8);g.addColorStop(0,dark?'#1d5a62':'#2f8f96');g.addColorStop(1,dark?'#0c2a30':'#15565c');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  cx.fillStyle='#fff';for(const f of flakes){f.y=(f.y+f.s*dt)%1;cx.globalAlpha=.16;cx.beginPath();cx.arc(((f.x+Math.sin(t*.4+f.d)*.01)%1)*w,f.y*h,f.r,0,7);cx.fill()}cx.globalAlpha=1;
+  cx.save();if(shake>0&&!RM)cx.translate((Math.random()-.5)*shake*22,(Math.random()-.5)*shake*22);
+  // board plate, then the slots
+  cx.fillStyle='#00000038';for(const c of cells){hexPath(c.x,c.y+R*.22,R*1.2);cx.fill()}
+  cx.fillStyle=dark?'#c9bfa8':'#f3ead6';for(const c of cells){hexPath(c.x,c.y+R*.08,R*1.2);cx.fill()}
+  cx.fillStyle=dark?'#e6dcc6':'#fffaf0';for(const c of cells){hexPath(c.x,c.y,R*1.2);cx.fill()}
+  const hover=drag&&drag.moved?cellAt(drag.x,drag.y-drag.lift):-1;
+  cells.forEach((c,i)=>{const free=!c.stack.length,ok=free&&(i===hover||(sel>=0&&!drag));
+    cx.fillStyle=dark?'#a89c82':'#d9cdb2';hexPath(c.x,c.y,R*.95);cx.fill();cx.fillStyle=dark?'#bdb196':'#e8dec6';hexPath(c.x,c.y+R*.05,R*.86);cx.fill();
+    if(ok){cx.strokeStyle=i===hover?'#ffc23d':`rgba(255,194,61,${RM?.7:.45+.35*Math.sin(t*5)})`;cx.lineWidth=R*.1;hexPath(c.x,c.y,R*.9);cx.stroke()}});
+  // stacks, far rows first so near ones overlap them
+  const order=cells.map((c,i)=>i).sort((a,b)=>cells[a].r-cells[b].r||cells[a].q-cells[b].q);
+  for(const i of order){const c=cells[i];if(!c.stack.length)continue;const wv=RM?0:(wob[i]||0);
+    cx.save();cx.translate(c.x,c.y);cx.scale(1+wv*.06,1-wv*.07);if(smashOn&&!RM)cx.rotate(Math.sin(t*14+i)*.025);drawStack(0,0,c.stack,R*.86,th);cx.restore()}
+  // hopping tiles
+  for(const f of fly){const a=cells[f.from],b=cells[f.to],k=Math.min(1,f.t/f.d),e=k*k*(3-2*k),x0=a.x,y0=a.y-(f.fi+1)*th,x1=b.x,y1=b.y-(f.ti+1)*th;
+    cx.save();cx.translate(x0+(x1-x0)*e,y0+(y1-y0)*e-Math.sin(k*Math.PI)*R*1.1);cx.scale(1,RM?1:.25+.75*Math.abs(Math.cos(k*Math.PI)));tile(0,0,R*.86,f.c,th);cx.restore()}
+  // tray
+  for(let i=0;i<3;i++){const p=trayPos(i);cx.fillStyle='#00000030';hexPath(p.x,p.y+G.tr*.1,G.tr*1.12);cx.fill();cx.fillStyle='#ffffff1f';hexPath(p.x,p.y,G.tr*1.12);cx.fill();
+    const s=tray[i];if(!s||(drag&&drag.ti===i&&drag.moved))continue;const pop=trayPop[i]>0?Math.max(0,1-trayPop[i]/.2):1,up=sel===i?G.tr*.35+(RM?0:Math.sin(t*6)*2):0;
+    if(pop<=0)continue;cx.save();cx.translate(p.x,p.y-up);cx.scale(pop,pop);
+    if(sel===i){cx.strokeStyle='#ffc23d';cx.lineWidth=G.tr*.1;hexPath(0,up,G.tr*1.12);cx.stroke()}
+    drawStack(0,0,s,G.tr,G.tr*.23);cx.restore()}
+  if(drag&&drag.moved&&tray[drag.ti]){cx.globalAlpha=.95;drawStack(drag.x,drag.y-drag.lift,tray[drag.ti],R*.86,th);cx.globalAlpha=1}
+  // particles and numbers
+  for(const q of fx){q.t+=dt;const a=Math.max(0,1-q.t/q.d);cx.globalAlpha=a;q.vy+=(q.sq?620:420)*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;cx.fillStyle=q.c;
+    if(q.sq){cx.save();cx.translate(q.x,q.y);cx.rotate(q.t*8);cx.fillRect(-q.r,-q.r/2,q.r*2,q.r);cx.restore()}else{cx.beginPath();cx.arc(q.x,q.y,q.r,0,7);cx.fill()}}
+  fx=fx.filter(q=>q.t<q.d);
+  for(const q of texts){q.t+=dt;const k=q.t/q.d;cx.globalAlpha=Math.max(0,1-k*k);cx.font=`${R*.9}px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=R*.16;cx.strokeStyle='#0b2a2e';cx.strokeText(q.s,q.x,q.y-k*R);cx.fillStyle='#fff';cx.fillText(q.s,q.x,q.y-k*R)}
+  texts=texts.filter(q=>q.t<q.d);cx.globalAlpha=1;cx.restore()}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(dt,now/1000);requestAnimationFrame(loop)}
+$('go').textContent=`Play level ${level}`;hud();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

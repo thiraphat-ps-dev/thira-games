@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Park It</title>
+<meta name="claude:search" content="Park It is a draw-the-path parking puzzle from Thira Games, styled after mobile game ads. Drag a line from each car to the parking bay of the same colour; when every car has a path they all drive at once. Paths may cross but cars must never meet, so make one take the long way round. Snowmen and cones block the way and a snowplough patrols later levels. Endless generated levels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful and a bit smug, "why is this so hard?" ad energy
+   IDEA: you are the parking attendant with a marker pen
+   PICTURE: toy cars on a snowy car park, each trailing a fat line in its own colour
+   COLOUR and TYPE: slate tarmac, white snow banks, five bright car colours; Lilita One + Nunito
+   LAYOUT: slim brand bar, level and tries on top, the car park fills the stage, tip at the bottom */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:500px;max-width:1040px;margin:0 auto;overflow:hidden;background:#dfeaf2;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#000a;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#000a;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tip{position:absolute;left:0;right:0;bottom:12px;text-align:center;pointer-events:none;z-index:1;padding:0 12px}
+.tip span{display:inline-block;background:#000a;border-radius:999px;padding:8px 16px;font:800 15px/1.25 Nunito,system-ui,sans-serif;transition:opacity .3s}
+.tip span:empty{opacity:0}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730aa;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+@media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Park It</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="Car park. Drag from a car to the parking bay of the same colour to draw its path."></canvas>
+  <div class="hud">
+    <span class="pill" id="hLv">Level 1</span>
+    <span class="pill" id="hTry">Try 1</span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Clear all paths">↺</button></span>
+  </div>
+  <div class="tip"><span id="tip"></span></div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Draw the way in</h2>
+    <p>Drag a line from each car to the bay of its colour. When every car has a path they all drive at once. Lines can cross. Cars can't.</p>
+    <button class="play" id="go">Play level 1</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Next level</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+let save={level:1};try{const s=JSON.parse(localStorage.getItem('tg-parkit')||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem('tg-parkit',JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+let rs=1;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
+/* ---------- the car park: a 100 x 150 world ---------- */
+const W=100,H=150,V=42,HIT=8,PV=30;
+const COL=[['#e8452f','#a8291a'],['#2f7fe0','#1c56a8'],['#ffb020','#c27a08'],['#2fbf71','#1a8a4c'],['#9b5de5','#6c35b5']];
+function gen(L){rs=L*9973+7;for(let i=0;i<3;i++)rnd();
+  const n=L<3?2:L<6?3:L<10?4:5,cars=[],obs=[],ploughs=[];
+  // bays: the top row, and from level 4 some on the side walls
+  const pool=[];for(let i=0;i<5;i++)pool.push({x:50+(i-2)*18,y:17,ang:-Math.PI/2});
+  if(n<5){pool.splice(0,5);for(let i=0;i<n;i++)pool.push({x:50+(i-(n-1)/2)*(n<4?24:20),y:17,ang:-Math.PI/2})}
+  const side=[{x:13,y:52,ang:Math.PI},{x:87,y:52,ang:0},{x:13,y:84,ang:Math.PI},{x:87,y:84,ang:0}];
+  let bays=pool.slice(0,n);
+  if(L>=4){const k=1+(rnd()*Math.min(2,n-1)|0);for(let i=0;i<k;i++){const s=side.splice(rnd()*side.length|0,1)[0];bays[rnd()*n|0]=s}}
+  // which car goes where: level 1 straight ahead, level 2 a plain swap, then shuffles with at least one crossing
+  let perm=[...Array(n).keys()];
+  if(L===2)perm=[1,0];else if(L>2){do{for(let i=n-1;i>0;i--){const j=rnd()*(i+1)|0;[perm[i],perm[j]]=[perm[j],perm[i]]}}while(perm.every((p,i)=>p===i))}
+  for(let i=0;i<n;i++){const x=50+(i-(n-1)/2)*(n<4?24:n<5?20:18);cars.push({x0:x,y0:133,bay:bays[perm[i]],col:i})}
+  if(L>=6)ploughs.push({y:108,x0:9,dir:1});if(L>=12)ploughs.push({y:36,x0:91,dir:-1});
+  const want=L<3?0:Math.min(6,Math.floor(L/2)-(L>=6?1:0));
+  for(let tries=0;obs.length<want&&tries<300;tries++){const o={x:18+rnd()*64,y:46+rnd()*50,r:4.6+rnd()*1.6,kind:rnd()*3|0};
+    if(obs.some(p=>Math.hypot(p.x-o.x,p.y-o.y)<25))continue;if(bays.some(b=>Math.hypot(b.x-o.x,b.y-o.y)<24))continue;obs.push(o)}
+  return {cars,obs,ploughs}}
+/* ---------- state ---------- */
+let level=save.level,lv=gen(level),state='intro',tries=1,muted=false,drawing=null,goT=0,T=0,fx=[],shake=0,endT=0,crashAt=null,parked=0;
+function resetCars(){for(const c of lv.cars){c.path=null;c.d=0;c.done=false;c.x=c.x0;c.y=c.y0;c.ang=-Math.PI/2;c.pop=0}drawing=null;T=0;crashAt=null;parked=0}
+function start(L,keepTries){if(L!==level||!keepTries)tries=1;level=L;lv=gen(L);resetCars();state='plan';fx=[];shake=0;$('intro').hidden=true;$('end').hidden=true;hud();
+  tip(L===1?'Drag from a car to the bay of its colour.':L===2?'Same length means they meet in the middle. Send one the long way.':L===3?'Paths can\'t go through snowmen or cones.':L===6?'The snowplough starts when the cars do.':'')}
+function hud(){$('hLv').textContent=`Level ${level}`;$('hTry').textContent=`Try ${tries}`}
+function tip(s){$('tip').textContent=s}
+const ploughX=(p,t)=>{const span=82,d=(t*PV)%(span*2),k=d<span?d:span*2-d;return p.x0+p.dir*k};
+function build(pts){ // one round of corner cutting, then cumulative lengths
+  const s=[pts[0]];for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];s.push({x:a.x*.75+b.x*.25,y:a.y*.75+b.y*.25},{x:a.x*.25+b.x*.75,y:a.y*.25+b.y*.75})}s.push(pts[pts.length-1]);
+  const len=[0];for(let i=1;i<s.length;i++)len.push(len[i-1]+Math.hypot(s[i].x-s[i-1].x,s[i].y-s[i-1].y));return {pts:s,len,total:len[len.length-1],seg:0}}
+function posAt(p,d){while(p.seg<p.len.length-2&&p.len[p.seg+1]<d)p.seg++;while(p.seg>0&&p.len[p.seg]>d)p.seg--;
+  const a=p.pts[p.seg],b=p.pts[p.seg+1],l=p.len[p.seg+1]-p.len[p.seg]||1,k=Math.max(0,Math.min(1,(d-p.len[p.seg])/l));return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,ang:Math.atan2(b.y-a.y,b.x-a.x)}}
+const segDist=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,k=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l));return Math.hypot(p.x-a.x-dx*k,p.y-a.y-dy*k)};
+function crash(x,y,why){state='crash';crashAt={x,y};shake=.4;sfx.crash();burst(x,y,'#ffd23d',26);burst(x,y,'#ffffff',14);endT=.9;
+  $('endTitle').textContent=['Crunch!','Bonk!','Fender bender!'][tries%3];$('endTxt').textContent=why;$('next').textContent='Try again';$('next').dataset.go='again'}
+function win(){state='won';save.level=Math.max(save.level,level+1);persist();sfx.win();confetti();endT=1;tip('');
+  $('endTitle').textContent=tries===1?['First try!','Smooth!','Parked like a pro!'][level%3]:'All parked!';$('endTxt').textContent=tries===1?`Level ${level} done without a scratch.`:`Level ${level} done on try ${tries}.`;$('next').textContent=`Level ${level+1}`;$('next').dataset.go='next'}
+$('go').addEventListener('click',()=>{audio();start(level)});
+$('next').addEventListener('click',()=>{if($('next').dataset.go==='next')start(level+1);else{tries++;start(level,true)}});
+$('reset').addEventListener('click',()=>{if(state==='plan'||state==='go'){resetCars();state='plan'}else if(state==='drive'||state==='crash'){tries++;start(level,true)}});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+/* ---------- drawing a path ---------- */
+let G={s:4,ox:0,oy:0};
+const toWorld=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left-G.ox)/G.s,y:(e.clientY-r.top-G.oy)/G.s}};
+cv.addEventListener('pointerdown',e=>{if(state!=='plan'&&state!=='go')return;audio();const p=toWorld(e);let best=-1,bd=11;
+  lv.cars.forEach((c,i)=>{const d=Math.hypot(p.x-c.x0,p.y-c.y0);if(d<bd){bd=d;best=i}});if(best<0)return;
+  state='plan';const c=lv.cars[best];c.path=null;drawing={ci:best,pts:[{x:c.x0,y:c.y0}],bad:false,len:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}sfx.pick()});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const d=drawing,c=lv.cars[d.ci],p=toWorld(e);p.x=Math.max(5,Math.min(W-5,p.x));p.y=Math.max(6,Math.min(H-6,p.y));
+  const a=d.pts[d.pts.length-1],l=Math.hypot(p.x-a.x,p.y-a.y);if(l<2)return;
+  if(lv.obs.some(o=>segDist(o,a,p)<o.r+3.2))d.bad=true;d.pts.push(p);d.len+=l;
+  if(!d.bad&&d.len>12&&Math.hypot(p.x-c.bay.x,p.y-c.bay.y)<7.5){d.pts.push({x:c.bay.x,y:c.bay.y});c.path=build(d.pts);drawing=null;sfx.done();
+    if(lv.cars.every(k=>k.path)){state='go';goT=RM?.3:.7;tip('')}}});
+const endDraw=()=>{if(!drawing)return;const bad=drawing.bad;drawing=null;sfx.no();tip(bad?'Paths can\'t go through snowmen or cones.':'Finish inside the bay of the same colour.')};
+cv.addEventListener('pointerup',endDraw);cv.addEventListener('pointercancel',endDraw);
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const sfx={pick:()=>tone(520,.06,'triangle',.04,700),done:()=>[660,990].forEach((f,i)=>tone(f,.09,'sine',.06,0,i*.07)),no:()=>tone(170,.15,'square',.05,110),go:()=>tone(90,.5,'sawtooth',.04,180),
+  park:()=>[784,1047].forEach((f,i)=>tone(f,.1,'triangle',.06,0,i*.07)),crash:()=>{tone(220,.3,'sawtooth',.08,50);tone(900,.12,'square',.04,200)},win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.16,'square',.05,0,.1+i*.09))};
+/* ---------- effects ---------- */
+function burst(x,y,c,n){for(let k=0;k<n;k++){const a=Math.random()*6.28,s=12+Math.random()*40;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,d:.4+Math.random()*.4,c,r:.6+Math.random()*1})}}
+function confetti(){const C=COL.map(c=>c[0]).concat('#fff');for(let k=0;k<100;k++){const a=Math.random()*6.28,s=20+Math.random()*70;fx.push({x:W/2,y:H*.4,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,d:1.6,c:C[k%C.length],r:.9+Math.random(),sq:1})}}
+/* ---------- drawing (in world units) ---------- */
+const rr=(x,y,w,h,r)=>{cx.beginPath();cx.roundRect(x,y,w,h,r)};
+function car(c,dark){const [a,b]=COL[c.col];cx.save();cx.translate(c.x,c.y);cx.rotate(c.ang+Math.PI/2);const k=1+c.pop*.15;cx.scale(k,k);
+  cx.fillStyle='#00000040';rr(-3.6,-5.2,8.2,12,2.2);cx.fill();
+  cx.fillStyle='#1c2430';for(const [x,y] of [[-4.5,-4.6],[3.3,-4.6],[-4.5,2.4],[3.3,2.4]]){rr(x,y,1.2,2.6,.5);cx.fill()}
+  cx.fillStyle=b;rr(-4,-6,8,12,2.2);cx.fill();cx.fillStyle=a;rr(-4,-6,8,11.2,2.2);cx.fill();
+  cx.fillStyle='#16324f';rr(-3,-3.4,6,2.6,.9);cx.fill();rr(-3,2.4,6,1.6,.7);cx.fill();cx.fillStyle='#ffffff38';rr(-3,-3.4,2.4,2.6,.9);cx.fill();
+  cx.fillStyle='#ffffff40';rr(-2.8,-.5,5.6,2.6,1);cx.fill();
+  cx.fillStyle='#fff7c2';rr(-3.4,-5.9,1.6,.9,.4);cx.fill();rr(1.8,-5.9,1.6,.9,.4);cx.fill();cx.fillStyle='#ff5a4e';rr(-3.4,4.6,1.6,.7,.3);cx.fill();rr(1.8,4.6,1.6,.7,.3);cx.fill();
+  if(state==='drive'&&!c.done&&dark){const g=cx.createLinearGradient(0,-6,0,-17);g.addColorStop(0,'#fff7c250');g.addColorStop(1,'#fff7c200');cx.fillStyle=g;cx.beginPath();cx.moveTo(-3.4,-6);cx.lineTo(-6,-17);cx.lineTo(6,-17);cx.lineTo(3.4,-6);cx.fill()}
+  cx.restore()}
+function bay(c,dark,t){const b=c.bay,[a]=COL[c.col];cx.save();cx.translate(b.x,b.y);cx.rotate(b.ang+Math.PI/2);
+  cx.fillStyle=a+'40';rr(-6,-8.5,12,17,1.5);cx.fill();cx.strokeStyle=a;cx.lineWidth=1.1;cx.setLineDash(c.done?[]:[2.4,1.6]);cx.lineDashOffset=RM?0:-t*3;rr(-6,-8.5,12,17,1.5);cx.stroke();cx.setLineDash([]);
+  if(!c.done){cx.rotate(-(b.ang+Math.PI/2));cx.fillStyle=a;cx.beginPath();cx.arc(0,0,3.6,0,7);cx.fill();cx.fillStyle='#fff';cx.font="4.6px 'Lilita One',system-ui";cx.textAlign='center';cx.textBaseline='middle';cx.fillText('P',0,.4)}
+  cx.restore()}
+function obstacle(o){cx.fillStyle='#00000030';cx.beginPath();cx.ellipse(o.x+.9,o.y+1.1,o.r,o.r*.92,0,0,7);cx.fill();
+  if(o.kind===0){cx.fillStyle='#e6eef7';cx.beginPath();cx.arc(o.x,o.y,o.r,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(o.x-.4,o.y-.5,o.r*.86,0,7);cx.fill();cx.fillStyle='#f3f7fb';cx.strokeStyle='#d5e0ec';cx.lineWidth=.4;cx.beginPath();cx.arc(o.x,o.y,o.r*.55,0,7);cx.fill();cx.stroke();
+    cx.fillStyle='#22262e';cx.beginPath();cx.arc(o.x,o.y,o.r*.36,0,7);cx.fill();cx.fillStyle='#3a404c';cx.beginPath();cx.arc(o.x,o.y,o.r*.22,0,7);cx.fill();cx.fillStyle='#ff8a2b';cx.beginPath();cx.moveTo(o.x-.5,o.y+o.r*.5);cx.lineTo(o.x+.5,o.y+o.r*.5);cx.lineTo(o.x,o.y+o.r*1.05);cx.fill()}
+  else if(o.kind===1){cx.fillStyle='#ff7a1a';rr(o.x-o.r*.8,o.y-o.r*.8,o.r*1.6,o.r*1.6,1);cx.fill();cx.fillStyle='#ff9a3d';cx.beginPath();cx.arc(o.x,o.y,o.r*.62,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(o.x,o.y,o.r*.42,0,7);cx.fill();cx.fillStyle='#ff7a1a';cx.beginPath();cx.arc(o.x,o.y,o.r*.24,0,7);cx.fill()}
+  else{for(let k=0;k<3;k++){const r=o.r*(1-k*.28);cx.fillStyle=['#1f6b47','#2e8a5c','#3da06c'][k];cx.beginPath();for(let j=0;j<16;j++){const a=j/16*6.283+k*.3,q=j%2?r:r*.72;cx.lineTo(o.x+Math.cos(a)*q,o.y+Math.sin(a)*q)}cx.fill()}cx.fillStyle='#fff';cx.beginPath();cx.arc(o.x-.3,o.y-.3,o.r*.22,0,7);cx.fill()}}
+function plough(p,t){const x=ploughX(p,t),span=82,d=(t*PV)%(span*2),fw=(d<span?1:-1)*p.dir;cx.save();cx.translate(x,p.y);cx.scale(fw,1);
+  cx.fillStyle='#00000040';rr(-6.4,-3.4,13.6,8,1.6);cx.fill();cx.fillStyle='#c26a08';rr(-7,-4,13,8,1.6);cx.fill();cx.fillStyle='#ff9a1f';rr(-7,-4,13,7.3,1.6);cx.fill();
+  cx.fillStyle='#16324f';rr(.6,-3,3,6,.8);cx.fill();cx.fillStyle='#ffd23d';rr(-5.6,-2.6,5,5.2,.8);cx.fill();cx.fillStyle='#c9d6e2';cx.beginPath();cx.moveTo(6.5,-5.6);cx.quadraticCurveTo(9.6,0,6.5,5.6);cx.lineTo(7.8,5.6);cx.quadraticCurveTo(11,0,7.8,-5.6);cx.fill();
+  cx.fillStyle=`rgba(255,90,60,${RM?1:.5+.5*Math.sin(t*9)})`;cx.beginPath();cx.arc(-3,0,1,0,7);cx.fill();cx.restore()}
+function pathLine(pts,col,bad,done){cx.lineCap='round';cx.lineJoin='round';cx.beginPath();pts.forEach((p,i)=>cx[i?'lineTo':'moveTo'](p.x,p.y));
+  cx.strokeStyle='#0000002e';cx.lineWidth=3.6;cx.stroke();cx.strokeStyle=bad?'#ff3b30':col;cx.globalAlpha=done?.35:1;cx.lineWidth=2.6;cx.stroke();cx.strokeStyle='#ffffffb0';cx.lineWidth=.5;cx.setLineDash([1.6,2.2]);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1}
+function update(dt){
+  if(state==='go'){goT-=dt;if(goT<=0){state='drive';T=0;sfx.go()}}
+  if(state==='drive'){T+=dt;
+    for(const c of lv.cars){if(c.done)continue;c.d=Math.min(c.path.total,V*T);const p=posAt(c.path,c.d);c.x=p.x;c.y=p.y;if(c.d>.5)c.ang=p.ang;
+      if(c.d>=c.path.total){c.done=true;c.pop=1;parked++;c.x=c.bay.x;c.y=c.bay.y;sfx.park();burst(c.x,c.y,COL[c.col][0],10)}}
+    const cs=lv.cars;
+    for(let i=0;i<cs.length&&state==='drive';i++){for(let j=i+1;j<cs.length;j++)if(Math.hypot(cs[i].x-cs[j].x,cs[i].y-cs[j].y)<HIT){crash((cs[i].x+cs[j].x)/2,(cs[i].y+cs[j].y)/2,cs[i].done||cs[j].done?'That bay was already taken when the other car drove through it.':'Two cars reached the same spot at the same time. Make one path longer.');break}
+      for(const p of lv.ploughs)if(state==='drive'&&Math.hypot(cs[i].x-ploughX(p,T),cs[i].y-p.y)<HIT+1.5)crash(cs[i].x,cs[i].y,'The snowplough got there first. Cross its lane earlier or later.')}
+    if(state==='drive'&&parked===cs.length)win()}
+  for(const c of lv.cars){c.pop=Math.max(0,c.pop-dt*3);if(c.done){let d=c.bay.ang-c.ang;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;c.ang+=d*Math.min(1,dt*10)}}
+  if(endT>0&&(state==='crash'||state==='won')){endT-=dt;if(endT<=0)$('end').hidden=false}
+  shake=Math.max(0,shake-dt)}
+function draw(dt,t){
+  const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);const dark=isDark();
+  const top=62,bot=14,s=Math.min((w-12)/W,(h-top-bot)/H);G={s,ox:(w-W*s)/2,oy:top+(h-top-bot-H*s)/2};
+  if(state!=='intro')update(dt);
+  // snow all round
+  cx.fillStyle=dark?'#aebfd6':'#eaf2f9';cx.fillRect(0,0,w,h);cx.fillStyle=dark?'#9db0ca':'#dbe7f2';for(let k=0;k<60;k++)cx.fillRect((k*197.3)%w,(k*131.7)%h,3,3);
+  cx.save();cx.translate(G.ox,G.oy);if(shake>0&&!RM)cx.translate((Math.random()-.5)*shake*20,(Math.random()-.5)*shake*20);cx.scale(s,s);
+  // tarmac with a snow bank edge
+  cx.fillStyle=dark?'#c7d4e6':'#ffffff';rr(-2.5,-2.5,W+5,H+5,7);cx.fill();cx.fillStyle=dark?'#2b3342':'#4b5666';rr(0,0,W,H,5);cx.fill();
+  cx.save();rr(0,0,W,H,5);cx.clip();cx.fillStyle='#ffffff0d';for(let k=0;k<70;k++)cx.fillRect((k*37.7)%W,(k*61.3)%H,1.2,.6);
+  cx.fillStyle=dark?'#c7d4e6':'#ffffff';for(let x=0;x<W;x+=9){cx.beginPath();cx.ellipse(x+4,0,6,1.6+((x*7)%3)*.5,0,0,7);cx.fill();cx.beginPath();cx.ellipse(x+4,H,6,1.6+((x*5)%3)*.5,0,0,7);cx.fill()}
+  // lane markings
+  cx.strokeStyle='#ffffff30';cx.lineWidth=.6;cx.setLineDash([3,3]);cx.beginPath();cx.moveTo(4,121);cx.lineTo(W-4,121);cx.moveTo(4,30);cx.lineTo(W-4,30);cx.stroke();cx.setLineDash([]);
+  for(const p of lv.ploughs){cx.fillStyle='#ffb02018';cx.fillRect(2,p.y-5.5,W-4,11);cx.strokeStyle='#ffb02070';cx.lineWidth=.5;cx.setLineDash([2,2]);cx.beginPath();cx.moveTo(4,p.y-5.5);cx.lineTo(W-4,p.y-5.5);cx.moveTo(4,p.y+5.5);cx.lineTo(W-4,p.y+5.5);cx.stroke();cx.setLineDash([])}
+  cx.restore();
+  for(const c of lv.cars){bay(c,dark,t);cx.fillStyle=COL[c.col][0]+'30';rr(c.x0-6,c.y0-8.5,12,17,1.5);cx.fill()}
+  for(const c of lv.cars)if(c.path)pathLine(c.path.pts,COL[c.col][0],false,c.done);
+  if(drawing)pathLine(drawing.pts,COL[lv.cars[drawing.ci].col][0],drawing.bad,false);
+  for(const o of lv.obs)obstacle(o);
+  for(const p of lv.ploughs)plough(p,state==='drive'||state==='crash'||state==='won'?T:0);
+  // a nudge on cars that still need a path
+  if(state==='plan'&&!drawing)for(const c of lv.cars)if(!c.path){cx.strokeStyle=`rgba(255,255,255,${RM?.7:.4+.4*Math.sin(t*5)})`;cx.lineWidth=.7;cx.beginPath();cx.arc(c.x0,c.y0,8.6+(RM?0:Math.sin(t*5)*.6),0,7);cx.stroke()}
+  for(const c of lv.cars)car(c,dark);
+  if(state==='go'){cx.fillStyle='#fff';cx.strokeStyle='#14203c';cx.lineWidth=1.6;cx.lineJoin='round';cx.font="16px 'Lilita One',system-ui";cx.textAlign='center';cx.textBaseline='middle';cx.strokeText('Go!',W/2,H*.48);cx.fillText('Go!',W/2,H*.48)}
+  if(crashAt){cx.fillStyle='#ffd23d';cx.strokeStyle='#a02a19';cx.lineWidth=.8;cx.beginPath();for(let k=0;k<16;k++){const a=k/16*6.283,r=k%2?4.5:8.5;cx.lineTo(crashAt.x+Math.cos(a)*r,crashAt.y+Math.sin(a)*r)}cx.closePath();cx.fill();cx.stroke()}
+  for(const q of fx){q.t+=dt;cx.globalAlpha=Math.max(0,1-q.t/q.d);q.vx*=1-dt*2.5;q.vy*=1-dt*2.5;q.x+=q.vx*dt;q.y+=q.vy*dt;cx.fillStyle=q.c;
+    if(q.sq){cx.save();cx.translate(q.x,q.y);cx.rotate(q.t*8);cx.fillRect(-q.r,-q.r/2,q.r*2,q.r);cx.restore()}else{cx.beginPath();cx.arc(q.x,q.y,q.r,0,7);cx.fill()}}
+  fx=fx.filter(q=>q.t<q.d);cx.globalAlpha=1;cx.restore()}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(dt,now/1000);requestAnimationFrame(loop)}
+resetCars();$('go').textContent=`Play level ${level}`;hud();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

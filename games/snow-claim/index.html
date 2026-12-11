@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snow Claim</title>
+<meta name="claude:search" content="Snow Claim is a territory capture arena game from Thira Games, styled after mobile game ads. Steer a little snowplough that never stops: leave your patch of ice, draw a trail through the snow and drive back home to claim everything inside the loop. Cross a rival's open trail to knock them out, and get home before anyone crosses yours. Five computer rivals, 90 second rounds, own 40% of the arena for an early win. Swipe or use the arrow keys.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: greedy and a little nervous, "just one more loop" ad energy
+   IDEA: a snowplough that turns fresh snow into your own ice rink, one loop at a time
+   PICTURE: a white field seen from above, patches of tinted ice growing, bright trails daring you to cross them
+   COLOUR and TYPE: soft snow white, winter blue banks, one clear colour per plough; Lilita One + Nunito
+   LAYOUT: slim brand bar, land bar, clock and knock-outs on top, leaderboard and map under them, the arena fills the rest */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:480px;max-width:1040px;margin:0 auto;overflow:hidden;background:#8fb6d6;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0b1c30b8;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:var(--gold);font-weight:400}
+#hTime{min-width:62px;text-align:center}
+#hTime.low{background:var(--red)}
+.goal{position:relative;flex:1;max-width:220px;min-width:74px;height:33px;background:#0b1c30b8;border-radius:999px;overflow:hidden;font:16px/33px 'Lilita One',system-ui;text-align:center}
+.goal i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(#ff7a6e,#e8452f);border-radius:999px;transition:width .3s}
+.goal span{position:relative}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0b1c30b8;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.lb{position:absolute;top:62px;left:10px;z-index:1;pointer-events:none;background:#0b1c30a6;border-radius:14px;padding:7px 10px;display:grid;gap:3px;font:800 13px/1.25 Nunito,system-ui,sans-serif;min-width:128px}
+.lb div{display:flex;align-items:center;gap:6px}
+.lb i{width:10px;height:10px;border-radius:3px;flex:none}
+.lb b{margin-inline-start:auto;padding-left:8px;font-weight:800}
+.lb .me{color:var(--gold)}
+.lb .out{opacity:.5}
+.tip{position:absolute;left:0;right:0;bottom:16px;text-align:center;pointer-events:none;z-index:1;padding:0 12px}
+.tip span{display:inline-block;background:#0b1c30b8;border-radius:999px;padding:8px 16px;font:800 15px/1.25 Nunito,system-ui,sans-serif;transition:opacity .3s}
+.tip span:empty{opacity:0}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d2238a8;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(390px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.rules{list-style:none;padding:0;margin:0 0 18px;text-align:left;display:grid;gap:8px;font-size:15px;line-height:1.35}
+.rules li{display:flex;gap:10px;align-items:center}
+.rules b{flex:none;width:34px;height:26px;border-radius:8px;color:#fff;font:15px/26px 'Lilita One',system-ui;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 18px}
+.stats div{background:light-dark(#e9f1f8,#24324f);border-radius:12px;padding:9px 2px 7px}
+.stats b{display:block;font:21px/1.1 'Lilita One',system-ui;font-weight:400}
+.stats span{font:800 11px/1.2 Nunito,system-ui,sans-serif;opacity:.7;text-transform:uppercase;letter-spacing:.3px}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+@media(max-width:420px){.pill{padding:8px 10px;font-size:15px}#hTime{min-width:52px}.card h2{font-size:31px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Snow Claim</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="Snow arena seen from above. Swipe or use the arrow keys to steer your snowplough and close loops to claim land."></canvas>
+  <div class="hud">
+    <span class="goal" role="status" aria-label="Your share of the arena"><i id="hBar"></i><span id="hPct">0.0%</span></span>
+    <span class="pill" id="hTime">1:30</span>
+    <span class="pill" aria-label="Knock-outs">KO <b id="hKo">0</b></span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart round">↺</button></span>
+  </div>
+  <div class="lb" id="lb" aria-label="Leaderboard"></div>
+  <div class="tip"><span id="tip"></span></div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Plough a loop, claim the snow</h2>
+    <ul class="rules">
+      <li><b style="background:#e8452f">1</b><span>Leave your ice, draw a trail and drive back home. Everything inside the loop is yours.</span></li>
+      <li><b style="background:#3d8bff">2</b><span>Cross a rival's open trail to knock them out. Don't let anyone cross yours.</span></li>
+      <li><b style="background:#27b36a">3</b><span>Own 40% of the arena, or lead when the 90 seconds are up.</span></li>
+    </ul>
+    <button class="play" id="go">Play</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <div class="stats"><div><b id="sPct"></b><span>Land</span></div><div><b id="sRank"></b><span>Rank</span></div><div><b id="sKo"></b><span>KOs</span></div><div><b id="sBest"></b><span>Best</span></div></div>
+    <button class="play" id="next">Play again</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+let save={best:0,plays:0};try{const s=JSON.parse(localStorage.getItem('tg-snowclaim')||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem('tg-snowclaim',JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+const N=50,NN=N*N,ROUND=90,GOAL=40,DX=[1,0,-1,0],DY=[0,1,0,-1];
+const rnd=n=>(Math.random()*n)|0,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mix=(a,b,k)=>{const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),A=p(a),B=p(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*k).toString(16).padStart(2,'0')).join('')};
+const WHO=[['You','#f0483e'],['Yeti','#3d8bff'],['Mitts','#27b36a'],['Blizz','#9b63ea'],['Tundra','#f5a11c'],['Flake','#12b5c6']];
+// per theme, per plough: ice top, light edge, dark lip under the slab, trail stripe
+const PAL=[0,1].map(dk=>WHO.map(([,c])=>dk?{ice:mix(c,'#101c33',.38),edge:mix(c,'#ffffff',.3),lip:mix(c,'#060c18',.66),trail:mix(c,'#ffffff',.22)}:{ice:mix(c,'#ffffff',.4),edge:mix(c,'#ffffff',.72),lip:mix(c,'#16304d',.42),trail:mix(c,'#ffffff',.08)}));
+/* ---------- world ----------
+   owner[c]: 0 free snow, else plough id. trail[c]: id of the plough with an open trail on that cell. */
+const owner=new Uint8Array(NN),trail=new Uint8Array(NN),cnt=new Int32Array(WHO.length+1);
+const mark=new Uint32Array(NN),Q=new Int32Array(NN),first=new Int8Array(NN),dep=new Int16Array(NN);
+let stamp=0,P=[],state='intro',muted=false,tLeft=ROUND,kos=0,fx=[],texts=[],flash=[],shake=0,dirty=true,lbT=0,tipT=0,why='',lastPct=0,sec=-1,cs=32;
+const recount=()=>{cnt.fill(0);for(let i=0;i<NN;i++)cnt[owner[i]]++};
+const pct=id=>cnt[id]/NN*100;
+const hx=p=>p.px+(p.x-p.px)*Math.min(1,p.m),hy=p=>p.py+(p.y-p.py)*Math.min(1,p.m);
+function spawn(p,x,y,r){for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)owner[(y+j)*N+x+i]=p.id;
+  p.x=p.px=x;p.y=p.py=y;const dx=N/2-x,dy=N/2-y;p.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?0:2):(dy>0?1:3);p.ang=p.dir*Math.PI/2;
+  p.m=0;p.alive=true;p.trail=[];p.q=[];p.walk=rnd(5);p.wd=rnd(4);p.ph=0;p.hunt=false;recount();dirty=true}
+function setup(){owner.fill(0);trail.fill(0);fx=[];texts=[];flash=[];kos=0;tLeft=ROUND;sec=-1;shake=0;
+  const spots=[];for(let j=0;j<2;j++)for(let i=0;i<3;i++)spots.push([8+i*17+rnd(3)-1,12+j*25+rnd(3)-1]);
+  for(let i=spots.length-1;i>0;i--){const j=rnd(i+1);[spots[i],spots[j]]=[spots[j],spots[i]]}
+  P=WHO.map(([name,col],i)=>({id:i+1,name,col,ai:i>0,speed:i?5.9+Math.random()*.9:7.4,conf:1,aggr:.15+Math.random()*.4,fear:3+rnd(3),respawn:0,a:3,b:3,max:16,k:0,d:0,e:1}));
+  P.forEach((p,i)=>spawn(p,spots[i][0],spots[i][1],2))}
+function start(){setup();state='play';$('intro').hidden=true;$('end').hidden=true;save.plays++;persist();
+  $('tip').textContent=matchMedia('(pointer:coarse)').matches?'Swipe to steer':'Arrow keys or WASD to steer';tipT=4.5;hud(true);sfx.go()}
+/* ---------- rules ---------- */
+function capture(p){const id=p.id,got=[];for(const c of p.trail){owner[c]=id;trail[c]=0;got.push(c)}p.trail=[];
+  // flood the outside from the arena border; whatever it cannot reach is enclosed
+  const st=++stamp;let h=0,tl=0;const seed=c=>{if(owner[c]!==id&&mark[c]!==st){mark[c]=st;Q[tl++]=c}};
+  for(let i=0;i<N;i++){seed(i);seed((N-1)*N+i);seed(i*N);seed(i*N+N-1)}
+  while(h<tl){const c=Q[h++],x=c%N;if(x>0)seed(c-1);if(x<N-1)seed(c+1);if(c>=N)seed(c-N);if(c<NN-N)seed(c+N)}
+  for(let i=0;i<NN;i++)if(mark[i]!==st&&owner[i]!==id){owner[i]=id;got.push(i)}
+  recount();dirty=true;flash.push({cells:got,t:0});
+  const step=Math.max(1,Math.ceil(got.length/(RM?8:30)));for(let i=0;i<got.length;i+=step){const c=got[i];fx.push({x:c%N+.5,y:((c/N)|0)+.5,vx:(Math.random()-.5)*1.5,vy:-1-Math.random()*2,g:3,t:0,d:.5+Math.random()*.4,c:i%2?'#fff':PAL[0][id-1].edge,r:2+Math.random()*2.5})}
+  if(p.ai){p.conf=Math.min(6,p.conf+1);p.walk=rnd(6);p.wd=rnd(4)}
+  else{texts.push({x:hx(p)+.5,y:hy(p)-.4,s:'+'+(got.length/NN*100).toFixed(1)+'%',c:'#fff',t:0,d:1.1});sfx.claim(got.length)}
+  for(const q of P)if(q.alive&&q!==p&&cnt[q.id]===0)kill(q,p,1);
+  if(!p.ai&&state==='play'&&pct(1)>=GOAL)finish(true)}
+function kill(q,by,land){if(!q.alive)return;if(!q.ai)lastPct=pct(q.id);q.alive=false;
+  for(const c of q.trail)if(trail[c]===q.id)trail[c]=0;q.trail=[];
+  for(let i=0;i<NN;i++)if(owner[i]===q.id)owner[i]=0;recount();dirty=true;
+  burst(hx(q)+.5,hy(q)+.5,q.col,RM?8:30);
+  if(by&&by.ai&&by!==q)by.conf=Math.min(6,by.conf+1);
+  if(q.ai){q.respawn=3+Math.random()*2;q.conf=1;
+    if(by&&!by.ai){kos++;texts.push({x:hx(q)+.5,y:hy(q)-.3,s:'Knock-out!',c:'#ffc23d',t:0,d:1.3});sfx.ko();shake=.25;hud(true)}}
+  else{why=by===q?'You crossed your own trail.':land?`${by.name} took all your land.`:`${by.name} cut your trail.`;lose()}}
+function respawn(p){for(let t=0;t<60;t++){const soft=t<40,r=soft?2:1,x=r+1+rnd(N-2*r-2),y=r+1+rnd(N-2*r-2);let good=true;
+    for(const q of P)if(q.alive&&Math.abs(q.x-x)+Math.abs(q.y-y)<(soft?9:6))good=false;
+    for(let j=-r;j<=r&&good;j++)for(let i=-r;i<=r;i++){const c=(y+j)*N+x+i;if(trail[c]||(soft?owner[c]:owner[c]===1))good=false}
+    if(good){spawn(p,x,y,r);burst(x+.5,y+.5,'#ffffff',RM?4:12);return}}
+  p.respawn=1}
+function step(p){let d=p.dir;
+  if(p.ai)d=think(p);else while(p.q.length){const n=p.q.shift();if(n!==p.dir&&n!==(p.dir+2)%4){d=n;break}}
+  p.dir=d;const nx=p.x+DX[d],ny=p.y+DY[d];
+  if(nx<0||ny<0||nx>=N||ny>=N){p.px=p.x;p.py=p.y;return false}
+  const c=ny*N+nx,t=trail[c];
+  if(t===p.id){kill(p,p);return false}
+  if(t)kill(P[t-1],p);
+  p.px=p.x;p.py=p.y;p.x=nx;p.y=ny;
+  if(owner[c]===p.id){if(p.trail.length)capture(p)}
+  else{trail[c]=p.id;p.trail.push(c);
+    if(p.ai&&p.trail.length===1){p.d=d;p.e=(d+(rnd(2)?1:3))%4;const ex=nx+DX[p.e]*4,ey=ny+DY[p.e]*4;if(ex<0||ey<0||ex>=N||ey>=N)p.e=(p.e+2)%4;
+      p.a=2+rnd(2+p.conf);p.b=2+rnd(2+p.conf);p.max=10+p.conf*6;p.ph=0;p.k=1}}
+  return true}
+/* ---------- rivals ----------
+   Inside its own ice a rival wanders a few cells, then takes the nearest way out. Outside it draws a box: out, across, back.
+   It runs for home when the trail gets long or another plough comes close to it, and now and then goes for an open trail it can reach. */
+const ok=(p,d)=>{if(d<0||d===(p.dir+2)%4)return false;const x=p.x+DX[d],y=p.y+DY[d];return x>=0&&y>=0&&x<N&&y<N&&trail[y*N+x]!==p.id};
+function seek(p,goal,maxD){const st=++stamp;let h=0,tl=0;mark[p.y*N+p.x]=st;const s=rnd(2)?1:3;
+  for(const o of [0,s,4-s]){const d=(p.dir+o)%4;if(!ok(p,d))continue;const c=(p.y+DY[d])*N+p.x+DX[d];mark[c]=st;first[c]=d;dep[c]=1;if(goal(c))return d;Q[tl++]=c}
+  while(h<tl){const c=Q[h++];if(dep[c]>=maxD)continue;const x=c%N,y=(c/N)|0;
+    for(let d=0;d<4;d++){const X=x+DX[d],Y=y+DY[d];if(X<0||Y<0||X>=N||Y>=N)continue;const n=Y*N+X;if(mark[n]===st||trail[n]===p.id)continue;
+      mark[n]=st;first[n]=first[c];dep[n]=dep[c]+1;if(goal(n))return first[n];Q[tl++]=n}}
+  return -1}
+function threat(p){const f=p.fear;for(const q of P){if(q===p||!q.alive)continue;if(Math.abs(q.x-p.x)+Math.abs(q.y-p.y)<=f)return true;
+    for(let i=0;i<p.trail.length;i+=2){const c=p.trail[i];if(Math.abs(q.x-c%N)+Math.abs(q.y-((c/N)|0))<=f)return true}}return false}
+function think(p){const id=p.id;
+  if(tLeft<ROUND-4&&p.trail.length<p.max){const h=seek(p,c=>trail[c]&&trail[c]!==id,p.hunt?6:4);if(h>=0&&(p.hunt||Math.random()<p.aggr)){p.hunt=true;return h}p.hunt=false}
+  let w;
+  if(!p.trail.length){if(p.walk>0&&ok(p,p.wd)){p.walk--;return p.wd}p.walk=0;w=seek(p,c=>owner[c]!==id,99)}
+  else{if(p.ph<3&&(p.trail.length>p.max||threat(p)))p.ph=3;
+    for(;p.ph<3;p.ph++,p.k=0){const d=p.ph===0?p.d:p.ph===1?p.e:(p.d+2)%4,lim=p.ph===1?p.b:p.ph===0?p.a:p.a+3;if(p.k<lim&&ok(p,d)){p.k++;return d}}
+    w=seek(p,c=>owner[c]===id,99)}
+  if(w>=0)return w;
+  for(let d=0;d<4;d++)if(ok(p,d))return d;
+  return p.dir}
+/* ---------- round ---------- */
+function update(dt){tLeft-=dt;if(tLeft<=0){tLeft=0;return finish(false)}
+  const s=Math.ceil(tLeft);if(s!==sec){sec=s;if(s<=5)sfx.tick()}
+  for(const p of P){if(!p.alive){if(p.ai&&(p.respawn-=dt)<=0)respawn(p);continue}
+    p.m+=p.speed*dt;
+    while(p.m>=1){if(!step(p)){p.m=1;break}p.m-=1;if(state!=='play')return}
+    if(state!=='play')return}
+  const me=P[0];if(me.trail.length&&!RM&&Math.random()<dt*30){const a=me.ang+Math.PI+(Math.random()-.5)*1.6;fx.push({x:hx(me)+.5+Math.cos(me.ang)*.3,y:hy(me)+.5+Math.sin(me.ang)*.3,vx:Math.cos(a)*2,vy:Math.sin(a)*2,g:0,t:0,d:.35,c:'#fff',r:1.5+Math.random()*2})}
+  if(tipT>0){tipT-=dt;if(tipT<=0)$('tip').textContent=''}}
+function showEnd(title,txt,btn,land){const rank=1+P.filter(p=>p.ai&&p.alive&&pct(p.id)>land).length;
+  save.best=Math.max(save.best,+land.toFixed(1));persist();
+  $('endTitle').textContent=title;$('endTxt').textContent=txt;$('next').textContent=btn;$('tip').textContent='';
+  $('sPct').textContent=land.toFixed(1)+'%';$('sRank').textContent=rank+'/'+P.length;$('sKo').textContent=kos;$('sBest').textContent=save.best.toFixed(1)+'%';hud(true);return rank}
+function finish(early){state='over';const land=pct(1),rank=showEnd('','', 'Play again',land);
+  $('endTitle').textContent=early?'Snow boss!':rank===1?'Top of the hill!':'Time!';
+  $('endTxt').textContent=early?`You own ${GOAL}% of the arena with ${Math.ceil(tLeft)} seconds to spare.`:rank===1?'You hold the most land in the arena.':rank<=3?'On the podium. One more loop next time.':'Bigger loops win more land, if you get home.';
+  if(early||rank===1){sfx.win();confetti()}else sfx.end();setTimeout(()=>{if(state==='over')$('end').hidden=false},early?900:500)}
+function lose(){state='over';showEnd('Knocked out!',why,'Try again',lastPct);sfx.lose();shake=.35;setTimeout(()=>{if(state==='over')$('end').hidden=false},800)}
+let hudS='';
+function hud(force){const me=pct(1),tm=Math.ceil(tLeft),s=me.toFixed(1)+'|'+tm+'|'+kos;if(s!==hudS){hudS=s;
+    $('hPct').textContent=me.toFixed(1)+'%';$('hBar').style.width=Math.min(100,me/GOAL*100)+'%';$('hTime').textContent=((tm/60)|0)+':'+String(tm%60).padStart(2,'0');$('hTime').classList.toggle('low',tm<=10&&state==='play');$('hKo').textContent=kos}
+  if(!force&&lbT>0)return;lbT=.3;
+  const rows=P.map(p=>({p,v:p.alive?pct(p.id):0})).sort((a,b)=>b.v-a.v),show=rows.slice(0,3),mi=rows.findIndex(r=>r.p.id===1);if(mi>2)show.push(rows[mi]);
+  $('lb').innerHTML=show.map(r=>`<div class="${r.p.id===1?'me':r.p.alive?'':'out'}"><i style="background:${r.p.col}"></i><span>${rows.indexOf(r)+1}. ${r.p.name}</span><b>${r.v.toFixed(1)}%</b></div>`).join('')}
+$('go').addEventListener('click',()=>{audio();start()});
+$('next').addEventListener('click',()=>{audio();start()});
+$('reset').addEventListener('click',()=>{if(state!=='intro'){audio();start()}});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+/* ---------- input ---------- */
+function steer(d){if(state!=='play')return;const me=P[0],l=me.q.length?me.q[me.q.length-1]:me.dir;if(d===l||d===(l+2)%4||me.q.length>1)return;me.q.push(d);if(tipT>1)tipT=1}
+let anchor=null;
+cv.addEventListener('pointerdown',e=>{audio();anchor={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!anchor)return;const dx=e.clientX-anchor.x,dy=e.clientY-anchor.y;if(Math.hypot(dx,dy)<16)return;
+  steer(Math.abs(dx)>Math.abs(dy)?(dx>0?0:2):(dy>0?1:3));anchor={x:e.clientX,y:e.clientY}});
+const lift=()=>{anchor=null};cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
+const KEYS={ArrowRight:0,ArrowDown:1,ArrowLeft:2,ArrowUp:3,d:0,s:1,a:2,w:3};
+addEventListener('keydown',e=>{const d=KEYS[e.key.length===1?e.key.toLowerCase():e.key];if(d===undefined||e.metaKey||e.ctrlKey||e.altKey)return;if(state==='play'){e.preventDefault();audio();steer(d)}});
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const sfx={go:()=>[392,523].forEach((f,i)=>tone(f,.1,'triangle',.05,0,i*.09)),
+  claim:n=>{const k=Math.min(5,2+((n/40)|0));for(let i=0;i<k;i++)tone(523*Math.pow(1.122,i*2),.11,'sine',.06,0,i*.055)},
+  ko:()=>{tone(300,.12,'square',.05,900);tone(900,.2,'triangle',.05,1400,.1)},tick:()=>tone(880,.06,'square',.035),
+  lose:()=>tone(280,.55,'sawtooth',.05,60),end:()=>[523,440,392].forEach((f,i)=>tone(f,.16,'triangle',.05,0,i*.11)),
+  win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.16,'square',.05,0,i*.09))};
+/* ---------- effects ---------- */
+function burst(x,y,c,n){for(let k=0;k<n;k++){const a=Math.random()*6.28,s=1.5+Math.random()*6;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,g:9,t:0,d:.45+Math.random()*.4,c:k%3?c:'#fff',r:2.5+Math.random()*3.5})}}
+function confetti(){if(RM)return;const me=P[0];for(let k=0;k<90;k++){const a=-Math.PI/2+(Math.random()-.5)*2.6,s=6+Math.random()*10;fx.push({x:hx(me)+.5,y:hy(me)+.5,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:14,t:0,d:1.8,c:WHO[k%WHO.length][1],r:3+Math.random()*3,sq:1})}}
+/* ---------- drawing ---------- */
+let pat=null,patDark=null,mmDark=null;const mm=document.createElement('canvas');mm.width=mm.height=N;const mx2=mm.getContext('2d');
+function snow(dark){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle=dark?'#22314d':'#edf4fa';g.fillRect(0,0,256,256);g.lineCap='round';
+  for(let i=0;i<4;i++){const x=40+Math.random()*176,y=30+Math.random()*196,r=26+Math.random()*22,a=.9+Math.random()*.5;g.lineWidth=2.5;g.strokeStyle=dark?'#1b2740':'#dbe8f3';g.globalAlpha=.7;g.beginPath();g.arc(x,y-r,r,a,a+.9);g.stroke();g.strokeStyle=dark?'#2d4063':'#ffffff';g.beginPath();g.arc(x,y-r+2.5,r,a,a+.9);g.stroke()}
+  for(let i=0;i<150;i++){g.fillStyle=i%3?(dark?'#2b3d5e':'#ffffff'):(dark?'#1b2740':'#d3e3f1');g.globalAlpha=.45+Math.random()*.5;g.beginPath();g.arc(5+Math.random()*246,5+Math.random()*246,.8+Math.random()*2.2,0,7);g.fill()}
+  return cx.createPattern(c,'repeat')}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
+function plough(p,x,y,s,t,dt){const target=p.dir*Math.PI/2;let da=target-p.ang;while(da>Math.PI)da-=6.2832;while(da<-Math.PI)da+=6.2832;p.ang+=RM?da:da*Math.min(1,dt*20);
+  cx.save();cx.translate(x,y);cx.fillStyle='#0b25403a';cx.beginPath();cx.ellipse(0,s*.14,s*.52,s*.4,0,0,7);cx.fill();
+  if(!p.ai){cx.strokeStyle=`rgba(255,255,255,${RM?.7:.5+.3*Math.sin(t*5)})`;cx.lineWidth=2.5;cx.beginPath();cx.arc(0,0,s*.72,0,7);cx.stroke()}
+  cx.rotate(p.ang);
+  cx.fillStyle='#22344d';rr(-s*.44,-s*.43,s*.64,s*.17,s*.07);cx.fill();rr(-s*.44,s*.26,s*.64,s*.17,s*.07);cx.fill();
+  cx.fillStyle=p.col;rr(-s*.42,-s*.31,s*.64,s*.62,s*.14);cx.fill();
+  cx.fillStyle=mix(p.col,'#ffffff',.4);rr(-s*.33,-s*.21,s*.34,s*.42,s*.09);cx.fill();
+  cx.fillStyle='#17324f';rr(-s*.08,-s*.16,s*.11,s*.32,s*.04);cx.fill();
+  cx.fillStyle=RM||Math.sin(t*9+p.id)>0?'#fff':'#ffe08a';cx.beginPath();cx.arc(-s*.22,0,s*.07,0,7);cx.fill();
+  cx.beginPath();cx.moveTo(s*.2,-s*.5);cx.quadraticCurveTo(s*.3,0,s*.2,s*.5);cx.lineTo(s*.36,s*.5);cx.quadraticCurveTo(s*.52,0,s*.36,-s*.5);cx.closePath();
+  cx.fillStyle='#ffc23d';cx.fill();cx.strokeStyle='#9a6a10';cx.lineWidth=1.2;cx.stroke();cx.restore()}
+function tag(p,x,y){const me=!p.ai;cx.font=`${me?14:12}px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';const tw=cx.measureText(p.name).width+14,th=me?20:18;
+  cx.fillStyle=me?'#0b1c30d9':'#0b1c3099';rr(x-tw/2,y-th/2,tw,th,th/2);cx.fill();cx.fillStyle=me?'#ffc23d':'#fff';cx.fillText(p.name,x,y+1)}
+function draw(dt,t){
+  const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);const dark=isDark(),pal=PAL[+dark];
+  cs=clamp(Math.min(w,h)/14,24,40);
+  if(state==='play')update(dt);lbT-=dt;if(state==='play')hud();
+  if(patDark!==dark){pat=snow(dark);patDark=dark;dirty=true}
+  const me=P[0],W=N*cs,pad=cs*1.7,snap=v=>Math.round(v*dpr)/dpr;
+  const camx=snap(W+2*pad<w?(W-w)/2:clamp((hx(me)+.5)*cs-w/2,-pad,W+pad-w)),camy=snap(W+2*pad<h?(W-h)/2:clamp((hy(me)+.5)*cs-h/2,-pad-20,W+pad-h));
+  cx.fillStyle=dark?'#0e1728':'#8fb6d6';cx.fillRect(0,0,w,h);
+  cx.save();shake=Math.max(0,shake-dt);if(shake>0&&!RM)cx.translate((Math.random()-.5)*shake*24,(Math.random()-.5)*shake*24);
+  cx.translate(-camx,-camy);
+  // the soft wall: a snow bank around the field
+  cx.fillStyle=dark?'#070d18':'#6f9bbf';rr(-cs*.7,-cs*.7+7,W+cs*1.4,W+cs*1.4,cs*.8);cx.fill();
+  cx.fillStyle=dark?'#31456b':'#cfe3f3';rr(-cs*.7,-cs*.7,W+cs*1.4,W+cs*1.4,cs*.8);cx.fill();
+  cx.fillStyle=dark?'#3d5480':'#f4f9fd';rr(-cs*.45,-cs*.5,W+cs*.9,W+cs*.9,cs*.6);cx.fill();
+  cx.fillStyle=dark?'#182338':'#b9d3e8';cx.fillRect(-3,-3,W+6,W+6);
+  cx.fillStyle=pat;cx.fillRect(0,0,W,W);
+  const x0=Math.max(0,Math.floor(camx/cs)-1),x1=Math.min(N-1,Math.floor((camx+w)/cs)+1),y0=Math.max(0,Math.floor(camy/cs)-1),y1=Math.min(N-1,Math.floor((camy+h)/cs)+1);
+  // faint cell corners so speed and turns read on plain snow
+  cx.fillStyle=dark?'#34486c':'#c9dcec';cx.beginPath();for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(!owner[y*N+x]){cx.rect(x*cs-3,y*cs-1,6,2);cx.rect(x*cs-1,y*cs-3,2,6)}cx.fill();
+  const lip=cs*.17,e=Math.max(2,cs*.1);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const o=owner[y*N+x];if(o&&(y===N-1||owner[y*N+N+x]!==o)){cx.fillStyle=pal[o-1].lip;cx.fillRect(x*cs,(y+1)*cs-1,cs,lip+1)}}
+  for(let y=y0;y<=y1;y++){let x=x0;while(x<=x1){const o=owner[y*N+x];let n=x+1;while(n<=x1&&owner[y*N+n]===o)n++;if(o){cx.fillStyle=pal[o-1].ice;cx.fillRect(x*cs,y*cs,(n-x)*cs+.5,cs+.5)}x=n}}
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=y*N+x,o=owner[c];if(!o)continue;cx.fillStyle=pal[o-1].edge;
+    if(y===0||owner[c-N]!==o)cx.fillRect(x*cs,y*cs,cs,e);if(y===N-1||owner[c+N]!==o)cx.fillRect(x*cs,(y+1)*cs-e*.6,cs,e*.6);
+    if(x===0||owner[c-1]!==o)cx.fillRect(x*cs,y*cs,e,cs);if(x===N-1||owner[c+1]!==o)cx.fillRect((x+1)*cs-e,y*cs,e,cs);
+    if((x*7+y*13)%9===0){cx.globalAlpha=.4;cx.fillStyle='#fff';cx.beginPath();cx.moveTo((x+.25)*cs,(y+.7)*cs);cx.lineTo((x+.7)*cs,(y+.25)*cs);cx.lineTo((x+.76)*cs,(y+.31)*cs);cx.lineTo((x+.31)*cs,(y+.76)*cs);cx.fill();cx.globalAlpha=1}}
+  // fresh claims flash white
+  for(const f of flash){f.t+=dt;const a=Math.max(0,1-f.t/.45);cx.fillStyle=`rgba(255,255,255,${a*.6})`;cx.beginPath();for(const c of f.cells){const x=c%N,y=(c/N)|0;if(x>=x0&&x<=x1&&y>=y0&&y<=y1)cx.rect(x*cs,y*cs,cs,cs)}cx.fill()}
+  flash=flash.filter(f=>f.t<.45);
+  // open trails
+  cx.lineCap='round';cx.lineJoin='round';
+  for(const p of P){if(!p.alive||!p.trail.length)continue;const n=p.trail.length,X=(hx(p)+.5)*cs,Y=(hy(p)+.5)*cs;
+    cx.beginPath();if(n===1)cx.moveTo((p.px+.5)*cs,(p.py+.5)*cs);for(let i=0;i<n-1;i++){const c=p.trail[i];cx[i?'lineTo':'moveTo']((c%N+.5)*cs,(((c/N)|0)+.5)*cs)}cx.lineTo(X,Y);
+    cx.strokeStyle=dark?'#060c1880':'#16304d40';cx.lineWidth=cs*.62;cx.stroke();cx.strokeStyle=pal[p.id-1].trail;cx.lineWidth=cs*.5;cx.stroke();
+    cx.strokeStyle='#ffffffb0';cx.lineWidth=cs*.12;cx.setLineDash([cs*.3,cs*.3]);cx.lineDashOffset=RM?0:-t*cs*1.5;cx.stroke();cx.setLineDash([])}
+  // ploughs, far ones first
+  const live=P.filter(p=>p.alive).sort((a,b)=>hy(a)-hy(b));
+  for(const p of live)plough(p,(hx(p)+.5)*cs,(hy(p)+.5)*cs,cs*1.05,t,dt);
+  for(const p of live)tag(p,(hx(p)+.5)*cs,(hy(p)+.5)*cs-cs*1.12);
+  // particles and floating words
+  for(const q of fx){q.t+=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=q.c;
+    if(q.sq){cx.save();cx.translate(q.x*cs,q.y*cs);cx.rotate(q.t*8);cx.fillRect(-q.r,-q.r/2,q.r*2,q.r);cx.restore()}else{cx.beginPath();cx.arc(q.x*cs,q.y*cs,q.r,0,7);cx.fill()}}
+  fx=fx.filter(q=>q.t<q.d);
+  for(const q of texts){q.t+=dt;const k=q.t/q.d;cx.globalAlpha=Math.max(0,1-k*k);cx.font=`${cs*.8}px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=cs*.16;cx.strokeStyle='#0b1c30';cx.strokeText(q.s,q.x*cs,(q.y-k*1.2)*cs);cx.fillStyle=q.c;cx.fillText(q.s,q.x*cs,(q.y-k*1.2)*cs)}
+  texts=texts.filter(q=>q.t<q.d);cx.globalAlpha=1;cx.restore();
+  // small map, top right under the buttons
+  if(dirty||mmDark!==dark){dirty=false;mmDark=dark;mx2.fillStyle=dark?'#22314d':'#eef5fb';mx2.fillRect(0,0,N,N);
+    for(let y=0;y<N;y++){let x=0;while(x<N){const o=owner[y*N+x];let n=x+1;while(n<N&&owner[y*N+n]===o)n++;if(o){mx2.fillStyle=WHO[o-1][1];mx2.fillRect(x,y,n-x,1)}x=n}}}
+  const ms=clamp(w*.2,72,104),ox=w-10-ms,oy=62,k=ms/N;
+  cx.fillStyle='#0b1c30a6';rr(ox-4,oy-4,ms+8,ms+8,10);cx.fill();cx.imageSmoothingEnabled=false;cx.globalAlpha=.92;cx.drawImage(mm,ox,oy,ms,ms);cx.globalAlpha=1;cx.imageSmoothingEnabled=true;
+  for(const p of P){if(!p.alive)continue;cx.fillStyle=p.ai?'#0b1c30':'#fff';cx.beginPath();cx.arc(ox+(hx(p)+.5)*k,oy+(hy(p)+.5)*k,p.ai?2:3.2,0,7);cx.fill();if(!p.ai){cx.strokeStyle='#0b1c30';cx.lineWidth=1.5;cx.stroke()}}}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(dt,now/1000);requestAnimationFrame(loop)}
+setup();hud(true);
+if(save.best>0)$('go').textContent=`Play · best ${save.best.toFixed(1)}%`;
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

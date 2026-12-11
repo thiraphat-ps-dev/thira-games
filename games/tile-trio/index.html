@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tile Trio</title>
+<meta name="claude:search" content="Tile Trio is a triple tile matching puzzle from Thira Games, styled after mobile game ads. A pile of winter picture tiles lies in overlapping layers: tap a tile that nothing covers and it flies to a tray with seven slots, and three of the same picture vanish. Clear the whole pile before the tray fills up. Endless generated levels that can always be finished, with more pictures, more tiles and more layers over time, plus undo, shuffle and hint helpers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cosy and a little smug, "it looks easy until the tray is full" ad energy
+   IDEA: a heap of winter keepsakes you tidy away three at a time
+   PICTURE: chunky cream tiles in a layered pile, flying down to a wooden tray
+   COLOUR and TYPE: clear winter blue, cream tiles, warm wood tray, bright little pictures; Lilita One + Nunito
+   LAYOUT: slim brand bar, level and tiles left on top, pile in the middle, seven-slot tray, three helpers at the bottom */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#2f7fc4;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0009;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0009;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+.tools{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:10px;z-index:1;padding:0 8px}
+.tool{border:0;border-radius:999px;background:#fff;color:#1f3346;font:16px/1 'Lilita One',system-ui;padding:11px 15px;cursor:pointer;box-shadow:0 4px 0 #7d9dbd;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.tool b{background:#2f7fe0;color:#fff;border-radius:999px;padding:3px 8px;font-weight:400;font-size:14px}
+.tool:disabled{opacity:.5;cursor:default}
+.tool:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 #7d9dbd}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.toast{position:absolute;left:0;right:0;top:62px;text-align:center;pointer-events:none;z-index:1;padding:0 12px}
+.toast span{display:inline-block;background:#e8452f;border-radius:999px;padding:8px 16px;font:16px/1.2 'Lilita One',system-ui;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s}
+.toast span.on{opacity:1;transform:none}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d2a4ab0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+@media(max-width:420px){.pill{padding:8px 10px;font-size:15px}.tools{gap:8px}.tool{padding:10px 11px;font-size:15px;gap:6px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Tile Trio</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="A pile of picture tiles above a tray with seven slots. Tap a tile that nothing covers to move it to the tray."></canvas>
+  <div class="hud">
+    <span class="pill" id="hLv">Level 1</span>
+    <span class="pill" id="hLeft" role="status">9 tiles</span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+  </div>
+  <div class="toast"><span id="toast"></span></div>
+  <div class="tools">
+    <button class="tool" id="undo">Undo <b id="undoN">3</b></button>
+    <button class="tool" id="shuf">Shuffle <b id="shufN">1</b></button>
+    <button class="tool" id="hint">Hint <b id="hintN">3</b></button>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Three of a kind</h2>
+    <p>Tap a tile that nothing covers and it drops into the tray. Three of the same picture vanish. Clear the whole pile before all seven slots fill up.</p>
+    <button class="play" id="go">Play level 1</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Next level</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+let save={level:1};try{const s=JSON.parse(localStorage.getItem('tg-tiletrio')||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem('tg-tiletrio',JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+let rs=1;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647,ri=n=>(rnd()*n)|0;
+const KN=14,SLOTS=7;
+/* ---------- level generator ----------
+   Positions are in half tiles: a tile is 2 by 2, and layer z starts z half tiles in, so each layer sits across the corners of the one below.
+   Two tiles overlap when they are less than a full tile apart both ways; a tile is covered when a higher one overlaps it. */
+const over=(a,b)=>Math.abs(a.gx-b.gx)<2&&Math.abs(a.gy-b.gy)<2;
+/* Hand out pictures so a winning order exists: walk a legal removal order and fill a pretend tray that never holds more than maxT.
+   bag[k] is how many tiles of picture k are still to place, trayK is what already sits in the tray (used by Shuffle). */
+function deal(pile,bag,trayK,maxT){const cnt=new Array(KN).fill(0);let t=trayK.length;trayK.forEach(k=>cnt[k]++);
+  const left=pile.slice(),sol=[];
+  while(left.length){const free=left.filter(a=>!left.some(o=>o.z>a.z&&over(o,a))),a=free[ri(free.length)];left.splice(left.indexOf(a),1);
+    const two=[],open=[],fresh=[];for(let k=0;k<KN;k++)if(bag[k]>0){const m=cnt[k]%3;if(!m)fresh.push(k);else{open.push(k);if(m===2)two.push(k)}}
+    let pool;if(!open.length||(fresh.length&&t<maxT&&rnd()<.62))pool=fresh;else pool=t>=maxT&&two.length?two:open;
+    const k=pool[ri(pool.length)];a.k=k;bag[k]--;cnt[k]++;t++;if(cnt[k]%3===0)t-=3;sol.push(a.id)}
+  return sol}
+function gen(L,land,tr=0){rs=(L*7919+(land?577:0)+tr*104729)%2147483646+1;for(let i=0;i<4;i++)rnd();
+  const C=land?11:7,R=land?6:8,LZ=L<3?2:L<6?3:L<12?4:5,K=Math.min(KN,2+L),maxT=L<3?2:L<9?3:L<20?4:5,pat=L<3?0:ri(6),salt=rnd()*99;
+  let N=L<2?9:Math.min(108,12+6*(L-1)),cand=[];
+  for(let q=0;q<=10;q++){const c=Math.round(3+(C-3)*q/10),r=Math.round(2+(R-2)*q/10);cand=[];
+    for(let z=0;z<LZ;z++)for(let y=z;y+2<=2*r-z;y+=2)for(let x=z;x+2<=2*c-z;x+=2){const a=Math.abs((x+1-c)/c),b=Math.abs((y+1-r)/r);
+      // the shape of the pile: block, diamond, ring, twin towers, cross, hourglass
+      const inP=[1,a+b<=1.2,Math.max(a,b)>.3,a>.18,Math.min(a,b)<.45,a<=b+.25][pat]?1:0;
+      // the same score for a tile and its mirror image keeps the pile roughly symmetric
+      const n=Math.sin((z*977+y*131+Math.min(x,2*c-2-x))*12.9898+salt)*43758.5453;
+      cand.push({gx:x,gy:y,z,inP,sc:inP+(n-Math.floor(n))*.5+(L<3?z*.6:-z*.1)})}
+    if(cand.filter(t=>t.inP).length>=N*1.15)break}
+  N=Math.min(N,Math.floor(cand.length/3)*3);cand.sort((a,b)=>b.sc-a.sc);
+  const ts=cand.slice(0,N).sort((a,b)=>a.z-b.z||a.gy-b.gy||a.gx-b.gx);
+  ts.forEach((t,i)=>Object.assign(t,{id:i,w:0,k:0,ko:0,si:0,ft:1,cx:0,cy:0,sx:0,sy:0,ss:0,die:0,pop:-1,wob:0,cov:false}));
+  const ids=[...Array(KN).keys()];for(let i=KN-1;i>0;i--){const j=ri(i+1);[ids[i],ids[j]]=[ids[j],ids[i]]}
+  const bag=new Array(KN).fill(0);for(let i=0;i<N/3;i++)bag[ids[i%K]]+=3;
+  const sol=deal(ts,bag,[],maxT);
+  return {tiles:ts,sol,maxT,K}}
+/* ---------- game state ---------- */
+// tile.w: 0 in the pile, 1 in the tray, 2 gone
+let level=save.level,tiles=[],tray=[],hist=[],maxT=3,state='intro',muted=false,tries=0;
+let undoN=3,shufN=1,hintN=3,hintT=null,gid=0,born=0,shufT=0,shake=0,fx=[],rings=[];
+let B={x0:0,y0:0,w:6,h:6,zm:1};
+const live=()=>tray.filter(o=>!o.die),pileN=()=>tiles.reduce((n,t)=>n+(t.w?0:1),0);
+function refresh(){for(const t of tiles)t.cov=!t.w&&tiles.some(o=>!o.w&&o.z>t.z&&over(o,t));hud()}
+function setup(L){level=L;const land=stage.clientWidth>stage.clientHeight*1.05,g=gen(L,land,tries);tiles=g.tiles;maxT=g.maxT;
+  let x0=99,y0=99,x1=0,y1=0,zm=0;for(const t of tiles){x0=Math.min(x0,t.gx);y0=Math.min(y0,t.gy);x1=Math.max(x1,t.gx+2);y1=Math.max(y1,t.gy+2);zm=Math.max(zm,t.z)}
+  B={x0,y0,w:x1-x0,h:y1-y0,zm};tray=[];hist=[];undoN=3;shufN=1;hintN=3;hintT=null;born=0;shufT=0;fx=[];rings=[];refresh()}
+function start(L){setup(L);state='play';$('intro').hidden=true;$('end').hidden=true;hud();if(L===1)toastMsg('Tap three of the same picture.',3.5)}
+function hud(){$('hLv').textContent=`Level ${level}`;const n=pileN();$('hLeft').textContent=`${n} tile${n===1?'':'s'}`;
+  $('undoN').textContent=undoN;$('shufN').textContent=shufN;$('hintN').textContent=hintN;const off=state!=='play';
+  $('undo').disabled=off||!undoN||!hist.length;$('shuf').disabled=off||!shufN||n<2;$('hint').disabled=off||!hintN||!!hintT}
+let toastT=0;function toastMsg(t,d=2.2){$('toast').textContent=t;$('toast').classList.add('on');toastT=d}
+function pick(t){if(state!=='play'||t.w||t.cov)return;hintT=null;
+  t.w=1;t.sx=t.cx;t.sy=t.cy;t.ss=G.s;t.ft=0;
+  let i=-1;tray.forEach((o,n)=>{if(o.k===t.k&&!o.die)i=n});tray.splice(i<0?tray.length:i+1,0,t);hist.push(t);
+  const same=tray.filter(o=>o.k===t.k&&!o.die);
+  if(same.length===3){gid++;same.forEach(o=>{o.die=gid;o.pop=-1});hist=hist.filter(o=>!o.die)}
+  sfx.pick();refresh();const n=live().length;
+  if(!pileN())win();else if(n>=SLOTS)lose();else if(n===SLOTS-1&&same.length<3)toastMsg('One slot left!',1.6)}
+function undo(){if(state!=='play'||!undoN||!hist.length)return;const t=hist.pop();tray.splice(tray.indexOf(t),1);
+  t.w=0;t.sx=t.cx;t.sy=t.cy;t.ss=G.ts;t.ft=0;undoN--;hintT=null;sfx.undo();refresh()}
+function shuffle(){if(state!=='play'||!shufN||pileN()<2)return;const pile=tiles.filter(t=>!t.w),bag=new Array(KN).fill(0);
+  pile.forEach(t=>{bag[t.k]++;t.ko=t.k});deal(pile,bag,live().map(o=>o.k),maxT);shufN--;shufT=RM?0:.42;hintT=null;sfx.shuf();refresh()}
+// the most useful free tile: one that finishes a trio, then one whose trio can be finished from the free tiles
+function hint(){if(state!=='play'||!hintN||hintT)return;const free=tiles.filter(t=>!t.w&&!t.cov),c=new Array(KN).fill(0),f=new Array(KN).fill(0);
+  live().forEach(o=>c[o.k]++);free.forEach(t=>f[t.k]++);let best=null,bs=-1;
+  for(const t of free){const s=c[t.k]===2?100:c[t.k]+f[t.k]>=3?50+c[t.k]*10:c[t.k]*5+f[t.k];if(s>bs){bs=s;best=t}}
+  if(best){hintT=best;hintN--;sfx.hint();hud()}}
+function win(){state='won';toastT=.01;save.level=Math.max(save.level,level+1);persist();tries=0;sfx.win();
+  $('endTitle').textContent=['All tidy!','Pile cleared!','Trio master!'][level%3];$('endTxt').textContent=`Level ${level} done. The next pile is a little bigger.`;
+  $('next').textContent=`Level ${level+1}`;$('next').dataset.go='next';setTimeout(()=>{if(state==='won'){confetti();$('end').hidden=false}},RM?500:1000);hud()}
+function lose(){state='lost';toastT=.01;sfx.lose();shake=.35;const n=pileN();
+  $('endTitle').textContent='Tray is full!';$('endTxt').textContent=`Seven tiles and no trio. ${n} tile${n===1?' was':'s were'} still in the pile.`;
+  $('next').textContent='Try again';$('next').dataset.go='again';setTimeout(()=>{if(state==='lost')$('end').hidden=false},900);hud()}
+$('go').addEventListener('click',()=>{audio();start(level)});
+$('next').addEventListener('click',()=>{if($('next').dataset.go==='next')start(level+1);else{tries++;start(level)}});
+$('reset').addEventListener('click',()=>{if(state!=='intro'){tries++;start(level)}});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('undo').addEventListener('click',()=>{audio();undo()});
+$('shuf').addEventListener('click',()=>{audio();shuffle()});
+$('hint').addEventListener('click',()=>{audio();hint()});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='u')undo();else if(k==='s')shuffle();else if(k==='h')hint()});
+/* ---------- layout and input ---------- */
+let G={s:48,u:24,lift:5,ox:0,oy:0,ts:44,gap:3,tx:0,ty:0,pw:0,ph:0,w:0,h:0};
+function layout(w,h){const top=62,bot=70,gap=3,ts=Math.min(62,(w-42)/7),pw=ts*7+gap*6+16,ph=ts+18,ty=h-bot-ph/2-6;
+  const aw=w-20,ah=ty-ph/2-14-top;
+  const s=Math.max(20,Math.floor(Math.min(78,aw/(B.w/2),ah/(B.h/2+B.zm*.1+.06)))),u=s/2,lift=s*.1;
+  G={s,u,lift,ox:w/2-(B.x0+B.w/2)*u,oy:top+(ah-B.h*u+B.zm*lift)/2-B.y0*u,ts,gap,tx:w/2-pw/2+8+ts/2,ty,pw,ph,w,h}}
+const home=t=>({x:G.ox+(t.gx+1)*G.u,y:G.oy+(t.gy+1)*G.u-t.z*G.lift});
+const slot=i=>({x:G.tx+i*(G.ts+G.gap),y:G.ty});
+const pt=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
+cv.addEventListener('pointerdown',e=>{if(state!=='play')return;audio();const p=pt(e);
+  for(let i=tiles.length-1;i>=0;i--){const t=tiles[i];if(t.w)continue;const q=home(t);
+    if(Math.abs(p.x-q.x)<=G.u&&Math.abs(p.y-q.y)<=G.u){if(t.cov){t.wob=.3;sfx.no()}else pick(t);return}}});
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+const sfx={pick:()=>tone(560,.07,'triangle',.05,820),no:()=>tone(150,.08,'square',.025,110),undo:()=>tone(520,.12,'sine',.06,300),
+  shuf:()=>[330,440,392,523].forEach((f,i)=>tone(f,.07,'triangle',.045,0,i*.05)),hint:()=>[880,1175].forEach((f,i)=>tone(f,.1,'sine',.05,0,i*.08)),
+  trio:()=>[784,988,1319].forEach((f,i)=>tone(f,.12,'sine',.06,0,i*.055)),lose:()=>tone(260,.5,'sawtooth',.05,70),
+  win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.16,'square',.05,0,i*.09))};
+/* ---------- tile pictures ----------
+   Each picture is drawn in a box from -10 to 10. F fills a path, S strokes one, E is an ellipse path. */
+const F=(g,c,d)=>{g.fillStyle=c;g.fill(new Path2D(d))},S=(g,c,w,d)=>{g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(d))};
+const E=(x,y,rx,ry=rx)=>`M${x-rx} ${y}a${rx} ${ry} 0 1 0 ${2*rx} 0a${rx} ${ry} 0 1 0 ${-2*rx} 0`;
+const INK='#27324a',ORA='#f08a24';
+const ICON=[
+  g=>{F(g,'#e8452f','M-6 -4Q-6 -9.5 -1 -9.5Q4 -9.5 4 -4V3.5H-6ZM3 -2.5Q8.5 -5 8.8 -1Q9 2.5 3 3Z');F(g,'#a82a1c','M-7 3H5V7.5Q5 9 3.5 9H-5.5Q-7 9 -7 7.5Z');F(g,'#fff',E(-1,-3.4,1.7))},// mitten
+  g=>{for(let i=0;i<6;i++){S(g,'#2f8fe0',1.7,'M0 0V-9.2M0 -5.4L-2.9 -8M0 -5.4L2.9 -8');g.rotate(Math.PI/3)}F(g,'#2f8fe0',E(0,0,1.6))},// snowflake
+  g=>{F(g,'#8a5330','M-1.8 6H1.8V9.6H-1.8Z');F(g,'#27a862','M0 -9.6L5 -3.5H2.6L6.6 1.5H3.6L8.2 6.6H-8.2L-3.6 1.5H-6.6L-2.6 -3.5H-5Z')},// pine tree
+  g=>{S(g,'#b9a58a',1.2,'M-3.4 -6.4q-1.6 -1.6 0 -3.2M.6 -6.4q-1.6 -1.6 0 -3.2');S(g,ORA,1.9,'M4.6 -1.6Q9.4 -1.6 9.4 1.6Q9.4 4.8 4.6 4.8');F(g,ORA,'M-7.4 -4H4.6V4Q4.6 8.4 .6 8.4H-3.4Q-7.4 8.4 -7.4 4Z');F(g,'#6b3a1e',E(-1.4,-4,6,1.5));F(g,'#fff7',E(-4.6,1.5,.9,2.6))},// cocoa mug
+  g=>{const b=E(0,4,5.6),h=E(0,-3.6,3.7);F(g,'#fff',b);S(g,'#6f9cc4',1,b);F(g,'#fff',h);S(g,'#6f9cc4',1,h);F(g,INK,'M-4.4 -6.8H4.4V-5.5H-4.4ZM-2.7 -10H2.7V-6.8H-2.7Z'+E(-1.3,-3.9,.6)+E(1.3,-3.9,.6)+E(0,2.4,.7)+E(0,5.2,.7));F(g,ORA,'M0 -3L3.6 -2.2L0 -1.5Z')},// snowman
+  g=>{S(g,'#f5b21f',1.4,E(0,-8.6,1.2));F(g,'#f5b21f','M0 -8Q6 -8 6 0Q6 4 8.6 6.2H-8.6Q-6 4 -6 0Q-6 -8 0 -8Z');F(g,'#c98512',E(0,7.7,1.9));S(g,'#c98512',1.3,'M-6.5 3H6.5');S(g,'#fff9',1.2,'M-3 -5Q-4 -3 -4 0')},// bell
+  g=>{let d='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?4.3:9.4;d+=(i?'L':'M')+(Math.cos(a)*r).toFixed(2)+' '+(Math.sin(a)*r+.6).toFixed(2)}d+='Z';F(g,'#9a5be8',d);S(g,'#9a5be8',1.4,d);F(g,'#fff6',E(-1.6,-1.6,1.3))},// star
+  g=>{const d='M3.6 8.4V-3.4A4.2 4.2 0 0 0 -4.8 -3.4V-1.4';S(g,'#b32418',5.6,d);S(g,'#fff',4,d);g.lineCap='butt';g.setLineDash([2.3,2.7]);S(g,'#e8452f',4,d);g.setLineDash([]);g.lineCap='round'},// candy cane
+  g=>{F(g,INK,E(0,1,6.6,8.4));F(g,'#fff',E(0,3,4.3,5.8)+E(-2.3,-3.4,1.6)+E(2.3,-3.4,1.6));F(g,INK,E(-2.1,-3.3,.75)+E(2.1,-3.3,.75));F(g,ORA,'M-1.7 -1.7H1.7L0 .9Z'+E(-2.9,9,2.1,.9)+E(2.9,9,2.1,.9))},// penguin
+  g=>{F(g,'#19b3a6','M-7.5 -2H7.5V8.6H-7.5Z');F(g,'#12968b','M-8.6 -5H8.6V-1.4H-8.6Z');F(g,'#ff5fa2','M-1.6 -5H1.6V8.6H-1.6ZM0 -5Q-6.5 -11 -7 -6.5Q-6.5 -4.2 0 -5Q6.5 -11 7 -6.5Q6.5 -4.2 0 -5Z')},// gift
+  g=>{S(g,'#7f8da1',1.6,'M-7.5 8.6H6.5Q9.3 8.6 9.3 6.4M-4 5V8.6M5 5V8.6');F(g,'#4a56c9','M-6 -8.5H-.5V-2.5Q-.5 -.5 2.5 0Q8 1 8 5H-6Z');F(g,'#fff','M-6.8 -9.6H.3V-7H-6.8Z');S(g,'#4a56c9',.8,'M-6.8 -9.6H.3V-7H-6.8Z');S(g,'#fff',1,'M-2.8 -5.2H-.6M-2.8 -3.2H-.4')},// ice skate
+  g=>{S(g,'#7a4a2b',1.6,'M0 -7.5Q.3 -9.3 2.2 -9.8');F(g,'#d08a45','M-6 -1.5H6Q6 5.5 0 9.6Q-6 5.5 -6 -1.5Z');F(g,'#7a4a2b','M-7.4 -1Q-7.4 -7.5 0 -7.5Q7.4 -7.5 7.4 -1Z');S(g,'#fff7',1.2,'M-3 2Q-3 4.5 -1.5 6')},// acorn
+  g=>{F(g,'#ff5f8f','M0 8.6C-12 0 -8.5 -8.5 -4 -8Q-1.2 -7.6 0 -4.6Q1.2 -7.6 4 -8C8.5 -8.5 12 0 0 8.6Z');F(g,'#fff9',E(-4,-4.2,1.3))},// heart
+  g=>{const l='M0 -1Q-5 -2 -6.5 1Q-5.5 2.5 -8.6 5.5Q-5 6 -4.5 9.2Q-1.5 5 0 -1Z';F(g,'#1c8a52',l);g.scale(-1,1);F(g,'#1c8a52',l);g.scale(-1,1);F(g,'#e8452f',E(-2.4,-5,2.5)+E(2.4,-5,2.5)+E(0,-1.4,2.5));F(g,'#fff9',E(-3.2,-5.8,.7)+E(1.6,-5.8,.7)+E(-.8,-2.2,.7))}// holly
+];
+const PC=['#e8452f','#2f8fe0','#27a862',ORA,'#ffffff','#f5b21f','#9a5be8','#e8452f',INK,'#19b3a6','#4a56c9','#d08a45','#ff5f8f','#1c8a52'];
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+// one tile in a box of side s around 0,0: soft shadow, darker bottom edge, cream face, picture
+function tileArt(g,s,k,dim,dpr){const w=s*.95,d=s*.1,r=s*.17,x=-w/2,y=-w/2;
+  g.save();g.shadowColor='#0b2a4a55';g.shadowBlur=s*.09*dpr;g.shadowOffsetY=s*.04*dpr;g.fillStyle='#c79a5f';rr(g,x,y,w,w,r);g.fill();g.restore();
+  const gr=g.createLinearGradient(0,y,0,y+w-d);gr.addColorStop(0,'#fffbf0');gr.addColorStop(1,'#f7e8c8');g.fillStyle=gr;rr(g,x,y,w,w-d,r);g.fill();
+  g.strokeStyle='#e6cfa3';g.lineWidth=Math.max(1,s*.025);rr(g,x+s*.04,y+s*.04,w-s*.08,w-d-s*.08,r*.8);g.stroke();
+  g.save();g.translate(0,-d/2);g.scale(s*.031,s*.031);g.lineCap=g.lineJoin='round';ICON[k](g);g.restore();
+  if(dim){g.fillStyle='#1d2c5582';rr(g,x,y,w,w,r);g.fill()}}
+let SP={s:0,d:0,img:[]};
+function sprites(s,dpr){if(SP.s===s&&SP.d===dpr)return;SP={s,d:dpr,img:[]};
+  for(let k=0;k<KN;k++)for(let v=0;v<2;v++){const c=document.createElement('canvas');c.width=c.height=Math.ceil(s*1.28*dpr);const g=c.getContext('2d');g.scale(dpr,dpr);g.translate(s*.64,s*.64);tileArt(g,s,k,v,dpr);SP.img.push(c)}}
+function drawTile(k,x,y,size,dim,sx=1,sy=sx){const W=size*1.28;cx.drawImage(SP.img[k*2+(dim?1:0)],x-W*sx/2,y-W*sy/2,W*sx,W*sy)}
+/* ---------- effects ---------- */
+function burst(x,y,c,n){for(let k=0;k<n;k++){const a=Math.random()*6.28,s=50+Math.random()*170;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-90,t:0,d:.45+Math.random()*.35,c:k%3?c:'#fff',r:2.5+Math.random()*3.5})}}
+function confetti(){if(RM)return;for(let k=0;k<110;k++){const a=-Math.PI/2+(Math.random()-.5)*2.3,s=260+Math.random()*380;fx.push({x:G.w/2,y:G.h*.55,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,d:1.9,c:PC[k%PC.length],r:3+Math.random()*3,sq:1})}}
+const flakes=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2.2,s:.012+Math.random()*.03,d:Math.random()*6}));
+function update(dt){born+=dt;
+  for(const o of tiles){if(o.ft<1)o.ft=Math.min(1,o.ft+dt/(RM?.1:.26));if(o.wob>0)o.wob=Math.max(0,o.wob-dt)}
+  // a trio pops once its three tiles have all landed
+  const gs={};for(const o of tray)if(o.die)(gs[o.die]=gs[o.die]||[]).push(o);
+  for(const id in gs){const g=gs[id];if(g.some(o=>o.ft<1))continue;
+    if(g[0].pop<0){g.forEach(o=>{o.pop=0;burst(o.cx,o.cy,PC[o.k],9)});rings.push({x:g[1].cx,y:g[1].cy,t:0});sfx.trio()}
+    else{g.forEach(o=>o.pop+=dt/(RM?.1:.22));if(g[0].pop>=1){g.forEach(o=>o.w=2);tray=tray.filter(o=>o.w===1)}}}
+  shufT=Math.max(0,shufT-dt);shake=Math.max(0,shake-dt);
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}}
+const back=k=>{const c=1.7;k=Math.min(1,Math.max(0,k))-1;return 1+(c+1)*k*k*k+c*k*k};
+function draw(dt,t){
+  const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);const dark=isDark();
+  layout(w,h);sprites(Math.max(G.s,Math.ceil(G.ts)),dpr);update(dt);const {s,ts}=G;
+  // sky, glow behind the pile, falling snow, snow hills
+  let g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#1f3f73':'#63b6e8');g.addColorStop(1,dark?'#0f1f3d':'#2f7fc4');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  const gy=G.oy+(B.y0+B.h/2)*G.u;g=cx.createRadialGradient(w/2,gy,s,w/2,gy,Math.max(w,h)*.55);g.addColorStop(0,dark?'#ffffff1c':'#ffffff4d');g.addColorStop(1,'#fff0');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  cx.fillStyle='#fff';for(const f of flakes){if(!RM)f.y=(f.y+f.s*dt)%1;cx.globalAlpha=.3;cx.beginPath();cx.arc(((f.x+Math.sin(t*.4+f.d)*.01+1)%1)*w,f.y*h,f.r,0,7);cx.fill()}cx.globalAlpha=1;
+  cx.fillStyle=dark?'#223c69':'#a9d6f3';cx.beginPath();cx.ellipse(w*.78,h+20,w*.7,120,0,0,7);cx.fill();
+  cx.fillStyle=dark?'#2b4879':'#c4e4f8';cx.beginPath();cx.ellipse(w*.2,h+30,w*.65,118,0,0,7);cx.fill();
+  cx.save();if(shake>0&&!RM)cx.translate((Math.random()-.5)*shake*20,(Math.random()-.5)*shake*20);
+  // tray: wooden board with seven slots, edge turns red when nearly full
+  const n=live().length,px=w/2-G.pw/2,py=G.ty-G.ph/2;
+  cx.fillStyle='#0b2a4a40';rr(cx,px+2,py+9,G.pw,G.ph,16);cx.fill();cx.fillStyle='#8a5330';rr(cx,px,py+5,G.pw,G.ph,16);cx.fill();
+  cx.fillStyle='#c98a55';rr(cx,px,py,G.pw,G.ph,16);cx.fill();
+  if(n>=SLOTS-2&&state!=='won'){cx.strokeStyle=`rgba(232,69,47,${RM?.9:.6+.4*Math.sin(t*8)})`;cx.lineWidth=3;rr(cx,px+1.5,py+1.5,G.pw-3,G.ph-3,15);cx.stroke()}
+  for(let i=0;i<SLOTS;i++){const p=slot(i);cx.fillStyle='#a56c3d';rr(cx,p.x-ts/2+1,p.y-ts/2+1,ts-2,ts-2,ts*.17);cx.fill();cx.fillStyle='#b67a48';rr(cx,p.x-ts/2+1,p.y-ts/2+4,ts-2,ts-5,ts*.17);cx.fill()}
+  // pile, low layers first
+  const fl=[],flip=shufT>0?1-shufT/.42:1;
+  for(const o of tiles){if(o.w)continue;const p=home(o);if(o.ft<1){fl.push(o);continue}
+    o.cx=p.x;o.cy=p.y;let x=p.x,y=p.y,sc=RM?1:back((born-o.z*.13-o.gy*.012)/.25),sx=sc;if(sc<=0)continue;
+    if(o.wob>0&&!RM)x+=Math.sin(o.wob*50)*o.wob*10;
+    if(flip<1)sx=sc*Math.max(.04,Math.abs(Math.cos(flip*Math.PI)));
+    o.cx=x;o.cy=y;
+    if(o===hintT){const pu=RM?0:Math.sin(t*7)*.04;sc*=1.04+pu;sx=sc;cx.fillStyle='#ffc23d';rr(cx,x-s*.56,y-s*.56,s*1.12,s*1.12,s*.22);cx.fill()}
+    drawTile(flip<.5?o.ko:o.k,x,y,s,o.cov,sx,sc)}
+  // tray tiles slide to their slots; a trio swells and shrinks away, and the rest close the gap as it goes
+  let si=0;for(const o of tray)if(o.pop<0)o.si=si++;
+  tray.forEach(o=>{const p=slot(o.si);if(o.ft<1){fl.push(o);return}
+    o.cx+=(p.x-o.cx)*Math.min(1,dt*20);o.cy=p.y;let sc=1;if(o.pop>0){sc=o.pop<.35?1+o.pop*.7:Math.max(0,(1-o.pop)/.65*1.245);cx.globalAlpha=Math.min(1,(1-o.pop)*2.5)}
+    if(sc>0)drawTile(o.k,o.cx,o.cy-3,ts,false,sc);cx.globalAlpha=1});
+  // tiles in the air
+  for(const o of fl){const p=o.w?slot(o.si):home(o),k=o.ft,e=k*k*(3-2*k);if(o.w)p.y-=3;
+    o.cx=o.sx+(p.x-o.sx)*e;o.cy=o.sy+(p.y-o.sy)*e-Math.sin(k*Math.PI)*s*.35;
+    drawTile(o.k,o.cx,o.cy,o.ss+((o.w?ts:s)-o.ss)*e,false,1+Math.sin(k*Math.PI)*.12)}
+  // rings and particles
+  cx.lineWidth=4;for(const q of rings){q.t+=dt/.4;cx.globalAlpha=Math.max(0,1-q.t);cx.strokeStyle='#fff';cx.beginPath();cx.ellipse(q.x,q.y,ts*(.6+q.t*1.6),ts*(.5+q.t*.5),0,0,7);cx.stroke()}
+  rings=rings.filter(q=>q.t<1);
+  for(const q of fx){q.t+=dt;const a=Math.max(0,1-q.t/q.d);cx.globalAlpha=a;q.vy+=(q.sq?620:420)*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;cx.fillStyle=q.c;
+    if(q.sq){cx.save();cx.translate(q.x,q.y);cx.rotate(q.t*8);cx.fillRect(-q.r,-q.r/2,q.r*2,q.r);cx.restore()}else{cx.beginPath();cx.arc(q.x,q.y,q.r,0,7);cx.fill()}}
+  fx=fx.filter(q=>q.t<q.d);cx.globalAlpha=1;cx.restore()}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(dt,now/1000);requestAnimationFrame(loop)}
+$('go').textContent=`Play level ${level}`;setup(level);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
