@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Snip Drop | [`games/snip-drop/`](games/snip-drop/) | Rope-cutting physics puzzle: swipe across ropes to drop a gingerbread cookie into a penguin's mouth, collecting snowflakes on the way. Bubbles, puffers, icicle spikes and pegs that attach new ropes. Fifteen hand-made levels, each checked solvable. 2D canvas. |
 | Hail Guard | [`games/hail-guard/`](games/hail-guard/) | Draw-to-save puzzle: draw one ink-limited line, then it freezes and an eight-second hailstorm falls; pellets bounce off it and the ground. Three hits on the snowman lose. Eight hand-made levels with ledges, moving clouds and wind, then endless generated ones; stars for ink left. 2D canvas. |
 | Crowd Gates | [`games/crowd-gates/`](games/crowd-gates/) | Crowd runner: steer a running crowd down a snowy road through number gates (+, x, -, /), dodge snowballs and ice saws, then fight an enemy crowd or a frost brute one for one and climb the bonus steps. Endless levels. Pseudo-3D on 2D canvas. |
 | Bolt Jam | [`games/bolt-jam/`](games/bolt-jam/) | Screw-pin puzzle: tap free bolts to unscrew them into boxes of their colour; full boxes slide away. Covered bolts are blocked, spare bolts wait in a five-slot tray and a full tray loses. Plates fall when their last bolt is out. Generated levels that are always solvable. 2D canvas. |
