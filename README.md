@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Ice Blocks | [`games/ice-blocks/`](games/ice-blocks/) | Block puzzle: drag three ice pieces at a time onto an 8x8 board; full rows and columns shatter, several at once and back-to-back clears score more. No timer or gravity; it ends when nothing fits. Drag, or pick a piece and tap the board. 2D canvas. |
 | Snow Claim | [`games/snow-claim/`](games/snow-claim/) | Territory capture arena: steer a snowplough that never stops; leave your ice to draw a trail and close the loop to claim everything inside. Cross a rival's open trail to knock them out, and keep them off yours. Five AI rivals, 90-second rounds, early win at 40% of the arena. 2D canvas. |
 | Tile Trio | [`games/tile-trio/`](games/tile-trio/) | Triple tile match: tap uncovered picture tiles off a layered pile into a seven-slot tray; three of a kind vanish. Clear the pile before the tray fills. Endless generated levels built around a known winning order, with undo, shuffle and hint. 2D canvas. |
 | Park It | [`games/park-it/`](games/park-it/) | Draw-the-path parking puzzle: drag a line from each car to the bay of its colour; when every car has a path they all drive at once. Lines may cross but cars must not meet, so one has to take the long way. Snowmen, cones and trees block paths, and a snowplough patrols from level 6. Endless generated levels. 2D canvas. |
