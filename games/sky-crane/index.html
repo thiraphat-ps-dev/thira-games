@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sky Crane</title>
+<meta name="claude:search" content="Sky Crane is a tower building game from Thira Games, styled after mobile game ads. A crane swings each new floor on a rope; tap to let go and it falls with the swing. Land it on top of the tower: a perfect drop snaps into place and brings more residents, a sloppy one leaves the tower off centre so it sways more, and a miss costs one of three lives. The swing gets wider and faster as the tower grows. Endless, with a best height and population.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheerful site foreman, short calls like "Perfect!" and "Steady..."
+   IDEA: timing one tap against a swinging load to build the tallest tower in town
+   PICTURE: a winter city at dusk, a crane rope from the sky, chunky apartment floors stacking up
+   COLOUR and TYPE: dusk blue sky, brick, teal and cream floors with warm windows, crane yellow; Lilita One + Nunito
+   LAYOUT: slim brand bar, floors, residents and lives on top, the tower centred, the camera rising with it */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#5d7fb8;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0008;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:var(--gold);font-weight:400}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0008;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730a0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+@media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Sky Crane</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="A crane swings a building floor. Tap or press space to drop it onto the tower."></canvas>
+  <div class="hud">
+    <span class="pill"><b>Floors</b> <span id="hF">0</span></span>
+    <span class="pill"><b>Residents</b> <span id="hP">0</span></span>
+    <span class="sp"></span>
+    <span class="pill" id="hL" aria-label="Lives">♥♥♥</span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Build it to the clouds</h2>
+    <p>The crane swings each floor. Tap to drop it on the tower. Perfect drops bring more residents. Three misses and the site closes.</p>
+    <button class="play" id="go">Start building</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Build again</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+const KEY='tg-skycrane';let save={best:0,bestPop:0};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+// floor styles: wall, trim, window frame
+const STY=[['#c8553d','#8f3426','#f3e3c3'],['#2f9e9a','#1d6b68','#e8f4f2'],['#e9c46a','#b08a2e','#fff6dc'],['#6c7fd1','#46559c','#eef0ff'],['#e07a9a','#a24f69','#fff0f4']];
+let state='intro',tower=[],load=null,falling=[],fx=[],texts=[],floors=0,pop=0,lives=3,combo=0,t=0,cam=0,camT=0,sway=0,swayV=0,shake=0,muted=false,W=120,H=70,ground=0,endT=0;
+const G=2200;
+function size(){const w=stage.clientWidth;W=Math.round(Math.max(92,Math.min(150,w*.3)));H=Math.round(W*.58)}
+function start(){size();tower=[{x:0,s:-1}];falling=[];fx=[];texts=[];floors=0;pop=0;lives=3;combo=0;t=0;cam=0;camT=0;sway=0;swayV=0;newLoad();state='play';$('intro').hidden=true;$('end').hidden=true;hud()}
+function hud(){$('hF').textContent=floors;$('hP').textContent=pop;$('hL').textContent='♥'.repeat(lives)+'♡'.repeat(3-lives)}
+function newLoad(){load={s:(floors+Math.floor(Math.random()*2))%STY.length,ph:Math.random()*6.283,in:0}}
+// swing grows with height
+const om=()=>Math.min(3.1,1.7+floors*.035),rope=()=>Math.max(170,stage.clientHeight*.26);
+// world: x=0 is tower centre, y up from ground; screen y = ground - (y - cam)
+const topY=()=>tower.length*H;
+const topX=()=>tower[tower.length-1].x+swayAt(tower.length);
+const swayAt=i=>sway*Math.pow(i/Math.max(1,tower.length),1.4);
+// the rope hangs from just above the screen; y is the hook, the floor hangs below it
+function hook(){const p=t*om()+load.ph,A=W*Math.min(1.5,.95+floors*.015),R=rope(),x=A*Math.sin(p),a=Math.asin(Math.max(-.9,Math.min(.9,x/R))),pivY=cam+ground+10;
+  return {x,y:pivY-Math.sqrt(Math.max(0,R*R-x*x)),a,vx:A*om()*Math.cos(p)*.75}}
+function drop(){if(state!=='play'||!load||load.in<1)return;const h=hook();falling.push({x:h.x,y:h.y-H,vx:h.vx,vy:0,rot:h.a*.5,s:load.s,done:false});load=null;tone(300,.08,'triangle',.05,200);setTimeout(()=>{if(state==='play')newLoad()},450)}
+function land(b){const tx=topX(),off=b.x-tx;
+  if(Math.abs(off)>W*.72){b.miss=true;b.vx+=Math.sign(off||1)*120;lives--;combo=0;hud();say('Missed!','#ff8a7a');tone(180,.3,'sawtooth',.05,80);shake=.3;if(lives<=0)finish();return}
+  b.done=true;let x=b.x-swayAt(tower.length+1);let perfect=Math.abs(off)<W*.07;
+  if(perfect){x=tower[tower.length-1].x;combo++}else combo=0;
+  tower.push({x,s:b.s});floors++;
+  const gain=perfect?2+Math.min(combo,5):Math.abs(off)<W*.3?2:1;pop+=gain*3;
+  swayV+=off*.9;shake=.12;
+  if(perfect){say(combo>1?`Perfect ×${combo}`:'Perfect!','#ffe07a');for(let k=0;k<(RM?4:14);k++)fx.push({x:tx+(Math.random()-.5)*W,y:topY(),vx:(Math.random()-.5)*160,vy:Math.random()*220,t:0,d:.7,c:'#ffe07a'});[660,880,1100].slice(0,1+Math.min(2,combo-1)).forEach((f,i)=>tone(f,.12,'sine',.06,0,i*.06))}
+  else{say(Math.abs(off)>W*.45?'Steady...':'+'+gain*3,'#fff');tone(140,.15,'sine',.09,90)}
+  texts.push({x:b.x,y:topY(),s:'+'+gain*3,t:0});
+  // a tower leaning too far tips over
+  const lean=tower.slice(1).reduce((a,q)=>a+q.x,0)/Math.max(1,tower.length-1);
+  if(Math.abs(lean)>W*.5){say('It tipped over!','#ff8a7a');lives=0;hud();finish()}
+  camT=Math.max(0,topY()-stage.clientHeight*.31);hud()}
+let sayT=0,sayS='',sayC='#fff';function say(s,c){sayS=s;sayC=c;sayT=1.1}
+function finish(){if(state!=='play')return;state='over';endT=1.2;const best=floors>save.best;save.best=Math.max(save.best,floors);save.bestPop=Math.max(save.bestPop,pop);persist();
+  $('endTitle').textContent=best&&floors>0?'New record!':'Site closed';$('endTxt').textContent=`${floors} floors, ${pop} residents. Best: ${save.best} floors.`;tone(240,.6,'sawtooth',.05,70)}
+cv.addEventListener('pointerdown',e=>{audio();drop()});
+addEventListener('keydown',e=>{if(e.code==='Space'||e.key==='Enter'){if(state==='play'){e.preventDefault();audio();drop()}}});
+$('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),tt=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,tt);if(f2)o.frequency.exponentialRampToValueAtTime(f2,tt+d);g.gain.setValueAtTime(v,tt);g.gain.exponentialRampToValueAtTime(.0001,tt+d);o.connect(g).connect(ac.destination);o.start(tt);o.stop(tt+d)}
+function update(dt){t+=dt;if(load)load.in=Math.min(1,load.in+dt*3);
+  // tower sway is a damped spring, livelier when the tower is tall
+  const k=6/(1+floors*.04);swayV+=(-sway*k-swayV*.35)*dt*4;sway+=swayV*dt;if(!RM)sway+=Math.sin(t*1.1)*Math.min(14,floors*.35)*dt;
+  cam+=(camT-cam)*Math.min(1,dt*3);shake=Math.max(0,shake-dt);sayT-=dt;
+  for(const b of falling){if(b.done)continue;b.vy-=G*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot*=Math.pow(.02,dt);if(b.miss)b.rot+=b.vx*.0004;
+    if(!b.miss&&b.y<=topY()){b.y=topY();land(b)}}
+  falling=falling.filter(b=>!b.done&&b.y>cam-stage.clientHeight);
+  for(const q of fx){q.t+=dt;q.vy-=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}fx=fx.filter(q=>q.t<q.d);
+  for(const q of texts)q.t+=dt;texts=texts.filter(q=>q.t<1);
+  if(state==='over'&&endT>0){endT-=dt;if(endT<=0)$('end').hidden=false}}
+/* ---------- drawing ---------- */
+const flakes=Array.from({length:60},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2,s:.02+Math.random()*.04}));
+const skyline=Array.from({length:14},(_,i)=>({x:i/13,w:.05+Math.random()*.07,h:.18+Math.random()*.32}));
+function floorBox(x,y,s,a=1,rot=0){const [wall,trim,win]=STY[s];cx.save();cx.globalAlpha=a;cx.translate(x,y);cx.rotate(rot);
+  const w=W,h=H,lit=isDark()||floors>12;
+  cx.fillStyle=trim;cx.fillRect(-w/2-3,-h,w+6,h*.14);cx.fillStyle=wall;cx.fillRect(-w/2,-h*.86,w,h*.86);
+  cx.fillStyle='#00000022';cx.fillRect(w/2-w*.08,-h*.86,w*.08,h*.86);
+  for(let k=0;k<3;k++){const wx=-w/2+w*(.12+k*.28),wy=-h*.68,ww=w*.2,wh=h*.48;cx.fillStyle=win;cx.fillRect(wx-2,wy-2,ww+4,wh+4);cx.fillStyle=lit?'#ffd36e':'#9ec9ef';cx.fillRect(wx,wy,ww,wh);cx.fillStyle='#ffffff55';cx.fillRect(wx,wy,ww*.35,wh);cx.fillStyle=win;cx.fillRect(wx+ww/2-1,wy,2,wh)}
+  cx.restore()}
+function lobby(x,y){const w=W*1.15,h=H;cx.fillStyle='#5a6476';cx.fillRect(x-w/2,y-h,w,h);cx.fillStyle='#3b4252';cx.fillRect(x-w/2-6,y-h,w+12,h*.16);
+  cx.fillStyle='#ffd36e';cx.fillRect(x-w*.12,y-h*.62,w*.24,h*.62);cx.fillStyle='#3b4252';cx.fillRect(x-1,y-h*.62,2,h*.62);
+  cx.fillStyle='#9ec9ef';cx.fillRect(x-w*.42,y-h*.6,w*.2,h*.35);cx.fillRect(x+w*.22,y-h*.6,w*.2,h*.35)}
+function draw(){
+  const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);ground=h*.86;const dark=isDark(),hi=Math.min(1,cam/3000);
+  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0b1430':`hsl(${215+hi*20},${50}%,${48-hi*25}%)`);g.addColorStop(1,dark?'#283a66':`hsl(${205},55%,${78-hi*20}%)`);cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  // far skyline drifts slower than the tower
+  const sy=ground+cam*.25;cx.fillStyle=dark?'#1c2747':'#8ea6cf';for(const b of skyline){const bh=b.h*h;cx.fillRect(b.x*w-b.w*w/2,sy-bh,b.w*w,bh+h)}
+  cx.fillStyle='#fff';for(const f of flakes){f.y=(f.y+f.s*(RM?0:1)/60)%1;cx.globalAlpha=.5;cx.beginPath();cx.arc(f.x*w,f.y*h,f.r,0,7);cx.fill()}cx.globalAlpha=1;
+  cx.save();if(shake>0&&!RM)cx.translate((Math.random()-.5)*shake*20,(Math.random()-.5)*shake*14);
+  const X=x=>w/2+x,Y=y=>ground-(y-cam);
+  // ground
+  cx.fillStyle=dark?'#cfd8ea':'#f4f8ff';cx.fillRect(0,Y(0),w,h);cx.fillStyle='#8b6b4a';cx.fillRect(0,Y(0)+10,w,h);cx.fillStyle=dark?'#cfd8ea':'#f4f8ff';cx.fillRect(0,Y(0),w,12);
+  // tower
+  lobby(X(swayAt(0)),Y(0));
+  for(let i=1;i<tower.length;i++){const q=tower[i];floorBox(X(q.x+swayAt(i)),Y(i*H),q.s)}
+  // crane rope and the hanging floor
+  if(state!=='intro'){const hk=load?hook():null,R=rope(),pivX=X(0);
+    if(hk){const lx=X(hk.x),ly=Y(hk.y);cx.strokeStyle='#222';cx.lineWidth=3;cx.beginPath();cx.moveTo(pivX,-10);cx.lineTo(lx,ly-6);cx.stroke();
+      cx.fillStyle='#f2b134';cx.fillRect(lx-9,ly-10,18,10);cx.strokeStyle='#555';cx.lineWidth=2;cx.beginPath();cx.moveTo(lx-W*.4,ly);cx.lineTo(lx,ly-8);cx.lineTo(lx+W*.4,ly);cx.stroke();
+      floorBox(lx,ly+H+(1-load.in)*-40,load.s,load.in,hk.a*.5)}
+    else{cx.strokeStyle='#222';cx.lineWidth=3;cx.beginPath();cx.moveTo(pivX,-10);cx.lineTo(pivX,40);cx.stroke()}}
+  for(const b of falling)floorBox(X(b.x),Y(b.y),b.s,1,b.rot);
+  for(const q of fx){cx.globalAlpha=1-q.t/q.d;cx.fillStyle=q.c;cx.fillRect(X(q.x)-3,Y(q.y)-3,6,6)}cx.globalAlpha=1;
+  cx.font=`22px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
+  for(const q of texts){cx.globalAlpha=1-q.t;cx.lineWidth=5;cx.strokeStyle='#1f3346';cx.strokeText(q.s,X(q.x)+W*.7,Y(q.y)-q.t*40);cx.fillStyle='#ffe07a';cx.fillText(q.s,X(q.x)+W*.7,Y(q.y)-q.t*40)}cx.globalAlpha=1;
+  cx.restore();
+  if(sayT>0){cx.globalAlpha=Math.min(1,sayT*3);cx.font=`${Math.min(44,w*.1)}px 'Lilita One',system-ui`;cx.textAlign='center';cx.lineWidth=8;cx.strokeStyle='#1f3346';cx.strokeText(sayS,w/2,h*.3);cx.fillStyle=sayC;cx.fillText(sayS,w/2,h*.3);cx.globalAlpha=1}
+  // height meter
+  if(state!=='intro'){cx.font="15px 'Lilita One',system-ui";cx.textAlign='left';cx.fillStyle='#ffffffcc';cx.fillText(`Best ${save.best}`,12,h-16)}
+}
+size();
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state!=='intro')update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
