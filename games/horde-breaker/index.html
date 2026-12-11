@@ -747,7 +747,8 @@ let rollR=(b=0)=>{const q=Math.random()-b;return q<.02?3:q<.12?2:q<.4?1:0},mkLoo
 function addLoot(it){if(save.inv.length>=30){save.coins+=RAR[it.r][2];return false}save.inv.push(it);return true}
 let runLoot=[],crateMsg='';
 /* ---------- stage crawl, part 1 of 2: stages, sets, the item model and its API (the run flow is part 2, just above the first buildLevel call) ----------
-   STAGES: the lobby picks one; each is an expedition of 3 maps (2 route maps, then the boss map). lv = monster and item level on Normal.
+   STAGES: the 8 maps the lobby picks from; each is one survival run (part 2). lv = monster and item level on Normal. A map opens by surviving 10:00 on the one before (save.sv),
+   Hard and Nightmare by winning the tier below there. The old arena generator (genLevel's own branch, the objectives) only builds the lobby backdrop now.
    Items stay plain objects in save.inv / save.eq. Old gear {s,r,v} still works. New optional fields: lv (item level), af [[stat,value],...],
    set (a SETS id), u (a UNQ id: boss item or named gun effect). A gun is {s:'gun',g:<GUN id>,r,lv,dm,rt,af,set?,u?} and is worn in save.eq.w1 / w2.
    Slots: w1 w2 vest boots charm relic. Rarity 4 ('Boss') is only made by boss chests. */
@@ -878,21 +879,21 @@ function gearLook(prev){if(save.hgl||!save.eq)return null;const e=save.eq,o={},h
 let EQX={u:{},set:{},dodge:0,armor:0,regen:0,elite:0,dash:0,gi:null},RS=null,exStage=0,exSeed=0;
 const exLive=()=>{try{return state!=='menu'&&!!RS}catch(e){return false}},r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,pick=l=>l[(Math.random()*l.length)|0],lvK=lv=>1+.04*((lv||1)-1);
 /* ---- stage API (for the lobby UI): stageList(), stagePick(id,tier), stageCur() ---- */
-const stgOf=id=>STAGES.find(s=>s.id===id),stgOpen=(s,t=0)=>(!s.req||!!save.stg[s.req])&&(t===0||(!!save.stg[s.id]&&save.stg[s.id].t>=t-1));
-/* the stage and tier that #go starts: the picked one, else the first open one that is not cleared yet (all Normal, then Hard, then Nightmare) */
+const stgOf=id=>STAGES.find(s=>s.id===id),svOf=id=>save.sv&&save.sv[id],stgOpen=(s,t=0)=>{const i=STAGES.indexOf(s),p=i>0&&svOf(STAGES[i-1].id),e=svOf(s.id);return (i<=0||!!(p&&p.t10))&&(t===0||!!e&&e.w>=t-1)};
+/* the map and tier that #go starts: the picked one, else the first open one not won yet (all Normal, then Hard, then Nightmare) */
 function stageCur(){const p=save.pk,s=p&&stgOf(p.id);let S=null,t=0;if(s&&stgOpen(s,p.t)){S=s;t=p.t}
-  else{out:for(t=0;t<3;t++)for(const q of STAGES)if(stgOpen(q,t)&&!(save.stg[q.id]&&save.stg[q.id].t>=t)){S=q;break out}if(!S){S=STAGES[STAGES.length-1];t=2}}
+  else{out:for(t=0;t<3;t++)for(const q of STAGES)if(stgOpen(q,t)&&!(svOf(q.id)&&svOf(q.id).w>=t)){S=q;break out}if(!S){S=STAGES[STAGES.length-1];t=2}}
   return {id:S.id,tier:t,n:S.n,tn:TIER[t][0],lv:S.lv+TIER[t][1],S}}
 /* stage difficulty past the first two stage levels: monster health grows by DIF.g a level up to level 15 and DIF.g2 after (in place of the flat +5%), monster damage by DIF.d a level up to 15 and DIF.d2 after, and each tier adds its own multipliers.
    Full strength of the measured gap, with damage a little above it because the player asked for a harder game */
 const DIF={g:1.14,g2:1.04,d:.06,d2:.02,tH:[1,1.6,2.5],tD:[1,1.3,1.6]},difT=()=>{try{return stageCur().tier|0}catch(e){return 0}},
   difHp=L=>L<3?1:Math.pow(DIF.g,Math.min(L,15)-1)*Math.pow(DIF.g2,Math.max(0,L-15))/(1+.05*(L-1))*DIF.tH[difT()],difDm=L=>L<3?1:(1+DIF.d*(Math.min(L,15)-2)+DIF.d2*Math.max(0,L-15))*DIF.tD[difT()];
 const exL=()=>stageCur().lv,stgDrops=s=>['Guns: '+s.drops.guns.map(g=>GUN[g].n).join(', '),'Outfits: '+(s.drops.gear||[]).map(k=>LT[k][0]).join(', '),'Set: '+[...new Set(s.drops.set)].map(k=>SETS[k].n).join(', '),'Boss items: '+s.drops.u.map(k=>UNQ[k].n).join(', '),'Boss gun effect: '+UNQ[s.drops.gu].n];
-function stageList(){return STAGES.map(s=>{const e=save.stg[s.id];return {id:s.id,n:s.n,d:s.d,lv:s.lv,theme:TH[s.th].n,mons:s.mons.filter((k,i,a)=>a.indexOf(k)===i).concat(s.jug?['a']:[]).map(k=>(ZT[k].n||ZNAME[k])+(ZT[k].jr?' ('+ZT[k].jr+')':'')),boss:BOSSN[s.boss],drops:stgDrops(s),req:s.req,unlocked:stgOpen(s),clears:e?e.c:0,tier:e?e.t:-1,
-  tiers:TIER.map((q,t)=>({n:q[0],d:q[3],lv:s.lv+q[1],unlocked:stgOpen(s,t),cleared:!!e&&e.t>=t}))}})}
+function stageList(){return STAGES.map(s=>{const e=save.stg[s.id],v=svOf(s.id)||{t10:0,w:-1,bt:[0,0,0],bk:[0,0,0]};return {id:s.id,n:s.n,d:s.d,lv:s.lv,theme:TH[s.th].n,mons:s.mons.filter((k,i,a)=>a.indexOf(k)===i).concat(s.jug?['a']:[]).map(k=>(ZT[k].n||ZNAME[k])+(ZT[k].jr?' ('+ZT[k].jr+')':'')),boss:BOSSN[s.boss],drops:stgDrops(s),req:s.req,unlocked:stgOpen(s),clears:e?e.c:0,tier:v.w,t10:!!v.t10,
+  tiers:TIER.map((q,t)=>({n:q[0],d:q[3],lv:s.lv+q[1],unlocked:stgOpen(s,t),cleared:v.w>=t,best:v.bt[t]|0,kills:v.bk[t]|0}))}})}
 function stagePick(id,tier){const s=stgOf(id),t=clamp(tier|0,0,2);if(!s||!stgOpen(s,t))return false;save.pk={id,t};persist();let m=false;try{m=state==='menu'}catch(e){}if(m){buildLevel(exL(),true);try{paintMenu()}catch(e){}}return true}
 /* ---- making items ---- */
-const lootCtx=()=>{const c=stageCur();let lv=c.lv,q=TIER[c.tier][2]+(c.q||0);if(exLive()&&lvl&&lvl.crawl){lv=lvl.L+RS.map-1;q+=.02*(RS.map-1)}return {lv,q,S:c.S}},
+const lootCtx=()=>{const c=stageCur();let lv=c.lv,q=TIER[c.tier][2]+(c.q||0);if(exLive()&&lvl&&lvl.crawl){const m=lvl.sv?Math.min(6,Math.floor(time/300)):RS.map-1;lv=lvl.L+m;q+=.02*m}return {lv,q,S:c.S}},
   gearV=(k,r,lv,q)=>{const v=LT[k][2]*RM[r]*lvK(lv)*q*GSC;return v<10?r1(v):Math.round(v)},afV=(k,r,lv,q)=>{const v=AFX[k][1]*(.8+.25*Math.min(r,3))*(1+.03*((lv||1)-1))*q*GSC;return v<10?r1(v):Math.round(v)},
   rollAf=(skip,n,r,lv)=>{const ks=Object.keys(AFX).filter(k=>k!==skip),o=[];while(o.length<n&&ks.length){const k=ks.splice((Math.random()*ks.length)|0,1)[0];o.push([k,afV(k,r,lv,.85+.3*Math.random())])}return o};
 mkLoot=function(r,o){const c=Object.assign(lootCtx(),o),sl=c.sl||pick(GSL),fv=c.S&&c.S.drops.gear?c.S.drops.gear.filter(q=>LT[q][1]===sl):[],k=fv.length&&Math.random()<.65?pick(fv):pick(LTS[sl]),it={s:k,r,v:gearV(k,r,c.lv,.9+.2*Math.random()),lv:c.lv},n=Math.min(r,3);
@@ -976,7 +977,9 @@ function exFix(){if(!save.stg||typeof save.stg!=='object'){save.stg={};for(const
   const gy=Array.isArray(save.gsy)?save.gsy:[save.gun,save.gun2];['gun','gun2'].forEach((k,n)=>{const sl='w'+(n+1),e=save.eq[sl];if(e&&e.g!==save[k]){if(save[k]!==gy[n]){delete save.eq[sl];save.inv.push(e)}else save[k]=e.g}});
   if(save.gun===save.gun2){const e=save.eq.w2;if(e){delete save.eq.w2;save.inv.push(e)}save.gun2=gunFree(save.gun)}
   ['gun','gun2'].forEach((k,n)=>{if(GUN[save[k]].drop&&!giOk(k))save[k]=gunFree(save[n?'gun':'gun2'])});save.gsy=[save.gun,save.gun2];eqxRe()}
-{const f0=fixSave;fixSave=function(){f0();exFix()}}
+/* survival records: save.sv[id] = {t10, w, bt, bk} (see the survival section) */
+function svFix(){const o=save.sv&&typeof save.sv==='object'&&!Array.isArray(save.sv)?save.sv:{};for(const k in o){const e=o[k];if(!stgOf(k)||!e||typeof e!=='object'){delete o[k];continue}e.t10=e.t10?1:0;e.w=clamp(Number.isFinite(+e.w)?+e.w|0:-1,-1,2);for(const f of ['bt','bk'])e[f]=[0,1,2].map(i=>Array.isArray(e[f])&&e[f][i]>0?e[f][i]|0:0)}save.sv=o}
+{const f0=fixSave;fixSave=function(){f0();exFix();svFix()}}
 /* ---------- end stage crawl, part 1 ---------- */
 /* character stats: 3 points per cleared lot (plus bought ones), spent on four stats. Gear and stats are applied to a run together. */
 const STATS=[['str','Strength','+4% damage'],['vit','Vitality','+8 max health'],['agi','Agility','+2% move speed'],['luk','Luck','+1% critical, more coins']],EQ0={hp:0,spd:0,dmg:0,crit:0,coin:0,xp:0},
@@ -1006,11 +1009,14 @@ function petSet(id){if(id!=='none'&&!petOwn(id))return false;save.pet=id;persist
    add one `if(v<N){...;v=N}` step per format change, oldest first, so any old save walks up to SAVE_V. A save from a newer build keeps its v.
    It also repairs the fields it owns on every load. v1: save.set (settings) and save.ach (achievement progress: u unlocked ids, n event counts,
    m best values, s sets of keys). */
-const SAVE_V=2,SET0=()=>({mus:.5,sfx:.8,shk:2,dmg:1,gq:'auto',hz:matchMedia('(pointer:coarse)').matches?0:1,rm:matchMedia('(prefers-reduced-motion: reduce)').matches?1:0});
+const SAVE_V=3,SET0=()=>({mus:.5,sfx:.8,shk:2,dmg:1,gq:'auto',hz:matchMedia('(pointer:coarse)').matches?0:1,rm:matchMedia('(prefers-reduced-motion: reduce)').matches?1:0});
 function saveMig(){let v=+save.v||0;const ob=o=>o&&typeof o==='object'&&!Array.isArray(o);
   if(v<1){save.set=SET0();save.ach={u:{},n:{},m:{},s:{}};v=1}
   /* v2: the look became seven pieces (save.wear); what was worn as outfit + hat + back + face is carried over */
   if(v<2){const o=OUT[save.outfit]?save.outfit:'courier',W=wSet(o),g=(k,t)=>t[save[k]]&&save[k]!=='none'?save[k]:null;W.head=g('hat',HAT)||(WOWN.head.includes(o)?'@'+o:'none');W.back=g('back',BACK)||(WOWN.back.includes(o)?'@'+o:'none');W.face=g('face',FACE)||W.face;save.wear=W;if(!ob(save.pcs))save.pcs={};v=2}
+  /* v3: survival maps. A stage cleared in the old expeditions counts as 10:00 survived there (the next map is open) and as won on the tier it was cleared on */
+  if(v<3){const sv=ob(save.sv)?save.sv:{};let st=ob(save.stg)?save.stg:null;if(!st){st={};for(const s of STAGES)if(save.level>s.lv)st[s.id]={c:1,t:0}}
+    for(const k in st){const e=st[k];if(!ob(e)||!STAGES.some(s=>s.id===k))continue;const q=sv[k]||(sv[k]={t10:0,w:-1,bt:[0,0,0],bk:[0,0,0]});q.t10=1;q.w=Math.max(q.w,clamp(e.t|0,0,2))}save.sv=sv;v=3}
   save.v=Math.max(v,SAVE_V);
   const d=SET0(),q=save.set=ob(save.set)?save.set:d,num=(k,a,b)=>{q[k]=Number.isFinite(+q[k])?clamp(+q[k],a,b):d[k]};num('mus',0,1);num('sfx',0,1);num('shk',0,2);q.shk=Math.round(q.shk);q.dmg=q.dmg?1:0;q.rm=q.rm?1:0;if(!['auto','low','high'].includes(q.gq))q.gq='auto';q.hz=[0,1,2].includes(+q.hz)?+q.hz:d.hz;
   const A=save.ach=ob(save.ach)?save.ach:{};for(const k of ['u','n','m','s'])if(!ob(A[k]))A[k]={};for(const k in A.s)if(!ob(A.s[k]))delete A.s[k]}
@@ -2330,7 +2336,7 @@ function bake(g){const Pp=[],Nn=[],Cc=[],Ii=[],Uu=[];let n=0;for(const m of [...
 function genLevel(L,menu){
   rs=L*9973+31+(menu?0:exSeed);for(let i=0;i<5;i++)rnd();
   const pl=lotPlan(L),ti=pl.ti,th=TH[ti],obj=menu?'survive':pl.obj,tk=th.trap,obs=[],traps=[],kinds=th.kinds;
-  A=860;if(!menu&&exStage&&exStage<3)return genRoute(L,pl,exStage);
+  A=860;if(!menu)return svGen(L,pl);
   if(tk!=='crane')for(let n=0,tries=0;n<(tk==='swing'?8:tk==='oil'?16:15)&&tries<1500;tries++){const x=(rnd()*2-1)*(A-150),z=(rnd()*2-1)*(A-150);
     if(Math.hypot(x,z)<130||traps.some(q=>Math.hypot(q.x-x,q.z-z)<(tk==='swing'?270:150))||(obj==='escort'&&Math.abs(z)<(tk==='swing'?170:60)))continue;
     traps.push(tk==='swing'?{k:tk,x,z,ax:rnd()<.5?1:0,len:240,ph:rnd()*6.28,bt:0}:{k:tk,x,z,r:tk==='oil'?40:34,t:rnd()*5,tk:0,burn:0,cd:0});n++}
@@ -2353,27 +2359,9 @@ function genLevel(L,menu){
     dur:obj==='boss'?40:obj==='rush'?Math.min(120,60+5*L):Math.min(150,60+15*L),hp:16*(1+.18*(L-1)),elite:null,eliteDone:false,boss:{on:false,x:0,z:0,a:0,hp:2200*(1+(L<3?.3:.2)*(L-1))*bossFor(L).hpK,max:0,hit:0,fall:0,thr:2,sum:5,bite:0}};
 }
 let lvl=null,loseWhy='',first=true;
-function buildLevel(L,menu){
-  if(lvl){scene.remove(lvl.g);lvl.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.vx)o.geometry.dispose();if(o.userData.own)o.material.dispose()})}
-  const d=genLevel(L,menu),g=new T.Group(),th=d.th,tk=th.trap;
-  sky.set(th.sky);scene.fog.color.set(th.sky);hemi.color.set(th.h[0]);hemi.groundColor.set(th.h[1]);hemi.intensity=th.h[2];sun.color.set(th.s[0]);sun.intensity=th.s[1];outM.color.set(th.out);if(th.gnd)gndM.color.set(th.gnd);
-  const ownM=(c,o,add)=>new T.MeshBasicMaterial(Object.assign({color:c,transparent:true,opacity:o,depthWrite:false},add?{map:GLOW,blending:T.AdditiveBlending,fog:false}:{})),own=m=>{m.userData.own=1;return m};
-  const put=(im,i,x,y,z,sx,sy,sz,ry=0)=>{dmy.rotation.set(0,ry,0);dmy.position.set(x,y,z);dmy.scale.set(sx,sy,sz);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix)};
-  {const gp=mk(new T.PlaneGeometry(2*A,2*A).rotateX(-Math.PI/2),th.gnd?gndM:asphM,{y:.3,cast:false,recv:true});gp.userData.vx=1;g.add(gp)}
-  for(let i=0;i<34;i++){const w=50+rnd()*90,h=50+rnd()*90;const gx=(rnd()*2-1)*(A-w/2-6),gz=(rnd()*2-1)*(A-h/2-6);g.add(mk(BOX,th.pad?dk(th.pad,.8):'#c9c2b4',{x:gx,y:.5,z:gz,sx:w+5,sy:.7,sz:h+5,cast:false,recv:true}),mk(BOX,th.pad?M(th.pad):grassM,{x:gx,y:.62,z:gz,sx:w,sy:.7,sz:h,cast:false,recv:true}))}
-  for(const s of [-1,1]){g.add(mk(BOX,'#cfc8ba',{x:s*(A+3),y:2.5,sx:6,sy:5,sz:2*A+12,recv:true}),mk(BOX,'#cfc8ba',{z:s*(A+3),y:2.5,sx:2*A+12,sy:5,sz:6,recv:true}),
-    mk(BOX,fenceM,{x:s*(A+3),y:20.5,sx:.6,sy:31,sz:2*A+6,cast:false}),mk(BOX,fenceM,{z:s*(A+3),y:20.5,sx:2*A+6,sy:31,sz:.6,cast:false}),mk(BOX,'#8d96a3',{x:s*(A+3),y:36.5,sx:2.2,sy:2.2,sz:2*A+8,cast:false}),mk(BOX,'#8d96a3',{z:s*(A+3),y:36.5,sx:2*A+8,sy:2.2,sz:2.2,cast:false}))}
-  {const n=52,im=new T.InstancedMesh(CYL,M('#8d96a3'),n);for(let i=0;i<n;i++){const k=(i/4)|0,s=i%2?1:-1,q=-A+3+k*(2*A/12);put(im,i,i%4<2?s*(A+3):q,19.5,i%4<2?q:s*(A+3),1.5,39,1.5)}g.add(im)}
-  {const pal=['#c96f5a','#d9a05b','#7f8fa6','#a86f8f','#6f9a8f','#e0c9a6','#b5564b'],list=[];
-    for(let x=-A-140;x<A+140;){const w=50+rnd()*50,dp=60+rnd()*40,h=50+rnd()*90;list.push([x+w/2,h/2,-A-34-dp/2,w,h,dp]);x+=w+6+rnd()*14}
-    for(const s of [-1,1])for(let z=-A-20;z<A+60;){const dp=50+rnd()*50,w=60+rnd()*40,h=40+rnd()*70;list.push([s*(A+34+w/2),h/2,z+dp/2,w,h,dp]);z+=dp+6+rnd()*14}
-    const im=new T.InstancedMesh(BOX,winM,list.length),rf=new T.InstancedMesh(BOX,M('#5b5563'),list.length*2);
-    list.forEach((b,i)=>{put(im,i,b[0],b[1],b[2],b[3],b[4],b[5]);im.setColorAt(i,col.set(pal[(rnd()*pal.length)|0]));put(rf,i*2,b[0],b[4]+1.5,b[2],b[3]*1.04,3,b[5]*1.04);put(rf,i*2+1,b[0]+b[3]*.15,b[4]+6,b[2],b[3]*.4,8,b[5]*.4)});im.castShadow=im.receiveShadow=true;g.add(im,rf)}
-  {const n=28,po=new T.InstancedMesh(CYL,M('#3a3f4a'),n),bu=new T.InstancedMesh(BALL,MB('#fff3c4'),n),lp=new T.InstancedMesh(DISC,glowMat('#ffbf70',.3),n),lh=new T.InstancedMesh(DISC,glowMat('#ffe2a0',.9),n);
-    for(let i=0;i<n;i++){const s=i%2?1:-1,k=(i/2)|0,q=-A+A/6+(k%6)*(A/3),x=k>=12?s*A*.45:k<6?s*(A+3):q,z=k>=12?(k%2?1:-1)*A*.45:k<6?q:s*(A+3);put(po,i,x,36,z,1.8,72,1.8);put(bu,i,x*.985,73,z*.985,4.6,4.6,4.6);put(lp,i,x*.9,1,z*.9,190,1,190);put(lh,i,x*.985,74.5,z*.985,30,1,30)}po.castShadow=true;g.add(po,bu,lp,lh)}
-  if(tk==='oil'){const n=160,bl=new T.InstancedMesh(BOX,MB('#ffffff'),n),pc=['#ffd84a','#ff6a8a','#6ad8ff','#8cff8a'];for(let i=0;i<n;i++){const r=(i/20)|0,k=i%20;put(bl,i,-A+28+k*(2*A-56)/19,44-Math.sin(k/19*Math.PI)*9,-A+40+r*(2*A-80)/7,3,3,3);bl.setColorAt(i,col.set(pc[(i+r)%4]))}bl.castShadow=false;g.add(bl)}
-  const cc=['#e9b949','#d94f3d','#3f8fd9','#4aa37a'];
-  for(const o of d.obs){const og=new T.Group();og.position.set(o.x,0,o.z);og.rotation.y=o.rot?Math.PI/2:0;const b=(c,x,y,z,sx,sy,sz,q)=>og.add(mk(BOX,c,Object.assign({x,y,z,sx,sy,sz},q)));
+/* one obstacle as a group of baked boxes (props, walls, the generator); used by buildLevel and by the survival chunks */
+const OBC=['#e9b949','#d94f3d','#3f8fd9','#4aa37a'];
+function obMesh(o,tk,d){const cc=OBC,og=new T.Group();og.position.set(o.x,0,o.z);og.rotation.y=o.rot?Math.PI/2:0;const b=(c,x,y,z,sx,sy,sz,q)=>og.add(mk(BOX,c,Object.assign({x,y,z,sx,sy,sz},q)));
     if(o.k==='box'){og.add(mk(BOX,cc[o.c],{y:10,sx:48,sy:20,sz:20,recv:true}));for(let i=-2;i<=2;i++)og.add(mk(BOX,cc[o.c],{x:i*9,y:10,sx:2.4,sy:20.6,sz:20.8}));og.add(mk(BOX,'#2b3440',{x:24.2,y:10,sx:.8,sy:16,sz:16}))}
     else if(o.k==='car'){const C=cc[o.c],D=dk(C,.72),Lc=dk(C,1.14);b('#1b1d22',0,3,0,33,2.4,15);b(C,0,7.2,0,36,6,18,{recv:true});b(Lc,12,10.5,0,11,.8,16.4);b(Lc,-14.5,10.5,0,6,.8,16.4);
       b(C,-3,13.4,0,17,6,16);b(Lc,-3,16.8,0,15,1,14.4);b('#9fd6ff',5.7,13.4,0,.6,4.6,13.6);b('#7fb8e6',-11.7,13.4,0,.6,4.6,13.6);
@@ -2388,7 +2376,7 @@ function buildLevel(L,menu){
       for(const q of [[11,26,6],[-8,31,-10],[4,37,7],[-13,25,-3],[12,29,-9]])b('#e8452f',q[0],q[1],q[2],2,2,2)}
     else if(o.k==='bus'){og.add(mk(BOX,MS('#f0b93a',{roughness:.5}),{y:13,sx:68,sy:18,sz:18,recv:true}),mk(BOX,MS('#2b3440',{roughness:.2}),{y:16,sx:62,sy:6,sz:18.6}),mk(BOX,MS('#2b3440',{roughness:.2}),{x:33.6,y:15,sx:1.4,sy:8,sz:15}),mk(BOX,MS('#c9452f'),{y:8.4,sx:68.4,sy:1.6,sz:18.4}),mk(BOX,MS('#e8e2d0'),{y:22.6,sx:64,sy:1.4,sz:16}));for(const sx of [-1,1])for(const sz of [-1,1])og.add(mk(CYL,'#22252b',{x:sx*22,y:4,z:sz*8.6,sx:4,sy:2.6,sz:4,rx:Math.PI/2}))}
     else if(o.k==='dump'){og.add(mk(BOX,MS('#3f7a5a'),{y:7,sx:26,sy:14,sz:15,recv:true}),mk(BOX,MS('#2f5f45'),{y:14.6,z:-1,sx:27,sy:1.6,sz:16,rx:.12}),mk(BOX,MS('#2f5f45'),{y:7,sx:27,sy:2,sz:15.6}))}
-    else if(o.k==='rw'||o.k==='rb'||EXP[o.k])exProp(o,b,cc);
+    else if(EXP[o.k])exProp(o,b,cc);
     else if(o.k==='wall'){const n=o.len/50;for(let i=0;i<n;i++){const x=(i-(n-1)/2)*50,c=cc[(o.c+i)%4];
       if(tk==='swing'){b(c,x,10,0,48,20,20,{recv:true});for(let j=-2;j<=2;j++)b(c,x+j*9,10,0,2.4,20.6,20.8)}
       else if(tk==='crane'){b('#3f6fa8',x,10,0,50,20,4);b('#e9c04b',x,17,0,50.2,3,4.2);b('#6b5a3a',x-23,10,3.5,3,20,3);b('#6b5a3a',x+23,10,-3.5,3,20,3)}
@@ -2412,10 +2400,10 @@ function buildLevel(L,menu){
     else if(o.k==='dump'){for(const sx of [-1,1])for(const sz of [-1,1])b('#22252b',sx*10,1.4,sz*6,3,2.8,2);b('#2b2f38',8,16.5,2,7,4,6);b('#e9c04b',0,8,7.7,10,3,.4)}
     else if(o.k==='bus'){b('#22252b',34.6,5,0,1.4,3,18);b('#22252b',-34.6,5,0,1.4,3,18);for(let i=-3;i<=3;i++)b('#f0b93a',i*9,16,0,1.4,6.4,18.8);b('#22252b',20,24,0,10,1.6,8)}
     else if(o.k==='box'){for(const sx of [-1,1])for(const sz of [-1,1])b('#3a3f4a',sx*23.6,10,sz*9.6,1.4,20.4,1.4);b('#c9ced6',24.6,10,-3,.5,14,.8);b('#c9ced6',24.6,10,3,.5,14,.8);b(dk(cc[o.c],1.16),0,20.3,0,46,.5,18);b(dk(cc[o.c],.7),0,1,0,48.4,2,20.4);b('#f4f6f8',-9,12,10.5,14,5,.3);b(dk(cc[o.c],.7),-9,12,10.6,10,1.4,.3);b('#f4f6f8',9,12,-10.5,14,5,.3)}
-    bake(og);if(o.k==='rw')og.scale.set(1,1,1);else og.scale.set(o.k==='wall'?1:PS,PS,PS);g.add(og)}
-  /* small scenery you can walk through, all in one mesh */
-  {const cl=[],ti=d.ti;let ox=0,oz=0;const K=2.2,B=(c,w,h,dd,x,y,z)=>cl.push([c,w*K/U,h*K/U,dd*K/U,(ox+x*K)/U,y*K/U,(oz+z*K)/U]);
-    for(let i=0;i<230;i++){ox=(rnd()*2-1)*(A-24);oz=(rnd()*2-1)*(A-24);const k=(rnd()*5)|0;if(Math.hypot(ox,oz)<40||d.obs.some(o=>Math.abs(ox-o.x)<o.hw+13&&Math.abs(oz-o.z)<o.hd+13))continue;
+    bake(og);og.scale.set(o.k==='wall'?1:PS,PS,PS);return og}
+/* small scenery you can walk through, all in one mesh: N tries in the square from (x0,z0), ww a side, kept off the obstacles */
+function scatter(g,ti,N,x0,z0,ww,obs,R){const cl=[];let ox=0,oz=0;const K=2.2,B=(c,w,h,dd,x,y,z)=>cl.push([c,w*K/U,h*K/U,dd*K/U,(ox+x*K)/U,y*K/U,(oz+z*K)/U]);
+    for(let i=0;i<N;i++){ox=x0+R()*ww;oz=z0+R()*ww;const k=(R()*5)|0;if(Math.hypot(ox,oz)<40||obs.some(o=>Math.abs(ox-o.x)<o.hw+13&&Math.abs(oz-o.z)<o.hd+13))continue;
       if(ti===0){if(k===0){B('#22252b',8,2.4,8,0,1.5,0);B('#2b2f38',7,2.4,7,.6,3.9,.4);B('#22252b',7.4,2.4,7.4,-.4,6.3,0)}else if(k===1){B('#e9c04b',2.6,7,2.6,0,3.8,0);B('#22252b',2.8,1.4,2.8,0,5,0)}else if(k===2){B('#c9ced6',7,4,5,0,6,0);B('#8d96a3',6,.8,4,0,2.4,0);B('#22252b',1,1.6,1,-2.6,1.1,1.8);B('#22252b',1,1.6,1,2.6,1.1,-1.8);B('#e8452f',1,3,5,-3.8,8,0)}
         else if(k===3){B('#d9342b',3,6,3,0,3.3,0);B('#b52a22',4,1.4,4,0,6.8,0);B('#b52a22',5,1.6,1.6,0,4.2,0)}else{B('#2b2f38',5,4,5,0,2.3,0);B('#3a3f4a',4,3.4,4,3.4,2,1.6);B('#22252b',2,1.4,2,0,4.8,0)}}
       else if(ti===1){if(k===0){B('#c9c2b4',8,2.4,5,0,1.5,0);B('#d6cfc0',8,2.4,5,.8,3.9,.4);B('#c9c2b4',8,2.4,5,-.4,6.3,0)}else if(k===1){B('#8a4a3a',18,1.6,1.2,0,1.1,-1);B('#8a4a3a',18,1.6,1.2,0,1.1,.6);B('#9a5a48',18,1.6,1.2,.6,2.6,-.2)}else if(k===2){B('#3f8fd9',3.4,4,3.4,0,2.3,0);B('#c9ced6',3.8,.6,3.8,0,4.5,0)}
@@ -2424,22 +2412,18 @@ function buildLevel(L,menu){
         else if(k===3){B('#b5654a',4,3,4,0,1.8,0);B('#4f9d60',5.4,5,5.4,0,5.8,0);B('#6bbb78',3,3,3,.6,9.4,.4)}else{B('#3f7a5a',4.4,6,4.4,0,3.3,0);B('#2f5f45',4.8,1,4.8,0,6.8,0)}}
       else{if(k===0){B('#b98a55',10,1.2,8,0,2.6,0);B('#8a6238',1.6,1.8,8,-4,1.2,0);B('#8a6238',1.6,1.8,8,0,1.2,0);B('#8a6238',1.6,1.8,8,4,1.2,0)}else if(k===1){B('#22252b',3.2,5,3.2,0,2.8,0);B('#e9c04b',4.4,1.4,4.4,0,6,0)}else if(k===2){B('#d9b877',6.4,2,6.4,0,1.3,0);B('#c9a866',4.8,2,4.8,0,3.3,0)}
         else if(k===3){B('#3f8fd9',4.6,7,4.6,0,3.8,0);B('#2f6fb0',4.9,1,4.9,0,5.4,0);B('#2f6fb0',4.9,1,4.9,0,2.2,0)}else{B('#ff6a1f',5,5,5,0,2.8,0);B('#ffffff',5.3,1.4,5.3,0,3.2,0);B('#22252b',1,3,1,0,6.6,0)}}}
-    if(cl.length){const m=new T.Mesh(vgeo(cl),VG);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.userData.vx=1;g.add(m)}}
-  for(const q of d.barrels){const bg=new T.Group();bg.add(mk(CYL,MS('#d9342b'),{y:6.5,sx:5,sy:13,sz:5}),mk(CYL,MS('#ffd23d'),{y:9.6,sx:5.2,sy:1.4,sz:5.2}),mk(CYL,MS('#ffd23d'),{y:3.4,sx:5.2,sy:1.4,sz:5.2}),mk(CYL,MS('#3a3f4a'),{y:13.2,sx:4.2,sy:.6,sz:4.2}),mk(DISC,glowMat('#ff5a3a',.35),{y:1.1,s:30,cast:false}));bake(bg);bg.scale.setScalar(1.5);bg.position.set(q.x,0,q.z);q.mesh=bg;g.add(bg)}
-  {const n=90,co=new T.InstancedMesh(CONE,M('#ff6a1f'),n),cb=new T.InstancedMesh(BOX,M('#ff6a1f'),n),cs=new T.InstancedMesh(CYL,M('#ffffff'),n);for(let i=0;i<n;i++){let x,z,k=0;do{x=(rnd()*2-1)*(A-20);z=(rnd()*2-1)*(A-20)}while(k++<10&&d.obs.some(o=>Math.abs(x-o.x)<o.hw+11&&Math.abs(z-o.z)<o.hd+11));put(co,i,x,9.6,z,5.1,17,5.1);put(cb,i,x,1.3,z,12.6,1.7,12.6);put(cs,i,x,10.4,z,3,3.8,3)}co.castShadow=true;g.add(co,cb,cs)}
-  /* traps: shock plates, oil slicks and swinging crane loads (crane drops are spawned in update) */
-  for(const q of d.traps){const tg=new T.Group();tg.position.set(q.x,0,q.z);const e=q.r*1.8;
+    if(cl.length){const m=new T.Mesh(vgeo(cl),VG);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.userData.vx=1;g.add(m);return m}return null}
+/* a red barrel (shot or blown up, it explodes) */
+function barrelMesh(q){const bg=new T.Group();bg.add(mk(CYL,MS('#d9342b'),{y:6.5,sx:5,sy:13,sz:5}),mk(CYL,MS('#ffd23d'),{y:9.6,sx:5.2,sy:1.4,sz:5.2}),mk(CYL,MS('#ffd23d'),{y:3.4,sx:5.2,sy:1.4,sz:5.2}),mk(CYL,MS('#3a3f4a'),{y:13.2,sx:4.2,sy:.6,sz:4.2}),mk(DISC,glowMat('#ff5a3a',.35),{y:1.1,s:30,cast:false}));bake(bg);bg.scale.setScalar(1.5);bg.position.set(q.x,0,q.z);q.mesh=bg;return bg}
+/* traps: shock plates, oil slicks and swinging crane loads (crane drops are spawned in update) */
+function trapMesh(q){const ownM=(c,o,add)=>new T.MeshBasicMaterial(Object.assign({color:c,transparent:true,opacity:o,depthWrite:false},add?{map:GLOW,blending:T.AdditiveBlending,fog:false}:{})),own=m=>{m.userData.own=1;return m},tg=new T.Group();tg.position.set(q.x,0,q.z);const e=q.r*1.8;
     if(q.k==='shock'){tg.add(mk(BOX,'#e9c04b',{y:.75,sx:e+5,sy:.5,sz:e+5,cast:false}),mk(BOX,'#3a3f4a',{y:.95,sx:e,sy:.5,sz:e,cast:false,recv:true}),mk(BOX,'#8d96a3',{x:e/2,y:7,z:e/2,sx:5,sy:14,sz:5}),mk(BOX,MB('#6ad8ff'),{x:e/2,y:15.5,z:e/2,sx:3.4,sy:3.4,sz:3.4,cast:false}));q.gl=own(mk(DISC,ownM('#6ad8ff',0,1),{y:1.6,s:q.r*2.7,cast:false}));tg.add(q.gl)}
     else if(q.k==='oil'){q.pd=own(mk(BLOB,ownM('#15111c',.72),{y:1,s:q.r,cast:false}));q.gl=own(mk(DISC,ownM('#ff7a2a',0,1),{y:1.7,s:q.r*2.8,cast:false}));tg.add(q.pd,q.gl,mk(BLOB,MB('#3a3350',{transparent:true,opacity:.5,depthWrite:false}),{x:-q.r*.3,y:1.1,z:q.r*.2,s:q.r*.35,cast:false}),mk(BOX,'#3f6fa8',{x:-q.r*.7,y:4,z:-q.r*.6,sx:12,sy:7,sz:7,ry:.5}))}
     else{const a=q.ax,l=q.len+30;tg.add(mk(BOX,'#e9c04b',{y:.75,sx:a?56:l,sy:.5,sz:a?l:56,cast:false}),mk(BOX,'#4a4f58',{y:.95,sx:a?48:l-8,sy:.5,sz:a?l-8:48,cast:false,recv:true}));
       q.g=new T.Group();q.g.add(mk(BOX,'#d94f3d',{y:12,sx:a?48:20,sy:18,sz:a?20:48}),mk(BOX,'#ffd23d',{y:12,sx:a?48.4:20.4,sy:4,sz:a?20.4:48.4,cast:false}),mk(BOX,'#22252b',{y:91,sx:1.6,sy:140,sz:1.6,cast:false}));bake(q.g);tg.add(q.g)}
-    bake(tg);g.add(tg)}
-  if(d.cart){const c=d.cart,cg=c.g=new T.Group(),b=(k,x,y,z,sx,sy,sz,q)=>cg.add(mk(BOX,k,Object.assign({x,y,z,sx,sy,sz},q)));cg.position.set(c.x,0,c.z);
-    b('#3a3f4a',0,5,0,28,4,16);b('#b98a55',-3,12,0,18,10,12);b('#e9b949',-3,17.6,0,19,1.4,13);b('#8d96a3',12,12,0,2,12,2);for(const sx of [-1,1])for(const sz of [-1,1])b('#22252b',sx*9,3,sz*8.6,6,6,2);
-    cg.add(mk(BOX,MB('#6affb0'),{x:12,y:20,sx:4,sy:4,sz:4,cast:false}));c.ring=own(mk(SHOCK,ownM('#6affb0',.28),{y:1.3,s:80,cast:false}));cg.add(c.ring);bake(cg);cg.add(mk(BOX,MB('#6affb0'),{x:12,y:20,sx:4,sy:4,sz:4,cast:false}));
-    g.add(cg,mk(BOX,MB('#6affb0',{transparent:true,opacity:.16,depthWrite:false}),{x:0,y:.9,z:0,sx:c.x1-c.x0,sy:.3,sz:8,cast:false}),mk(DISC,glowMat('#6affb0',.5),{x:c.x1,y:1.2,z:0,s:110,cast:false}),mk(BOX,'#6affb0',{x:c.x1,y:.9,z:0,sx:34,sy:.5,sz:34,cast:false}))}
-  /* boss: The Foreman, a giant zombie in a traffic-cone hat */
-  const b=d.boss;b.max=b.hp;b.g=new T.Group();
+    bake(tg);return tg}
+/* the boss figure: The Foreman, a giant zombie in a traffic-cone hat, rebuilt by zBossBuild for the other bosses */
+function bossMake(b,L){b.max=b.hp;b.g=new T.Group();
   {const p=figParts({skin:'#9ccf6f',shirt:'#e9c04b',sleeve:'#9ccf6f',hand:'#86b85c',pants:'#3d3a4a',shoe:'#2b2733',W:7,H:5.4,D:4.4,hs:5.6,leg:2.4,arm:3.4,aw:2.2,lw:2.8});zface(p,{e1:2.2,e2:2.2,eye:'#ff4a3a'});const h=p.head,c=p.chest,sg=[];
     v(h,dk('#9ccf6f',.7),5.8,.9,.9,0,4.3,2.6);v(h,dk('#9ccf6f',.85),4.4,1.3,1.2,0,.9,2.9);v(h,BONE,.8,1.9,.8,-1.7,1.9,3.2);v(h,BONE,.8,1.9,.8,1.7,1.9,3.2);v(h,dk('#9ccf6f',.8),.8,.8,.5,0,2.6,2.9);
     v(h,'#ff6a1f',7.6,.5,7.6,0,5.85,0);for(let i=0;i<6;i++)v(h,i===2||i===3?'#ffffff':'#ff6a1f',5.2-i*.8,1,5.2-i*.8,0,6.6+i,0);
@@ -2447,17 +2431,47 @@ function buildLevel(L,menu){
     v(sg,'#8d96a3',.6,10,.6,0,2.5,0);v(sg,'#ffffff',5.6,5.6,.7,0,8.4,0);v(sg,'#d9342b',5,5,.9,0,8.4,0);v(sg,'#d9342b',3.4,6,.9,0,8.4,0);v(sg,'#d9342b',6,3.4,.9,0,8.4,0);v(sg,'#ffffff',3.6,.9,1.1,0,8.4,0);
     const J=b.J=mkFig(p);b.sign=new T.Group();b.sign.position.set(6.6*U,1.6*U,3.6*U);{const m=new T.Mesh(vfine(sg,4),VM);m.castShadow=true;m.userData.vx=1;b.sign.add(m)}J.torso.add(b.sign);J.g.scale.setScalar(2.5);
     b.g.add(J.g,mk(DISC,glowMat('#ff3b2b',.5),{y:1.2,s:130,cast:false}))}
-  zBossBuild(b,L);
-  b.g.visible=false;g.add(b.g);
+  zBossBuild(b,L);b.g.visible=false}
+function buildLevel(L,menu){
+  if(lvl){scene.remove(lvl.g);lvl.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.vx)o.geometry.dispose();if(o.userData.own)o.material.dispose()})}
+  const d=genLevel(L,menu),g=new T.Group(),th=d.th,tk=th.trap;
+  sky.set(th.sky);scene.fog.color.set(th.sky);hemi.color.set(th.h[0]);hemi.groundColor.set(th.h[1]);hemi.intensity=th.h[2];sun.color.set(th.s[0]);sun.intensity=th.s[1];outM.color.set(th.out);if(th.gnd)gndM.color.set(th.gnd);
+  const ownM=(c,o,add)=>new T.MeshBasicMaterial(Object.assign({color:c,transparent:true,opacity:o,depthWrite:false},add?{map:GLOW,blending:T.AdditiveBlending,fog:false}:{})),own=m=>{m.userData.own=1;return m};
+  const put=(im,i,x,y,z,sx,sy,sz,ry=0)=>{dmy.rotation.set(0,ry,0);dmy.position.set(x,y,z);dmy.scale.set(sx,sy,sz);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix)};
+  if(d.sv)svGround(g,th,d);else{
+  {const gp=mk(new T.PlaneGeometry(2*A,2*A).rotateX(-Math.PI/2),th.gnd?gndM:asphM,{y:.3,cast:false,recv:true});gp.userData.vx=1;g.add(gp)}
+  for(let i=0;i<34;i++){const w=50+rnd()*90,h=50+rnd()*90;const gx=(rnd()*2-1)*(A-w/2-6),gz=(rnd()*2-1)*(A-h/2-6);g.add(mk(BOX,th.pad?dk(th.pad,.8):'#c9c2b4',{x:gx,y:.5,z:gz,sx:w+5,sy:.7,sz:h+5,cast:false,recv:true}),mk(BOX,th.pad?M(th.pad):grassM,{x:gx,y:.62,z:gz,sx:w,sy:.7,sz:h,cast:false,recv:true}))}
+  for(const s of [-1,1]){g.add(mk(BOX,'#cfc8ba',{x:s*(A+3),y:2.5,sx:6,sy:5,sz:2*A+12,recv:true}),mk(BOX,'#cfc8ba',{z:s*(A+3),y:2.5,sx:2*A+12,sy:5,sz:6,recv:true}),
+    mk(BOX,fenceM,{x:s*(A+3),y:20.5,sx:.6,sy:31,sz:2*A+6,cast:false}),mk(BOX,fenceM,{z:s*(A+3),y:20.5,sx:2*A+6,sy:31,sz:.6,cast:false}),mk(BOX,'#8d96a3',{x:s*(A+3),y:36.5,sx:2.2,sy:2.2,sz:2*A+8,cast:false}),mk(BOX,'#8d96a3',{z:s*(A+3),y:36.5,sx:2*A+8,sy:2.2,sz:2.2,cast:false}))}
+  {const n=52,im=new T.InstancedMesh(CYL,M('#8d96a3'),n);for(let i=0;i<n;i++){const k=(i/4)|0,s=i%2?1:-1,q=-A+3+k*(2*A/12);put(im,i,i%4<2?s*(A+3):q,19.5,i%4<2?q:s*(A+3),1.5,39,1.5)}g.add(im)}
+  {const pal=['#c96f5a','#d9a05b','#7f8fa6','#a86f8f','#6f9a8f','#e0c9a6','#b5564b'],list=[];
+    for(let x=-A-140;x<A+140;){const w=50+rnd()*50,dp=60+rnd()*40,h=50+rnd()*90;list.push([x+w/2,h/2,-A-34-dp/2,w,h,dp]);x+=w+6+rnd()*14}
+    for(const s of [-1,1])for(let z=-A-20;z<A+60;){const dp=50+rnd()*50,w=60+rnd()*40,h=40+rnd()*70;list.push([s*(A+34+w/2),h/2,z+dp/2,w,h,dp]);z+=dp+6+rnd()*14}
+    const im=new T.InstancedMesh(BOX,winM,list.length),rf=new T.InstancedMesh(BOX,M('#5b5563'),list.length*2);
+    list.forEach((b,i)=>{put(im,i,b[0],b[1],b[2],b[3],b[4],b[5]);im.setColorAt(i,col.set(pal[(rnd()*pal.length)|0]));put(rf,i*2,b[0],b[4]+1.5,b[2],b[3]*1.04,3,b[5]*1.04);put(rf,i*2+1,b[0]+b[3]*.15,b[4]+6,b[2],b[3]*.4,8,b[5]*.4)});im.castShadow=im.receiveShadow=true;g.add(im,rf)}
+  {const n=28,po=new T.InstancedMesh(CYL,M('#3a3f4a'),n),bu=new T.InstancedMesh(BALL,MB('#fff3c4'),n),lp=new T.InstancedMesh(DISC,glowMat('#ffbf70',.3),n),lh=new T.InstancedMesh(DISC,glowMat('#ffe2a0',.9),n);
+    for(let i=0;i<n;i++){const s=i%2?1:-1,k=(i/2)|0,q=-A+A/6+(k%6)*(A/3),x=k>=12?s*A*.45:k<6?s*(A+3):q,z=k>=12?(k%2?1:-1)*A*.45:k<6?q:s*(A+3);put(po,i,x,36,z,1.8,72,1.8);put(bu,i,x*.985,73,z*.985,4.6,4.6,4.6);put(lp,i,x*.9,1,z*.9,190,1,190);put(lh,i,x*.985,74.5,z*.985,30,1,30)}po.castShadow=true;g.add(po,bu,lp,lh)}
+  if(tk==='oil'){const n=160,bl=new T.InstancedMesh(BOX,MB('#ffffff'),n),pc=['#ffd84a','#ff6a8a','#6ad8ff','#8cff8a'];for(let i=0;i<n;i++){const r=(i/20)|0,k=i%20;put(bl,i,-A+28+k*(2*A-56)/19,44-Math.sin(k/19*Math.PI)*9,-A+40+r*(2*A-80)/7,3,3,3);bl.setColorAt(i,col.set(pc[(i+r)%4]))}bl.castShadow=false;g.add(bl)}
+  }
+  for(const o of d.obs)g.add(obMesh(o,tk,d));
+  if(!d.sv)scatter(g,d.ti,230,-A+24,-A+24,2*A-48,d.obs,rnd);
+  for(const q of d.barrels)g.add(barrelMesh(q));
+  if(!d.sv){const n=90,co=new T.InstancedMesh(CONE,M('#ff6a1f'),n),cb=new T.InstancedMesh(BOX,M('#ff6a1f'),n),cs=new T.InstancedMesh(CYL,M('#ffffff'),n);for(let i=0;i<n;i++){let x,z,k=0;do{x=(rnd()*2-1)*(A-20);z=(rnd()*2-1)*(A-20)}while(k++<10&&d.obs.some(o=>Math.abs(x-o.x)<o.hw+11&&Math.abs(z-o.z)<o.hd+11));put(co,i,x,9.6,z,5.1,17,5.1);put(cb,i,x,1.3,z,12.6,1.7,12.6);put(cs,i,x,10.4,z,3,3.8,3)}co.castShadow=true;g.add(co,cb,cs)}
+  for(const q of d.traps)g.add(trapMesh(q));
+  if(d.cart){const c=d.cart,cg=c.g=new T.Group(),b=(k,x,y,z,sx,sy,sz,q)=>cg.add(mk(BOX,k,Object.assign({x,y,z,sx,sy,sz},q)));cg.position.set(c.x,0,c.z);
+    b('#3a3f4a',0,5,0,28,4,16);b('#b98a55',-3,12,0,18,10,12);b('#e9b949',-3,17.6,0,19,1.4,13);b('#8d96a3',12,12,0,2,12,2);for(const sx of [-1,1])for(const sz of [-1,1])b('#22252b',sx*9,3,sz*8.6,6,6,2);
+    cg.add(mk(BOX,MB('#6affb0'),{x:12,y:20,sx:4,sy:4,sz:4,cast:false}));c.ring=own(mk(SHOCK,ownM('#6affb0',.28),{y:1.3,s:80,cast:false}));cg.add(c.ring);bake(cg);cg.add(mk(BOX,MB('#6affb0'),{x:12,y:20,sx:4,sy:4,sz:4,cast:false}));
+    g.add(cg,mk(BOX,MB('#6affb0',{transparent:true,opacity:.16,depthWrite:false}),{x:0,y:.9,z:0,sx:c.x1-c.x0,sy:.3,sz:8,cast:false}),mk(DISC,glowMat('#6affb0',.5),{x:c.x1,y:1.2,z:0,s:110,cast:false}),mk(BOX,'#6affb0',{x:c.x1,y:.9,z:0,sx:34,sy:.5,sz:34,cast:false}))}
+  const b=d.boss;bossMake(b,L);g.add(b.g);
   scene.add(g);lvl=Object.assign(d,{g,L});buildObj(lvl);
 }
 /* ---------- extra objectives: supply run, hold the zone, nests, horde rush ---------- */
-function buildObj(L){exBuild(L);const g=L.g,beam=c=>mk(CYL,MB(c,{transparent:true,opacity:.22,blending:2,depthWrite:false}),{y:60,sx:3,sy:120,sz:3,cast:false});
+function buildObj(L){const g=L.g,beam=c=>mk(CYL,MB(c,{transparent:true,opacity:.22,blending:2,depthWrite:false}),{y:60,sx:3,sy:120,sz:3,cast:false});
   if(L.sup)for(const q of L.sup){const m=q.m=new T.Group();m.position.set(q.x,0,q.z);m.add(mk(BOX,'#3f8fd9',{y:7,sx:15,sy:12,sz:11}),mk(BOX,'#f4f6f8',{y:7,sx:15.4,sy:3,sz:11.4}),mk(BOX,'#f4f6f8',{y:7,sx:4,sy:12.4,sz:11.4}),beam('#6ad8ff'),mk(DISC,glowMat('#6ad8ff',.7),{y:1.3,s:60,cast:false}));g.add(m)}
   if(L.nests)for(const q of L.nests){const m=q.m=new T.Group();m.position.set(q.x,0,q.z);m.add(mk(BOX,'#3a2a3f',{y:5,sx:30,sy:10,sz:30}),mk(BOX,'#4f3355',{y:13,sx:22,sy:8,sz:22}),mk(BOX,'#6a3f6f',{y:20,sx:13,sy:7,sz:13}),mk(BOX,MB('#ff4a6a'),{y:24.5,sx:7,sy:3,sz:7,cast:false}),mk(BOX,MB('#b6ff5a'),{x:9,y:9,z:15.2,sx:4,sy:4,sz:.6,cast:false}),mk(BOX,MB('#b6ff5a'),{x:-15.2,y:8,z:-6,sx:.6,sy:4,sz:4,cast:false}),beam('#ff4a6a'),mk(DISC,glowMat('#ff4a6a',.6),{y:1.3,s:90,cast:false}));g.add(m)}
   if(L.zone){const z=L.zone,m=z.m=new T.Group();m.position.set(z.x,0,z.z);m.add(mk(SHOCK,MB('#6affb0',{transparent:true,opacity:.55,depthWrite:false}),{y:1.4,s:z.r,cast:false}),mk(DISC,glowMat('#6affb0',.35),{y:1.2,s:z.r*2.3,cast:false}));g.add(m)}}
 /* true when the lot's own goal is met and the boss may come (a horde rush has no boss) */
-const objDone=L=>L.route?false:L.cart?L.cart.done:L.sup||L.nests?!L.left:L.zone?L.zone.p>=L.zone.need:L.obj!=='rush'&&time>=L.dur;
+const objDone=L=>L.sv||L.route?false:L.cart?L.cart.done:L.sup||L.nests?!L.left:L.zone?L.zone.p>=L.zone.need:L.obj!=='rush'&&time>=L.dur;
 function hurtNest(q,d){if(q.hp<=0||state!=='run')return;q.hp-=d;spark(q.x,16,q.z,'#ff8ab0',2,70,.3,.8);if(q.hp<=0){const N=lvl.nests.length;q.m.visible=false;lvl.left--;boom(q.x,q.z,34,true);bits(q.x,10,q.z,'#6a3f6f',10,90);pop(q.x,q.z,50,'Nest destroyed '+(N-lvl.left)+'/'+N,'#ffb0c8');drop(q.x,q.z,'heal');sfx.good()}}
 /* runs every frame of a run: moves the objective on and feeds the HUD line (L.hT, L.hP) and the on-screen pointer (L.mk) */
 function objTick(dt){const L=lvl,N=(L.sup||L.nests||[]).length,hpNow=L.hp*(1+.8*Math.min(1,time/L.dur));let near=null,bd=1e12;
@@ -2470,18 +2484,18 @@ function objTick(dt){const L=lvl,N=(L.sup||L.nests||[]).length,hpNow=L.hp*(1+.8*
     L.hT='Zone '+Math.floor(z.p/z.need*100)+'%';L.hP=z.p/z.need;L.mk=z.p>=z.need?null:{x:z.x,z:z.z,tx:z.in?'Holding the zone':'Get back in the zone',bad:!z.in}}
   else if(L.obj==='rush'){const left=Math.max(0,Math.ceil(L.dur-time));L.hT='Hold out '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');L.hP=time/L.dur;if(time>=L.dur&&state==='run'){L.boss.x=P.x;L.boss.z=P.z;win()}}}
 /* called right after hud(): shows the objective's own progress where hud() would say "Boss in m:ss" */
-function objHud(){const L=lvl;if(!L||!L.hT||L.boss.on||state==='menu')return;const e=$('hTime');if(e.textContent!==L.hT)e.textContent=L.hT;$('hBar').style.width=clamp(L.hP,0,1)*100+'%'}
-function pushOut(o,r){for(const b of lvl.obs){if(Math.abs(o.x-b.x)>=b.hw+r||Math.abs(o.z-b.z)>=b.hd+r)continue;const cx=clamp(o.x,b.x-b.hw,b.x+b.hw),cz=clamp(o.z,b.z-b.hd,b.z+b.hd),dx=o.x-cx,dz=o.z-cz,d2=dx*dx+dz*dz;if(d2>=r*r)continue;
+function objHud(){const L=lvl;if(!L||!L.hT||(L.boss.on&&!L.sv)||state==='menu')return;const e=$('hTime');if(e.textContent!==L.hT)e.textContent=L.hT;$('hBar').style.width=clamp(L.hP,0,1)*100+'%'}
+function pushOut(o,r){for(const b of (lvl.og?ogAt(o.x,o.z):lvl.obs)){if(Math.abs(o.x-b.x)>=b.hw+r||Math.abs(o.z-b.z)>=b.hd+r)continue;const cx=clamp(o.x,b.x-b.hw,b.x+b.hw),cz=clamp(o.z,b.z-b.hd,b.z+b.hd),dx=o.x-cx,dz=o.z-cz,d2=dx*dx+dz*dz;if(d2>=r*r)continue;
   if(d2>1e-6){const d=Math.sqrt(d2),k=(r-d)/d;o.x+=dx*k;o.z+=dz*k}else{const px=b.hw+r-Math.abs(o.x-b.x),pz=b.hd+r-Math.abs(o.z-b.z);if(px<pz)o.x+=(o.x<b.x?-px:px);else o.z+=(o.z<b.z?-pz:pz)}}
   o.x=clamp(o.x,-A+r,A-r);o.z=clamp(o.z,-A+r,A-r)}
 /* where the segment first enters box b grown by p (0..1), or -1 */
 function segHit(x0,z0,x1,z1,b,p){let t0=0,t1=1;for(let k=0;k<2;k++){const o=k?z0:x0,d=k?z1-z0:x1-x0,lo=(k?b.z-b.hd:b.x-b.hw)-p,hi=(k?b.z+b.hd:b.x+b.hw)+p;
     if(Math.abs(d)<1e-6){if(o<=lo||o>=hi)return -1}else{let a=(lo-o)/d,c=(hi-o)/d;if(a>c){const s=a;a=c;c=s}if(a>t0)t0=a;if(c<t1)t1=c;if(t0>=t1)return -1}}return t0}
 /* if something blocks the straight line to the goal, head for the best corner of it instead */
-function route(z,gx,gz){const p=z.r-1;let best=null,bt=2;for(const b of lvl.obs){if(z.g&&b===lvl.genO)continue;const t=segHit(z.x,z.z,gx,gz,b,p);if(t>=0&&t<bt){bt=t;best=b}}
+function route(z,gx,gz){const p=z.r-1;let best=null,bt=2;for(const b of (lvl.og?ogSeg(z.x,z.z,gx,gz):lvl.obs)){if(z.g&&b===lvl.genO)continue;const t=segHit(z.x,z.z,gx,gz,b,p);if(t>=0&&t<bt){bt=t;best=b}}
   z.wp=0;if(!best)return;let bs=1e9;const e=z.r+4;for(let i=0;i<4;i++){const cx=best.x+(i&1?1:-1)*(best.hw+e),cz=best.z+(i&2?1:-1)*(best.hd+e);if(Math.abs(cx)>A-z.r||Math.abs(cz)>A-z.r||segHit(z.x,z.z,cx,cz,best,p-3)>=0)continue;
     const s=Math.hypot(cx-z.x,cz-z.z)+Math.hypot(gx-cx,gz-cz)+(segHit(cx,cz,gx,gz,best,p)>=0?400:0);if(s<bs){bs=s;z.wx=cx;z.wz=cz;z.wp=1}}}
-const inObs=(x,z)=>lvl.obs.some(b=>Math.abs(x-b.x)<b.hw&&Math.abs(z-b.z)<b.hd);
+const inObs=(x,z)=>(lvl.og?ogAt(x,z):lvl.obs).some(b=>Math.abs(x-b.x)<b.hw&&Math.abs(z-b.z)<b.hd);
 /* one shared ring for the boss's rock-throw marker (it used to build a new ring geometry per throw and never free it) */
 const RKG=new T.RingGeometry(20,26,24).rotateX(-Math.PI/2);
 /* ---------- render cost: instanced pools ----------
@@ -2743,7 +2757,7 @@ function menuFit(){const m=$('menu');if(m.hidden)return;const s=stage.getBoundin
   mView.w=0;mView.x=.5-Math.min(.5,((g.left-s.left)*.5+16)/w);mView.y=.5-(a+zh*.5)/h;mView.d=clamp(48*h/(.89*zh),90,300)}
 addEventListener('resize',menuFit);
 /* the menu: tapping only selects. Coins are spent only by the green buttons, which always show the price. */
-function paintMenu(){{const c=stageCur(),e=$('mObj');$('mLot').textContent=c.n;$('mInfo').textContent=c.tn+' · Level '+c.lv+' · tap to change stage';$('mStage').classList.toggle('on',tab==='stage');if(!e.dataset.o){e.dataset.o=1;e.innerHTML=icon('ui','map')}}
+function paintMenu(){{const c=stageCur(),e=$('mObj');$('mLot').textContent=c.n;$('mInfo').textContent=c.tn+' · Level '+c.lv+' · tap to change map';$('mStage').classList.toggle('on',tab==='stage');if(!e.dataset.o){e.dataset.o=1;e.innerHTML=icon('ui','map')}}
   for(const b of $('tabs').children){b.setAttribute('aria-selected',b.dataset.t===tab);if(b.dataset.t==='bag')b.classList.toggle('nw',tab!=='bag'&&bagNew())}
   const box=$('opts'),sub=$('sub'),mb=$('mods'),ac=$('acts'),D=$('menuTxt'),fa=document.activeElement,fp=fa&&[sub,box,mb,ac].includes(fa.parentNode)?fa.parentNode:null,fi=fp?[...fp.children].indexOf(fa):-1,sc=box.parentNode.scrollTop;
   box.textContent=sub.textContent=mb.textContent=ac.textContent='';mb.hidden=true;box.hidden=false;box.className='opts';sub.className='sub';let info='',dk='std';
@@ -2789,9 +2803,9 @@ function paintMenu(){{const c=stageCur(),e=$('mObj');$('mLot').textContent=c.n;$
       act('Randomise',rnd,0,1)}}
   else if(tab==='bag')gear(null);
   else if(tab==='stage'){dk='cls';const SL=stageList(),C=stageCur(),k=SL.some(q=>q.id===sel)?sel:C.id,q=SL.find(v=>v.id===k),tr=k===C.id?C.tier:0,DI=[icon('tab','load'),icon('ui','set'),icon('ui','chest'),icon('ui','star')];
-    sub.className='tools';for(let t=0;t<3;t++){const v=q.tiers[t];el(sub,'fl tr'+(k===C.id&&C.tier===t?' on':''),(v.unlocked?v.cleared?icon('ui','check'):'':icon('ui','lock'))+`<em>${v.n} · Lv ${v.lv}</em>`,()=>{stagePick(k,t);sel=k},!v.unlocked).title=(v.unlocked?v.n+', monster level '+v.lv:'Clear '+q.tiers[t-1].n+' here first')+(v.d?'. '+v.d:'')}
-    for(const v of SL)el(box,'opt'+(k===v.id?' on':''),tile(tf(icon('ui',v.unlocked?'map':'lock',v.unlocked?'#ff9d2e':'#7d869c'),0,C.id===v.id?bdg('check'):''),v.n,v.unlocked?'Lv '+v.lv+' · '+(v.clears?icon('ui','check')+'x'+v.clears:'new'):'Locked'),()=>{sel=v.id;if(v.unlocked&&C.id!==v.id)stagePick(v.id,0)});
-    info=dHead(tf(icon('ui','map')),q.n,(q.unlocked?q.tiers[tr].n+' · monster level '+q.tiers[tr].lv:'Locked')+' · '+q.theme+(q.clears?' · cleared x'+q.clears:''))+note(q.d+' Two maps of zombie packs, a warp at the end of each, then the boss.')+(BLORE[q.id]?row(icon('tab','bst'),'<i class="blo">'+BLORE[q.id]+'</i>'):'')+q.tiers.map(v=>v.d?row(icon('ui',v.unlocked?'star':'lock'),v.n+': '+v.d):'').join('')+(q.unlocked?'':row(icon('ui','lock'),'Clear '+(SL.find(v=>v.id===q.req)||q).n+' first'))+row(icon('mon','w'),'Monsters: '+q.mons.join(', '))+row(icon('obj','boss'),'Boss: '+q.boss)+q.drops.map((d,i)=>row(DI[i]||icon('ui','chest'),d)).join('')}
+    sub.className='tools';for(let t=0;t<3;t++){const v=q.tiers[t];el(sub,'fl tr'+(k===C.id&&C.tier===t?' on':''),(v.unlocked?v.cleared?icon('ui','check'):'':icon('ui','lock'))+`<em>${v.n} · Lv ${v.lv}</em>`,()=>{stagePick(k,t);sel=k},!v.unlocked).title=(v.unlocked?v.n+', monster level '+v.lv+(v.best?', best '+svClk(v.best):''):'Win '+q.tiers[t-1].n+' here first (survive 20:00)')+(v.d?'. '+v.d:'')}
+    for(const v of SL)el(box,'opt'+(k===v.id?' on':''),tile(tf(icon('ui',v.unlocked?'map':'lock',v.unlocked?'#ff9d2e':'#7d869c'),0,C.id===v.id?bdg('check'):''),v.n,v.unlocked?'Lv '+v.lv+' · '+(v.tier>=0?icon('ui','check'):'')+(v.tiers[0].best?svClk(Math.max(...v.tiers.map(x=>x.best))):'new'):'Locked'),()=>{sel=v.id;if(v.unlocked&&C.id!==v.id)stagePick(v.id,0)});
+    info=dHead(tf(icon('ui','map')),q.n,(q.unlocked?q.tiers[tr].n+' · monster level '+q.tiers[tr].lv:'Locked')+' · '+q.theme+(q.tier>=0?' · won on '+q.tiers[q.tier].n:''))+note(q.d+' An open field that never ends and a horde that never stops. Survive 20:00: a boss comes every 5 minutes, beat the one at 20:00 to win, then keep going if you dare.')+row(icon('ui','level'),q.tiers.map(v=>v.n+': '+(v.best?'best '+svClk(v.best)+' · '+v.kills+' down':'no run yet')).join(' · '))+(BLORE[q.id]?row(icon('tab','bst'),'<i class="blo">'+BLORE[q.id]+'</i>'):'')+q.tiers.map(v=>v.d?row(icon('ui',v.unlocked?'star':'lock'),v.n+': '+v.d):'').join('')+(q.unlocked?'':row(icon('ui','lock'),'Survive 10:00 on '+(SL[SL.findIndex(v=>v.id===q.id)-1]||q).n+' to open it'))+row(icon('mon','w'),'Monsters: '+q.mons.join(', '))+row(icon('obj','boss'),'Boss: '+q.boss)+q.drops.map((d,i)=>row(DI[i]||icon('ui','chest'),d)).join('')}
   else if(tab==='cls'&&ctV&&ctV!=='none'&&CLS[ctV]){dk='tree';const q=CLS[ctV],I=ctInfo(ctV),T=ctTree(ctV),KN={passive:'Passive',notable:'Notable',active:'Auto skill',mutation:q.ab+' upgrade',capstone:'Capstone'},KI={passive:['ui','plus'],notable:['ui','star'],active:['ui','power'],capstone:['ui','level']},nic=(n,c)=>n.kind==='mutation'?icon('cls',ctV,c):icon(KI[n.kind][0],KI[n.kind][1],c);let cur=null,cb=null;
     sub.className='sub cth';sub.innerHTML=`<span class="tf">${icon('cls',ctV,q.col)}</span><div><strong>${q.n} tree · Level ${I.lv}${I.lv>=I.cap?' (max)':''}</strong><span class="ctx"><i style="width:${I.need?Math.min(100,I.xp/I.need*100):100}%"></i></span><small>${I.need?I.xp+' / '+I.need+' class experience':'Top level reached'}</small></div><b class="ctp${I.pts?' on':''}">${I.pts}<small>point${I.pts===1?'':'s'}</small></b>`;
     box.className='opts ctg';for(const b of T.branches){const h=document.createElement('div');h.className='ctb';h.style.setProperty('--rc',b.col);h.innerHTML=b.n+`<small>${b.spent} spent</small>`;box.appendChild(h);
@@ -3075,7 +3089,7 @@ function slash(a){const R=W.range,arc=G.arc,full=arc>6.2,B=lvl.boss,m=1+.4*(Math
   const geo=new T.RingGeometry(.4,1,full?28:14,1,full?0:a-Math.PI/2-arc/2,full?6.2832:arc).rotateX(-Math.PI/2),mesh=new T.Mesh(geo,new T.MeshBasicMaterial({color:G.col,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));
   mesh.position.set(P.x,9,P.z);mesh.scale.setScalar(R);scene.add(mesh);parts.push({k:'slash',mesh,t:0,d:.18,own:1,geo:1});recoil=1;tone(full?120:420,.09,'sawtooth',.035,full?50:120);if(full){shk=Math.max(shk,.18);wave(P.x,P.z,R,'#ffffff',.25)}}
 function shoot(a){if(G.melee){slash(a);return}const n=Math.min(W.shots,9);for(let i=0;i<n&&bullets.length<MAXB;i++){const g=a+(i-(n-1)/2)*G.spread+(G.jit?(Math.random()-.5)*2*G.jit:0),sx=Math.sin(g),sz=Math.cos(g);bullets.push({x:P.x+sx*16,z:P.z+sz*16,vx:sx*G.spd,vz:sz*G.spd,a:g,life:W.range*1.12/G.spd,p:W.pierce,h:null})}muz=.05;recoil=1;flare(P.x+Math.sin(a)*22,13,P.z+Math.cos(a)*22,G.col,30,.07);spark(P.x,12,P.z,'#ffd070',1,40,.4,1,.9);if(sT<=0){sT=.09;sfx.shot()}}
-function lose(){if(state==='lose')return;state='lose';for(const g of coinsD)runC+=g.v;const reward=((kills/(lvl.crawl?110:8))|0)+runC;runC=0;coinsD=[];save.coins+=reward;persist();sfx.lose();bits(P.x,12,P.z,'#ff8a2b',14,90,1);boom(P.x,P.z,30,true);endT=setTimeout(()=>showEnd(false,reward),1000)}
+function lose(){if(state==='lose')return;state='lose';for(const g of coinsD)runC+=g.v;const reward=(lvl.sv?Math.round(Math.sqrt(kills)*.6):(kills/(lvl.crawl?110:8))|0)+runC;runC=0;coinsD=[];save.coins+=reward;persist();sfx.lose();bits(P.x,12,P.z,'#ff8a2b',14,90,1);boom(P.x,P.z,30,true);endT=setTimeout(()=>showEnd(false,reward),1000)}
 function win(){state='win';for(const g of coinsD)runC+=g.v;const reward=exReward()+runC;runC=0;coinsD=[];save.coins+=reward;exClear();if(!lvl.crawl){const lt=mkLoot(Math.max(lvl.plan.boss?2:1,rollR(.2)));runLoot.push(addLoot(lt)?lt:Object.assign({sold:1},lt))}persist();sfx.win();const b=lvl.boss;b.fall=b.fall||.001;flashWv=.8;for(let i=0;i<7;i++)setTimeout(()=>{if(state==='win')boom(b.x+(Math.random()-.5)*70,b.z+(Math.random()-.5)*70,30,true)},i*170);
   for(const z of zs)bits(z.x,10,z.z,'#8cc060',2);zs=[];bullets=[];spits=[];lvl.elite=null;
   for(let i=0;i<60;i++){const mesh=mk(BOX,['#ffc23d','#e8452f','#3fb37f','#ffffff','#5aa9ff'][i%5],{s:3,cast:false});mesh.position.set(b.x,70,b.z);scene.add(mesh);const a=rnd()*6.28,s=60+rnd()*120;parts.push({k:'bit',mesh,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:120+rnd()*200,t:0,d:1.8})}
@@ -3872,7 +3886,7 @@ function ctReset(id){if(!CTN[id])return false;const c=ctResetCost(id);if(!c||sav
 function ctSummary(id){const N=CTN[id];if(!N)return [];const s=ctS(id),o=['capstone','mutation','active','notable','passive'];return Object.keys(s.n).sort((a,b)=>o.indexOf(N[a].kind)-o.indexOf(N[b].kind)).map(q=>N[q].n+(N[q].max>1?' '+s.n[q]+'/'+N[q].max:''))}
 /* class experience: banked once when a run ends */
 function ctRunXp(){if(CT.gain)return CT.gain;const id=clsId(),lv=CTN[id]?ctS(id).lv:0;return {cls:id,xp:CTN[id]&&lvl&&state!=='menu'?kills:0,lv0:lv,lv1:lv,pts:0,done:false}}
-function ctBank(won){if(CT.gain)return CT.gain;const id=clsId(),g=CT.gain={cls:id,xp:0,lv0:0,lv1:0,pts:0,done:true};if(lvl)lvl.ctGain=g;if(!CTN[id])return g;const s=ctS(id);g.lv0=s.lv;g.xp=kills+(won?40+8*lvl.L:0);s.xp+=g.xp;
+function ctBank(won){if(CT.gain)return CT.gain;const id=clsId(),g=CT.gain={cls:id,xp:0,lv0:0,lv1:0,pts:0,done:true};if(lvl)lvl.ctGain=g;if(!CTN[id])return g;const s=ctS(id);g.lv0=s.lv;g.xp=(lvl&&lvl.sv?Math.round(Math.min(kills,3000)*.3+Math.sqrt(Math.max(0,kills-3000))*3):kills)+(won?40+8*lvl.L:0);s.xp+=g.xp;
   while(s.lv<CTCAP&&s.xp>=ctNeed(s.lv)){s.xp-=ctNeed(s.lv);s.lv++}if(s.lv>=CTCAP)s.xp=0;g.lv1=s.lv;g.pts=g.lv1-g.lv0;persist();return g}
 /* run state: r = the ranks in play, b = timed bonuses, dy = bonuses that follow a value, wp = what the weapon in hand adds */
 const ctNew=()=>{const r={};for(const k in CTN)for(const q in CTN[k])r[q]=0;return {on:0,r,gain:null,b:{},dy:{},wp:{d:1,g:1},hitN:0,killN:0,shd:0,shT:0,ubT:0,ripT:0,esT:0,ramT:0,trT:1,zpT:0,sp:1,spT:0,twT:5,vpT:6,adT:3,tsT:1,bc:[.5,1.1],fields:[],zone:null,pd:0,spr:0,hp0:0,mx0:0,t:0}};
@@ -3979,23 +3993,21 @@ function ctTick(dt){const c=CT.r,B=lvl.boss,bIn=(x,z,r)=>B.on&&B.hp>0&&(B.x-x)**
   swapGun=function(id,sec){if(CT.on&&CT.r.ec5&&sec>0)sec*=2;g0(id,sec);if(CT.on)ctWp()};
   take=function(it,...a){t0(it,...a);if(CT.on&&CT.r.mc5&&state==='run'&&P.hp>0){ctHeal(P.max*.1);ctBuff('medic','dmg',1.2,6);wave(P.x,P.z,36,'#7dff8a',.3)}};
   useItem=function(...a){const k=save.item,n=save.bag&&save.bag[k];i0(...a);if(CT.on&&CT.r.mc2&&save.bag[k]<n&&Math.random()<.1*CT.r.mc2){save.bag[k]++;persist();pop(P.x,P.z,58,'Not used up!','#ff7aa8')}}}
-/* ---------- minimap (tap to enlarge) and the guide arrow beside the hero that points at the gate, warp or chest (lvl.mk) ---------- */
-{const mm=$('mm'),g=mm.getContext('2d'),nav=$('nav'),fxE=$('fx');let fr=0;mm.addEventListener('click',()=>mm.classList.toggle('big'));
-  const draw=()=>{const L=lvl,W=mm.width,r=L.route;let x0=-A,x1=A,z0=-A,z1=A;if(r){x0=z0=1e9;x1=z1=-1e9;for(const z of r.zones){x0=Math.min(x0,z.x0);x1=Math.max(x1,z.x1);z0=Math.min(z0,z.z0);z1=Math.max(z1,z.z1)}}
-    const m=14,k=(W-2*m)/Math.max(x1-x0,z1-z0),ox=m+(W-2*m-(x1-x0)*k)/2-x0*k,oz=m+(W-2*m-(z1-z0)*k)/2-z0*k,X=x=>x*k+ox,Z=z=>z*k+oz,dot=(x,z,s,c)=>{g.fillStyle=c;g.beginPath();g.arc(X(x),Z(z),s,0,6.3);g.fill()};
-    g.clearRect(0,0,W,W);
-    if(r){const zc=RS?Math.min(RS.zc,r.zones.length-1):0;r.zones.forEach((z,i)=>{g.fillStyle=i<zc?'#2f4438':i===zc?'#454c66':'#20242f';g.fillRect(X(z.x0),Z(z.z0),(z.x1-z.x0)*k,(z.z1-z.z0)*k);g.lineWidth=i===zc?4:2;g.strokeStyle=i===zc?'#ff9d2e':'#59617a';g.strokeRect(X(z.x0),Z(z.z0),(z.x1-z.x0)*k,(z.z1-z.z0)*k)});
-      const w=r.warp;dot(w.x,w.z,w.on?11+Math.sin(time*6)*2:8,w.on?'#6ad8ff':'#7d869c');g.lineWidth=3;g.strokeStyle='#0c0e14';g.stroke()}
-    else{g.fillStyle='#20242f';g.fillRect(X(-A),Z(-A),2*A*k,2*A*k);g.lineWidth=3;g.strokeStyle='#59617a';g.strokeRect(X(-A),Z(-A),2*A*k,2*A*k)}
-    for(const o of zs)if(o.hp>0&&!o.ck)dot(o.x,o.z,o.el?6:3,o.idle?'#a35d55':'#ff5a4a');if(L.boss.on)dot(L.boss.x,L.boss.z,9,'#ff3b6b');
-    for(const it of items)if(it.it&&RAR[it.it.r])dot(it.x,it.z,4,RAR[it.it.r][1]);
-    if(L.mk&&!(r&&!L.boss.on)){dot(L.mk.x,L.mk.z,7,'#ffd34a')}
-    if(MC.g&&!MC.on&&MC.land){const x=X(MC.x),z=Z(MC.z),s=8+Math.sin(time*5)*1.5;g.fillStyle='#3ff0ff';g.beginPath();g.moveTo(x,z-s);g.lineTo(x+s,z);g.lineTo(x,z+s);g.lineTo(x-s,z);g.closePath();g.fill();g.lineWidth=2.5;g.strokeStyle='#0c0e14';g.stroke()}
+/* ---------- minimap (tap to enlarge): the field around the hero, 650 each way. Obstacles, zombies (champions bigger), the boss or the Horde Champion
+   (pinned to the edge when off the map), the boss chest, gear on the ground and a waiting Vanguard Frame. The old guide arrow (#nav) stays hidden. ---------- */
+{const mm=$('mm'),g=mm.getContext('2d'),nav=$('nav');let fr=0;mm.addEventListener('click',()=>mm.classList.toggle('big'));
+  const draw=()=>{const L=lvl,W=mm.width,V=650,k=W/(2*V),X=x=>(x-P.x)*k+W/2,Z=z=>(z-P.z)*k+W/2,dot=(x,z,s,c)=>{g.fillStyle=c;g.beginPath();g.arc(X(x),Z(z),s,0,6.3);g.fill()},
+      pin=(x,z,s,c)=>{const dx=x-P.x,dz=z-P.z,m=Math.max(Math.abs(dx),Math.abs(dz))/(V-12);if(m>1){x=P.x+dx/m;z=P.z+dz/m}dot(x,z,s+2,'#0c0e14');dot(x,z,s,c)};
+    g.clearRect(0,0,W,W);g.fillStyle='#20242f';g.fillRect(0,0,W,W);g.fillStyle='#454c66';
+    for(const o of L.obs)if(Math.abs(o.x-P.x)<V+o.hw&&Math.abs(o.z-P.z)<V+o.hd)g.fillRect(X(o.x-o.hw),Z(o.z-o.hd),Math.max(2,2*o.hw*k),Math.max(2,2*o.hd*k));
+    g.lineWidth=3;g.strokeStyle='#59617a';g.strokeRect(1.5,1.5,W-3,W-3);
+    for(const o of zs)if(o.hp>0&&!o.ck&&Math.abs(o.x-P.x)<V&&Math.abs(o.z-P.z)<V)dot(o.x,o.z,o.ch||o.el?5:3,o.ch?'#ffc23d':'#ff5a4a');
+    for(const it of items)if(it.it&&RAR[it.it.r]&&Math.abs(it.x-P.x)<V&&Math.abs(it.z-P.z)<V)dot(it.x,it.z,4,RAR[it.it.r][1]);
+    if(RS&&RS.ch)pin(RS.ch.position.x,RS.ch.position.z,7,'#ffd34a');
+    if(L.boss.on&&L.boss.hp>0)pin(L.boss.x,L.boss.z,9,'#ff3b6b');else if(L.elite&&L.elite.hp>0)pin(L.elite.x,L.elite.z,8,'#ffc23d');
+    if(MC.g&&!MC.on&&MC.land){const dx=MC.x-P.x,dz=MC.z-P.z,m=Math.max(1,Math.max(Math.abs(dx),Math.abs(dz))/(V-12)),x=X(P.x+dx/m),z=Z(P.z+dz/m),s=8+Math.sin(time*5)*1.5;g.fillStyle='#3ff0ff';g.beginPath();g.moveTo(x,z-s);g.lineTo(x+s,z);g.lineTo(x,z+s);g.lineTo(x-s,z);g.closePath();g.fill();g.lineWidth=2.5;g.strokeStyle='#0c0e14';g.stroke()}
     dot(P.x,P.z,7,'#0c0e14');dot(P.x,P.z,5,'#fff')};
-  const tick=()=>{const on=!!lvl&&state!=='menu';if(mm.hidden===on)mm.hidden=!on;const o=on&&state!=='lose'&&lvl.mk;let show=false;
-    if(o){const w=fxE.clientWidth,h=fxE.clientHeight,a=screen(P.x,12,P.z,w,h),hx=a[0],hy=a[1],b=screen(o.x,12,o.z,w,h);let tx=b[0],ty=b[1];if(!b[2]){tx=w-tx;ty=h}const dx=tx-hx,dy=ty-hy,d=Math.hypot(dx,dy);
-      if(d>120){show=true;const R=74+Math.sin(time*5)*6;nav.style.transform=`translate(${hx+dx/d*R}px,${hy+dy/d*R}px) rotate(${Math.atan2(dy,dx)+1.5708}rad)`;const c=o.bad?'#ff6a5a':/Warp|chest/i.test(o.tx||'')?'#6ad8ff':'#ffd34a';if(nav.dataset.c!==c){nav.dataset.c=c;nav.style.setProperty('--nc',c)}}}
-    if(nav.hidden===show)nav.hidden=!show;if(on&&!(fr++%6))draw()};
+  const tick=()=>{const on=!!lvl&&state!=='menu';if(mm.hidden===on)mm.hidden=!on;if(!nav.hidden)nav.hidden=true;if(on&&!(fr++%6))draw()};
   const r0=render;render=function(dt){r0(dt);tick()}}
 /* ---------- auto skill pick: when on, a level-up picks the best offered card at once (no pause). Score: no cursed, rarity, levels in skills
    already held (keeps a build focused), evolution partners, class favourites, weapon-bound, Field Medic only when hurt. Toggle: T, the HUD button or the picker. ---------- */
@@ -4262,7 +4274,6 @@ function zjFree(){for(const z of zs)if(z.t==='c'&&z.hp>0){const dx=z.x-P.x,dz=z.
 {const h0=zHit;zHit=function(z,d){d=h0(z,d);return z.t==='b'&&z.cs===3&&d<1e5?d*1.5:d}}
 {const r0=zReset;zReset=function(){r0();ZJ.tg=[];ZJ.rings=[];ZJ.fl=null;ZJ.sw=0;ZJ.gr=0;ZJ.n=0;hSlow=1}}
 /* stage 1 meets its first charger at the end of the second map */
-{const e0=exDeploy;exDeploy=function(i){const r=lvl.route,z=r&&r.zones[i],was=z&&z.dep;e0(i);try{if(z&&!was&&RS&&RS.map===2&&i===r.zones.length-1&&stageCur().S.id==='lot'){const s=z.sp.find(q=>!q.el);if(s){const o=spawn('b',s.x+10,s.z+10,lvl.hp*.7);if(o){o.idle=1;o.born=0;o.zn=i;o.pk=s.pk;o.g=false;o.wd=.4;o.dm*=.6;pushOut(o,o.r);z.tot++}}}}catch(e){}}}
 {const a0=zAI;zAI=function(z,dt,k,d,dx,dz,ux,uz,tg){const t=z.t;
   if(t==='b'){const c=z.cs|0;
     if(c===1){z.ct+=dt;z.a=Math.atan2(z.cx,z.cz);z.at=Math.max(z.at,.7);if(z.ct>=.8){z.cs=2;z.ct=0;z.chit=0;sfx.thud()}return 1}
@@ -4417,7 +4428,7 @@ function update(dt){
     if(zFrame(dt,L,hpNow)===3)return;
     if(frame%20===0)zs.sort((a,b)=>a.x-b.x);
     const slowK=Math.max(.3,1-.25*W.frost),n=zs.length;
-    for(let i=0;i<n;i++){const z=zs[i];if(z.hp<=0)continue;if(z.idle&&zIdle(z,dt,i))continue;z.hit=Math.max(0,z.hit-dt*6);z.at=Math.max(0,z.at-dt*3.5);if(z.slow>0)z.slow-=dt;if(z.burn>0){z.burn-=dt;if((z.bt=(z.bt||0)-dt)<=0){z.bt=.5;spark(z.x,14,z.z,'#ff8a2b',2,40,.35,1.2);hurt(z,W.dmg*.3*W.fire);if(z.hp<=0)continue}}const k=z.slow>0?slowK:1;
+    for(let i=0;i<n;i++){const z=zs[i];if(z.hp<=0)continue;z.hit=Math.max(0,z.hit-dt*6);z.at=Math.max(0,z.at-dt*3.5);if(z.slow>0)z.slow-=dt;if(z.burn>0){z.burn-=dt;if((z.bt=(z.bt||0)-dt)<=0){z.bt=.5;spark(z.x,14,z.z,'#ff8a2b',2,40,.35,1.2);hurt(z,W.dmg*.3*W.fire);if(z.hp<=0)continue}}const k=z.slow>0?slowK:1;
       if(z.kx||z.kz){z.x+=z.kx*dt;z.z+=z.kz*dt;const f=Math.exp(-8*dt);z.kx*=f;z.kz*=f;if(Math.abs(z.kx)+Math.abs(z.kz)<1)z.kx=z.kz=0}
       const tg=z.g&&GN&&!B.on,gx=tg?GN.x:P.x,gz=tg?GN.z:P.z,dx=gx-z.x,dz=gz-z.z,d=Math.hypot(dx,dz)||1,reach=tg?d-Math.hypot(Math.max(0,Math.abs(dx)-L.genO.hw),Math.max(0,Math.abs(dz)-L.genO.hd))+z.r+3:z.r+6+pRx;if((frame+i)%8===0)route(z,gx,gz);
       let ux=dx/d,uz=dz/d;if(z.wp){const wx=z.wx-z.x,wz=z.wz-z.z,wd=Math.hypot(wx,wz);if(wd<5)z.wp=0;else{ux=wx/wd;uz=wz/wd}}z.a=Math.atan2(ux,uz);
@@ -4799,7 +4810,7 @@ function render(dt){
   $('flash').style.opacity=calm?0:flashV*.6;$('flashW').style.opacity=calm?0:flashWv*.5;$('hint').hidden=!(hint&&state==='ready');
 }
 $('cls').addEventListener('pointerdown',e=>{e.preventDefault();audio();clsAbility()});
-function hud(){{const c=CLS[clsId()],b=$('cls');b.hidden=!c.ab||state==='menu';if(c.ab){if($('clsT').textContent!==c.ab)$('clsT').textContent=c.ab;b.classList.toggle('cd',clsCd()<1)}}$('hPlv').textContent=plv;$('hHpB').style.width=clamp(P.hp/P.max,0,1)*100+'%';{const t=Math.ceil(P.hp)+' / '+P.max;if($('hHpT').textContent!==t)$('hHpT').textContent=t}$('hStB').style.width=(P.st==null?100:P.st)+'%';$('hStB').style.background=P.ex?'#ff7a4a':'#4ac8ff';{const c=stageCur(),t=c.n+(c.tier?' · '+c.tn:''),e=$('hLvT');if(e.textContent!==t)e.textContent=t}$('hCoins').textContent=save.coins+runC;{const e=$('hKillsT');if(e.textContent!==''+kills)e.textContent=kills}{const o=!lvl||state==='menu'?'':lvl.boss.on?'boss':lvl.obj,e=$('hObjI');if(e.dataset.o!==o){e.dataset.o=o;e.innerHTML=o?o==='route'||o==='arena'?icon('ui','map'):icon('obj',o):''}}$('bBag').classList.toggle('nw',bagNew());
+function hud(){{const c=CLS[clsId()],b=$('cls');b.hidden=!c.ab||state==='menu';if(c.ab){if($('clsT').textContent!==c.ab)$('clsT').textContent=c.ab;b.classList.toggle('cd',clsCd()<1)}}$('hPlv').textContent=plv;$('hHpB').style.width=clamp(P.hp/P.max,0,1)*100+'%';{const t=Math.ceil(P.hp)+' / '+P.max;if($('hHpT').textContent!==t)$('hHpT').textContent=t}$('hStB').style.width=(P.st==null?100:P.st)+'%';$('hStB').style.background=P.ex?'#ff7a4a':'#4ac8ff';{const c=stageCur(),t=c.n+(c.tier?' · '+c.tn:''),e=$('hLvT');if(e.textContent!==t)e.textContent=t}$('hCoins').textContent=save.coins+runC;{const e=$('hKillsT');if(e.textContent!==''+kills)e.textContent=kills}{const o=!lvl||state==='menu'?'':lvl.boss.on?'boss':lvl.obj,e=$('hObjI');if(e.dataset.o!==o){e.dataset.o=o;e.innerHTML=o?o==='surv'?icon('obj','survive'):o==='route'||o==='arena'?icon('ui','map'):icon('obj',o):''}}$('bBag').classList.toggle('nw',bagNew());
   if(lvl){const L=lvl,b=L.boss,left=Math.max(0,Math.ceil(L.dur-time));const cp=L.cart?(L.cart.x-L.cart.x0)/(L.cart.x1-L.cart.x0):0;$('hTime').textContent=b.on?'Boss fight':L.cart?'Escort '+Math.floor(cp*100)+'%':'Boss in '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');{const g=b.on?'Beat The Foreman to clear the lot':GOAL[L.obj],e=$('hGoal');if(e.textContent!==g)e.textContent=g}$('hBar').style.width=(L.cart?cp:clamp(time/L.dur,0,1))*100+'%';
     const e=L.elite,show=state!=='menu'&&state!=='win'&&((b.on&&b.hp>0)||!!e);$('boss').hidden=!show;
     if(show){$('hBossN').textContent=b.on?'The Foreman':'Bruiser';$('hBoss').style.width=clamp(b.on?b.hp/b.max:e.hp/e.max,0,1)*100+'%'}}
@@ -4819,21 +4830,28 @@ function tune(ms){if(ms>200||document.hidden)return;fEma+=(ms-fEma)*.05;if(++fN<
   else if(run)qGood=0;
   if(run&&qUp===60&&qHold>8)qHold>>=1}
 function loop(now){tune(now-last);const dt=Math.min(.05,(now-last)/1000);last=now;if(lvl&&state!=='menu'&&state!=='ready'&&state!=='pick'&&state!=='pause')update(dt);render(dt);hud();objHud();requestAnimationFrame(loop)}
-/* ---------- stage crawl, part 2 of 2: route maps, the expedition flow, loot drops and item effects ----------
-   An expedition is 3 maps in one run: exStage 1 and 2 are route maps (genRoute), 3 is the boss arena (the old generator with obj 'arena').
-   Route map: 3 or 4 big open rooms (700 to 1200 a side: yards, a boulevard, a plaza, an L) that touch along at least 500; the gate between two rooms is 400 to 600 wide
-   and is the only thing that closes; the world (A) is sized to fit the rooms.
-   No gates close: the rooms are open from the start and the hero walks between them freely (R.zc is the furthest room reached; its packs and the next room's are deployed).
-   Every room has a kill quota that only drives its waves and the clear heal. Zombies stand in packs (z.idle) until the hero comes close or hurts one; once the room is engaged, waves keep rising
-   from its spawn hatches (the ones nearest the hero, but never within 170 of him, and from two directions at most 150 degrees apart) until the quota is met. Then the gate opens
-   (or, with nothing killed for 25 seconds, it counts as clear anyway). The warp in the last room opens once its elite is dead.
-   Collision rule: everything that blocks is at least 16 high (bullets fly at 13) and blocks walking and bullets alike; kerbs, markings, spawn hatches
-   and other low dressing block nothing.
-   Hooks into the old code: genLevel, buildLevel (prop kinds), buildObj, objDone, lotPlan, bossFor, zBossBuild, hurt (coins, gems, pickups), the zombie loop (idle), win, lose, showEnd. */
-Object.assign(GOAL,{route:'Fight through the zones to the warp, beat the elite there and take it',arena:'Beat the boss and open its chest'});Object.assign(OBJN,{route:'Expedition',arena:'Boss map'});
-Object.assign(OBJH,{route:'The zones are open: go where you like and follow the pointer to the warp. Beat the elite beside it to open it. Weapons and outfits drop on the ground: walk over them.',arena:'The boss is on its way. Beat it, then open its chest.'});
+/* ---------- stage crawl, part 2 of 2: the survival run, loot drops and item effects ----------
+   A run is one map (the stage picked in the lobby) played as survival: stay alive. 20:00 wins; after the boss at 20:00 the hero may keep going in an endless overtime for score.
+   World: an endless open field streamed in square chunks (SVC a side) around the hero. A chunk's props, landmark, barrels, trap, pads, kerbs and scenery come from a hash of
+   the run seed and the chunk's grid position (svRng), so a chunk that is left behind and found again looks the same. Chunks within SVR of the hero's chunk are kept (built one a
+   frame, nearest first; all at once when the run starts), chunks further than SVR+1 are dropped with their meshes. Every third row and column of chunks has a street through it
+   (dashed line and kerbs, kept free of props), so there are long lanes to kite down. The ground is one big plane that jumps after the hero by whole texture tiles.
+   Collision: lvl.obs still lists every loaded obstacle; lvl.og is a grid of OGS cells that lists, per cell, the obstacles whose box grown by OGM touches it, so inObs,
+   pushOut (any radius up to OGM) and route (ogSeg: the cells along the way) only look at a few boxes, however far the hero has walked.
+   Horde (svTick): zombies climb out in a ring just off screen (half of them where the hero is heading); the awake count climbs to the horde size cap (exCap, hzK) over the
+   first 7 minutes. The map's own monster list sets the mix and its special types join one by one; brutes and boomers join late on maps without them. Every minute that has no
+   boss brings a swarm in turn: a ring closing in, a stampede line or an elite pack. Zombies left far behind are moved back in front. Zombie health (lvl.hp) and all damage
+   taken (lvl.dmK) follow the clock (SVH, SVD) on top of the map's level and tier (difHp, difDm), and compound in overtime.
+   Bosses at 5, 10, 15 and 20 minutes (svBoss): a Horde Champion (a giant champion elite), the map's own boss, a guest boss from the next map, then the map's boss at full
+   strength; in overtime the map's boss comes back every 5 minutes, stronger each time. Each falls to a chest (exBossDown, exOpen); the one at 20:00 opens the win card
+   (state 'svc'): keep going or leave with the loot. A Vanguard Frame drops at 6:00 and 14:00 and with every boss on maps 2, 4, 6 and 8 (svMech, via mcDrop).
+   Save: save.sv[id] = {t10: survived 10:00 there (opens the next map), w: best tier won (-1 none; a win opens the next tier), bt / bk: best time and kills per tier}.
+   Hooks into the old code: genLevel (svGen), buildLevel (svGround, obMesh, scatter, barrelMesh, trapMesh, bossMake), inObs / pushOut / route (ogAt, ogSeg), exTick,
+   hurt (coins, gems, pickups), win, lose, showEnd, hud, the minimap and the lobby's stage tab. */
+Object.assign(GOAL,{surv:'Survive 20:00'});Object.assign(OBJN,{surv:'Survive'});
+Object.assign(OBJH,{surv:'Survive the horde for 20 minutes. A boss comes every 5 minutes: beat the one at 20:00 to win, then keep going if you dare. Green gems level you up; gear drops on the ground, walk over it.'});
 const rsNew=()=>({map:1,ph:'',pt:0,tr:0,zc:0,tk:0,pat:[],hitN:0,shotN:0,killN:0,still:0,orbs:0,orbT:0,tempo:1,steam:0,ram:0,hcd:0,hz4:0,sgn:4,frk:2,tid:4,fcd:0,lcd:0,vcd:0,pT:0,trT:0,dsh:0,fd:0,ball:null,om:[],ch:null,first:false,nm:'',deck:[],mkn:0,gf:0});
-/* ---- new prop kinds for the route maps: EXP[kind]=[half width, half depth, boxes [colour, x, y, z, sx, sy, sz]] in prop units (drawn 1.7x like the old props) ---- */
+/* ---- new prop kinds for the survival chunks: EXP[kind]=[half width, half depth, boxes [colour, x, y, z, sx, sy, sz]] in prop units (drawn 1.7x like the old props) ---- */
 const EXP={booth:[8,7,[['#e8e2d0',0,8,0,14,16,12],['#d94f3d',0,17,0,17,2,15],['#9fd6ff',0,10,6.1,9,5,.4],['#3a3f4a',0,3,6.2,14,1,.4]]],
   planter:[9,9,[['#b9b4aa',0,3,0,18,6,18],['#6a4a2e',0,6.2,0,15,.8,15],['#7a4a2b',0,12,0,3,12,3],['#3f8a52',0,20,0,16,6,16],['#4f9d60',0,25,0,11,5,11]]],
   mixer:[9,7,[['#3a3f4a',0,2,0,16,3,10],['#22252b',-5,3,5.5,5,5,1.5],['#22252b',-5,3,-5.5,5,5,1.5],['#e9b949',2,10,0,11,11,11],['#c99a2a',7,14,0,5,6,6],['#8d96a3',-7,8,0,2,14,2]]],
@@ -4863,163 +4881,15 @@ const RKIND=[['car','car','car','tree','tree','crate','dump','booth','planter','
     ['box','stack','crate','crate','dump','reel','boat','boat','netc','netc'],['pipes','reel','crate','dump','block','wagon','wagon','bstop','sigp','sigp'],['tree','tree','table','crate','cart','acu','acu','wtank','skyl','skyl'],
     ['car','pile','dump','pipes','reel','digger','cstack','cstack','tyres','tyres'],['car','car','crate','dump','pump','pump','shelter','shelter','van']],
   LMK=['bill','cbase','fount','boat','wagon','wtank','cstack','tbus'];
-/* zone walls: a wall is a row of 50 long pieces, each one a structure of the theme (never the same one twice in a row). EXW[theme]=[piece,...], a piece is a list of boxes;
-   a colour given as a number is taken from the prop palette so cars, awnings and wagons vary. Pieces are 22 deep and stand 24 to 36 high. */
-const EXW=[
-  [[['#c9c4ba',0,5,0,50,10,12],['#b5b0a6',0,10.6,0,50,1.4,8],['#8d96a3',-24,21,0,2,20,2],['#8d96a3',24,21,0,2,20,2],['#aab3c0',0,30,0,50,1.4,1.4],['#aab3c0',0,24,0,50,.8,.8],['#aab3c0',0,18,0,50,.8,.8],['#aab3c0',-12,21,0,.8,18,.8],['#aab3c0',0,21,0,.8,18,.8],['#aab3c0',12,21,0,.8,18,.8]],
-   [['#b5b0a6',0,1.5,0,50,3,20],[0,0,9,0,44,8,18],[0,-2,16,0,24,7,16],['#9fd6ff',-2,16.5,0,25,4,14],['#9fd6ff',-2,16.5,0,20,4,16.4],['#1b1d22',-13,5,9,7,7,1.6],['#1b1d22',13,5,9,7,7,1.6],['#1b1d22',-13,5,-9,7,7,1.6],['#1b1d22',13,5,-9,7,7,1.6],['#fff3c4',22.1,9,0,.5,2.4,12]],
-   [['#b9b4aa',0,4,0,50,8,16],['#3f8a52',0,13,0,48,10,12],['#4f9d60',-11,20,0,16,6,10],['#4f9d60',12,19.5,0,14,5,9],['#6bbb78',2,23,0,8,3,6]],
-   [['#a8a39a',0,12,0,50,24,14],['#e9c04b',0,19,0,50.2,3,14.4],['#8a857c',0,25,0,50,2,16],['#8a857c',-24,13,0,3,26,16],['#3a3f4a',6,8,7.1,12,10,.4],['#3a3f4a',6,8,-7.1,12,10,.4]],
-   [['#c9c4ba',0,5,0,50,10,10],['#e8e2d0',0,15,0,24,26,18],['#d94f3d',0,29,0,28,3,22],['#9fd6ff',0,19,9.1,14,8,.4],['#9fd6ff',0,19,-9.1,14,8,.4],['#8d96a3',-20,18,0,1.6,16,1.6],['#8d96a3',20,18,0,1.6,16,1.6],['#aab3c0',-17,25,0,10,1.2,1.2],['#aab3c0',17,25,0,10,1.2,1.2],['#aab3c0',-17,18,0,10,1,1],['#aab3c0',17,18,0,10,1,1]]],
-  [[['#8d96a3',-23,17,-8,2,34,2],['#8d96a3',23,17,-8,2,34,2],['#8d96a3',-23,17,8,2,34,2],['#8d96a3',23,17,8,2,34,2],['#c9a36a',0,14,0,50,1.6,20],['#c9a36a',0,30,0,50,1.6,20],['#3f8a52',0,8,9.2,46,12,.5],['#3f8a52',0,8,-9.2,46,12,.5],['#ff8a2b',0,22,9,50,1.4,1.4],['#ff8a2b',0,22,-9,50,1.4,1.4]],
-   [['#8a6238',0,1,0,48,2,16],['#b5564b',-13,8,0,20,12,14],['#c96f5a',-13,16,0,16,4,12],['#b5564b',12,7,0,22,10,14],['#c96f5a',12,15,0,18,6,12],['#e8e2d0',12,19,0,8,2,8]],
-   [['#3f6fa8',0,12,0,50,24,4],['#e9c04b',0,22,0,50.2,3,4.2],['#f4f6f8',-8,12,2.1,14,8,.3],['#f4f6f8',-8,12,-2.1,14,8,.3],['#6b5a3a',-23,10,4,3,20,3],['#6b5a3a',23,10,-4,3,20,3],['#b9b4aa',0,2,0,50,4,10]],
-   [['#c9c4ba',0,5,0,50,10,10],['#ff8a2b',-17,12.6,0,10,4,6.4],['#3a3f4a',6,3,0,22,3,12],['#e9b949',8,14,0,16,16,14],['#c99a2a',17,19,0,6,8,8],['#22252b',-1,5,7,7,7,2],['#22252b',-1,5,-7,7,7,2],['#8d96a3',-6,12,0,2,20,2]],
-   [['#6b5a3a',-16,1.5,0,4,3,20],['#6b5a3a',16,1.5,0,4,3,20],['#8fa3b0',0,6,-6.5,48,7,7],['#8fa3b0',0,6,.5,48,7,7],['#9fb3c0',0,6,7.5,48,7,7],['#9fb3c0',0,13,-3,48,7,7],['#8fa3b0',0,13,4,48,7,7],['#9fb3c0',0,19.5,.5,48,6,6]]],
-  [[['#8a5a3a',0,6,0,46,12,14],['#a3764a',0,12.6,0,48,1.4,16],['#6b4a2e',-22,16,-7,1.6,32,1.6],['#6b4a2e',22,16,-7,1.6,32,1.6],['#6b4a2e',-22,16,7,1.6,32,1.6],['#6b4a2e',22,16,7,1.6,32,1.6],[0,0,32,0,50,2.4,20],['#f6f1e4',-12.5,32.2,0,12.5,2.4,20.2],['#f6f1e4',12.5,32.2,0,12.5,2.4,20.2],['#ffb04a',-12,15,0,7,3.4,7],['#8cc060',0,15,2,7,3.4,7],['#ff6a4a',12,15,-1,7,3.4,7]],
-   [['#b98a55',-14,8,0,20,16,16],['#a3764a',-12,21,0,14,10,12],['#b98a55',10,7,0,24,14,16],['#c9a36a',12,18,1,14,8,10],['#ffb04a',12,23,1,10,2,7],['#8a6238',-14,8,8.1,20,2,.4],['#8a6238',10,7,8.1,24,2,.4]],
-   [['#77708c',0,3,0,50,6,12],['#3b2f2a',-23,18,0,2,30,2],['#3b2f2a',23,18,0,2,30,2],['#3b2f2a',0,33,0,50,1,1],[0,-12,17,0,20,22,1.4],[1,12,17,0,20,22,1.4],['#ffd84a',-16,29,0,4,5,4],['#d94f3d',0,29,0,4,5,4],['#ffd84a',16,29,0,4,5,4]],
-   [['#77708c',0,2,0,50,4,12],['#d94f3d',0,11,0,34,12,14],['#f6f1e4',0,17.6,0,36,1.4,16],['#22252b',-10,4,8,8,8,1.6],['#22252b',10,4,8,8,8,1.6],['#22252b',-10,4,-8,8,8,1.6],['#22252b',10,4,-8,8,8,1.6],['#8d96a3',-15,24,0,1.4,12,1.4],['#8d96a3',15,24,0,1.4,12,1.4],['#ffd84a',0,31,0,38,2,18],['#3f7a5a',22,8,0,5,16,8],['#3f7a5a',-22,8,0,5,16,8]]],
-  [[['#b98a55',-12,9,0,24,18,18],['#a3764a',13,7,0,22,14,16],['#b98a55',10,19,-1,14,10,12],['#5a6b4a',-12,9,9.2,25,18,.5],['#5a6b4a',-12,9,-9.2,25,18,.5],['#5a6b4a',-12,18.3,0,25,.6,19],['#e8e2d0',13,14.3,4,5,.6,5]],
-   [['#3a3f4a',0,3,0,44,2,10],['#22252b',-12,3,7,6,6,1.6],['#22252b',-12,3,-7,6,6,1.6],['#f4f6f8',0,11,0,48,10,14],[0,0,7,0,46,3,14.4],['#f4f6f8',19,17,0,8,6,9],['#8a5a3a',-4,17,0,22,2,11],['#9fd6ff',8,19,0,2,5,10],['#d94f3d',-20,18,0,4,5,4]],
-   [['#8fa3b0',0,15,0,50,30,10],['#7f93a0',-18,15,0,2,30,10.6],['#7f93a0',-6,15,0,2,30,10.6],['#7f93a0',6,15,0,2,30,10.6],['#7f93a0',18,15,0,2,30,10.6],['#3f6f8a',0,31,0,52,2.4,14],['#e9c04b',0,3,5.2,50,3,.4],['#e9c04b',0,3,-5.2,50,3,.4]],
-   [[0,0,10,0,48,20,20],[0,-18,10,0,2.4,20.6,20.8],[0,-9,10,0,2.4,20.6,20.8],[0,0,10,0,2.4,20.6,20.8],[0,9,10,0,2.4,20.6,20.8],[0,18,10,0,2.4,20.6,20.8],['#2b3440',24.2,10,0,.8,16,16]],
-   [['#6c7a82',0,2,0,50,4,14],['#3f6fa8',-16,11,0,10,14,10],['#d94f3d',-5,11,1,10,14,10],['#e9c04b',6,11,-1,10,14,10],['#3f6fa8',17,11,0,10,14,10],['#d94f3d',-10,24,0,10,12,10],['#3f6fa8',11,24,0,10,12,10],['#e8e2d0',-16,18.3,0,10.4,1,10.4]]],
-  [[['#22252b',0,3,0,48,3,12],['#1b1d22',-15,3,7,8,6,1.6],['#1b1d22',15,3,7,8,6,1.6],['#1b1d22',-15,3,-7,8,6,1.6],['#1b1d22',15,3,-7,8,6,1.6],[0,0,16,0,50,22,16],['#5b5563',0,28,0,51,2.4,17],['#3a3f4a',0,15,8.1,14,18,.4],['#3a3f4a',0,15,-8.1,14,18,.4],['#e8e2d0',-16,20,8.15,8,3,.3]],
-   [['#9a9088',0,2,0,50,4,14],['#3a3f4a',-10,10,0,4,16,16],['#d94f3d',-7.6,14,0,1,8,16],['#f4f6f8',-7.5,14,0,1.2,2.6,16],['#6b5a3a',-18,4,6,14,3,3],['#6b5a3a',-18,4,-6,14,3,3],['#8d96a3',12,14,0,2,28,2],['#aab3c0',12,26,0,26,1.4,1.4],['#aab3c0',12,20,0,26,1,1],['#aab3c0',12,14,0,26,1,1],['#aab3c0',12,8,0,26,1,1]],
-   [['#9a9088',0,2,0,50,4,12],['#59606c',0,18,0,2.4,32,2.4],['#22252b',0,32,1.5,6,10,3],['#ff4a3a',0,34.5,3.1,2.6,2.6,.4],['#59d96b',0,30,3.1,2.6,2.6,.4],['#8d96a3',-24,12,0,2,20,2],['#8d96a3',24,12,0,2,20,2],['#aab3c0',0,21,0,50,1.2,1.2],['#aab3c0',0,15,0,50,1,1],['#aab3c0',0,9,0,50,1,1]],
-   [['#b9b4aa',0,5,0,50,10,20],['#e9c04b',0,10.2,9,50,.6,2],['#8d96a3',-20,20,-6,2,20,2],['#8d96a3',20,20,-6,2,20,2],['#5a5068',0,31,-2,50,2,16],['#9fd6ff',0,20,-8,38,14,.6],['#6b4a2e',0,13,-3,24,1.4,4]]],
-  [[['#b9c2a0',0,2,0,50,4,14],['#c9ced6',-13,11,0,20,14,14],['#3a3f4a',-13,11,7.1,12,10,.4],['#c9ced6',12,10,0,22,12,14],['#8d96a3',12,16.5,0,23,1,15],['#c9ced6',12,21,-1,14,8,10],['#3a3f4a',12,10,-7.1,14,8,.4],['#8d96a3',0,8,0,4,4,4]],
-   [['#b9c2a0',0,2,0,50,4,14],['#6b4a2e',-10,9,-6,2,10,2],['#6b4a2e',10,9,-6,2,10,2],['#6b4a2e',-10,9,6,2,10,2],['#6b4a2e',10,9,6,2,10,2],['#a3764a',0,23,0,26,18,18],['#8a6238',0,20,0,26.6,1.6,18.6],['#8a6238',0,27,0,26.6,1.6,18.6],['#5b5563',0,33.5,0,20,3,14],['#c9ced6',-20,10,0,6,16,10],['#c9ced6',20,10,0,6,16,10]],
-   [['#c9c4ba',0,6,0,50,12,10],['#b5b0a6',0,12.6,0,50,1.4,12],['#8d96a3',-24,19,0,1.6,12,1.6],['#8d96a3',24,19,0,1.6,12,1.6],['#9fd6ff',0,19,0,46,10,.6],['#8d96a3',0,25,0,50,1.2,1.6],['#3f8a52',-10,15,4,12,4,4],['#4f9d60',12,15,-4,10,4,4]],
-   [['#c9c4ba',0,4,0,50,8,10],['#59606c',-18,17,0,2.4,26,2.4],['#59606c',18,17,0,2.4,26,2.4],['#22252b',0,24,0,48,18,2.4],[0,0,24,1.4,44,14,.4],[1,0,24,-1.4,44,14,.4],['#f4f6f8',-8,25,1.7,16,4,.3],['#f4f6f8',6,20,1.7,20,2,.3],['#8d96a3',0,12,0,34,.8,.8]]],
-  [[['#8f6f58',0,1,0,50,2,16],[0,0,7,0,44,8,18],['#2b3440',-2,11.6,0,22,1.2,15],[1,2,15,0,42,6,17],['#2b3440',3,18.6,0,20,1.2,14],[2,-1,22.5,1,40,6,16],['#1b1d22',-13,4,9.2,7,6,1],['#1b1d22',13,4,9.2,7,6,1],['#1b1d22',-13,4,-9.2,7,6,1],['#1b1d22',13,4,-9.2,7,6,1]],
-   [['#22252b',-19,4,0,11,8,14],['#2b2f38',-7,4,0,11,8,14],['#22252b',5,4,0,11,8,14],['#2b2f38',17,4,0,11,8,14],['#2b2f38',-13,12,0,11,8,14],['#22252b',-1,12,0,11,8,14],['#2b2f38',11,12,0,11,8,14],['#22252b',-7,20,0,11,8,13],['#2b2f38',5,20,0,11,8,13],['#3a3f4a',-13,12,0,4,4,14.4],['#3a3f4a',-1,12,0,4,4,14.4]],
-   [['#8a4a3a',-18,13,0,13,26,3],['#a86a4a',-6,15,0,12,30,3],['#7a5a4a',6,12,0,12,24,3],['#9a5a40',18,14,0,13,28,3],['#5f4a3d',0,2,0,50,4,8],['#6b5a3a',-24,14,-2.4,2,28,2],['#6b5a3a',0,14,-2.4,2,28,2],['#6b5a3a',24,14,2.4,2,28,2],['#3a3f4a',-6,22,1.6,8,5,.4]],
-   [['#5f4a3d',0,2,0,50,4,16],['#3f7a5a',-17,11,0,11,14,11],['#8a4a3a',-5,11,1,11,14,11],['#e9b949',-11,24,0,11,12,11],['#d9b877',13,7,0,24,10,16],['#c9a866',13,15,0,16,6,12],['#8d96a3',16,20,2,3,10,3],['#8d96a3',9,19,-2,12,2,2]]],
-  [[['#3a4258',0,1,0,50,2,16],['#1b1d22',0,3,0,42,3,12],[0,0,12,0,46,16,16],['#2b3440',0,15,0,40,6,16.4],['#2b3440',23.1,14,0,.5,8,13],['#c9452f',0,7,0,46.4,1.6,16.4],['#e8e2d0',0,20.6,0,43,1.4,14],['#1b1d22',-14,4,8.2,8,8,1.4],['#1b1d22',14,4,8.2,8,8,1.4],['#1b1d22',-14,4,-8.2,8,8,1.4],['#1b1d22',14,4,-8.2,8,8,1.4]],
-   [['#59606c',0,2,0,50,4,14],['#d94f3d',-12,12,0,8,16,7],['#f4f6f8',-12,15,3.6,5,5,.4],['#d94f3d',12,12,0,8,16,7],['#f4f6f8',12,15,-3.6,5,5,.4],['#8d96a3',-23,17,0,2.4,30,2.4],['#8d96a3',23,17,0,2.4,30,2.4],['#3f6fa8',0,33,0,52,3,20],['#ffd84a',0,31,0,48,1,16],['#22252b',0,10,0,10,12,4]],
-   [['#59606c',0,2,0,50,4,12],['#8d96a3',-23,15,0,2,26,2],['#8d96a3',23,15,0,2,26,2],['#9fd6ff',0,15,-3,44,20,.6],['#3f6fa8',0,28.5,0,50,2,14],['#6b4a2e',0,8,2,30,1.6,5],['#f4f6f8',-12,19,-2.6,10,10,.3],['#e8452f',10,19,-2.6,14,6,.3]],
-   [['#8a8f9c',0,13,0,50,26,10],['#6f7482',0,27,0,50,2,12],['#6f7482',-24,14,0,3,28,12],['#e9c04b',0,5,5.1,50,3,.4],['#e9c04b',0,5,-5.1,50,3,.4],['#3a3f4a',10,33,0,2,10,2],['#fff3c4',10,38.5,0,5,2,5]]]];
-/* draws a route wall (o.k 'rw') or a new prop kind into the obstacle's group; called from the obstacle loop of buildLevel with its box helper b and palette cc */
-function exProp(o,b,cc){if(o.k==='rw'){const W=EXW[o.ti]||EXW[0],n=Math.round(o.len/50);let s=o.sd,last=-1;
-    for(let i=0;i<n;i++){s=(s*73+19)%997;let k=s%W.length;if(k===last)k=(k+1+(s>>3)%(W.length-1))%W.length;last=k;const x=(i-(n-1)/2)*50;for(const q of W[k])b(typeof q[0]==='number'?cc[(o.c+i+q[0])%4]:q[0],x+q[1],q[2],q[3],q[4],q[5],q[6])}}
-  else if(EXP[o.k])for(const q of EXP[o.k][2])b(q[0],q[1],q[2],q[3],q[4],q[5],q[6])}
-/* flood fill over a 10-step grid of the world (obstacles grown by 8): which spots can the hero walk to from (sx,sz)? */
-function exFlood(obs,sx,sz){const H=A,N=Math.ceil(2*H/10),g=new Uint8Array(N*N),ci=(x,z)=>clamp(Math.floor((z+H)/10),0,N-1)*N+clamp(Math.floor((x+H)/10),0,N-1);
-  for(const b of obs){const i0=Math.max(0,Math.floor((b.x-b.hw-8+H)/10)),i1=Math.min(N-1,Math.floor((b.x+b.hw+8+H)/10)),j0=Math.max(0,Math.floor((b.z-b.hd-8+H)/10)),j1=Math.min(N-1,Math.floor((b.z+b.hd+8+H)/10));
-    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(Math.abs(-H+5+i*10-b.x)<b.hw+8&&Math.abs(-H+5+j*10-b.z)<b.hd+8)g[j*N+i]=1}
-  const q=new Int32Array(N*N);let h=0,t=0;const s=ci(sx,sz);if(!g[s]){g[s]=2;q[t++]=s}
-  while(h<t){const c=q[h++],i=c%N;if(i>0&&!g[c-1]){g[c-1]=2;q[t++]=c-1}if(i<N-1&&!g[c+1]){g[c+1]=2;q[t++]=c+1}if(c>=N&&!g[c-N]){g[c-N]=2;q[t++]=c-N}if(c<N*N-N&&!g[c+N]){g[c+N]=2;q[t++]=c+N}}
-  return (x,z)=>g[ci(x,z)]===2}
-/* horde size (settings): hzK scales how many are alive at once, hzQ (fixed when a map is laid out) scales kill quotas and packs, and per-kill
-   experience, coins and pickups shrink by the same factor so a stage pays what it did. In a bigger horde each zombie has a little less health. Low quality always plays the Normal size. */
+/* draws a new prop kind (EXP) into the obstacle's group; called from obMesh */
+function exProp(o,b,cc){if(EXP[o.k])for(const q of EXP[o.k][2])b(q[0],q[1],q[2],q[3],q[4],q[5],q[6])}
+/* horde size (settings): hzK scales how many are awake at once (exCap), hzQ scales experience, coins and pickups down by the same factor so a run pays what it did.
+   In a bigger horde each zombie has a little less health. Low quality always plays the smallest horde. */
 const HZK=[3,4,5,6.2],HZQ=[1.4,1.8,2.4,3],hzI=()=>!save.set?0:Math.min(3,save.set.hz|0),hzK=()=>lowQ?1:HZK[hzI()]||1;let hzQ=1;
-/* room shapes [width, depth, kind]; kill quota of a zone (30% lower on the first map of stage 1, so a first run warms up); how many awake zombies the waves keep up */
-const EXS=[[1000,700,'yard'],[1200,650,'street'],[900,900,'plaza'],[1000,800,'ell'],[800,800,'yard'],[1150,750,'yard'],[700,1000,'street']],
-  exQ=(L,i,ar)=>Math.round(hzQ*Math.min(260,80+36*L)*(i?1:.6)*clamp(ar/75e4,.85,1.15)*(L<3&&(RS?RS.map:1)===1?.7:1)),exCap=L=>Math.min(MAXZ-120,Math.round(hzK()*(L<3?140:Math.min(170,140+4*(L-2)))));
-function genRoute(L,pl,st){hzQ=lowQ?1:HZQ[hzI()]||1;if(L<3)hzQ=1+(hzQ-1)*.6;for(let a=0;a<14;a++){const d=exRoute(L,pl,st,a>=11,false);if(d)return d}return exRoute(L,pl,st,true,true)}
-function exRoute(L,pl,st,bare,force){const S=stageCur().S,ti=pl.ti,th=TH[ti],tk=th.trap,kinds=(RKIND[ti]||th.kinds).filter(k=>k!=='bus'),wt=11,obs=[],barrels=[],traps=[],zones=[],gates=[],nests=[];
-  const nz=L<6?3:3+(rnd()<.5?1:0);let R=null;
-  /* rooms: each next one sits against the north, east or west side of the one before, sharing at least 500 of wall */
-  for(let t=0;t<80&&!R;t++){const l=[];
-    for(let i=0;i<nz;i++){let b=null;const p=l[i-1];
-      for(let u=0;u<24&&!b;u++){const sh=EXS[(rnd()*EXS.length)|0],w=sh[0],d=sh[1];if(p&&sh[2]===p.sh&&sh[2]!=='yard')continue;
-        if(!p){b={x0:0,z0:0,x1:w,z1:d,sh:sh[2],dir:0};break}
-        const dir=rnd()<.45?0:rnd()<.5?1:2;let x0,z0;
-        if(dir===0){const lo=p.x0-w+500,n=((p.x1-500-lo)/50)|0;x0=lo+50*((rnd()*(n+1))|0);z0=p.z0-d}else{const lo=p.z0-d+500,n=((p.z1-500-lo)/50)|0;z0=lo+50*((rnd()*(n+1))|0);x0=dir===1?p.x1:p.x0-w}
-        const c={x0,z0,x1:x0+w,z1:z0+d,sh:sh[2],dir};if(l.some((q,j)=>j<i-1&&c.x0<q.x1+100&&c.x1>q.x0-100&&c.z0<q.z1+100&&c.z1>q.z0-100))continue;b=c}
-      if(!b)break;l.push(b)}
-    if(l.length===nz)R=l}
-  if(!R)return null;
-  /* centre the rooms on the origin and size the world around them */
-  {let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const q of R){a=Math.min(a,q.x0);b=Math.max(b,q.x1);c=Math.min(c,q.z0);d=Math.max(d,q.z1)}const ox=Math.round((a+b)/100)*50,oz=Math.round((c+d)/100)*50;for(const q of R){q.x0-=ox;q.x1-=ox;q.z0-=oz;q.z1-=oz}
-    const H=Math.ceil((Math.max(b-a,d-c)/2+170)/50)*50;if(H>2050&&!force)return null;A=H}
-  /* walls: every side of every room, merged where rooms touch, minus the gap of each gate (as wide as the shared wall allows, 400 to 600) */
-  const lines={},seg=(o,f,a,b)=>(lines[o+f]||(lines[o+f]={o,f,iv:[],cut:[]})).iv.push([a,b]);
-  for(const q of R){seg('h',q.z0,q.x0,q.x1);seg('h',q.z1,q.x0,q.x1);seg('v',q.x0,q.z0,q.z1);seg('v',q.x1,q.z0,q.z1)}
-  for(let i=1;i<nz;i++){const p=R[i-1],q=R[i],h=q.dir===0,f=h?p.z0:q.dir===1?p.x1:p.x0,a0=Math.max(h?p.x0:p.z0,h?q.x0:q.z0),a1=Math.min(h?p.x1:p.z1,h?q.x1:q.z1),GW=clamp(Math.floor((a1-a0-100)/100)*50,200,300),lo=a0+GW+50,hi=a1-GW-50,c=lo+50*((rnd()*((((hi-lo)/50)|0)+1))|0);
-    lines[(h?'h':'v')+f].cut.push([c-GW,c+GW]);gates[i-1]={x:h?c:f,z:h?f:c,h,gw:GW,hw:h?GW:wt*.7,hd:h?wt*.7:GW,k:'gate',ti}}
-  for(const k in lines){const ln=lines[k],h=ln.o==='h',m=[];ln.iv.sort((a,b)=>a[0]-b[0]);for(const v of ln.iv){const e=m[m.length-1];if(e&&v[0]<=e[1])e[1]=Math.max(e[1],v[1]);else m.push([v[0],v[1]])}
-    for(const c of ln.cut)for(let j=m.length-1;j>=0;j--){const v=m[j];if(c[0]<v[1]&&c[1]>v[0]){m.splice(j,1);if(c[1]<v[1])m.splice(j,0,[c[1],v[1]]);if(c[0]>v[0])m.splice(j,0,[v[0],c[0]])}}
-    for(const v of m){const len=v[1]-v[0],mid=(v[0]+v[1])/2;if(len<50)continue;obs.push({k:'rw',x:h?mid:ln.f,z:h?ln.f:mid,hw:h?len/2:wt,hd:h?wt:len/2,rot:!h,len,c:(rnd()*4)|0,sd:(rnd()*997)|0,ti})}}
-  const dv=d=>d===0?[0,-1]:d===1?[1,0]:[-1,0];
-  R.forEach((q,i)=>{const g0=gates[i-1],g1=gates[i],nx=R[i+1],w=q.x1-q.x0,d=q.z1-q.z0,cx=(q.x0+q.x1)/2,cz=(q.z0+q.z1)/2,di=i?dv(q.dir):null,dn=nx?dv(nx.dir):null,ar=w*d;
-    zones.push({x0:q.x0,z0:q.z0,x1:q.x1,z1:q.z1,cx,cz,sh:q.sh,ar,q:exQ(L,i,ar),in:g0?{x:g0.x+di[0]*60,z:g0.z+di[1]*60}:{x:cx-dn[0]*(w/2-140),z:cz-dn[1]*(d/2-140)},
-      out:g1?{x:g1.x-dn[0]*60,z:g1.z-dn[1]*60}:{x:cx+di[0]*(w/2-150),z:cz+di[1]*(d/2-150)},sp:[],spn:[]})});
-  const segD=(px,pz,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1,t=clamp(((px-a.x)*dx+(pz-a.z)*dz)/l,0,1);return Math.hypot(px-a.x-dx*t,pz-a.z-dz*t)},
-    spD=(z,x,y)=>Math.min(segD(x,y,z.in,{x:z.cx,z:z.cz}),segD(x,y,{x:z.cx,z:z.cz},z.out)),hit=(x,z,hw,hd,p)=>obs.some(o=>Math.abs(o.x-x)<o.hw+hw+p&&Math.abs(o.z-z)<o.hd+hd+p),
-    rin=(z,m)=>[z.x0+m+rnd()*(z.x1-z.x0-2*m),z.z0+m+rnd()*(z.z1-z.z0-2*m)],io=(z,x,y)=>Math.min(Math.hypot(x-z.in.x,y-z.in.z),Math.hypot(x-z.out.x,y-z.out.z)),
-    trp=(x,y,hw,hd,p)=>traps.some(q=>Math.abs(q.x-x)<hw+q.r+p&&Math.abs(q.z-y)<hd+q.r+p)||gates.some(g=>Math.abs(x-g.x)<hw+(g.h?g.gw+20:130)&&Math.abs(y-g.z)<hd+(g.h?130:g.gw+20));
-  /* the L room: a building fills one corner (a north one when the way through allows it) */
-  if(!bare)for(const z of zones)if(z.sh==='ell'){const cw=350,cd=300;for(const c of [[z.x0,z.z0,1,1],[z.x1-cw,z.z0,-1,1],[z.x0,z.z1-cd,1,-1],[z.x1-cw,z.z1-cd,-1,-1]]){const bx=c[0]+cw/2,bz=c[1]+cd/2,far=(p,m)=>Math.abs(p.x-bx)>cw/2+m||Math.abs(p.z-bz)>cd/2+m;
-      if(!far(z.in,130)||!far(z.out,130)||trp(bx,bz,cw/2,cd/2,0))continue;z.cx+=c[2]*90;z.cz+=c[3]*70;obs.push({k:'rb',x:bx,z:bz,hw:cw/2,hd:cd/2,rot:false,c:(rnd()*4)|0,h:40+rnd()*16});z.cut=1;break}}
-  /* landmark, traps (not in the first room), props off the walking line, barrels, one nest room on later stages */
-  if(!bare)zones.forEach((z,i)=>{if(z.sh!=='plaza'&&i!==1)return;const k=LMK[ti]||'bill',q=SZ[k],rot=rnd()<.5&&k!=='bill',hw=rot?q[1]:q[0],hd=rot?q[0]:q[1],m=Math.max(hw,hd);
-    for(let t=0;t<70;t++){const p=rin(z,wt+m+70);if(spD(z,p[0],p[1])<m+120||io(z,p[0],p[1])<m+200||hit(p[0],p[1],hw,hd,60)||trp(p[0],p[1],hw,hd,0))continue;obs.push({k,x:p[0],z:p[1],hw,hd,rot,c:(rnd()*4)|0,lm:1});z.lm={x:p[0],z:p[1]};break}});
-  if((tk==='shock'||tk==='oil')&&L>=2&&!bare)zones.forEach((z,i)=>{if(!i)return;const r=tk==='oil'?40:34;for(let n=0,t=0;n<(z.ar>4e5?2:1)&&t<60;t++){const p=rin(z,wt+r+30);if(spD(z,p[0],p[1])<r+60||io(z,p[0],p[1])<r+150||hit(p[0],p[1],r,r,20)||trp(p[0],p[1],r,r,60))continue;traps.push({k:tk,x:p[0],z:p[1],r,t:rnd()*5,tk:0,burn:0,cd:0});n++}});
-  if(!bare)for(const z of zones){const n0=clamp(Math.round(z.ar/60000),8,16),w=z.x1-z.x0,d=z.z1-z.z0;
-    for(let n=0,t=0;n<n0&&t<320;t++){const k=kinds[(rnd()*kinds.length)|0],rot=rnd()<.5,q=SZ[k],hw=rot?q[1]:q[0],hd=rot?q[0]:q[1],mx=wt+hw+34,mz=wt+hd+34;let x=z.x0+mx+rnd()*(w-2*mx),y=z.z0+mz+rnd()*(d-2*mz);
-      if(rnd()<.4){const e=40+rnd()*80,s=(rnd()*4)|0;if(s===0)y=z.z0+wt+hd+e;else if(s===1)y=z.z1-wt-hd-e;else if(s===2)x=z.x0+wt+hw+e;else x=z.x1-wt-hw-e}
-      if(spD(z,x,y)<Math.max(hw,hd)+85||io(z,x,y)<Math.max(hw,hd)+190||hit(x,y,hw,hd,64)||trp(x,y,hw,hd,8))continue;obs.push({k,x,z:y,hw,hd,rot,c:(rnd()*4)|0});n++}}
-  if(!bare)for(const z of zones)for(let n=0,t=0;n<3&&t<80;t++){const p=rin(z,wt+34);if(spD(z,p[0],p[1])<50||io(z,p[0],p[1])<150||hit(p[0],p[1],8,8,18)||barrels.some(q=>Math.hypot(q.x-p[0],q.z-p[1])<60)||trp(p[0],p[1],8,8,8))continue;barrels.push({x:p[0],z:p[1],on:true});n++}
-  for(const q of traps)if(q.k==='oil')barrels.push({x:q.x+q.r*.6,z:q.z-q.r*.5,on:true});
-  if(L>=4&&nz>=4&&!bare){const zi=1+((rnd()*(nz-2))|0),z=zones[zi],hp=190*(1+.18*(L-1));for(let n=0,t=0;n<(L>=12?2:1)&&t<80;t++){const p=rin(z,wt+60);if(spD(z,p[0],p[1])<60||hit(p[0],p[1],16,16,26)||io(z,p[0],p[1])<200||nests.some(q=>Math.hypot(q.x-p[0],q.z-p[1])<160)||trp(p[0],p[1],16,16,30))continue;nests.push({x:p[0],z:p[1],hp,max:hp,t:1e9,zn:zi});n++}}
-  /* spawn points for the waves: along the walls, away from the way in */
-  zones.forEach((z,i)=>{const want=z.ar>8e5?8:7;for(let t=0;t<300&&z.spn.length<want;t++){const s=(rnd()*8)|0,e=wt+48,x=s===2?z.x0+e:s===3?z.x1-e:z.x0+e+rnd()*(z.x1-z.x0-2*e),y=s===0?z.z0+e:s===1?z.z1-e:z.z0+e+rnd()*(z.z1-z.z0-2*e);
-      if(Math.hypot(x-z.in.x,y-z.in.z)<(i?230:300)||Math.hypot(x-z.out.x,y-z.out.z)<130||z.spn.some(q=>Math.hypot(q.x-x,q.z-y)<230)||hit(x,y,16,16,12)||trp(x,y,16,16,10)||barrels.some(q=>Math.hypot(q.x-x,q.z-y)<34))continue;z.spn.push({x,z:y,fl:0})}});
-  /* packs: mixed from the stage's monsters; the last room also holds the elite and its escort near the warp */
-  const mons=S.mons,hi=L>=10?1:0,lim={b:1,h:1,n:1,v:1,f:1,i:2,y:2,g:1+hi,t:2,o:1+hi,k:1+hi,u:2+hi,x:2,s:2+hi,l:2+hi},psz=L<3?5:L<8?6:7;
-  zones.forEach((z,i)=>{const last=i===nz-1,np=Math.max(2,Math.round(Math.min((L<3?180:150)*Math.min(hzQ,1.4),z.q*.6)/psz)),cs=[];
-    const cnt={},place=(px,pz,n,el)=>{const pk={aw:0,el:el?1:0,zn:i};if(el)z.sp.push({t:S.jug&&L>=8?'a':'e',x:px,z:pz,pk,el:1});
-      for(let m=0,t=0;m<n&&t<n*14;t++){const a=rnd()*6.283,rr=(el?30:14)+rnd()*(46+n*5),x=px+Math.cos(a)*rr,y=pz+Math.sin(a)*rr;if(x<z.x0+wt+12||x>z.x1-wt-12||y<z.z0+wt+12||y>z.z1-wt-12||hit(x,y,8,8,3))continue;let k=mons[(rnd()*mons.length)|0];if(lim[k]&&(cnt[k]=(cnt[k]||0)+1)>lim[k]*2*hzQ)k=mons.find(q=>q==='w'||q==='r'||q==='c')||'w';z.sp.push({t:k,x,z:y,pk});m++}};
-    for(let p=0,t=0;p<np&&t<1400;t++){const q=rin(z,90),x=q[0],y=q[1];if(Math.hypot(x-z.in.x,y-z.in.z)<(i?250:330)||cs.some(v=>Math.hypot(v[0]-x,v[1]-y)<(hzQ>1?52:70))||hit(x,y,12,12,6)||traps.some(v=>Math.hypot(v.x-x,v.z-y)<v.r+50)||(last&&Math.hypot(x-z.out.x,y-z.out.z)<110))continue;cs.push(q);place(x,y,Math.max(1,Math.round(psz*(.3+rnd()*1.4))),0);p++}
-    if(last)place(z.cx+(z.out.x-z.cx)*.5,z.cz+(z.out.z-z.cz)*.5,10,1)});
-  /* everything the hero has to reach must be reachable with the gates open, and no zombie or spawn point may sit where it cannot be reached */
-  const sx=zones[0].in.x,sz=zones[0].in.z,ok=exFlood(obs,sx,sz),warp={x:zones[nz-1].out.x,z:zones[nz-1].out.z,on:0};
-  if(!force&&zones.some(z=>!ok(z.in.x,z.in.z)||!ok(z.out.x,z.out.z)||!ok(z.cx,z.cz)))return null;
-  for(const z of zones){z.sp=z.sp.filter(s=>s.el||ok(s.x,s.z));z.spn=z.spn.filter(s=>ok(s.x,s.z))}
-  if(!force&&zones.some(z=>z.spn.length<3))return null;
-  return {obs,barrels,traps,th,ti,obj:'route',route:{zones,gates,warp,wt,ti,rooms:R},crane:{t:6},gen:null,cart:null,sx,sz,plan:pl,sup:null,nests:nests.length?nests:null,left:nests.length,zone:null,dur:1e9,hp:16*(1+(L<3?.18:.05)*(L-1))*(st===2?1.25:1)*.7*difHp(L),dmK:difDm(L),elite:null,eliteDone:true,jugDone:true,gd:1,
-    boss:{on:false,x:0,z:0,a:0,hp:2200*(1+(L<3?.3:.2)*(L-1))*bossFor(L).hpK*difHp(L),max:0,hit:0,fall:0,thr:2,sum:5,bite:0}}}
-/* gates, warp, spawn hatches, the buildings behind the walls and the ground dressing; called from buildObj once the level group exists */
+/* how many awake zombies the survival spawner keeps up at full strength */
+const exCap=L=>Math.min(MAXZ-120,Math.round(hzK()*(L<3?140:Math.min(170,140+4*(L-2)))));
+/* stage line colours (street dashes, parking bays) */
 const exC=new T.Color(),EXG=['#f4f6f8','#e9c04b','#e8c9a0','#e9c04b','#d6cfc0','#f4f6f8','#c9a36a','#ffd84a'];
-function exBuild(L){const r=L.route;if(!r)return;const g=L.g,ti=r.ti,GW=100,Z=r.zones,inZ=(x,z,m)=>Z.some(q=>x>q.x0-m&&x<q.x1+m&&z>q.z0-m&&z<q.z1+m);
-  /* gates in the theme's style: 0 a striped barrier arm, 1 a chain-link gate, 2 a roller shutter */
-  for(const q of r.gates){const m=q.m=new T.Group(),st=[0,1,1,2,1,2,2,0][ti]||0,B=(c,p)=>m.add(mk(BOX,typeof c==='string'?M(c):c,p));m.position.set(q.x,0,q.z);m.rotation.y=q.h?0:Math.PI/2;m.scale.x=q.gw/GW;
-    if(st===0){for(let i=0;i<10;i++)B(i%2?'#f4f6f8':'#e8452f',{x:-90+i*20,y:15,sx:20,sy:5,sz:5,cast:false});B('#8d96a3',{y:6,sx:2*GW,sy:2,sz:2,cast:false});B('#8d96a3',{y:24,sx:2*GW,sy:1.4,sz:1.4,cast:false});for(let i=0;i<9;i++)B('#8d96a3',{x:-80+i*20,y:10.5,sx:1.4,sy:9,sz:1.4,cast:false});B('#e9c04b',{x:-GW+7,y:15,sx:12,sy:12,sz:10})}
-    else if(st===1){B('#59606c',{y:29,sx:2*GW,sy:2.4,sz:2.4});B('#59606c',{y:2,sx:2*GW,sy:2.4,sz:2.4});for(let i=0;i<=16;i++)B(i%4?'#aab3c0':'#59606c',{x:-GW+i*12.5,y:15.5,sx:i%4?1.2:2.4,sy:26,sz:i%4?1.2:2.4,cast:false});for(const y of [10,20])B('#aab3c0',{y,sx:2*GW,sy:1,sz:1,cast:false});B('#e8452f',{y:17,sx:26,sy:10,sz:2.8});B('#f4f6f8',{y:17,sx:18,sy:3,sz:3.2,cast:false})}
-    else{for(let i=0;i<8;i++)B(i%2?'#8d96a3':'#7d8592',{y:5+i*3.6,sx:2*GW,sy:3.6,sz:i%2?3:4});for(let i=0;i<10;i++)B(i%2?'#22252b':'#e9c04b',{x:-90+i*20,y:1.8,sx:20,sy:3.6,sz:4.4,cast:false});B('#59606c',{y:34,sx:2*GW+8,sy:5,sz:9})}
-    m.add(mk(BOX,MB('#ff4a3a',{transparent:true,opacity:.16,depthWrite:false}),{y:15,sx:2*GW,sy:30,sz:1.2,cast:false}),mk(BOX,MB('#ff4a3a',{transparent:true,opacity:.4,depthWrite:false}),{y:1,sx:2*GW,sy:.6,sz:30,cast:false}),mk(DISC,glowMat('#ff4a3a',.5),{y:1.2,s:230,cast:false}));
-    const p=new T.Group();p.position.copy(m.position);p.rotation.y=m.rotation.y;for(const s of [-1,1])p.add(mk(BOX,'#3a3f4a',{x:s*(q.gw+3),y:19,sx:8,sy:38,sz:12}),mk(BOX,MB('#ffd84a'),{x:s*(q.gw+3),y:39.5,sx:5,sy:3,sz:5,cast:false}));
-    q.ok=mk(DISC,glowMat('#6affb0',.5),{x:q.x,y:1.2,z:q.z,s:q.gw*2.2,cast:false});q.ok.visible=false;g.add(m,p,q.ok);L.obs.push(q)}
-  const w=r.warp,wg=w.g=new T.Group(),own=(geo,c,o,p)=>{const m=mk(geo,new T.MeshBasicMaterial(Object.assign({color:c,transparent:true,opacity:o,depthWrite:false,fog:false},p.add?{blending:T.AdditiveBlending}:{})),p);m.userData.own=1;return m};wg.position.set(w.x,0,w.z);
-  wg.add(mk(BOX,'#2b2f38',{y:.9,sx:52,sy:1.2,sz:52,cast:false,recv:true}));for(let i=0;i<4;i++)wg.add(mk(BOX,'#3a3f4a',{x:(i&1?1:-1)*24,y:9,z:(i&2?1:-1)*24,sx:6,sy:18,sz:6}));
-  w.ring=own(SHOCK,'#8d96a3',.7,{y:1.9,s:22,cast:false});w.gl=mk(DISC,new T.MeshBasicMaterial({map:GLOW,color:'#8d96a3',transparent:true,opacity:.35,depthWrite:false,blending:T.AdditiveBlending,fog:false}),{y:1.6,s:120,cast:false});w.gl.userData.own=1;
-  w.beam=own(CYL,'#6ad8ff',.3,{y:70,sx:10,sy:140,sz:10,cast:false,add:1});w.beam.visible=false;w.tops=[];for(let i=0;i<4;i++){const t=mk(BOX,new T.MeshBasicMaterial({color:'#59606c'}),{x:(i&1?1:-1)*24,y:19.5,z:(i&2?1:-1)*24,sx:4,sy:3,sz:4,cast:false});t.userData.own=1;w.tops.push(t);wg.add(t)}
-  wg.add(w.ring,w.gl,w.beam);g.add(wg);
-  /* spawn hatches: a dark plate with a rim; the ring lights up when a wave climbs out */
-  for(const z of Z)for(const s of z.spn){const sg=new T.Group();sg.position.set(s.x,0,s.z);sg.add(mk(BOX,'#3a3f4a',{y:.8,sx:38,sy:1,sz:38,cast:false,recv:true}),mk(BOX,MB('#0c0d12'),{y:1.4,sx:30,sy:.4,sz:30,cast:false}),mk(BOX,'#59606c',{x:-17,y:1.8,sx:4,sy:2.4,sz:38,cast:false}),mk(BOX,'#e9c04b',{x:17,y:1.8,sx:4,sy:2.4,sz:38,cast:false}));
-    s.gl=mk(DISC,glowMat('#ff5a4a',.55),{y:1.9,s:46,cast:false});sg.add(s.gl);g.add(sg)}
-  /* buildings behind the outer walls (tall to the north, mid height east and west, low sheds to the south so nothing hides the room), and the corner block of an L room */
-  {const bl=[],pal=['#c96f5a','#d9a05b','#7f8fa6','#a86f8f','#6f9a8f','#e0c9a6','#b5564b'],add=(x,z,w,h,d)=>{if(Math.abs(x)+w/2>A-4||Math.abs(z)+d/2>A-4)return;bl.push([x,z,w,h,d])};
-    for(const o of L.obs){if(o.k==='rb'){add(o.x,o.z,o.hw*2-8,o.h,o.hd*2-8);continue}if(o.k!=='rw')continue;const h=!o.rot,n=Math.round(o.len/100);
-      for(let i=0;i<n;i++){const u=(i+.5)/n*o.len-o.len/2,px=h?o.x+u:o.x,pz=h?o.z:o.z+u;for(const s of [-1,1]){const dp=54+rnd()*46,off=r.wt+5+dp/2,x=h?px:px+s*off,z=h?pz+s*off:pz,w=o.len/n-6-rnd()*10;
-          if(inZ(x,z,6)||inZ(h?x:x+s*dp/2,h?z+s*dp/2:z,6)||inZ(h?x-w/2:x,h?z:z-w/2,6)||inZ(h?x+w/2:x,h?z:z+w/2,6))continue;let ht=h?(s<0?48+rnd()*48:13+rnd()*9):34+rnd()*34;if(inZ(x,z-(h?dp:w)/2-26,0))ht=Math.min(ht,13+rnd()*9);add(x,z,h?w:dp,ht,h?dp:w)}}}
-    if(bl.length){const im=new T.InstancedMesh(BOX,winM,bl.length),rf=new T.InstancedMesh(BOX,M('#5b5563'),bl.length*2);
-      bl.forEach((b,i)=>{dmy.rotation.set(0,0,0);dmy.position.set(b[0],b[3]/2,b[1]);dmy.scale.set(b[2],b[3],b[4]);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix);im.setColorAt(i,exC.set(pal[(rnd()*pal.length)|0]));
-        dmy.position.set(b[0],b[3]+1.5,b[1]);dmy.scale.set(b[2]*1.04,3,b[4]*1.04);dmy.updateMatrix();rf.setMatrixAt(i*2,dmy.matrix);dmy.position.set(b[0]+b[2]*.15,b[3]+5,b[1]);dmy.scale.set(b[2]*.35,6,b[4]*.35);dmy.updateMatrix();rf.setMatrixAt(i*2+1,dmy.matrix)});
-      im.castShadow=im.receiveShadow=true;im.frustumCulled=rf.frustumCulled=false;g.add(im,rf)}}
-  /* ground dressing, all flat and walked over: kerbs and a dashed line down a street, parking bays in a yard, tiles on a plaza, stripes at every gate */
-  {const fl=[],lc=EXG[ti]||'#f4f6f8',pc=L.th.pad?dk(L.th.pad,.86):L.th.gnd?dk(L.th.gnd,.8):'#4f5563',kc='#b9b4aa',F=(x,z,w,d,c,hh)=>{if(!L.obs.some(o=>o.k!=='rw'&&o.k!=='gate'&&Math.abs(o.x-x)<o.hw+w/2&&Math.abs(o.z-z)<o.hd+d/2))fl.push([x,z,w,d,c,hh||.5])},nearG=(x,z)=>r.gates.some(q=>Math.hypot(q.x-x,q.z-z)<q.gw+50);
-    for(const z of Z){const w=z.x1-z.x0,d=z.z1-z.z0,lx=w>=d;
-      if(z.sh==='street'){for(let u=40;u<(lx?w:d)-40;u+=64)F(lx?z.x0+u:z.cx,lx?z.cz:z.z0+u,lx?32:5,lx?5:32,lc);for(const s of [-1,1]){const e=(lx?d:w)/2-32;for(let u=25;u<(lx?w:d);u+=50){const x=lx?z.x0+u:z.cx+s*e,y=lx?z.cz+s*e:z.z0+u;if(!nearG(x,y))F(x,y,lx?50:9,lx?9:50,kc,2.2)}}}
-      else if(z.sh==='plaza'){const c=z.lm||{x:z.cx,z:z.cz};for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)if((i+j)&1)F(c.x+i*46,c.z+j*46,44,44,pc);for(const s of [-1,1]){F(z.cx,z.cz+s*(d/2-70),w-140,5,lc);F(z.cx+s*(w/2-70),z.cz,5,d-140,lc)}}
-      else{for(const s of [-1,1])for(let u=60;u<w-40;u+=46){const x=z.x0+u,y=s<0?z.z0+48:z.z1-48;if(!nearG(x,y))F(x,y,4,62,lc)}for(let n=0;n<3;n++)F(z.x0+110+rnd()*(w-220),z.z0+130+rnd()*(d-260),70+rnd()*90,60+rnd()*80,pc)}}
-    for(const q of r.gates)for(const s of [-1,1])for(let i=-((q.gw/22)|0);i<=((q.gw/22)|0);i++)F(q.h?q.x+i*22:q.x+s*40,q.h?q.z+s*40:q.z+i*22,q.h?11:36,q.h?36:11,lc);
-    if(fl.length){const im=new T.InstancedMesh(BOX,M('#ffffff'),fl.length);fl.forEach((b,i)=>{dmy.rotation.set(0,0,0);dmy.position.set(b[0],.8+b[5]/2,b[1]);dmy.scale.set(b[2],b[5],b[3]);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix);im.setColorAt(i,exC.set(b[4]))});im.castShadow=false;im.receiveShadow=true;im.frustumCulled=false;g.add(im)}}}
-/* ---- zombies that wait ---- */
-function exDeploy(i){const r=lvl.route,z=r&&r.zones[i];if(!z||z.dep)return;z.dep=1;z.tot=0;const ct=stageCur().tier,ch=new Set();for(const s of z.sp){const o=spawn(s.t,s.x,s.z,s.el?lvl.hp/.6:lvl.hp);if(!o)continue;o.idle=1;o.born=0;o.zn=i;o.pk=s.pk;o.a=rnd()*6.283;o.g=false;o.wd=rnd()*.8;o.dm*=lvl.L<3?.6:.85;if(s.el)o.el=1;else if((ct||lvl.L>=3)&&!ch.has(s.pk)){ch.add(s.pk);if(Math.random()<(ct>1?.6:ct?.35:.1))exChamp(o,ct||1)}z.tot++}}
 /* Hard and Nightmare: champions. One zombie in many packs is bigger, gold-tinted and tougher and has a trait (two on Nightmare):
    Swift runs faster, Armored has far more health, Volatile leaves a blast that lands a moment after it dies. Champions drop coins and often gear. */
 const CHMP={swift:'Swift',tough:'Armored',vol:'Volatile'};
@@ -5027,58 +4897,188 @@ function exChamp(o,t){const ks=Object.keys(CHMP),a=[];while(a.length<Math.min(2,
 function exChampDie(z){const t=stageCur().tier;if(z.ch.includes('vol')){zLob(z.x,z.z,z.x,z.z,.9,46,14+lvl.L*.5,0,0);wave(z.x,z.z,46,'#ff8a2b',.4)}
   for(let i=0;i<3+2*t&&coinsD.length<MAXC;i++)coinsD.push({x:z.x+(Math.random()-.5)*24,z:z.z+(Math.random()-.5)*24,v:1,pull:false});if(Math.random()<.35)lootDrop(z.x,z.z,mkLoot(exR(lootCtx().q+.1)));
   spark(z.x,10,z.z,'#ffc23d',12,120,.5,1.4);if(pops.length<24)pop(z.x,z.z,44,'Champion down!','#ffc23d')}
-function exWake(z){const p=z.pk;if(p&&!p.aw){p.aw=time+.001;const Z=lvl.route&&lvl.route.zones[p.zn];if(Z&&!Z.eng){Z.eng=time+.001;Z.kt=time;Z.nw=time+3}if(pops.length<20)pop(z.x,z.z,34,'!','#ff8a7a',1)}z.idle=0;if(z.ch&&pops.length<24)pop(z.x,z.z,46,z.ch.map(k=>CHMP[k]).join(' ')+' champion!','#ffc23d');
-  if(z.el&&!lvl.elite){lvl.elite=z;pop(z.x,z.z,56,(ZT[z.t].n||'Bruiser')+'!','#ff8a7a');sfx.thud();const Z=lvl.route&&lvl.route.zones[z.zn];if(Z&&!Z.open)exWave(Z,z.zn,Math.round(10+lvl.L/2))}}
-/* called from the zombie loop for an idle zombie: true while it keeps waiting (no chase, no pathing) */
-function zIdle(z,dt,i){const p=z.pk;if(!p){z.idle=0;return false}if(p.aw){if(time>=p.aw+z.wd){exWake(z);return false}return true}if((frame+i)%4===0){const dx=P.x-z.x,dz=P.z-z.z,ar=p.el?215:185;if(dx*dx+dz*dz<ar*ar){exWake(z);return true}}z.a+=Math.sin(time*.7+z.ph)*dt*.6;return true}
-/* a wave climbs out of up to three spawn points of the zone and spreads wide: never one within 150 of the hero, and all on one side of the hero, so one side stays open */
-function exWave(z,zi,n){const S=stageCur().S,m=S.mons,L=lvl.L,far=z.spn.filter(p=>(p.x-P.x)**2+(p.z-P.z)**2>150*150);if(!far.length||n<1)return 0;
-  far.sort((p,q)=>(p.x-P.x)**2+(p.z-P.z)**2-(q.x-P.x)**2-(q.z-P.z)**2);if(far.length>4)far.length=4;const a=far[(Math.random()*Math.min(3,far.length))|0],ang=p=>Math.atan2(p.x-P.x,p.z-P.z),base=m.find(k=>k==='w'||k==='r'||k==='c')||m[0];let b=null,bd=-1;for(const p of far){if(p===a)continue;let d=Math.abs(ang(p)-ang(a));if(d>Math.PI)d=6.283-d;if(d>bd&&d<2.6){bd=d;b=p}}const K=hzK();
-  const pts=[a];if(b)pts.push(b);for(const p of far){if(pts.length>=(K>1?4:3))break;if(pts.includes(p))continue;let d=Math.abs(ang(p)-ang(a));if(d>Math.PI)d=6.283-d;if(K>1||d<2.2)pts.push(p)}const smax=Math.round((2+(n>30?1:0)+(L>=10?1:0))*(K>1?K*1.4:1));let k=0,sp=0;
-  for(let t=0;t<n*6&&k<n;t++){const p=pts[k%pts.length],q=Math.random()*6.283,rg=K>1&&t%5<3,r=rg?300+Math.random()*130:10+Math.random()*(50+26*(K-1)),x=(rg?P.x:p.x)+Math.cos(q)*r*(rg?1.25:1),y=(rg?P.z:p.z)+Math.sin(q)*r;if(x<z.x0+24||x>z.x1-24||y<z.z0+24||y>z.z1-24||inObs(x,y))continue;
-    let ty=m[(Math.random()*m.length)|0];if(ty!=='w'&&ty!=='r'&&ty!=='c'&&++sp>smax)ty=base;if(ty!==base){let gc=0;for(const o of zs)if(o.t===ty&&o.hp>0&&!o.idle)gc++;if(gc>=(ty==='n'?2:ty==='k'?3:5)*K)ty=base}if(ty==='u'&&burrows.length<Math.round(8*K)){burrows.push({x,z:y,t:0,k:0,hp:lvl.hp,zn:zi,dk:L<3?.6:.85});z.tot++;k++;continue}const o=spawn(ty,x,y,lvl.hp);if(!o)break;o.zn=zi;o.g=false;o.dm*=L<3?.6:.85;z.tot++;k++}
-  if(k){for(const p of pts){p.fl=1;wave(p.x,p.z,36,'#ff8a7a',.4);smoke(p.x,3,p.z,4,14)}tone(130,.2,'sawtooth',.03,60)}return k}
-/* ---- one map of the expedition ---- */
-function exMap(){const L=lvl,R=RS;L.crawl=1;R.pat=[];R.ph='';R.tr=0;R.zc=0;R.tk=0;R.lx=null;R.deck=[];R.mkn=0;spawnT=0;surgeT=99;if(R.ch){scene.remove(R.ch);R.ch=null}
-  if(L.route){let qt=0;for(const z of L.route.zones){z.eng=0;z.kt=0;z.kc=0;z.wv=0;z.nw=0;qt+=z.q}exDeploy(0);exDeploy(1);
-    for(const q of L.route.gates){const k=L.obs.indexOf(q);if(k>=0)L.obs.splice(k,1);if(q.m)q.m.visible=false}
-    /* this map's drops: 2 or 3 guns and 3 or 4 pieces of gear (one more piece on Hard, one more of each on Nightmare), handed out at set kill counts; now and then a fashion piece */
-    const t=stageCur().tier,d=R.deck,at=()=>4+((Math.random()*(qt*.95-4))|0);for(let n=2+(Math.random()<.5?1:0)+(t>1?1:0);n>0;n--)d.push([at(),'g']);for(let n=3+(Math.random()<.75?1:0)+(t>0?1:0);n>0;n--)d.push([at(),'l']);if(Math.random()<.15)d.push([at(),'f']);d.sort((a,b)=>a[0]-b[0])}
-  else{L.dur=time+6;L.gd=1;L.eliteDone=true;L.jugDone=true;R.addT=2;wave(P.x,P.z,60,'#6ad8ff',.6);{const hh=Math.round(Math.min(P.max-P.hp,P.max*.5));if(hh>0){P.hp+=hh;pop(P.x,P.z,46,'Boss warp +'+hh+' health','#7dff9a')}}flare(P.x,20,P.z,'#6ad8ff',90,.5)}
-  pop(P.x,P.z,74,'Map '+R.map+'/3'+(R.map===3?' · Boss':''),'#ffe45c');exTick(0)}
-function exNext(){const R=RS,kx=X,cb=combo,ct=comboT,fu=furyT,dc=dashCd;R.map++;exStage=R.map;exSeed+=7919;
-  /* what was left on the ground, and drops this map still owed, come along */
-  {let n=0;for(const g of gems)xp+=g.v*(W.xpK||1);for(const g of coinsD)runC+=g.v;for(const it of items)if(it.k==='lt'&&it.t<50){exTake(it,2);n++}for(const q of R.deck){const c=lootCtx().q;exTake({it:q[1]==='g'?mkGun(exR(c)):q[1]==='f'?mkFash():mkLoot(exR(c))},2);n++}R.deck=[];R.lft=n}
-  clearParts();X=kx;X.frz=[];X.clouds=[];X.mines=[];X.turrets=[];X.wisps=[];X.q=[];combo=cb;comboT=ct;furyT=fu;dashCd=dc;
-  zs=[];bullets=[];gems=[];coinsD=[];dead=[];splats=[];spits=[];zReset();buildLevel(exL());P.x=lvl.sx;P.z=lvl.sz;P.dash=0;P.jmp=0;P.inv=1.5;pushOut(P,6);try{petHome()}catch(e){}tgt.set(P.x,0,P.z);cool=.4;flashWv=1;sfx.good();exMap();if(R.lft)pop(P.x,P.z,54,'Brought along: '+R.lft+' item'+(R.lft>1?'s':'')+' left on the ground','#c9ced6');hud()}
+/* ---- the survival run ---- */
+let SV=null;
+const SVC=600,SVR=2,OGS=80,OGM=48,OG0=[],SVW=110,SVBAS=['w','c'],OUTP=scene.children.find(o=>o.isMesh&&o.material===outM),
+  svClk=t=>{t=Math.max(0,Math.floor(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')},
+  /* zombie health and the damage the hero takes, by minutes into the run; past 20:00 both compound */
+  SVH=m=>(1+.11*m+.004*m*m)*(m>20?Math.pow(1.13,m-20):1),SVD=m=>(1+.05*m)*(m>20?Math.pow(1.07,m-20):1),
+  /* the bosses: [time, kind, share of the boss health below (which also follows the clock, SVH)]; after the fourth, the map's boss comes back every 5 minutes, 35% tougher each time */
+  SVB=[[300,'champ',.4],[600,'own',.6],[900,'guest',.85],[1200,'own',1.25]],SVBK=2.6,
+  svBossHp=(L,k)=>2200*(1+(L<3?.3:.2)*(L-1))*bossFor(L).hpK*difHp(L)*SVBK*k*SVH(time/60),
+  svNB=i=>i<SVB.length?SVB[i][0]:1200+300*(i-3),svNP=()=>{const a=SV.bi>0?svNB(SV.bi-1):0,b=svNB(SV.bi);return clamp((time-a)/(b-a),0,1)},
+  svRng=(a,b)=>{let h=(SV.seed^Math.imul(a|0,73856093)^Math.imul(b|0,19349663))>>>0;return ()=>{h=(h+0x6D2B79F5)>>>0;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}},
+  svIdx=()=>STAGES.indexOf(stageCur().S),svE=id=>{const s=save.sv||(save.sv={});return s[id]||(s[id]={t10:0,w:-1,bt:[0,0,0],bk:[0,0,0]})};
+/* the map's data for buildLevel: no obstacles yet (the chunks bring them) and a world too big to reach the edge of */
+function svGen(L,pl){const ti=pl.ti,th=TH[ti];A=1e6;hzQ=lowQ?1:HZQ[hzI()]||1;if(L<3)hzQ=1+(hzQ-1)*.6;
+  return {obs:[],barrels:[],traps:[],th,ti,obj:'surv',sv:1,crane:{t:6},gen:null,cart:null,sx:0,sz:0,plan:pl,sup:null,nests:null,left:0,zone:null,dur:1e9,
+    hp:16*(1+(L<3?.18:.05)*(L-1))*.7*difHp(L),dmK:difDm(L)*(L<3?.6:.85),elite:null,eliteDone:true,jugDone:true,gd:1,xpP:.75,coinK:.014,
+    boss:{on:false,x:0,z:0,a:0,hp:svBossHp(L,1),max:0,hit:0,fall:0,thr:2,sum:5,bite:0}}}
+/* the ground: one plane four arenas wide whose texture keeps the arena's tile size; svWorld moves it after the hero by whole tiles (1720 = 6 ground or 3 asphalt tiles) */
+function svGround(g,th,d){const ge=new T.PlaneGeometry(6880,6880).rotateX(-Math.PI/2),uv=ge.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*4,uv.getY(i)*4);
+  const m=mk(ge,th.gnd?gndM:asphM,{y:.3,cast:false,recv:true});m.userData.vx=1;g.add(m);d.gp=m}
+/* ---- the obstacle grid ---- */
+const ogK=(i,j)=>(i+5e4)*1e5+(j+5e4);
+function ogAt(x,z){return lvl.og.get(ogK(Math.floor(x/OGS),Math.floor(z/OGS)))||OG0}
+function ogEach(o,f){const i0=Math.floor((o.x-o.hw-OGM)/OGS),i1=Math.floor((o.x+o.hw+OGM)/OGS),j0=Math.floor((o.z-o.hd-OGM)/OGS),j1=Math.floor((o.z+o.hd+OGM)/OGS);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)f(ogK(i,j))}
+function ogAdd(o){ogEach(o,k=>{let c=lvl.og.get(k);if(!c)lvl.og.set(k,c=[]);c.push(o)})}
+function ogDel(o){ogEach(o,k=>{const c=lvl.og.get(k);if(!c)return;const i=c.indexOf(o);if(i>=0)c.splice(i,1);if(!c.length)lvl.og.delete(k)})}
+/* the obstacles in the cells along a segment, up to 480 of it (route only wants the first box in the way) */
+let ogN=0;const ogL=[];
+function ogSeg(x0,z0,x1,z1){ogL.length=0;ogN++;const dx=x1-x0,dz=z1-z0,d=Math.hypot(dx,dz)||1,n=Math.min(8,Math.ceil(Math.min(d,480)/60));
+  for(let s=0;s<=n;s++){const u=Math.min(d,s*60)/d;for(const b of ogAt(x0+dx*u,z0+dz*u))if(b.ogN!==ogN){b.ogN=ogN;ogL.push(b)}}return ogL}
+/* ---- chunks ---- */
+/* one chunk, all of it from svRng(cx,cz): a trap, a landmark now and then, 4 to 7 props, barrels, street lines and kerbs, pads, scenery, cones and the stage's own dressing */
+function svChunk(cx,cz){const L=lvl,R=svRng(cx,cz),ti=L.ti,th=L.th,tk=th.trap,x0=cx*SVC,z0=cz*SVC,x1=x0+SVC,z1=z0+SVC,mx=x0+SVC/2,mz=z0+SVC/2,
+    ew=((cz%3)+3)%3===0,ns=((cx%3)+3)%3===0,obs=[],barrels=[],traps=[],g=new T.Group(),kinds=(RKIND[ti]||th.kinds).filter(k=>k!=='bus'),
+    street=(x,z,m)=>(ew&&Math.abs(z-mz)<SVW/2+m)||(ns&&Math.abs(x-mx)<SVW/2+m),home=(x,z,m)=>x*x+z*z<(170+m)*(170+m),
+    hit=(x,z,hw,hd,p)=>obs.some(o=>Math.abs(o.x-x)<o.hw+hw+p&&Math.abs(o.z-z)<o.hd+hd+p)||traps.some(q=>q.k==='swing'?Math.abs(x-q.x)<hw+(q.ax?30:q.len/2+16)+p&&Math.abs(z-q.z)<hd+(q.ax?q.len/2+16:30)+p:Math.abs(x-q.x)<hw+q.r+p&&Math.abs(z-q.z)<hd+q.r+p),
+    spot=(hw,hd,m,p)=>{for(let t=0;t<24;t++){const x=x0+m+hw+R()*(SVC-2*(m+hw)),z=z0+m+hd+R()*(SVC-2*(m+hd));if(street(x,z,Math.max(hw,hd)+8)||home(x,z,Math.max(hw,hd))||hit(x,z,hw,hd,p))continue;return [x,z]}return null};
+  /* the trap: on the swing theme a crane load swings across the street; plates and slicks sit in about a third of the chunks (the crane theme drops its loads by the hero anyway) */
+  if(tk==='swing'&&(ew||ns)&&R()<.5){const al=ew&&(!ns||R()<.5);let u=(al?x0:z0)+140+R()*(SVC-280);if(al?ns&&Math.abs(u-mx)<SVW/2+60:ew&&Math.abs(u-mz)<SVW/2+60)u=(al?mx:mz)+(R()<.5?-1:1)*(SVW/2+90);
+    const q=al?{k:tk,x:u,z:mz,ax:1}:{k:tk,x:mx,z:u,ax:0};if(!home(q.x,q.z,160))traps.push(Object.assign(q,{len:240,ph:R()*6.28,bt:0}))}
+  else if((tk==='shock'||tk==='oil')&&R()<.34){const r=tk==='oil'?40:34,p=spot(r,r,20,30);if(p)traps.push({k:tk,x:p[0],z:p[1],r,t:R()*5,tk:0,burn:0,cd:0})}
+  if(R()<.16){const k=LMK[ti]||'bill',q=SZ[k],rot=R()<.5&&k!=='bill',hw=rot?q[1]:q[0],hd=rot?q[0]:q[1],p=spot(hw,hd,30,50);if(p)obs.push({k,x:p[0],z:p[1],hw,hd,rot,c:(R()*4)|0,lm:1})}
+  for(let n=4+((R()*4)|0),t=0;n>0&&t<40;t++){const k=kinds[(R()*kinds.length)|0],rot=R()<.5,q=SZ[k],hw=rot?q[1]:q[0],hd=rot?q[0]:q[1],p=spot(hw,hd,22,44);if(!p)continue;obs.push({k,x:p[0],z:p[1],hw,hd,rot,c:(R()*4)|0});n--}
+  for(let n=R()<.55?1:2,t=0;n>0&&t<20;t++){const x=x0+40+R()*(SVC-80),z=z0+40+R()*(SVC-80);if(home(x,z,10)||street(x,z,-30)||hit(x,z,8,8,20)||barrels.some(q=>Math.hypot(q.x-x,q.z-z)<60))continue;barrels.push({x,z,on:true});n--;if(R()<.35&&!hit(x+20,z+7,8,8,12))barrels.push({x:x+20,z:z+7,on:true})}
+  for(const q of traps)if(q.k==='oil')barrels.push({x:q.x+q.r*.6,z:q.z-q.r*.5,on:true});
+  /* flat dressing in one instanced mesh: the street's dashed line and kerbs, pads of grass or paving, now and then a row of parking bays */
+  const fl=[],lc=EXG[ti]||'#f4f6f8',kc='#b9b4aa',F=(x,z,w,d,c,h)=>{if(!obs.some(o=>Math.abs(o.x-x)<o.hw+w/2&&Math.abs(o.z-z)<o.hd+d/2))fl.push([x,z,w,d,c,h||.5])};
+  if(ew){for(let u=16;u<SVC;u+=64)if(!(ns&&Math.abs(x0+u+16-mx)<SVW/2+16))F(x0+u+16,mz,32,5,lc);for(const s of [-1,1])for(let u=25;u<SVC;u+=50)if(!(ns&&Math.abs(x0+u-mx)<SVW/2+25))F(x0+u,mz+s*SVW/2,50,9,kc,2.2)}
+  if(ns){for(let u=16;u<SVC;u+=64)if(!(ew&&Math.abs(z0+u+16-mz)<SVW/2+16))F(mx,z0+u+16,5,32,lc);for(const s of [-1,1])for(let u=25;u<SVC;u+=50)if(!(ew&&Math.abs(z0+u-mz)<SVW/2+25))F(mx+s*SVW/2,z0+u,9,50,kc,2.2)}
+  for(let n=2+((R()*2)|0),t=0;n>0&&t<12;t++){const w=50+R()*90,d=50+R()*90,x=x0+w/2+10+R()*(SVC-w-20),z=z0+d/2+10+R()*(SVC-d-20);if(street(x,z,Math.max(w,d)/2+6))continue;fl.push([x,z,w+5,d+5,th.pad?dk(th.pad,.8):'#c9c2b4',.6],[x,z,w,d,th.pad||'#79ab58',.8]);n--}
+  if(!ew&&!ns&&R()<.5){const z=z0+70+R()*(SVC-140),xa=x0+50+R()*(SVC-330);for(let i=0;i<7;i++)F(xa+i*46,z,4,62,lc)}
+  if(fl.length){const im=new T.InstancedMesh(BOX,M('#ffffff'),fl.length);fl.forEach((b,i)=>{dmy.rotation.set(0,0,0);dmy.position.set(b[0],.8+b[5]/2,b[1]);dmy.scale.set(b[2],b[5],b[3]);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix);im.setColorAt(i,exC.set(b[4]))});
+    im.castShadow=false;im.receiveShadow=true;im.computeBoundingSphere();g.add(im)}
+  for(const o of obs)g.add(obMesh(o,tk,L));
+  for(const q of barrels)g.add(barrelMesh(q));
+  for(const q of traps)g.add(trapMesh(q));
+  {const m=scatter(g,ti,26,x0+12,z0+12,SVC-24,obs,R);if(m){m.frustumCulled=true;m.geometry.computeBoundingSphere()}}
+  /* a few traffic cones */
+  {const n=2+((R()*3)|0),co=new T.InstancedMesh(CONE,M('#ff6a1f'),n),cb=new T.InstancedMesh(BOX,M('#ff6a1f'),n),cs=new T.InstancedMesh(CYL,M('#ffffff'),n);
+    for(let i=0;i<n;i++){let x,z,k=0;do{x=x0+20+R()*(SVC-40);z=z0+20+R()*(SVC-40)}while(k++<10&&hit(x,z,0,0,11));const pt=(im,y,sx,sy,sz)=>{dmy.rotation.set(0,0,0);dmy.position.set(x,y,z);dmy.scale.set(sx,sy,sz);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix)};pt(co,9.6,5.1,17,5.1);pt(cb,1.3,12.6,1.7,12.6);pt(cs,10.4,3,3.8,3)}
+    for(const m of [co,cb,cs])m.computeBoundingSphere();co.castShadow=true;g.add(co,cb,cs)}
+  /* the stage's own ground dressing (art pass) for this chunk, from the same seed */
+  if(typeof artDress==='function'){const mr=Math.random,n0=g.children.length;Math.random=R;try{artDress({g,route:{zones:[{x0,x1,z0,z1}]}})}catch(e){}finally{Math.random=mr}
+    for(let i=n0;i<g.children.length;i++){const m=g.children[i];if(m.isInstancedMesh){m.computeBoundingSphere();m.frustumCulled=true}}}
+  return {cx,cz,g,obs,barrels,traps}}
+/* keep the chunks around the hero: build the nearest missing one a frame (all of them at the start), drop the far ones; the ground follows */
+function svWorld(all){const S=SV,L=lvl,hx=Math.floor(P.x/SVC),hz=Math.floor(P.z/SVC),k0=hx+','+hz;
+  if(k0!==S.hk){S.hk=k0;S.full=0;for(const [k,c] of S.ch)if(Math.abs(c.cx-hx)>SVR+1||Math.abs(c.cz-hz)>SVR+1)svDrop(k,c)}
+  if(!S.full){let b=null,bd=1e9;for(let i=-SVR;i<=SVR;i++)for(let j=-SVR;j<=SVR;j++){const k=(hx+i)+','+(hz+j);if(S.ch.has(k))continue;if(all){svAdd(k,hx+i,hz+j);continue}const d=i*i+j*j;if(d<bd){bd=d;b=[k,hx+i,hz+j]}}
+    if(b)svAdd(b[0],b[1],b[2]);else S.full=1}
+  if(L.gp){const s=1720,x=Math.round(P.x/s)*s,z=Math.round(P.z/s)*s;if(L.gp.position.x!==x||L.gp.position.z!==z){L.gp.position.set(x,.3,z);if(OUTP)OUTP.position.set(x,0,z)}}}
+function svAdd(k,cx,cz){const L=lvl,c=svChunk(cx,cz);SV.ch.set(k,c);L.g.add(c.g);for(const o of c.obs){L.obs.push(o);ogAdd(o)}for(const q of c.barrels)L.barrels.push(q);for(const q of c.traps)L.traps.push(q)}
+function svDrop(k,c){const L=lvl;SV.ch.delete(k);L.g.remove(c.g);c.g.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.userData.vx)o.geometry.dispose();if(o.userData.own)o.material.dispose()});
+  for(const o of c.obs)ogDel(o);const ob=new Set(c.obs),bs=new Set(c.barrels),ts=new Set(c.traps);L.obs=L.obs.filter(o=>!ob.has(o));L.barrels=L.barrels.filter(q=>!bs.has(q));L.traps=L.traps.filter(q=>!ts.has(q))}
+/* ---- the horde ---- */
+/* the ring new zombies climb out on: just past the edge of the view (it depends on the screen shape and the zoom) */
+const svRay=new T.Raycaster(),svPl=new T.Plane(new T.Vector3(0,1,0),0),svV=new T.Vector3(),svV2=new T.Vector3();
+function svView(){const vw=SV?SV.vw:{wx:330,zf:300,zn:220};try{cam.updateMatrixWorld();svRay.setFromCamera({x:0,y:0},cam);if(!svRay.ray.intersectPlane(svPl,svV2))return 480;let m=0;vw.wx=vw.zf=vw.zn=0;
+  for(const [x,y] of [[-1,-1],[1,-1],[-1,1],[1,1]]){svRay.setFromCamera({x,y},cam);if(!svRay.ray.intersectPlane(svPl,svV)){svV.set(svV2.x+x*600,0,svV2.z-600)}const dx=svV.x-svV2.x,dz=svV.z-svV2.z;m=Math.max(m,Math.hypot(dx,dz));vw.wx=Math.max(vw.wx,Math.abs(dx));if(dz<0)vw.zf=Math.max(vw.zf,-dz);else vw.zn=Math.max(vw.zn,dz)}
+  vw.wx=clamp(vw.wx,200,900);vw.zf=clamp(vw.zf,180,900);vw.zn=clamp(vw.zn,150,900);return clamp(m+40,320,900)}catch(e){return 480}}
+/* a spot just outside the edge of the view (the view is a box around the hero: wx each side, zf to the far edge, zn to the near one), add more; 60% of them where the hero is heading */
+function svEdge(add,bias){const v=SV.vw;for(let i=0;i<10;i++){const a=bias&&P.mv>.05&&Math.random()<.6?Math.atan2(P.mz||0,P.mx||0)+(Math.random()-.5)*1.6:Math.random()*6.283,c=Math.cos(a),s=Math.sin(a),
+    r=Math.min(v.wx/Math.max(.01,Math.abs(c)),(s<0?v.zf:v.zn)/Math.max(.01,Math.abs(s)))+40+Math.random()*add,x=P.x+c*r,z=P.z+s*r;if(!inObs(x,z))return [x,z]}return null}
+function svPt(r0,r1,bias){for(let i=0;i<10;i++){const a=bias&&P.mv>.05&&Math.random()<.5?Math.atan2(P.mz||0,P.mx||0)+(Math.random()-.5)*2.2:Math.random()*6.283,r=r0+Math.random()*(r1-r0),x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;if(!inObs(x,z))return [x,z]}return null}
+/* the next zombie: from the map's list (its repeats are its weights). Each special type joins 50 seconds after the one before it and they take a growing share;
+   maps without them get brutes from 6:00 and boomers from 12:00, maps with a juggernaut get one now and then from 9:00. sp: how many of each type are up (caps on the rare ones and on each model's pool) */
+function svType(sp){const S=SV,T=time,K=hzK();let t=S.mons[(Math.random()*S.mons.length)|0];
+  if(T>=360&&!S.mons.includes('b')&&Math.random()<.03)t='b';else if(T>=720&&!S.mons.includes('x')&&Math.random()<.03)t='x';else if(T>=540&&S.jug&&Math.random()<.006)t='a';
+  if(!SVBAS.includes(t)){const i=S.spl.indexOf(t);if(i>=0&&(T<40+50*i||Math.random()>Math.min(.55,.2+T/2000)))t=S.base;else if((sp[t]||0)>=(t==='n'?2:t==='k'||t==='v'||t==='f'?3:6)*K)t=S.base}
+  if((t==='b'||t==='a')&&(sp[t]||0)>=(t==='a'?1:3)*K)t=S.base;
+  {const V=ZV[ZM[t]||t];if(V&&(V.nT||0)>V.cap-12)t=S.base}return t}
+/* one zombie on the ring (burrowers tunnel in from closer); on Hard and Nightmare (and late stages) some come as champions */
+function svOne(t,r0,r1,bias,hp){const L=lvl,m=time/60;if(t==='u'){if(burrows.length<Math.round(6*hzK())){const p=svPt(200,260,0);if(p)burrows.push({x:p[0],z:p[1],t:0,k:0,hp:hp||L.hp})}return null}
+  const p=r0<0?svEdge(r1,bias):svPt(r0,r1,bias);if(!p)return null;const o=spawn(t,p[0],p[1],hp||L.hp);if(!o)return null;o.g=false;o.spd*=1+Math.min(.45,.022*m)+(m>20?Math.min(.35,.03*(m-20)):0);
+  if(t!=='e'&&t!=='a'&&SV.chp&&Math.random()<SV.chp)exChamp(o,Math.max(1,stageCur().tier));return o}
+/* a swarm on every minute without a boss, in turn: a ring closing in, a stampede line from one side, an elite pack */
+function svSwarm(k){const S=SV,K=hzK(),m=time/60,room=MAXZ-60-zs.length,r0=S.r0,a0=Math.random()*6.283,ct=Math.max(1,stageCur().tier);if(room<12)return;
+  if(k===0){const n=Math.min(room,Math.round((12+2.2*m)*K*.6));for(let i=0;i<n;i++){const a=a0+i/n*6.283,x=P.x+Math.cos(a)*(r0+20),z=P.z+Math.sin(a)*(r0+20);if(inObs(x,z))continue;const o=spawn(svType({}),x,z,lvl.hp);if(o)o.g=false}pop(P.x,P.z,62,'They are closing in!','#ff8a7a')}
+  else if(k===1){const t=S.mons.includes('r')?'r':S.base,n=Math.min(room,Math.round((10+1.6*m)*K*.6)),dx=Math.cos(a0),dz=Math.sin(a0);
+    for(let i=0;i<n;i++){const u=(i-(n-1)/2)*16,x=P.x+dx*(r0+40)-dz*u,z=P.z+dz*(r0+40)+dx*u;if(inObs(x,z))continue;const o=spawn(t,x,z,lvl.hp);if(o){o.g=false;o.spd*=1.3}}pop(P.x,P.z,62,'Stampede!','#ff8a7a')}
+  else{const e=svOne(stageCur().S.jug||m>=10?'a':'e',r0+30,r0+60,0);if(!e)return;exChamp(e,ct);
+    for(let i=0,n=Math.min(room-1,Math.round((5+.5*m)*K*.5));i<n;i++){const a=Math.random()*6.283,r=20+Math.random()*60,x=e.x+Math.cos(a)*r,z=e.z+Math.sin(a)*r;if(inObs(x,z))continue;const o=spawn(svType({}),x,z,lvl.hp);if(o){o.g=false;if(i<2)exChamp(o,ct)}}
+    pop(P.x,P.z,62,'Elite pack!','#ffc23d')}
+  sfx.thud();tone(130,.2,'sawtooth',.03,60)}
+/* ---- bosses ---- */
+/* a fresh boss object on the map (the fallen one goes): k picks another stage's boss for the guest, hk scales its health */
+function svBossNew(k,hk){const L=lvl,b={on:false,x:0,z:0,a:0,hp:0,max:0,hit:0,fall:0,thr:2,sum:5,bite:0},f0=bossFor;
+  if(k!=null)bossFor=function(l){const r=f0(l);r.id=r.k=k;return r};
+  try{b.hp=svBossHp(L.L,hk);bossMake(b,L.L)}finally{bossFor=f0}
+  const o=L.boss;if(o&&o.g){L.g.remove(o.g);o.g.traverse(q=>{if(q.userData.vx)q.geometry.dispose()})}L.g.add(b.g);L.boss=b;return b}
+/* boss i: 0 the Horde Champion (a giant two-trait champion with the boss bar), 1 and 3 the map's own, 2 a guest from the next map, 4+ the map's own again (overtime) */
+function svBoss(i){const S=SV,L=lvl,e=SVB[Math.min(i,SVB.length-1)],kind=i<SVB.length?e[1]:'own',hk=i<SVB.length?e[2]:SVB[3][2]*Math.pow(1.35,i-3);S.bi=i+1;S.bz=1;
+  if(kind==='champ'){const o=svOne(stageCur().S.jug||L.L>=7?'a':'e',260,300,1,L.hp);if(!o){S.bi=i;S.bz=0;return}
+    exChamp(o,2);o.max=o.hp=svBossHp(L.L,hk);o.sz=(o.sz||1)*1.5;o.r*=1.35;o.dm*=1.4;o.spd*=.9;o.bs=1;o.el=1;L.elite=o;
+    wave(o.x,o.z,150,'#ffc23d',.7);flare(o.x,40,o.z,'#ffc23d',150,.5);pop(P.x,P.z,60,'Horde Champion!','#ffc23d');sfx.thud();shk=.4}
+  else{const own=stageCur().S.boss,n=svIdx();let k=own;if(kind==='guest'){k=STAGES[(n+1)%STAGES.length].boss;if(k===own)k=STAGES[(n+STAGES.length-1)%STAGES.length].boss}
+    const b=svBossNew(k===own?null:k,hk),a=P.mv>.05&&Math.random()<.7?Math.atan2(P.mz||0,P.mx||0)+(Math.random()-.5):Math.random()*6.283,r=Math.min(S.vw.wx,S.vw.zf)*.8;b.on=true;b.x=P.x+Math.cos(a)*r;b.z=P.z+Math.sin(a)*r;pushOut(b,30);b.g.visible=true;
+    sfx.thud();shk=.5;wave(b.x,b.z,190,'#ff5a3a',.7);flare(b.x,40,b.z,'#ff5a3a',170,.5);pop(P.x,P.z,60,b.nm+(i===3?' is here! Beat it to win':i>3?' is back, stronger':' is here!'),'#ff8a7a');
+    if(L.plan.boss)for(let q=0;q<2;q++)spawnRing('e',L.hp)}
+  if(svIdx()%2===1)svMech()}
+/* the boss falls (from win()): the old chest flow, and a short breather */
+function svBossDown(){exBossDown();SV.calm=time+8}
+/* the Horde Champion falls: a boss chest of its own */
+function svChampDown(z){const R=RS;if(R.ph){SV.bz=0;return}R.ph='chest';R.pt=0;R.sm=1;SV.calm=time+6;const o={x:z.x,z:z.z},dd=Math.hypot(o.x-P.x,o.z-P.z)||1;if(dd>60){o.x+=(P.x-o.x)/dd*46;o.z+=(P.z-o.z)/dd*46}pushOut(o,16);R.ch=exChest(o.x,o.z);
+  pop(z.x,z.z,70,'Horde Champion is down!','#ffc23d');sfx.win();flashWv=.6}
+/* the boss still up when the next one is 45 seconds late walks off (no chest), so the clock keeps its bosses */
+function svGone(){const L=lvl,B=L.boss,e=L.elite;if(e&&e.bs){e.bs=0;L.elite=null;e.hp=0;e.max=1;pop(e.x,e.z,60,'The Horde Champion slinks off','#ffc23d')}
+  if(B.on&&B.hp>0){B.on=false;B.g.visible=false;smoke(B.x,4,B.z,8,40);pop(P.x,P.z,60,B.nm+' walks off. Too slow!','#ff8a7a')}SV.bz=0}
+/* after the chest: the next boss may come; the one at 20:00 opens the win card */
+function svAfter(){const B=lvl.boss;if(B.hp<=0){B.on=false;B.g.visible=false}SV.bz=0;if(SV.bi===4&&!SV.won)svWinCard()}
+/* a Vanguard Frame drops a little ahead of the hero (not while one is piloted) */
+function svMech(){if(typeof mcDrop!=='function'||typeof MC==='undefined'||MC.on)return;const a=P.a||0;try{mcDrop(P.x+Math.sin(a)*80,P.z+Math.cos(a)*80)}catch(e){}}
+/* ---- records and the win card ---- */
+function svSave(won){if(RF)return;const c=stageCur(),e=svE(c.id),t=c.tier;e.bt[t]=Math.max(e.bt[t]||0,Math.floor(time));e.bk[t]=Math.max(e.bk[t]||0,kills);if(time>=600)e.t10=1;if(won)e.w=Math.max(e.w,t);persist()}
+function svTen(){const S=SV;S.t10=1;if(RF)return;const e=svE(stageCur().id),nx=STAGES[svIdx()+1],was=e.t10;e.t10=1;persist();
+  if(!was&&nx){pop(P.x,P.z,70,nx.n+' is open!','#7dff9a');sfx.good()}else pop(P.x,P.z,60,'10:00 survived','#ffe45c')}
+function svWinCard(){const S=SV,c=stageCur();S.won=1;svSave(1);exClear();S.clr=1;S.bonus=exReward();
+  if(!RF&&typeof achEv==='function'){achEv('clear',{k:c.id+'.'+c.tier},1);const cl=clsId();if(cl!=='none')achEv('cls',{k:cl},1)}
+  state='svc';joy=null;joyPaint();for(const k in keys)keys[k]=0;sfx.win();const nt=c.tier<2&&!RF?TIER[c.tier+1][0]:'';
+  $('svcT').textContent='You survived '+svClk(time)+'!';
+  $('svcX').innerHTML=c.S.n+' is beaten'+(c.tier?' on '+c.tn:'')+'.'+(nt?' <b>'+nt+'</b> is open on this map.':'')+(RS.first?' First win here: +3 stat points.':'')+'<br>Keep going into overtime for a longer record, or leave now with <b>+'+S.bonus+' coins</b> and everything you picked up.';
+  const b=$('svcB');b.textContent='';[['Keep going','Overtime: the horde keeps growing and a boss comes back every 5 minutes. When you fall, you still keep the win.',svKeep],['Leave','End the run here and take the reward.',svLeave]].forEach(([n,d,f],i)=>{const e=document.createElement('button');e.className='sk';e.innerHTML='<div><strong>'+n+'</strong><span>'+d+'</span></div><kbd>'+(i+1)+'</kbd>';e.addEventListener('click',()=>{audio();f()});b.appendChild(e)});
+  $('svc').hidden=false;b.firstChild.focus({preventScroll:true})}
+function svKeep(){if(state!=='svc')return;$('svc').hidden=true;SV.ot=1;state='run';try{last=performance.now()}catch(e){}pop(P.x,P.z,64,'Overtime!','#ff8a7a');hud()}
+function svLeave(){if(state!=='svc')return;$('svc').hidden=true;SV.leave=1;state='run';win()}
+$('end').insertAdjacentHTML('afterend','<div class="ov" id="svc" hidden><div class="card"><h2 id="svcT"></h2><p id="svcX"></p><div id="svcB"></div></div></div>');
+document.head.insertAdjacentHTML('beforeend','<style>#svc .card{width:min(580px,100%)}#svcX{font-size:15px;line-height:1.4;color:#d3d9e4}#svcX b{color:#ffc23d}#svcB{display:grid;gap:8px}#svc .sk kbd{margin-left:auto;align-self:center}.goal #hTime{font-size:24px;letter-spacing:.5px}@media(min-width:900px){.stage .boss{width:min(260px,26%)}}</style>');
+addEventListener('keydown',e=>{if(state==='svc'&&'12'.includes(e.key)){const b=$('svcB').children[+e.key-1];if(b){e.preventDefault();b.click()}}});
+/* ---- the run starts: survival state, every chunk around the hero ---- */
+function exMap(){const L=lvl,R=RS,c=stageCur(),S0=c.S,ct=c.tier,e=svE(c.id);if(!RF&&(!save.pk||save.pk.id!==c.id||save.pk.t!==ct)){save.pk={id:c.id,t:ct};persist()}/* the run stays on this map even when a win opens the next */
+  L.crawl=1;R.pat=[];R.ph='';R.tr=0;R.deck=[];spawnT=0;surgeT=99;if(R.ch){scene.remove(R.ch);R.ch=null}
+  SV={seed:exSeed>>>0,ch:new Map(),hk:'',full:0,st:0,rt:0,vt:0,r0:480,vw:{wx:330,zf:300,zn:220},ev:60,evn:0,bi:0,bz:0,won:0,ot:0,leave:0,clr:0,end:0,t10:0,calm:0,nl:40,owe:[],mt:[360,840],sp:{},
+    jug:!!S0.jug,mons:S0.mons.slice(),spl:[...new Set(S0.mons.filter(k=>!SVBAS.includes(k)))],base:S0.mons.find(k=>SVBAS.includes(k))||'w',hp0:L.hp,dm0:L.dmK,chp:ct>1?.025:ct?.012:L.L>=3?.004:0,capK:1,pb:e.bt[ct]||0,p10:e.t10};
+  SV.r0=svView();L.og=new Map();svWorld(1);pop(P.x,P.z,74,'Survive!','#ffe45c');exTick(0)}
+/* ---- every frame of a run ---- */
+function svTick(dt){const L=lvl,S=SV,R=RS,T=time,m=T/60,K=hzK(),B=L.boss;
+  svWorld(0);
+  L.hp=S.hp0*SVH(m);L.dmK=S.dm0*SVD(m);
+  if((S.vt-=dt)<=0){S.vt=1;S.r0=svView()}
+  if(T>=600&&!S.t10)svTen();
+  if(T>=1800&&!S.t30){S.t30=1;if(typeof achEv==='function')achEv('fast',{},1)}
+  /* top the awake count up towards what the clock allows (less while a boss is up, and for a moment after one falls) */
+  if((S.st-=dt)<=0){S.st=.25;let aw=0;const sp=S.sp;for(const k in sp)sp[k]=0;for(const o of zs)if(o.hp>0){aw++;sp[o.t]=(sp[o.t]||0)+1}
+    const bo=(B.on&&B.hp>0)||(L.elite&&L.elite.bs),cap=Math.min(MAXZ-80,Math.round(exCap(L.L)*S.capK)),want=Math.round(cap*Math.min(1,.2+.8*T/420)*(bo?.8:1)*(T<S.calm?.35:1));
+    for(let n=Math.min(want-aw,Math.ceil(K*(2+m*.5)));n>0;n--){const t=svType(sp);svOne(t,-1,80,1);sp[t]=(sp[t]||0)+1}}
+  /* zombies left far behind come round in front again */
+  if((S.rt-=dt)<=0){S.rt=.5;const f2=(S.r0+420)**2;let n=0;for(const o of zs){if(n>=40)break;if(o.hp<=0||o.bs||o.t==='q'||o.born>0)continue;if((o.x-P.x)**2+(o.z-P.z)**2<f2)continue;const p=svEdge(60,1);if(!p)break;o.x=p[0];o.z=p[1];o.kx=o.kz=0;o.wp=0;n++}}
+  /* a swarm on the minute, a boss on the five (the next one waits until the last is down and its chest is open) */
+  if(T>=S.ev){S.ev+=60;if(Math.round(T/60)%5&&!R.ph&&!S.bz)svSwarm(S.evn++%3)}
+  if(!R.ph&&T>=svNB(S.bi)&&(S.bi<4||S.ot)){if(!S.bz)svBoss(S.bi);else if(T>=svNB(S.bi)+45)svGone()}
+  /* loot owed by the clock drops from the next kill; the Frame at 6:00 and 14:00 */
+  if(T>=S.nl){S.nl+=70+Math.random()*35;S.owe.push(Math.random()<.35?'g':Math.random()<.08?'f':'l')}
+  if(S.mt.length&&T>=S.mt[0]){S.mt.shift();svMech()}
+  /* a boss chest: walk up to it (it opens by itself after 40 seconds), then the pieces slide out and are picked up */
+  if(R.ph==='chest'){R.pt+=dt;const c=R.ch;c.rotation.y=Math.sin(T*2)*.12;c.position.y=Math.abs(Math.sin(T*3))*1.5;if(R.pt>.8&&((P.x-c.position.x)**2+(P.z-c.position.z)**2<26*26||R.pt>40))exOpen()}
+  else if(R.ph==='loot'){R.pt+=dt;let n=0;for(const it of items)if(it.ch&&it.t<50){n++;if(it.fu<1){it.fu=Math.min(1,it.fu+dt*2.4);const u=1-(1-it.fu)**2;it.x=it.fx+(it.tx-it.fx)*u;it.z=it.fz+(it.tz-it.fz)*u;if(it.fu>=1){wave(it.x,it.z,24,RAR[it.it.r][1],.3);spark(it.x,6,it.z,RAR[it.it.r][1],6,70,.5,1.4)}}}
+    if((!n&&R.pt>1)||R.pt>25){for(const it of items)if(it.ch&&it.t<50){it.t=99;exTake(it,1)}R.ph='';R.pt=0;R.sm=0;svAfter()}}
+  L.hT=svClk(T)+(S.ot?' · overtime':'');L.hP=svNP();L.mk=null}
 function exTick(dt){const L=lvl,R=RS;if(!R||!L.crawl)return;spawnT=0;surgeT=99;
   {const f=G.burn?1:0;if(f!==R.gf){W.fire=(W.fire||0)+f-R.gf;R.gf=f}}
   for(const b of bullets)if(b.ret===1&&b.life<b.l0*.5){b.ret=2;b.vx=-b.vx;b.vz=-b.vz;b.a+=Math.PI;b.h=null}
-  if(L.route){const r=L.route,Z=r.zones,zc=R.zc,z=Z[zc],last=zc===Z.length-1,w=r.warp,wt=r.wt;
-    {let ok=-1;for(let i=0;i<Z.length;i++){const q=Z[i];if(P.x>q.x0-1&&P.x<q.x1+1&&P.z>q.z0-1&&P.z<q.z1+1){ok=i;break}}if(ok>=0){R.lx=P.x;R.lz=P.z;if(ok>R.zc){R.zc=ok;exDeploy(ok);exDeploy(ok+1);R.tk=0;return}}else if(R.lx!=null){P.x=R.lx;P.z=R.lz}}
-    if(!z.eng&&P.x>z.x0&&P.x<z.x1&&P.z>z.z0&&P.z<z.z1&&Math.hypot(P.x-z.in.x,P.z-z.in.z)>(zc?120:210)){z.eng=time+.001;z.kt=time;z.nw=time+2.5}
-    for(const q of Z)for(const s of q.spn)if(s.fl>0){s.fl=Math.max(0,s.fl-dt*.8);s.gl.scale.setScalar(46+110*s.fl)}
-    if((R.tk-=dt)<=0){R.tk=.25;let al=0,aw=0,el=0;for(const o of zs)if(o.hp>0){if(!o.idle)aw++;if(o.zn===zc){al++;if(o.el)el=1}}
-      if(L.nests)for(const q of L.nests)if(q.zn===zc&&q.hp>0&&z.eng&&q.t>1e8)q.t=2;
-      const left=Math.max(0,z.q-z.kc);
-      /* waves: bigger and closer together as the fight goes on, up to the crowd the stage allows */
-      if(z.eng&&!z.open&&left>0&&time>=z.nw){const K=hzK(),n=Math.min(exCap(L.L)-aw,Math.round(left+110*K-al),Math.round((24+3*z.wv+L.L/2)*K),Math.round(50*K));if(n>=3&&exWave(z,zc,n))z.wv++;z.nw=time+Math.max(K>1?.8:1,(K>1?1.6:2)-.12*z.wv)}
-      if(!left&&!z.qt)z.qt=time;if(last&&!w.on&&z.eng&&!el){w.on=1;z.open=1;w.ring.material.color.set('#6ad8ff');w.gl.material.color.set('#6ad8ff');w.gl.material.opacity=.8;w.beam.visible=true;for(const t of w.tops)t.material.color.set('#bff4ff');wave(w.x,w.z,90,'#6ad8ff',.6);flare(w.x,30,w.z,'#6ad8ff',120,.5);pop(w.x,w.z,60,'Warp open!','#8fe8ff');sfx.good()}
-      if(!last&&!z.open&&((!left)||(z.eng&&time-z.kt>25&&time-z.eng>25))){z.open=1;{const hh=Math.round(Math.min(P.max-P.hp,P.max*.3));if(hh>0){P.hp+=hh;pop(P.x,P.z,40,'Zone clear +'+hh+' health','#7dff9a')}}for(const o of zs)if(o.zn===zc&&o.hp>0){if(o.idle)exWake(o);if(!o.rush){o.rush=1;o.spd*=1.2}}
-        pop(P.x,P.z,64,'Zone clear: the rest are coming for you','#ffd34a');sfx.good()}
-      R.mk={x:w.x,z:w.z,tx:w.on?(R.map===2?'Warp to the boss':'Warp to map '+(R.map+1)):last?'Warp: beat the elite':'Warp',bad:!w.on&&last};
-      R.hT='Map '+R.map+'/3 · Zone '+(zc+1)+' of '+Z.length;R.hP=(zc+(w.on?1:0))/Z.length}
-    L.mk=R.mk;L.hT=R.hT;L.hP=R.hP;
-    w.ring.rotation.y+=dt*(w.on?2.4:.3);if(w.on){w.ring.scale.setScalar(22+Math.sin(time*5)*2.5);w.beam.material.opacity=.24+Math.sin(time*7)*.08;if(frame%6===0)spark(w.x+(Math.random()-.5)*36,2,w.z+(Math.random()-.5)*36,'#8fe8ff',1,10,.8,1.6,1.3)}
-    if(w.on&&!R.tr&&(P.x-w.x)**2+(P.z-w.z)**2<22*22){R.tr=.5;P.inv=2.5;wave(w.x,w.z,120,'#ffffff',.5);flare(P.x,20,P.z,'#bff4ff',140,.5);tone(520,.4,'sine',.05,1400)}
-    if(R.tr>0){R.tr-=dt;flashWv=Math.max(flashWv,1-R.tr);P.inv=Math.max(P.inv,.5);if(R.tr<=0){R.tr=0;exNext();return}}}
-  else{const B=L.boss;
-    if(!B.on){const lf=Math.max(0,Math.ceil(L.dur-time));L.hT='Map 3/3 · Boss in 0:0'+Math.min(9,lf);L.hP=1-lf/6;L.mk=null}
-    else if(B.hp>0){if(!(B.stg>0)&&(R.addT-=dt)<=0){R.addT=L.L<3?4.2-.4*L.L:5+((B.ph||1)>1?0:1);const m=stageCur().S.mons;for(let i=0,n=Math.min(Math.round((L.L<3?1:3+((L.L/3)|0))*hzK()),bossCap(L.L)-zs.length);i<n;i++)bossAdd(m[(Math.random()*m.length)|0],L.hp*.6)}}
-    else if(R.ph==='chest'){R.pt+=dt;const c=R.ch;c.rotation.y=Math.sin(time*2)*.12;c.position.y=Math.abs(Math.sin(time*3))*1.5;L.mk={x:c.position.x,z:c.position.z,tx:'Boss chest',bad:false};if(R.pt>.8&&((P.x-c.position.x)**2+(P.z-c.position.z)**2<26*26||R.pt>50))exOpen()}
-    else if(R.ph==='loot'){R.pt+=dt;L.mk=null;let n=0;for(const it of items)if(it.ch&&it.t<50){n++;if(it.fu<1){it.fu=Math.min(1,it.fu+dt*2.4);const u=1-(1-it.fu)**2;it.x=it.fx+(it.tx-it.fx)*u;it.z=it.fz+(it.tz-it.fz)*u;if(it.fu>=1){wave(it.x,it.z,24,RAR[it.it.r][1],.3);spark(it.x,6,it.z,RAR[it.it.r][1],6,70,.5,1.4)}}}
-      if((!n&&R.pt>1)||R.pt>25){for(const it of items)if(it.ch&&it.t<50){it.t=99;exTake(it,1)}R.ph='end';R.pt=0}}
-    else if(R.ph==='end'){R.pt+=dt;if(R.pt>.9){R.ph='done';win()}}}
+  if(L.sv&&SV)svTick(dt);
   for(const it of items)if(it.keep&&it.t<50&&it.t>10)it.t=10;
   exFx(dt)}
 /* ---- the boss falls: no win yet, a chest first ---- */
@@ -5116,10 +5116,10 @@ const exR=(b=0)=>{const q=Math.random();return q<.015+b*.15?3:q<.08+b*.6?2:q<.4+
 /* loot from a plain kill outside the crawl (called from hurt); in a crawl map the map's own list of drops decides (exKill) */
 function zLoot(z){if(!lvl.crawl&&Math.random()<.03)drop(z.x,z.z,'loot',rollR())}
 /* per kill in a crawl map, now that there are about 5 times the kills: coins at 4.5% of the old amounts (rounded by chance), a gem from 22% of kills, a pickup from 1.2% */
-function crCoin(n){if(!lvl||!lvl.crawl)return n;if(RS&&RS.map===3&&(RS.ak=(RS.ak||0)+1)>40)return 0;n*=.045/hzQ;return (n|0)+(Math.random()<n-(n|0)?1:0)}
-const crXp=v=>lvl&&lvl.crawl?(Math.random()<.22/hzQ?v:0):v,crPk=()=>lvl&&lvl.crawl?.012/hzQ:.05;
-const exReward=()=>lvl.crawl?20+6*lvl.L:30+save.level*10+((kills/6)|0)+(lvl.plan.boss?60:0);
-function exClear(){if(!lvl.crawl){save.level++;return}const c=stageCur(),e=save.stg[c.id]||(save.stg[c.id]={c:0,t:-1});e.c++;RS.nm=c.n+(c.tier?' ('+c.tn+')':'');RS.first=e.t<c.tier;if(RS.first){e.t=c.tier;save.level++}}
+function crCoin(n){if(!lvl||!lvl.crawl)return n;n*=(lvl.coinK||.045)/hzQ/(lvl.sv?1+kills/4000:1);return (n|0)+(Math.random()<n-(n|0)?1:0)}
+const crXp=v=>lvl&&lvl.crawl?(Math.random()<(lvl.xpP||.22)/hzQ?v:0):v,crPk=()=>lvl&&lvl.crawl?.012/hzQ:.05;
+const exReward=()=>lvl.sv?40+10*lvl.L:lvl.crawl?20+6*lvl.L:30+save.level*10+((kills/6)|0)+(lvl.plan.boss?60:0);
+function exClear(){if(!lvl.crawl){save.level++;return}if(lvl.sv&&SV&&SV.clr)return;const c=stageCur(),e=save.stg[c.id]||(save.stg[c.id]={c:0,t:-1});e.c++;RS.nm=c.n+(c.tier?' ('+c.tn+')':'');RS.first=e.t<c.tier;if(RS.first){e.t=c.tier;save.level++}}
 /* icons for the new guns, gear slots, the tail slot and the newer fashion pieces */
 Object.assign(ICD.gun,{revolver:'ffe9b0|=gun.nail',xbow:'c8ff9a|=gun.rail',flamer:'ff8a2b|=gun.flare',launcher:'b6f03a|=gun.cannon',tesla:'8fd8ff|=gun.rail',harpoon:'e8e2d0|=gun.scatter',boomer:'ffd070|=gun.blade',spear:'d6dde6|=gun.katana',saw:'ffb04a|=gun.hammer'});Object.assign(ICD.gear,{head:'4ab8ff|/2.5o6/.4oa6o/.3oah2a4co/.3oaha5co/.3oa7co/.3oa7co/.2oa9co/.2od9d2o/.3o9o2/',cloak:'4ab8ff|/2.5o6/.4oa6o/.4oaha4co/.4oa5co/.3oa7co/.3oaha5co/.3oa7co/.2oa9co/.2oa9co/.2oaca2ca2cao/.2o9o3/',pants:'4ab8ff|/2.3o9o/.3od8o/.3oa7co/.3oa7co/.3oa2co2a2co/.3oa2co2a2co/.3oa2co2a2co/.3oa2co2a2co/.3oa2co2a2co/.3o9o/',ring:'4ab8ff|/2.6o4/.5oa2ho/.5oa3co/.5o5/.4oy5o/.3oy2o3y2o/.3oyo.3oyo/.3oyo.3oyo/.3oy2o3yzo/.4oy4zo/.5o5/',neck:'4ab8ff|/2.2o2.7o2/.2oyo.6oyo/.3oyo.4oyo/.4oyo.2oyo/.5oy4o/.5oa3co/.4oah2a2co/.4oa5co/.5oa3co/.6oaco/.7o2/'});ICD.ui.tail='ff8a2b|/2.8o4/.7oa2b2o/.6oa3b2o/.5oa4bo/.4oa5o/.4oaha3co/.3oa5co/.3oa4c2o/.2oa4co2/.2oa2c2o/.3o4/';ICD.tail={none:'6a6470|=pet.none',fox:'ff8a2b|=ui.tail',cat:'59606c|=ui.tail',cable:'8d96a3|=ui.tail',dino:'4f9d60|=ui.tail',balloon:'e8452f|=ui.tail',comet:'6ad8ff|=ui.tail'};
 Object.assign(ICD.hat,{helm:'3f6fa8|=hat.hard',bandana:'d94f3d|=hat.beanie',lamp:'ffd23d|=hat.phones',horns:'e8e2d0|=hat.crown',halo:'ffe45c|=hat.crown',prop:'3f8fd9|=hat.cap'});
@@ -5138,7 +5138,7 @@ function exHit(z,b,cr){const R=RS,U=EQX.u,gi=EQX.gi;if(!R||exDp>1)return;exDp++;
   if(cr){if(U.fuse&&time>=R.fcd){R.fcd=time+.25;wave(z.x,z.z,30,'#ff8a2b',.25);spark(z.x,10,z.z,'#ffb04a',6,90,.4,1.2);for(const o of exNear(z.x,z.z,30,12,z))hurt(o,W.dmg*.8)}
     if(EQX.set.lantern>=4&&time>=R.lcd){R.lcd=time+.8;bolt(z.x,z.z);if(z.hp>0)hurt(z,W.dmg*2);else for(const o of exNear(z.x,z.z,40,1,z))hurt(o,W.dmg*2)}}
   exDp--}
-function exKill(z){const R=RS,U=EQX.u,gi=EQX.gi;if(z.ch&&!z.chd){z.chd=1;exChampDie(z)}if(R&&lvl.route){const Z=lvl.route.zones[Math.min(R.zc,lvl.route.zones.length-1)],d=R.deck;Z.kc++;Z.kt=time;R.mkn++;while(d.length&&d[0][0]<=R.mkn){const k=d.shift()[1],q=lootCtx().q;lootDrop(z.x,z.z,k==='g'?mkGun(exR(q)):k==='f'?mkFash():mkLoot(exR(q)))}}
+function exKill(z){const R=RS,U=EQX.u,gi=EQX.gi;if(z.ch&&!z.chd){z.chd=1;exChampDie(z)}if(R&&lvl.sv&&SV){if(z.bs)svChampDown(z);if(SV.owe.length){const k=SV.owe.shift(),q=lootCtx().q;lootDrop(z.x,z.z,k==='g'?mkGun(exR(q)):k==='f'?mkFash():mkLoot(exR(q)))}}
   if(!R||exDp>1)return;exDp++;R.killN++;if(EQX.vamp&&P.hp>0)P.hp=Math.min(P.max,P.hp+EQX.vamp);if(U.overalls&&R.killN%25===0&&dashCd>0){dashCd=0;pop(P.x,P.z,46,'Dash ready!','#ffd84a')}
   if(U.locket&&Math.random()<.25&&R.pat.filter(p=>p.k==='mist').length<4){exPat(z.x,z.z,30,4,'mist');wave(z.x,z.z,30,'#7dff8a',.4)}
   if(U.egg&&R.killN%12===0){wave(z.x,z.z,70,'#c8ff5a',.45);flare(z.x,12,z.z,'#c8ff5a',110,.35);spark(z.x,8,z.z,'#c8ff5a',14,150,.6,1.4);blast(z.x,z.z,70,W.dmg*2.5,120)}
@@ -5173,10 +5173,10 @@ function exClean(){const R=RS;if(!R)return;for(const m of R.om)if(m)scene.remove
 /* ---- wrappers: the outermost layer over the run functions ---- */
 {const s0=startLevel,u0=update,h0=hurt,hb0=hurtBoss,d0=damage,q0=doDash,sw0=doSwap,w0=win,m0=toMenu,c0=clearParts,x0=xsHit,sh0=shoot,dr0=drop,t0=take,hud0=hud;
   clearParts=function(){exClean();c0()};
-  startLevel=function(){exFix();exStage=1;exSeed=1+((Math.random()*2e6)|0);EQX.gi=null;exClean();RS=rsNew();s0();exMap();giSet(giFor(0));eqxRe();P.hp=P.max;hud()};
-  toMenu=function(){exStage=0;exClean();RS=null;EQX.gi=null;m0();lvl.crawl=0};
+  startLevel=function(){exFix();exStage=1;exSeed=1+((Math.random()*2e9)|0);EQX.gi=null;exClean();RS=rsNew();s0();exMap();giSet(giFor(0));eqxRe();P.hp=P.max;hud()};
+  toMenu=function(){exStage=0;exClean();RS=null;SV=null;$('svc').hidden=true;EQX.gi=null;m0();lvl.crawl=0};
   update=function(dt){const run=state==='run';u0(dt);if(run&&state==='run'&&RS)exTick(slowT>0?dt*.3:dt)};
-  hurt=function(z,d){if(z.hp<=0)return;if(z.idle)exWake(z);if(d<1e5&&RS){if(EQX.elite&&(z.el||z===lvl.elite||z.t==='b'||z.t==='a'||z.t==='e'))d*=1+EQX.elite;if(z.cor>time)d*=1.25;if(EQX.u.signet&&(z.x-P.x)**2+(z.z-P.z)**2<8100)d*=1.15;
+  hurt=function(z,d){if(z.hp<=0)return;if(d<1e5&&RS){if(EQX.elite&&(z.el||z===lvl.elite||z.t==='b'||z.t==='a'||z.t==='e'))d*=1+EQX.elite;if(z.cor>time)d*=1.25;if(EQX.u.signet&&(z.x-P.x)**2+(z.z-P.z)**2<8100)d*=1.15;
       if(RS.ram>time&&EQX.u.greaves&&!exDp){RS.ram=0;d*=4;spark(z.x,14,z.z,'#ff8a2b',10,150,.4,1.2);wave(z.x,z.z,26,'#ff8a2b',.25)}if(EQX.gi&&EQX.gi.u==='sledge'&&z.hp>=z.max&&!exDp){d*=2;spark(z.x,14,z.z,'#ffffff',5,110,.3,1)}}
     h0(z,d);if(z.hp<=0)exKill(z)};
   hurtBoss=function(d){hb0(RS&&EQX.elite?d*(1+EQX.elite):d)};
@@ -5195,9 +5195,9 @@ function exClean(){const R=RS;if(!R)return;for(const m of R.om)if(m)scene.remove
     if(G.melee){wave(P.x,P.z,W.range*1.2,'#ffffff',.25);blast(P.x,P.z,W.range*1.2,W.dmg,KBv)}else for(let i=0;i<8&&bullets.length<MAXB;i++){const g=a+i*.7854+.39,sx=Math.sin(g),sz=Math.cos(g);bullets.push({x:P.x+sx*14,z:P.z+sz*14,vx:sx*G.spd,vz:sz*G.spd,a:g,life:W.range*1.12/G.spd,p:W.pierce,h:null})}};
   drop=function(x,z,k,g){if(k==='gun')return lootDrop(x,z,mkGun(exR(.1+lootCtx().q)));if(k==='loot')return lootDrop(x,z,mkLoot(lvl.crawl?exR(.1+lootCtx().q):g|0));const o=exIn({x,z});return dr0(o.x,o.z,k,g)};
   take=function(it){if(it.k==='lt')return exTake(it);t0(it)};
-  win=function(){if(lvl.crawl&&RS&&RS.ph!=='done'&&lvl.boss.on){if(!RS.ph)exBossDown();return}w0()};
+  win=function(){if(lvl.sv&&SV&&!SV.leave){if(state==='run'&&lvl.boss.on&&!RS.ph)svBossDown();return}if(lvl.crawl&&!lvl.sv&&RS&&RS.ph!=='done'&&lvl.boss.on){if(!RS.ph)exBossDown();return}w0()};
   hud=function(){hud0();
-    if(lvl&&lvl.crawl&&RS&&state!=='menu'&&RS.ph){const s=RS.ph==='chest'?'Open the boss chest':'Grab the loot',s2='Map 3/3 · Boss down',e=$('hTime'),g=$('hGoal');if(e.textContent!==s2)e.textContent=s2;if(g.textContent!==s)g.textContent=s}}}
+    if(lvl&&lvl.crawl&&RS&&state!=='menu'&&RS.ph){const s=RS.ph==='chest'?'Open the boss chest':'Grab the loot',g=$('hGoal');if(g.textContent!==s)g.textContent=s}}}
 /* the tail sways, more when the hero moves */
 {const r0=render;render=function(dt){if(hR&&hR.tail){const t=performance.now()/1000,m=state==='menu'?0:Math.min(1,P.mv||0);hR.tail.rotation.y=Math.sin(t*(4+4*m))*(.14+.3*m);hR.tail.rotation.x=Math.sin(t*2.7)*.07-.12*m}r0(dt)}}
 /* ---------- art pass: stage atmosphere, horde readability, kill gibs, boss and loot presence ----------
@@ -5246,7 +5246,7 @@ function exClean(){const R=RS;if(!R)return;for(const m of R.om)if(m)scene.remove
   const vig=document.querySelector('#stage .vig'),lowV=document.createElement('div');lowV.style.cssText='position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,transparent 42%,#c0182ad0 100%)';vig&&vig.after(lowV);
   let ART=AT[0],aBase=[1.3,2.5],lnT=6,lnV=0,emT=0,ltT=0;
   /* ground dressing per stage, flat so it never blocks a lane: oil stains, bricks, lantern strings, puddles, rail tracks, flower beds */
-  function artDress(L){const g=L.g,d=ART.d;if(!d)return;const zn=L.route?L.route.zones:[{x0:-A,x1:A,z0:-A,z1:A}],pts=n=>{const o=[];for(let i=0;i<n;i++){const Z=zn[i%zn.length];o.push([Z.x0+30+Math.random()*(Z.x1-Z.x0-60),Z.z0+30+Math.random()*(Z.z1-Z.z0-60)])}return o},
+  function artDress(L){const g=L.g,d=ART.d;if(!d||L.sv)return;const zn=L.route?L.route.zones:[{x0:-A,x1:A,z0:-A,z1:A}],pts=n=>{const o=[];for(let i=0;i<n;i++){const Z=zn[i%zn.length];o.push([Z.x0+30+Math.random()*(Z.x1-Z.x0-60),Z.z0+30+Math.random()*(Z.z1-Z.z0-60)])}return o},
       put=(im,i,x,y,z,sx,sy,sz,ry)=>{dmy.rotation.set(0,ry||0,0);dmy.position.set(x,y,z);dmy.scale.set(sx,sy,sz);dmy.updateMatrix();im.setMatrixAt(i,dmy.matrix)},
       I=(geo,mat,n)=>{const m=new T.InstancedMesh(geo,mat,n);m.userData.own=1;m.frustumCulled=false;g.add(m);return m};
     if(d==='oil'||d==='puddle'){const P0=pts(zn.length*7),m=I(BLOB,new T.MeshStandardMaterial({color:d==='oil'?'#15131a':'#4a6078',roughness:d==='oil'?.35:.08,metalness:d==='oil'?.2:.5,transparent:true,opacity:d==='oil'?.4:.4,depthWrite:false}),P0.length);
@@ -5324,7 +5324,7 @@ buildLevel(exL(),true);P.max=P.hp=100+10*save.gear;paintUp();stage.classList.add
    rm reduced motion (no shake or flashes, half the effect particles, no lightning). setApply() applies them live.
    Achievements: ACH rows {id, g group, n, d, goal, val() -> progress, r: {c coins, f fashion 'cat.id'}}. Progress reads the save, plus events:
    achEv(type,{n,v,k}) adds n (default 1) to save.ach.n[type], keeps the best v in save.ach.m[type] and adds key k to save.ach.s[type].
-   Events sent here: kill {n, v: kills this expedition}, combo {v}, evo {v: evolutions this run}, boss {k: boss name}, champ, clear {k: 'stage.tier'},
+   Events sent here: kill {n, v: kills this run}, combo {v}, evo {v: evolutions this run}, boss {k: boss name}, champ, clear {k: 'stage.tier'},
    cls {k: class that cleared}, fast (a clear under 4 minutes). New content plugs in by calling achEv() and pushing rows to ACH; achChk() unlocks,
    pays and toasts (it also runs once a second in a run and on the menu).
    It hooks in by wrapping tune, pop, update, startLevel, win, exChampDie and toMenu. The HUD gets a trophy and a gear button (menu only) and the pause
@@ -5339,23 +5339,23 @@ const ACH=[
   {id:'k100',g:'Kills',n:'Clocked In',d:'Defeat 100 zombies.',goal:100,val:()=>acN('kill'),r:{c:40}},
   {id:'k1k',g:'Kills',n:'Overtime',d:'Defeat 1,000 zombies.',goal:1000,val:()=>acN('kill'),r:{c:120}},
   {id:'k20k',g:'Kills',n:'Breaker of Hordes',d:'Defeat 20,000 zombies.',goal:20000,val:()=>acN('kill'),r:{c:800,f:'hat.halo'}},
-  {id:'rk500',g:'Kills',n:'Crowd Control',d:'Defeat 500 zombies in one expedition.',goal:500,val:()=>acM('kill'),r:{c:100}},
-  {id:'rk1200',g:'Kills',n:'Street Sweeper',d:'Defeat 1,200 zombies in one expedition.',goal:1200,val:()=>acM('kill'),r:{c:250}},
+  {id:'rk500',g:'Kills',n:'Crowd Control',d:'Defeat 2,000 zombies in one run.',goal:2000,val:()=>acM('kill'),r:{c:100}},
+  {id:'rk1200',g:'Kills',n:'Street Sweeper',d:'Defeat 5,000 zombies in one run.',goal:5000,val:()=>acM('kill'),r:{c:250}},
   {id:'ch10',g:'Kills',n:'Champion Hunter',d:'Defeat 10 champions.',goal:10,val:()=>acN('champ'),r:{c:150}},
   {id:'cb50',g:'Combos and skills',n:'Chain Reaction',d:'Reach a 50 combo.',goal:50,val:()=>acM('combo'),r:{c:60}},
   {id:'cb150',g:'Combos and skills',n:'Unstoppable',d:'Reach a 150 combo.',goal:150,val:()=>acM('combo'),r:{c:200}},
   {id:'cb300',g:'Combos and skills',n:'Domino Effect',d:'Reach a 300 combo.',goal:300,val:()=>acM('combo'),r:{c:400,f:'tail.comet'}},
   {id:'evo',g:'Combos and skills',n:'Evolved',d:'Unlock a skill evolution in a run.',goal:1,val:()=>acM('evo'),r:{c:100}},
   {id:'evo3',g:'Combos and skills',n:'Mad Science',d:'Unlock 3 evolutions in one run.',goal:3,val:()=>acM('evo'),r:{c:250}},
-  {id:'st1',g:'Stages',n:'Shift Done',d:'Clear your first stage.',goal:1,val:()=>acStg(()=>1),r:{c:50}},
-  {id:'st4',g:'Stages',n:'Halfway Across Town',d:'Clear 4 different stages.',goal:4,val:()=>acStg(()=>1),r:{c:200}},
-  {id:'st8',g:'Stages',n:'Grand Tour',d:'Clear 8 different stages.',goal:8,val:()=>acStg(()=>1),r:{c:400}},
-  {id:'cl25',g:'Stages',n:'Regular Route',d:'Clear 25 expeditions.',goal:25,val:()=>STAGES.reduce((a,q)=>a+(+(save.stg[q.id]||{}).c||0),0),r:{c:300}},
-  {id:'fast',g:'Stages',n:'Express Delivery',d:'Clear a stage in under 4 minutes.',goal:1,val:()=>acN('fast'),r:{c:150}},
-  {id:'hard1',g:'Tiers',n:'Hard Hat',d:'Clear any stage on Hard.',goal:1,val:()=>acStg(e=>e.t>=1),r:{c:150}},
-  {id:'hard8',g:'Tiers',n:'Hardened',d:'Clear 8 stages on Hard.',goal:8,val:()=>acStg(e=>e.t>=1),r:{c:500,f:'back.banner'}},
-  {id:'nm1',g:'Tiers',n:'Bad Dream',d:'Clear any stage on Nightmare.',goal:1,val:()=>acStg(e=>e.t>=2),r:{c:300,f:'face.gasmask'}},
-  {id:'nm8',g:'Tiers',n:'Lights Out',d:'Clear Midnight Depot on Nightmare.',goal:1,val:()=>{const e=save.stg.depot;return e&&e.t>=2?1:0},r:{c:1000,f:'tail.dino'}},
+  {id:'st1',g:'Stages',n:'Shift Done',d:'Win your first map (survive 20:00).',goal:1,val:()=>acStg(()=>1),r:{c:50}},
+  {id:'st4',g:'Stages',n:'Halfway Across Town',d:'Win 4 different maps.',goal:4,val:()=>acStg(()=>1),r:{c:200}},
+  {id:'st8',g:'Stages',n:'Grand Tour',d:'Win all 8 maps.',goal:8,val:()=>acStg(()=>1),r:{c:400}},
+  {id:'cl25',g:'Stages',n:'Regular Route',d:'Win 25 runs.',goal:25,val:()=>STAGES.reduce((a,q)=>a+(+(save.stg[q.id]||{}).c||0),0),r:{c:300}},
+  {id:'fast',g:'Stages',n:'Express Delivery',d:'Survive 30:00 in one run.',goal:1,val:()=>acN('fast'),r:{c:150}},
+  {id:'hard1',g:'Tiers',n:'Hard Hat',d:'Win any map on Hard.',goal:1,val:()=>acStg(e=>e.t>=1),r:{c:150}},
+  {id:'hard8',g:'Tiers',n:'Hardened',d:'Win 8 maps on Hard.',goal:8,val:()=>acStg(e=>e.t>=1),r:{c:500,f:'back.banner'}},
+  {id:'nm1',g:'Tiers',n:'Bad Dream',d:'Win any map on Nightmare.',goal:1,val:()=>acStg(e=>e.t>=2),r:{c:300,f:'face.gasmask'}},
+  {id:'nm8',g:'Tiers',n:'Lights Out',d:'Win Midnight Depot on Nightmare.',goal:1,val:()=>{const e=save.stg.depot;return e&&e.t>=2?1:0},r:{c:1000,f:'tail.dino'}},
   {id:'b1',g:'Bosses',n:'Boss Fight',d:'Defeat a boss.',goal:1,val:()=>acN('boss'),r:{c:60}},
   {id:'b10',g:'Bosses',n:'Repeat Offenders',d:'Defeat 10 bosses.',goal:10,val:()=>acN('boss'),r:{c:250}},
   {id:'b4',g:'Bosses',n:'Rogues\' Gallery',d:'Defeat 4 different bosses.',goal:4,val:()=>acS('boss'),r:{c:300}},
@@ -5364,7 +5364,7 @@ const ACH=[
   {id:'kit',g:'Loot',n:'Kitted Out',d:'Wear gear in every gear slot.',goal:GSL.length,val:()=>GSL.filter(q=>save.eq[q]).length,r:{c:150}},
   {id:'gear5',g:'Loot',n:'Reinforced',d:'Buy 5 gear upgrades in the shop.',goal:5,val:()=>+save.gear||0,r:{c:120}},
   {id:'cls',g:'Classes and pets',n:'New Job',d:'Pick a class.',goal:1,val:()=>CLS[save.cls]&&save.cls!=='none'?1:0,r:{c:40}},
-  {id:'cls3',g:'Classes and pets',n:'Career Change',d:'Clear a stage with 3 different classes.',goal:3,val:()=>acS('cls'),r:{c:250}},
+  {id:'cls3',g:'Classes and pets',n:'Career Change',d:'Win a map with 3 different classes.',goal:3,val:()=>acS('cls'),r:{c:250}},
   {id:'mast',g:'Classes and pets',n:'Specialist',d:'Reach mastery level 5 with a class.',goal:5,val:()=>Math.max(0,...Object.values(save.ct||{}).map(c=>+(c&&c.lv)||0)),r:{c:200}},
   {id:'pet',g:'Classes and pets',n:'Best Friend',d:'Adopt a pet.',goal:1,val:()=>Object.keys(save.pets||{}).length,r:{c:50}},
   {id:'pet4',g:'Classes and pets',n:'Menagerie',d:'Adopt 4 pets.',goal:4,val:()=>Object.keys(save.pets||{}).length,r:{c:200}}];
@@ -5394,13 +5394,13 @@ function setApply(){const q=save.set;sfxV=q.sfx;if(sfxB)sfxB.gain.value=sfxV;cal
     if(run&&i%4===2)hat(t)}
   setInterval(()=>{if(!ac||ac.state!=='running'||muted||document.hidden||!(save.set.mus>0)){mNext=0;return}mOut();const now=ac.currentTime;if(mNext<now)mNext=now+.05;
     while(mNext<now+.3){mPlay(mNext,mStep);mStep=(mStep+1)%64;mNext+=.15}},90)}
-/* event hooks: kills, combo and evolutions are read once a frame after update(); expedition time is counted here (time resets every map) */
+/* event hooks: kills, combo and evolutions are read once a frame after update(); run time is counted here */
 {let lk=0,rT=0,aT=0;
   {const u0=update;update=function(dt){u0(dt);if(!lvl||!save.ach)return;if(kills!==lk){if(kills>lk)achEv('kill',{n:kills-lk,v:kills},1);lk=kills}
     if(state==='run'){rT+=dt;if(combo>acM('combo'))achEv('combo',{n:0,v:combo},1);const e=Object.keys(X.evo||{}).length;if(e>acM('evo'))achEv('evo',{n:0,v:e},1)}
     if((aT-=dt)<=0){aT=1;achChk()}}}
   {const s0=startLevel;startLevel=function(){s0.apply(this,arguments);lk=kills;rT=0}}
-  {const w0=win;win=function(){const c=stageCur(),cl=clsId(),b=lvl&&lvl.boss;w0.apply(this,arguments);if(b&&b.hp<=0)achEv('boss',{k:b.nm||'boss'},1);achEv('clear',{k:c.id+'.'+c.tier},1);if(cl!=='none')achEv('cls',{k:cl},1);if(rT>0&&rT<240)achEv('fast',{},1);achChk()}}
+  {const w0=win;win=function(){const c=stageCur(),cl=clsId(),b=lvl&&lvl.boss;w0.apply(this,arguments);if(b&&b.hp<=0&&!(lvl.sv&&SV&&SV.leave))achEv('boss',{k:b.nm||'boss'},1);if(lvl&&lvl.sv){achChk();return}achEv('clear',{k:c.id+'.'+c.tier},1);if(cl!=='none')achEv('cls',{k:cl},1);if(rT>0&&rT<240)achEv('fast',{},1);achChk()}}
   {const c0=exChampDie;exChampDie=function(){c0.apply(this,arguments);achEv('champ',{},1)}}
   {const m0=toMenu;toMenu=function(){m0.apply(this,arguments);lk=kills;setApply();achChk()}}}
 /* lobby and pause buttons, the settings card and the achievement list */
@@ -5520,7 +5520,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'
   const pb=document.createElement('button');pb.id='pauseB';pb.setAttribute('aria-label','Pause (P)');pb.title='Pause (P)';pb.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="4" height="12" rx="1" fill="#f5f7fb" stroke="#0c0d12"/><rect x="9" y="2" width="4" height="12" rx="1" fill="#f5f7fb" stroke="#0c0d12"/></svg>';$('reset').after(pb);
   const isP=()=>!$('pause').hidden;
   function pauseOn(){if(isP()||!$('win').hidden||(state!=='run'&&state!=='ready'))return;pPrev=state;state='pause';joy=null;joyPaint();for(const k in keys)keys[k]=0;
-    const c=stageCur();$('psTxt').textContent=(RS?'Map '+RS.map+'/3 · ':'')+c.n+(c.tier?' · '+c.tn:'')+' · '+kills+' down. Restart or Menu ends this run; coins picked up so far are kept.';$('psCtl').innerHTML=ctlH();$('pause').hidden=false;$('psGo').focus({preventScroll:true})}
+    const c=stageCur();$('psTxt').textContent=(lvl&&lvl.sv?svClk(time)+' survived · ':'')+c.n+(c.tier?' · '+c.tn:'')+' · '+kills+' down. Restart or Menu ends this run; coins picked up so far are kept.';$('psCtl').innerHTML=ctlH();$('pause').hidden=false;$('psGo').focus({preventScroll:true})}
   function pauseOff(){if(!isP())return;$('pause').hidden=true;if(state==='pause')state=pPrev;try{last=performance.now()}catch(e){}}
   pb.addEventListener('click',()=>{audio();pauseOn()});
   $('psGo').addEventListener('click',()=>{audio();pauseOff()});
@@ -5565,106 +5565,68 @@ document.head.insertAdjacentHTML('beforeend','<style>'
   {const r0=rollSkills;rollSkills=function(){r0.apply(this,arguments);[...$('skills').children].slice(0,3).forEach((b,i)=>b.insertAdjacentHTML('beforeend',`<kbd class="skk">${i+1}</kbd>`))}}
 }
   /* ---------- Rift mode and the daily run ----------
-     Self-contained block. The Rift opens once the depot (stage 8) is cleared on any tier: an endless run of floors. Each floor is one map of a random stage (its theme,
-     monsters and drops) with the usual zone quotas; every 5th floor is that stage's boss arena. Each floor rolls 1 or 2 modifiers (RFM). Zombie health, all damage taken,
-     monster level and loot level and quality rise with depth. After each floor the run stops on a choice card (state 'rfc'): press on (one more modifier, better loot),
-     patch up (heal) or gamble (reroll the next floor's modifiers). The best floor reached is saved per class.
-     Daily run: a normal 3-map expedition whose stage, tier, map layouts and 2 modifiers come from the date. The first run of the day is scored, later ones are practice.
-     RF is the live Rift or daily run (null otherwise); RFQ is the mode that Play again / Restart repeat. It hooks in by wrapping fixSave, stageCur, startLevel, exMap, exNext,
-     exTick, exClear, win, lose, showEnd, toMenu, update, hurt, damage, pop and paintMenu; the only edit outside it is the extra loot quality (c.q) read in lootCtx.
-     Save: save.rift = {u: opened by hand (tests), best: {class: floor}, dd: day of the scored daily, ds: its score, db: best daily score}. */
+     The Rift (endless floors) is gone: overtime after a 20:00 win is the endless mode now. What is left here is the daily run.
+     Daily run: a survival run whose map, tier, world layout and 2 modifiers come from the date. It is scored by time survived and kills (10 a second plus 1 a kill);
+     the first run of the day is scored, later ones are practice. It opens once 10:00 is survived on the first map.
+     RF is the live daily run (null otherwise); RFQ is the mode that Play again / Restart repeat. It hooks in by wrapping fixSave, stageCur, startLevel, exMap, exClear,
+     win, lose, showEnd, toMenu, update, hurt, damage and paintMenu; the only edit outside it is the extra loot quality (c.q) read in lootCtx. The Vanguard Frame reads RF and rfRng.
+     Save: save.rift = {u: opened by hand (tests), best: kept from the Rift, dd: day of the scored daily, ds: its score, db: best daily score}. */
   const RFM={frenzy:['Frenzy','Zombies move 30% faster.'],hides:['Thick Hides','Zombies have 50% more health.'],heavy:['Heavy Hands','Everything hits you 35% harder.'],vol:['Volatile','Fallen zombies often burst a moment later. Step away from them.'],
-    fog:['Thick Fog','You cannot see far.'],dry:['Bloodless','No healing of any kind.'],glass:['Glass Cannon','You deal 60% more damage but have 40% less health.'],swarm:['Swarm','Every zone needs 30% more kills.'],
-    gild:['Gilded Packs','Most packs are led by a champion.'],regrow:['Regrowth','Wounded zombies heal 3% of their health a second.']};
+    fog:['Thick Fog','You cannot see far.'],dry:['Bloodless','No healing of any kind.'],glass:['Glass Cannon','You deal 60% more damage but have 40% less health.'],swarm:['Swarm','The horde is 30% bigger.'],
+    gild:['Gilded Horde','Champions are far more common.'],regrow:['Regrowth','Wounded zombies heal 3% of their health a second.']};
   let RF=null,RFQ=null;const FOG0=[scene.fog.near,scene.fog.far];
   const rfFix=()=>{const r=save.rift&&typeof save.rift==='object'?save.rift:{};save.rift={u:r.u?1:0,best:r.best&&typeof r.best==='object'?r.best:{},dd:typeof r.dd==='string'?r.dd:'',ds:+r.ds||0,db:+r.db||0}};
   {const f0=fixSave;fixSave=function(...a){const r=f0(...a);rfFix();return r}}rfFix();
-  const rfOpen=()=>!!(save.stg&&save.stg.depot)||!!save.rift.u,riftUnlock=()=>{save.rift.u=1;persist();return true},rfHas=k=>!!RF&&RF.cur.mods.includes(k),
-    rfMN=l=>l.map(k=>RFM[k][0]).join(', ')||'none',rfBest=()=>save.rift.best[clsId()]||0,
-    rfRng=s=>{let a=s>>>0||1;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}},
-    rfMods=(n,boss,skip=[])=>{const ks=Object.keys(RFM).filter(k=>!skip.includes(k)&&!(boss&&k==='swarm')),o=[];while(o.length<n&&ks.length)o.push(ks.splice((Math.random()*ks.length)|0,1)[0]);return o},
-    rfFloor=(f,prev)=>{const boss=f%5===0,l=STAGES.filter(s=>s!==prev),S=l[(Math.random()*l.length)|0];return {S,boss,mods:rfMods(f<3?1:Math.random()<.5?1:2,boss)}},
-    /* depth scaling: monster level 15+floor, tier (champions) from floor 4 and 10, zombie health +7% and damage taken +4% a floor, loot quality up to +0.25 plus 0.03 a modifier */
-    rfCalc=R=>{if(R.mode==='rift'){const f=R.f;R.t=f<4?0:f<10?1:2;R.lv=15+f;R.hpK=1+.07*(f-1);R.dmK=1+.04*(f-1);R.q=Math.min(.25,.012*f)+.03*R.cur.mods.length+(R.push||0)}
-      else{R.lv=R.cur.S.lv+TIER[R.t][1];R.hpK=R.dmK=1;R.q=.03*R.cur.mods.length}return R};
+  const rfOpen=()=>!!(save.sv&&save.sv[STAGES[0].id]&&save.sv[STAGES[0].id].t10)||!!save.rift.u,riftUnlock=()=>{save.rift.u=1;persist();return true},rfHas=k=>!!RF&&RF.cur.mods.includes(k),
+    rfMN=l=>l.map(k=>RFM[k][0]).join(', ')||'none',
+    rfRng=s=>{let a=s>>>0||1;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}};
   /* the day's run: everything comes from a hash of the local date, so it is the same for every player that day */
   function rfDay(d=new Date()){const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');let h=2166136261;for(const c of 'hb-daily-'+key){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
     const r=rfRng(h),S=STAGES[(r()*STAGES.length)|0],t=(r()*3)|0,ks=Object.keys(RFM),mods=[];while(mods.length<2){const k=ks[(r()*ks.length)|0];if(!mods.includes(k))mods.push(k)}return {key,seed:h,S,t,mods}}
-  function rfNew(m){if(m==='daily'){const D=rfDay(),scored=save.rift.dd!==D.key;if(scored){save.rift.dd=D.key;save.rift.ds=0;persist()}return rfCalc({mode:m,f:1,cur:{S:D.S,boss:false,mods:D.mods.slice()},t:D.t,seed:D.seed,scored,day:D.key,vq:[],gl:0,push:0})}
-    return rfCalc({mode:m,f:1,cur:rfFloor(1,null),vq:[],gl:0,push:0,b0:rfBest(),coins:0})}
-  const rfScore=w=>kills+150*((RS?RS.map:1)-1)+(w?1000+2*Math.max(0,900-Math.round(time)):0);
-  function riftStart(m='rift'){if(!rfOpen())return false;RFQ=m;startLevel();return true}
-  /* floor modifiers that change the hero: Glass Cannon is put on and taken off with the floor */
+  function rfNew(){const D=rfDay(),scored=save.rift.dd!==D.key;if(scored){save.rift.dd=D.key;save.rift.ds=0;persist()}
+    return {mode:'daily',f:1,cur:{S:D.S,boss:false,mods:D.mods.slice()},t:D.t,seed:D.seed,scored,day:D.key,vq:[],gl:0,lv:D.S.lv+TIER[D.t][1],hpK:1,dmK:1,q:.03*D.mods.length}}
+  const rfScore=()=>Math.floor(time)*10+kills;
+  function riftStart(){if(!rfOpen())return false;RFQ='daily';startLevel();return true}
+  /* modifiers that change the hero: Glass Cannon is put on and taken off with the run */
   function rfSet(){if(RF.gl){W.dmg/=1.6;P.max+=RF.gl;RF.gl=0}if(rfHas('glass')){RF.gl=Math.round(P.max*.4);P.max-=RF.gl;P.hp=Math.min(P.hp,P.max);W.dmg*=1.6}RF.vq=[];if(!rfHas('fog')){scene.fog.near=FOG0[0];scene.fog.far=FOG0[1];$('rfFog').hidden=true}}
-  function rfOff(){scene.fog.near=FOG0[0];scene.fog.far=FOG0[1];$('rfc').hidden=true;$('rfFog').hidden=true}
-  function rfEnd(w){if(!RF||RF.end)return;RF.end=1;if(RF.mode==='daily'){RF.sc=rfScore(w);if(RF.scored){save.rift.ds=Math.max(save.rift.ds,RF.sc);RF.rec=RF.sc>save.rift.db;if(RF.rec)save.rift.db=RF.sc}}else RF.rec=RF.f>RF.b0;persist()}
-  const rfReach=()=>{const k=clsId();if(RF.f>(save.rift.best[k]||0)){save.rift.best[k]=RF.f;persist()}};
-  {const c0=stageCur;stageCur=function(){if(!RF)return c0();const S=RF.cur.S,t=RF.t;return {id:S.id,tier:t,n:(RF.mode==='rift'?'Rift '+RF.f:'Daily')+' · '+S.n,tn:TIER[t][0],lv:RF.lv,S,q:RF.q}}}
-  {const s1=startLevel;startLevel=function(...a){if(RF&&!RF.end)rfEnd(false);rfOff();RF=null;if(!RFQ||!rfOpen()){RFQ=null;return s1(...a)}
-    RF=rfNew(RFQ);let r;if(RF.mode==='daily'){const mr=Math.random;Math.random=rfRng(RF.seed);try{r=s1(...a)}finally{Math.random=mr}}else r=s1(...a);rfSet();if(RF.mode==='rift')rfReach();hud();return r}}
-  {const m1=toMenu;toMenu=function(...a){if(RF&&!RF.end)rfEnd(false);rfOff();RF=null;RFQ=null;return m1(...a)}}
+  function rfOff(){scene.fog.near=FOG0[0];scene.fog.far=FOG0[1];$('rfFog').hidden=true}
+  function rfEnd(){if(!RF||RF.end)return;RF.end=1;RF.sc=rfScore();if(RF.scored){save.rift.ds=Math.max(save.rift.ds,RF.sc);RF.rec=RF.sc>save.rift.db;if(RF.rec)save.rift.db=RF.sc}persist()}
+  {const c0=stageCur;stageCur=function(){if(!RF)return c0();const S=RF.cur.S,t=RF.t;return {id:S.id,tier:t,n:'Daily · '+S.n,tn:TIER[t][0],lv:RF.lv,S,q:RF.q}}}
+  {const s1=startLevel;startLevel=function(...a){if(RF&&!RF.end)rfEnd();rfOff();RF=null;if(!RFQ||!rfOpen()){RFQ=null;return s1(...a)}
+    RF=rfNew();let r;const mr=Math.random;Math.random=rfRng(RF.seed);try{r=s1(...a)}finally{Math.random=mr}rfSet();hud();return r}}
+  {const m1=toMenu;toMenu=function(...a){if(RF&&!RF.end)rfEnd();rfOff();RF=null;RFQ=null;return m1(...a)}}
   {const x0=exClear;exClear=function(...a){if(RF)return;return x0(...a)}}
-  /* per map: Rift floors need 60% of a stage map's kills (Swarm adds 30%), extra drops owed on deeper floors, extra drops owed on deeper floors, boss health, and a line naming the modifiers */
-  {const e0=exMap;exMap=function(...a){const r=e0(...a);if(!RF)return r;const L=lvl,R=RS;
-    if(L.route){const fq=(RF.mode==='rift'?.6:1)*(rfHas('swarm')?1.3:1);if(fq!==1){for(const z of L.route.zones)z.q=Math.round(z.q*fq);for(const d of R.deck)d[0]=Math.max(4,Math.round(d[0]*fq))}
-      if(RF.mode==='rift'){let qt=0;for(const z of L.route.zones)qt+=z.q;for(let n=Math.min(3,(RF.f/4)|0);n>0;n--)R.deck.push([4+((Math.random()*(qt*.9-4))|0),RF.f>8&&Math.random()<.3?'g':'l']);R.deck.sort((p,q)=>p[0]-q[0])}}
-    else{L.boss.hp*=RF.hpK;L.boss.max*=RF.hpK}
+  /* the modifiers that act on the horde: Swarm raises the awake count, Gilded Horde the share of champions */
+  {const e0=exMap;exMap=function(...a){const r=e0(...a);if(!RF||!SV)return r;if(rfHas('swarm'))SV.capK=1.3;if(rfHas('gild'))SV.chp=Math.max(SV.chp,.12);
     if(RF.cur.mods.length)pop(P.x,P.z,58,'Modifiers: '+rfMN(RF.cur.mods),'#d9b0ff');return r}}
-  {const t0=exTick;exTick=function(...a){const r=t0(...a);if(RF&&RF.mode==='rift'&&lvl){const L=lvl;if(L.hT&&/^Map \d\/3/.test(L.hT))L.hT=L.hT.replace(/^Map \d\/3/,'Floor '+RF.f);if(L.mk&&/^Warp to/.test(L.mk.tx))L.mk.tx='Warp to floor '+(RF.f+1)}return r}}
-  {const p0=pop;pop=function(x,z,h,t,...a){if(RF&&RF.mode==='rift'&&typeof t==='string'&&/^Map \d\/3/.test(t))t='Floor '+RF.f+(RF.cur.boss?' · Boss':'')+' · '+RF.cur.S.n;return p0(x,z,h,t,...a)}}
-  /* a floor is done when its warp is taken (route floor) or its boss chest is emptied (boss floor): stop on the choice card instead */
-  let rfStep=null;
-  {const n0=exNext;exNext=function(...a){if(!RF||RF.mode!=='rift'||RF.go)return n0(...a);rfDone()};
-    rfStep=()=>{const R=RS;R.map=RF.cur.boss?2:RF.f%2?0:1;$('boss').hidden=true;RF.go=1;try{n0()}finally{RF.go=0}}}
-  {const w1=win;win=function(...a){if(RF&&RF.mode==='rift'&&lvl.crawl&&RS&&RS.ph==='done'&&state==='run'){rfDone();return}const r=w1(...a);if(RF&&RF.mode==='daily'&&state==='win')rfEnd(true);return r}}
-  {const l1=lose;lose=function(...a){const r=l1(...a);if(RF&&state==='lose')rfEnd(false);return r}}
+  {const w1=win;win=function(...a){const r=w1(...a);if(RF&&state==='win')rfEnd();return r}}
+  {const l1=lose;lose=function(...a){const r=l1(...a);if(RF&&state==='lose')rfEnd();return r}}
   {const d0=damage;damage=function(d,...a){if(RF)d*=RF.dmK*(rfHas('heavy')?1.35:1);return d0(d,...a)}}
   {const h0=hurt;hurt=function(z,d,...a){const al=z.hp>0,r=h0(z,d,...a);if(al&&z.hp<=0&&rfHas('vol')&&RF.vq.length<20&&Math.random()<.3){RF.vq.push({x:z.x,z:z.z,t:.8});wave(z.x,z.z,34,'#ff8a2b',.8)}return r}}
-  /* every frame of a Rift or daily run: new zombies get the depth and modifier changes once (z.rf), Regrowth, Bloodless, the Volatile bursts and the fog (scene fog past the hero plus a screen veil around him) */
-  {const u0=update;update=function(dt,...a){if(state==='rfc')return;if(!RF||state!=='run')return u0(dt,...a);const h=P.hp,r=u0(dt,...a);if(!RF||!lvl)return r;
+  /* every frame of a daily run: new zombies get the modifier changes once (z.rf), Regrowth, Bloodless, the Volatile bursts and the fog (scene fog past the hero plus a screen veil around him) */
+  {const u0=update;update=function(dt,...a){if(!RF||state!=='run')return u0(dt,...a);const h=P.hp,r=u0(dt,...a);if(!RF||!lvl)return r;
     if(rfHas('dry')&&P.hp>h&&h>0)P.hp=h;
-    const k=RF.hpK*(rfHas('hides')?1.5:1),fr=rfHas('frenzy'),gi=rfHas('gild'),rg=rfHas('regrow')?.03*dt:0;
-    for(const z of zs){if(z.hp<=0)continue;if(!z.rf){z.rf=1;if(gi&&z.idle&&z.pk&&!z.el&&!z.ch&&!z.pk.rfg){z.pk.rfg=1;if(!zs.some(o=>o.pk===z.pk&&o.ch)&&Math.random()<.6)exChamp(z,Math.max(1,RF.t))}if(k!==1){z.hp*=k;z.max*=k}if(fr)z.spd*=1.3}else if(rg&&z.hp<z.max)z.hp=Math.min(z.max,z.hp+z.max*rg)}
+    const k=RF.hpK*(rfHas('hides')?1.5:1),fr=rfHas('frenzy'),rg=rfHas('regrow')?.03*dt:0;
+    for(const z of zs){if(z.hp<=0)continue;if(!z.rf){z.rf=1;if(k!==1){z.hp*=k;z.max*=k}if(fr)z.spd*=1.3}else if(rg&&z.hp<z.max)z.hp=Math.min(z.max,z.hp+z.max*rg)}
     if(RF.vq.length){for(const q of RF.vq){q.t-=dt;if(q.t<=0){boom(q.x,q.z,18,false);if((P.x-q.x)**2+(P.z-q.z)**2<36*36)damage(9)}}RF.vq=RF.vq.filter(q=>q.t>0)}
     if(rfHas('fog')){const d=Math.hypot(cam.position.x-P.x,cam.position.y,cam.position.z-P.z),w=stage.clientWidth,h=stage.clientHeight,m=Math.min(w,h),[x,y]=screen(P.x,10,P.z,w,h),e=$('rfFog');scene.fog.near=d+250;scene.fog.far=d+1100;
       e.hidden=false;e.style.background=`radial-gradient(circle at ${x|0}px ${y|0}px,transparent ${m*.24|0}px,#${sky.getHexString()}ee ${m*.56|0}px)`}
     return r}}
-  /* the choice card between floors */
   fx.insertAdjacentHTML('afterbegin','<div id="rfFog" hidden style="position:absolute;inset:0"></div>');
-  $('end').insertAdjacentHTML('afterend','<div class="ov" id="rfc" hidden><div class="card"><h2 id="rfcT"></h2><p id="rfcX"></p><div id="rfcB"></div></div></div>');
-  document.head.insertAdjacentHTML('beforeend','<style>#rfc .card{width:min(600px,100%)}#rfcX{font-size:15px;line-height:1.4;color:#d3d9e4}#rfcX b{color:#d9b0ff}#rfcB{display:grid;gap:8px}#rfc .sk kbd{margin-left:auto;align-self:center}</style>');
-  function rfDone(){const R=RS;state='rfc';joy=null;joyPaint();for(const k in keys)keys[k]=0;const c=10+4*RF.f;runC+=c;RF.coins+=c;RF.nxt=rfFloor(RF.f+1,RF.cur.S);RF.ex=rfMods(1,RF.nxt.boss,RF.nxt.mods)[0];sfx.good();rfCard(c)}
-  function rfCard(c){const N=RF.nxt,f=RF.f+1,b=$('rfcB'),opt=[['Press on',RF.ex?'Add <b>'+RFM[RF.ex][0]+'</b> to floor '+f+' ('+RFM[RF.ex][1].toLowerCase().replace(/\.$/,'')+'). Better loot there.':'Better loot on floor '+f+'.'],
-      ['Patch up','Heal half your health now ('+Math.ceil(P.hp)+' / '+P.max+').'],['Gamble','Roll new modifiers for floor '+f+'. You see them when it starts.']];
-    $('rfcT').textContent='Floor '+RF.f+' cleared';
-    $('rfcX').innerHTML='+'+c+' coins. Next: <b>floor '+f+'</b> · '+N.S.n+(N.boss?' · boss: '+(BOSSN[N.S.boss]||'boss'):'')+' · monster level '+(15+f)+'.<br>Modifiers: <b>'+rfMN(N.mods)+'</b>'+(N.mods.length?' ('+N.mods.map(k=>RFM[k][1]).join(' ')+')':'');
-    b.textContent='';opt.forEach(([n,d],i)=>{const e=document.createElement('button');e.className='sk';e.innerHTML='<div><strong>'+n+'</strong><span>'+d+'</span></div><kbd>'+(i+1)+'</kbd>';e.addEventListener('click',()=>{audio();rfPick(i)});b.appendChild(e)});
-    $('rfc').hidden=false;b.firstChild.focus({preventScroll:true})}
-  function rfPick(i){if(state!=='rfc'||!RF)return;const N=RF.nxt;RF.push=0;if(i===0){if(RF.ex)N.mods.push(RF.ex);RF.push=.08}else if(i===1){const hh=Math.round(Math.min(P.max-P.hp,P.max*.5));P.hp+=hh;if(hh>0)pop(P.x,P.z,46,'Patched up +'+hh+' health','#7dff9a')}else N.mods=rfMods(Math.random()<.5?1:2,N.boss);
-    $('rfc').hidden=true;RF.f++;RF.cur=N;RF.nxt=null;rfCalc(RF);rfSet();state='run';rfStep();rfReach();try{last=performance.now()}catch(e){}hud()}
-  addEventListener('keydown',e=>{if(state==='rfc'&&'123'.includes(e.key)){const b=$('rfcB').children[+e.key-1];if(b){e.preventDefault();b.click()}}});
-  /* the end card speaks Rift and daily */
-  {const s1=showEnd;showEnd=function(w,rw,...a){const r=s1(w,rw,...a);if(!RF)return r;const cp=$('endStats').querySelectorAll('.cp');
-    if(RF.mode==='rift'){const b=rfBest();$('endTitle').textContent='The Rift took you';if(cp[2])cp[2].innerHTML=icon('ui','portal')+'<b>'+RF.f+'</b>floor';
-      $('endTxt').textContent='You fell on floor '+RF.f+' ('+RF.cur.S.n+'). '+(RF.rec?'New best for '+CLS[clsId()].n+'!':'Best for '+CLS[clsId()].n+': floor '+b+'.')+' '+kills+' zombies down. +'+rw+' coins, and you keep the gear you picked up.';$('next').innerHTML=icon('ui','play')+'Rift again'}
-    else{$('endTitle').textContent=w?'Daily run cleared!':'Daily run over';$('endTxt').textContent='Score '+RF.sc+(RF.scored?(RF.rec?': a new best daily!':'. Best daily: '+save.rift.db+'.'):' (practice, not scored). Today\'s score: '+save.rift.ds+'.')+' '+kills+' zombies down. +'+rw+' coins.';$('next').innerHTML=icon('ui','play')+'Practice again'}
+  /* the end card speaks daily */
+  {const s1=showEnd;showEnd=function(w,rw,...a){const r=s1(w,rw,...a);if(!RF)return r;
+    $('endTitle').textContent='Daily run over';$('endTxt').textContent='You lasted '+svClk(time)+'. Score '+RF.sc+(RF.scored?(RF.rec?': a new best daily!':'. Best daily: '+save.rift.db+'.'):' (practice, not scored). Today\'s score: '+save.rift.ds+'.')+' '+kills+' zombies down. +'+rw+' coins.';$('next').innerHTML=icon('ui','play')+'Practice again';
     return r}}
-  /* the pause card names the floor, not "map n of 3" */
-  new MutationObserver(()=>{if(RF&&RF.mode==='rift'&&!$('pause').hidden){const e=$('psTxt');e.textContent=e.textContent.replace(/^Map \d\/3 · /,'')}}).observe($('pause'),{attributes:true,attributeFilter:['hidden']});
-  /* lobby: two more tiles in the stage list, with their own detail and Play buttons */
-  function rfLobby(){if(tab!=='stage'||state!=='menu')return;const box=$('opts'),n0=box.children.length,sub=$('sub'),ac=$('acts'),D=$('menuTxt'),op=rfOpen(),bf=rfBest(),dy=rfDay(),dd=save.rift.dd===dy.key,last=STAGES[STAGES.length-1];
-    el(box,'opt rft'+(sel==='rift'?' on':''),tile(tf(icon('ui',op?'portal':'lock',op?'#b07aff':'#7d869c')),'The Rift',op?(bf?'Best: '+bf:'Endless'):'Locked'),()=>{sel='rift'});
+  /* lobby: one more tile in the map list, with its own detail and Play button */
+  function rfLobby(){if(tab!=='stage'||state!=='menu')return;const box=$('opts'),n0=box.children.length,sub=$('sub'),ac=$('acts'),D=$('menuTxt'),op=rfOpen(),dy=rfDay(),dd=save.rift.dd===dy.key;
     el(box,'opt rft'+(sel==='daily'?' on':''),tile(tf(icon('ui',op?'star':'lock',op?'#ffc23d':'#7d869c'),0,op&&!dd?bdg('new'):''),'Daily run',op?(dd?'Today: '+save.rift.ds:'Not played'):'Locked'),()=>{sel='daily'});
-    /* once open they come first in the list */
+    /* once open it comes first in the list */
     if(op)for(const b of [...box.children].slice(n0).reverse())box.prepend(b);
-    if(sel!=='rift'&&sel!=='daily')return;for(const b of box.children)if(!b.classList.contains('rft'))b.classList.remove('on');sub.textContent='';ac.textContent='';
-    const act=(l,fn,dis,alt)=>el(ac,'ab'+(alt?' nb':''),l,fn,dis),lk=op?'':row(icon('ui','lock'),'Clear '+last.n+' on any tier to open it.');
-    if(sel==='rift'){const bs=Object.keys(CLS).filter(k=>save.rift.best[k]).map(k=>row(icon('cls',k,CLS[k].col),CLS[k].n+': best floor '+save.rift.best[k])).join('');
-      D.innerHTML=dHead(tf(icon('ui','portal'),'#b07aff'),'The Rift',op?'Endless floors · '+(bf?'your best: floor '+bf:'no record yet'):'Locked')+note('One map per floor, from any stage. Every 5th floor is a boss. Each floor rolls 1 or 2 modifiers, and zombies get tougher the deeper you go, as does the loot. Between floors choose: press on for better loot, patch up, or gamble on new modifiers.')+lk+bs+row(icon('ui','star'),'Modifiers: '+Object.values(RFM).map(m=>m[0]).join(', '));
-      act(icon('ui','play')+'Enter the Rift',()=>riftStart('rift'),!op)}
-    else{D.innerHTML=dHead(tf(icon('ui','star'),'#ffc23d'),'Daily run · '+dy.key,op?dy.S.n+' · '+TIER[dy.t][0]+' · monster level '+(dy.S.lv+TIER[dy.t][1]):'Locked')+note('The same stage, maps and modifiers for everyone today. Your first run each day is scored: kills, maps reached, and a bonus for clearing it fast. After that you can practice.')+lk+
-        row(icon('ui','star'),'Modifiers: '+dy.mods.map(k=>RFM[k][0]+' ('+RFM[k][1].replace(/\.$/,'')+')').join(', '))+row(icon('obj','boss'),'Boss: '+(BOSSN[dy.S.boss]||'?'))+row(icon('ui','level'),dd?'Today\'s score: '+save.rift.ds:'Scored run not played yet')+(save.rift.db?row(icon('ui','check'),'Best daily score: '+save.rift.db):'');
-      act(icon('ui','play')+(dd?'Practice (not scored)':'Play the daily'),()=>riftStart('daily'),!op)}
+    if(sel!=='daily')return;for(const b of box.children)if(!b.classList.contains('rft'))b.classList.remove('on');sub.textContent='';ac.textContent='';
+    const act=(l,fn,dis,alt)=>el(ac,'ab'+(alt?' nb':''),l,fn,dis),lk=op?'':row(icon('ui','lock'),'Survive 10:00 on '+STAGES[0].n+' to open it.');
+    D.innerHTML=dHead(tf(icon('ui','star'),'#ffc23d'),'Daily run · '+dy.key,op?dy.S.n+' · '+TIER[dy.t][0]+' · monster level '+(dy.S.lv+TIER[dy.t][1]):'Locked')+note('The same map, field and modifiers for everyone today. Survive as long as you can: 10 points a second and 1 a kill. Your first run each day is scored; after that you can practice.')+lk+
+      row(icon('ui','star'),'Modifiers: '+dy.mods.map(k=>RFM[k][0]+' ('+RFM[k][1].replace(/\.$/,'')+')').join(', '))+row(icon('obj','boss'),'Boss: '+(BOSSN[dy.S.boss]||'?'))+row(icon('ui','level'),dd?'Today\'s score: '+save.rift.ds:'Scored run not played yet')+(save.rift.db?row(icon('ui','check'),'Best daily score: '+save.rift.db):'');
+    act(icon('ui','play')+(dd?'Practice (not scored)':'Play the daily'),()=>riftStart(),!op);
     D.dataset.k='cls'}
   {const p1=paintMenu;paintMenu=function(...a){const r=p1(...a);try{rfLobby()}catch(e){}return r}}
   /* ---------- end Rift mode and the daily run ---------- */
@@ -6017,6 +5979,26 @@ document.head.insertAdjacentHTML('beforeend','<style>'
   $('tabs').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!ph())return;if(m.classList.contains('fold'))m.classList.remove('fold');else if(t.getAttribute('aria-selected')==='true')m.classList.add('fold')},true);
   $('grip').addEventListener('click',()=>m.classList.toggle('fold'));$('mStage').addEventListener('click',()=>m.classList.remove('fold'),true);
   new MutationObserver(()=>requestAnimationFrame(menuFit)).observe(m,{attributes:true,attributeFilter:['class']});requestAnimationFrame(menuFit)}
+/* ---------- survival: the outermost layer ----------
+   The win card pauses the run (state 'svc'); a fall on a survival run saves the records, and after a win (overtime) still pays the win bonus; the end card
+   speaks time survived; the HUD shows the run clock, the next boss and the boss bar's clock; the Vanguard Frame comes on the survival clock (svMech) instead of its own plan. */
+{const u0=update;update=function(...a){if(state==='svc')return;return u0.apply(this,a)}}
+{const l0=lose;lose=function(...a){if(state!=='lose'&&lvl&&lvl.sv&&SV&&!SV.end){SV.end=1;svSave(SV.won);if(SV.won&&!RF)runC+=SV.bonus}return l0.apply(this,a)}}
+{const w0=win;win=function(...a){if(lvl&&lvl.sv&&SV&&SV.leave&&!SV.end){SV.end=1;svSave(1)}return w0.apply(this,a)}}
+{const e0=exMap;exMap=function(...a){const r=e0.apply(this,a);if(typeof MC!=='undefined'&&!MC.auto)MC.plan=null;return r}}
+{const s0=showEnd;showEnd=function(w,rw,...a){const r=s0(w,rw,...a);if(!lvl||!lvl.sv||!SV)return r;const c=stageCur(),T=Math.floor(time),cp=$('endStats').querySelectorAll('.cp');
+  if(cp[2])cp[2].innerHTML=icon('ui','level')+'<b>'+svClk(T)+'</b>survived';if(RF)return r;
+  const nx=STAGES[svIdx()+1],nb=T>SV.pb,lk=!SV.p10&&SV.t10&&nx?' '+nx.n+' is open now.':!SV.t10&&nx&&!svE(c.id).t10?' Survive 10:00 here to open '+nx.n+'.':'';
+  if(SV.won){$('endTitle').textContent=SV.ot?'Overtime over':c.S.n+' beaten!';
+    $('endTxt').textContent=(SV.ot?'You won at 20:00 and lasted '+svClk(T)+' in all':'You survived 20:00')+(nb&&SV.ot?' (a new best here)':'')+'. '+(RS&&RS.first?'First win here: +3 stat points. ':'')+kills+' zombies down. +'+rw+' coins.'+lk}
+  else{$('endTitle').textContent='Overrun at '+svClk(T);
+    $('endTxt').textContent=(nb?'A new best on '+c.S.n+(c.tier?' ('+c.tn+')':'')+'!':'Best here: '+svClk(SV.pb)+'.')+lk+' '+kills+' zombies down. +'+rw+' coins, and you keep the gear you picked up. Keep moving, grab the gems and stack skills that work together.'}
+  return r}}
+{const h0=hud;hud=function(...a){const r=h0.apply(this,a);const L=lvl;if(!L||!L.sv||!SV||state==='menu')return r;const S=SV,B=L.boss,e=L.elite,tl=svClk(time),
+    nt=svNB(S.bi),g=RS&&RS.ph?(RS.ph==='chest'?'Open the boss chest':'Grab the loot'):S.bz?(B.on&&B.hp>0?'Beat '+B.nm+(S.bi===4&&!S.won?' to win':''):'Beat the Horde Champion'):S.bi>=4&&!S.ot?'':'Next boss in '+svClk(nt-time),
+    t=$('hTime'),gE=$('hGoal');if(t.textContent!==L.hT)t.textContent=L.hT;if(gE.textContent!==g)gE.textContent=g;$('hBar').style.width=svNP()*100+'%';
+  if(!$('boss').hidden){const n=(B.on&&B.hp>0?B.nm:e&&e.bs?'Horde Champion':$('hBossN').textContent.split(' · ')[0])+' · '+tl,el=$('hBossN');if(el.textContent!==n)el.textContent=n}
+  return r}}
 requestAnimationFrame(loop);
 }
 }

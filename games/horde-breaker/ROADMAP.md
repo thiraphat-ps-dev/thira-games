@@ -1,10 +1,20 @@
 # Horde Breaker roadmap
 
-Horde Breaker is a voxel zombie shooter built as a loot stage-crawl.
-It has 8 stages of 3 maps each (2 route maps plus a boss), 3 difficulty tiers, gear with rarity and sets, classes with skill trees, in-run skills and pets.
+Horde Breaker is a voxel zombie shooter built as a survival run with loot.
+You pick one of 8 maps and survive an endless horde on an open field that never ends. 20:00 wins; a boss comes every 5 minutes, and after the win you can keep going in overtime for a record.
+Each map opens by surviving 10:00 on the one before; Hard and Nightmare open on a map by winning the tier below there. Gear with rarity and sets, classes with skill trees, in-run skills, pets and the Vanguard Frame carry over from the stage-crawl days.
 
 This roadmap is about where the game goes next.
-The core loop stays the same: dense hordes, quick runs, and better loot.
+The core loop: a horde that keeps growing, level-ups every half minute early on, and better loot from bosses and from the clock.
+
+## Survival remodel (done, needs a playtest)
+
+- **Maps:** the 8 stages became 8 maps with the same themes, props, traps, monsters, bosses and lore. The world is streamed in 600-wide chunks around the hero from the run seed, so it has no edge; every third row and column of chunks is a street.
+- **Horde:** zombies climb out just off screen, half of them ahead of the hero. The awake count grows to the horde size cap in the first 7 minutes; health and damage grow with the clock and compound in overtime. Each map's special monsters join one by one; brutes, boomers and the juggernaut join late. A swarm on every minute without a boss: a closing ring, a stampede, or an elite pack.
+- **Bosses:** 5:00 a Horde Champion, 10:00 the map's own boss, 15:00 a guest boss from the next map, 20:00 the map's boss at full strength. Each drops a chest. Beating the 20:00 boss opens the win card: keep going (overtime, the map's boss every 5 minutes) or leave.
+- **Removed:** route maps, rooms, gates, warps, kill quotas, the 3-map expedition and the guide arrow. The Rift is gone too: overtime is the endless mode now.
+- **Daily run:** a seeded survival run (the day's map, tier and two modifiers), scored by time survived and kills.
+- **Vanguard Frame:** drops at 6:00 and 14:00, and with every boss on maps 2, 4, 6 and 8.
 
 ## Phase 1: Every stage feels different (done)
 
@@ -13,7 +23,7 @@ Goal: no two stages play the same, and stage 8 is not the end of the game.
 | Track | What ships |
 |---|---|
 | **Bosses** | 4 new original bosses, so each of the 8 stages has its own boss with its own attack patterns and phases. |
-| **Endgame** | Rift mode unlocks after stage 8. It is an endless run of escalating floors with random modifiers, its own best-floor record, and better loot as it goes deeper. A daily seeded run uses the same map and modifiers for everyone that day. |
+| **Endgame** | (Replaced by overtime in the survival remodel.) Rift mode unlocks after stage 8. It is an endless run of escalating floors with random modifiers, its own best-floor record, and better loot as it goes deeper. A daily seeded run uses the same map and modifiers for everyone that day. |
 | **Systems and quality of life** | A settings panel with music and effects volume, screen shake, damage numbers, graphics quality and reduced motion. Achievements, about 30 of them, with small rewards. Fix the small memory creep between runs. Add a save version and migration. |
 
 ## Phase 2: Depth (now, playtest next)
@@ -27,13 +37,13 @@ Goal: no two stages play the same, and stage 8 is not the end of the game.
 ## Phase 3: More world
 
 - **Stages 9–12:** a new region with new themes, hazards and bosses, behind a Nightmare clear of stage 8.
-- **Events:** random mid-run events, such as a supply drop defense, a survivor escort or a horde stampede.
+- **Events:** random mid-run events, such as a supply drop defense or a survivor escort (the stampede is in, as a minute swarm).
 - **Bestiary (done):** a Bestiary tab in the menu fills in as you kill each type: 22 monsters and the 8 bosses. An unmet one is a dark silhouette marked ???; a met one shows its kill count, how it fights and how to beat it, and the stages it lives in. Milestones at 10, 100 and 1000 kills (bosses and the Juggernaut at 1, 10 and 100 wins) pay a few coins, claimed in the tab. Each stage has a lore line, shown in the stage detail and in the Bestiary.
 
 ## Phase 4: Keep players coming back
 
 - **Weekly challenges:** fixed modifiers and a small reward track.
-- **Local leaderboards:** for Rift depth, daily score and fastest clears.
+- **Local leaderboards:** for best time per map and tier, daily score and overtime records.
 - **Cosmetics:** hero outfits, gun skins and kill effects, earned by playing and never bought.
 
 ## Phase 5: Polish and reach
@@ -47,5 +57,5 @@ Goal: no two stages play the same, and stage 8 is not the end of the game.
 ## Ongoing
 
 - **Playtests:** a human playtest after every phase. Bot numbers alone do not set balance.
-- **Bot tests:** every change keeps the stage-1 bot win rate and adds no console errors.
+- **Bot tests:** every change keeps the map-1 bot survival time (a non-dodging bot falls between 6 and 15 minutes) and adds no console errors.
 - **Single file:** the game stays one HTML file with no build step.
