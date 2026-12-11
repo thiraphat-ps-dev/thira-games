@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Treat Swap | [`games/treat-swap/`](games/treat-swap/) | Match-three puzzle: swap neighbouring winter treats to line up three or more. Four makes a striped treat that clears a row or column, five or an L/T shape makes a burst. Cascades score more; reach the goal within the moves. Endless levels with stars. 2D canvas. |
 | Sky Crane | [`games/sky-crane/`](games/sky-crane/) | Crane tower builder: a crane swings each floor on a rope; tap to drop it on the tower. Perfect drops snap into place and bring more residents, off-centre ones make the tower lean and sway, three misses or a tipped tower end the run. Endless, with best height. 2D canvas. |
 | Star Siege | [`games/star-siege/`](games/star-siege/) | Real-time star capture: every owned star blinks and releases light dots; drag from your stars to another star to send them. Dots cancel one for one, so bringing more takes the star. Box-select dots on empty sky. One to three AI rivals, endless generated levels (mirrored maps against one rival). 2D canvas. |
 | Bauble Pop | [`games/bauble-pop/`](games/bauble-pop/) | Bubble shooter: aim from the bottom, bounce shots off the candy cane walls and match three or more baubles to pop them; anything left hanging falls for bonus points. Misses lower the garland. Endless generated levels, up to six colours. 2D canvas. |
