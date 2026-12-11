@@ -4910,9 +4910,12 @@ const SVC=600,SVR=2,OGS=80,OGM=48,OG0=[],SVW=110,SVBAS=['w','c'],OUTP=scene.chil
   svRng=(a,b)=>{let h=(SV.seed^Math.imul(a|0,73856093)^Math.imul(b|0,19349663))>>>0;return ()=>{h=(h+0x6D2B79F5)>>>0;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296}},
   svIdx=()=>STAGES.indexOf(stageCur().S),svE=id=>{const s=save.sv||(save.sv={});return s[id]||(s[id]={t10:0,w:-1,bt:[0,0,0],bk:[0,0,0]})};
 /* the map's data for buildLevel: no obstacles yet (the chunks bring them) and a world too big to reach the edge of */
-function svGen(L,pl){const ti=pl.ti,th=TH[ti];A=1e6;hzQ=lowQ?1:HZQ[hzI()]||1;if(L<3)hzQ=1+(hzQ-1)*.6;
-  return {obs:[],barrels:[],traps:[],th,ti,obj:'surv',sv:1,crane:{t:6},gen:null,cart:null,sx:0,sz:0,plan:pl,sup:null,nests:null,left:0,zone:null,dur:1e9,
-    hp:16*(1+(L<3?.18:.05)*(L-1))*.7*difHp(L),dmK:difDm(L)*(L<3?.6:.85),elite:null,eliteDone:true,jugDone:true,gd:1,xpP:.75,coinK:.014,
+/* monster level follows the gear the hero wears, so an old map never turns into a stroll (drops still use the map's own level) */
+/* monsters on a synced map also get tougher with the gap, so gear that outclasses the map is met by more health, not only more level */
+var SVHK=1,SVHG=2.7,SVDK=1;function svLe(L){let s=0,n=0;for(const q of LSLOT){const i=save.eq&&save.eq[q];if(i&&i.lv){s+=i.lv+(i.r|0);n++}}return n?Math.max(L,Math.round(s/n)-2):L}
+function svGen(L0,pl){const ti=pl.ti,th=TH[ti],L=svLe(L0);A=1e6;hzQ=lowQ?1:HZQ[hzI()]||1;if(L<3)hzQ=1+(hzQ-1)*.6;
+  return {obs:[],barrels:[],traps:[],th,ti,obj:'surv',sv:1,Le:L,crane:{t:6},gen:null,cart:null,sx:0,sz:0,plan:pl,sup:null,nests:null,left:0,zone:null,dur:1e9,
+    hp:16*(1+(L<3?.18:.05)*(L-1))*.7*difHp(L)*(L>L0?SVHG:SVHK),dmK:difDm(L)*(L<3?.6:.85)*SVDK,elite:null,eliteDone:true,jugDone:true,gd:1,xpP:.75,coinK:.014,
     boss:{on:false,x:0,z:0,a:0,hp:svBossHp(L,1),max:0,hit:0,fall:0,thr:2,sum:5,bite:0}}}
 /* the ground: one plane four arenas wide whose texture keeps the arena's tile size; svWorld moves it after the hero by whole tiles (1720 = 6 ground or 3 asphalt tiles) */
 function svGround(g,th,d){const ge=new T.PlaneGeometry(6880,6880).rotateX(-Math.PI/2),uv=ge.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*4,uv.getY(i)*4);
@@ -4989,28 +4992,30 @@ function svType(sp){const S=SV,T=time,K=hzK();let t=S.mons[(Math.random()*S.mons
   if((t==='b'||t==='a')&&(sp[t]||0)>=(t==='a'?1:3)*K)t=S.base;
   {const V=ZV[ZM[t]||t];if(V&&(V.nT||0)>V.cap-12)t=S.base}return t}
 /* one zombie on the ring (burrowers tunnel in from closer); on Hard and Nightmare (and late stages) some come as champions */
+/* open ground: at the old speed (a third of the hero's walk) nothing ever caught up, so survival monsters start near two thirds of it and gain with the clock */
+function svSp(o){const m=time/60;o.g=false;o.spd*=1.55+Math.min(.45,.022*m)+(m>20?Math.min(.35,.03*(m-20)):0)}
 function svOne(t,r0,r1,bias,hp){const L=lvl,m=time/60;if(t==='u'){if(burrows.length<Math.round(6*hzK())){const p=svPt(200,260,0);if(p)burrows.push({x:p[0],z:p[1],t:0,k:0,hp:hp||L.hp})}return null}
-  const p=r0<0?svEdge(r1,bias):svPt(r0,r1,bias);if(!p)return null;const o=spawn(t,p[0],p[1],hp||L.hp);if(!o)return null;o.g=false;o.spd*=1+Math.min(.45,.022*m)+(m>20?Math.min(.35,.03*(m-20)):0);
+  const p=r0<0?svEdge(r1,bias):svPt(r0,r1,bias);if(!p)return null;const o=spawn(t,p[0],p[1],hp||L.hp);if(!o)return null;svSp(o);
   if(t!=='e'&&t!=='a'&&SV.chp&&Math.random()<SV.chp)exChamp(o,Math.max(1,stageCur().tier));return o}
 /* a swarm on every minute without a boss, in turn: a ring closing in, a stampede line from one side, an elite pack */
 function svSwarm(k){const S=SV,K=hzK(),m=time/60,room=MAXZ-60-zs.length,r0=S.r0,a0=Math.random()*6.283,ct=Math.max(1,stageCur().tier);if(room<12)return;
-  if(k===0){const n=Math.min(room,Math.round((12+2.2*m)*K*.6));for(let i=0;i<n;i++){const a=a0+i/n*6.283,x=P.x+Math.cos(a)*(r0+20),z=P.z+Math.sin(a)*(r0+20);if(inObs(x,z))continue;const o=spawn(svType({}),x,z,lvl.hp);if(o)o.g=false}pop(P.x,P.z,62,'They are closing in!','#ff8a7a')}
+  if(k===0){const n=Math.min(room,Math.round((12+2.2*m)*K*.6));for(let i=0;i<n;i++){const a=a0+i/n*6.283,x=P.x+Math.cos(a)*(r0+20),z=P.z+Math.sin(a)*(r0+20);if(inObs(x,z))continue;const o=spawn(svType({}),x,z,lvl.hp);if(o)svSp(o)}pop(P.x,P.z,62,'They are closing in!','#ff8a7a')}
   else if(k===1){const t=S.mons.includes('r')?'r':S.base,n=Math.min(room,Math.round((10+1.6*m)*K*.6)),dx=Math.cos(a0),dz=Math.sin(a0);
-    for(let i=0;i<n;i++){const u=(i-(n-1)/2)*16,x=P.x+dx*(r0+40)-dz*u,z=P.z+dz*(r0+40)+dx*u;if(inObs(x,z))continue;const o=spawn(t,x,z,lvl.hp);if(o){o.g=false;o.spd*=1.3}}pop(P.x,P.z,62,'Stampede!','#ff8a7a')}
+    for(let i=0;i<n;i++){const u=(i-(n-1)/2)*16,x=P.x+dx*(r0+40)-dz*u,z=P.z+dz*(r0+40)+dx*u;if(inObs(x,z))continue;const o=spawn(t,x,z,lvl.hp);if(o){svSp(o);o.spd*=1.3}}pop(P.x,P.z,62,'Stampede!','#ff8a7a')}
   else{const e=svOne(stageCur().S.jug||m>=10?'a':'e',r0+30,r0+60,0);if(!e)return;exChamp(e,ct);
-    for(let i=0,n=Math.min(room-1,Math.round((5+.5*m)*K*.5));i<n;i++){const a=Math.random()*6.283,r=20+Math.random()*60,x=e.x+Math.cos(a)*r,z=e.z+Math.sin(a)*r;if(inObs(x,z))continue;const o=spawn(svType({}),x,z,lvl.hp);if(o){o.g=false;if(i<2)exChamp(o,ct)}}
+    for(let i=0,n=Math.min(room-1,Math.round((5+.5*m)*K*.5));i<n;i++){const a=Math.random()*6.283,r=20+Math.random()*60,x=e.x+Math.cos(a)*r,z=e.z+Math.sin(a)*r;if(inObs(x,z))continue;const o=spawn(svType({}),x,z,lvl.hp);if(o){svSp(o);if(i<2)exChamp(o,ct)}}
     pop(P.x,P.z,62,'Elite pack!','#ffc23d')}
   sfx.thud();tone(130,.2,'sawtooth',.03,60)}
 /* ---- bosses ---- */
 /* a fresh boss object on the map (the fallen one goes): k picks another stage's boss for the guest, hk scales its health */
 function svBossNew(k,hk){const L=lvl,b={on:false,x:0,z:0,a:0,hp:0,max:0,hit:0,fall:0,thr:2,sum:5,bite:0},f0=bossFor;
   if(k!=null)bossFor=function(l){const r=f0(l);r.id=r.k=k;return r};
-  try{b.hp=svBossHp(L.L,hk);bossMake(b,L.L)}finally{bossFor=f0}
+  try{b.hp=svBossHp(L.Le||L.L,hk);bossMake(b,L.L)}finally{bossFor=f0}
   const o=L.boss;if(o&&o.g){L.g.remove(o.g);o.g.traverse(q=>{if(q.userData.vx)q.geometry.dispose()})}L.g.add(b.g);L.boss=b;return b}
 /* boss i: 0 the Horde Champion (a giant two-trait champion with the boss bar), 1 and 3 the map's own, 2 a guest from the next map, 4+ the map's own again (overtime) */
 function svBoss(i){const S=SV,L=lvl,e=SVB[Math.min(i,SVB.length-1)],kind=i<SVB.length?e[1]:'own',hk=i<SVB.length?e[2]:SVB[3][2]*Math.pow(1.35,i-3);S.bi=i+1;S.bz=1;
   if(kind==='champ'){const o=svOne(stageCur().S.jug||L.L>=7?'a':'e',260,300,1,L.hp);if(!o){S.bi=i;S.bz=0;return}
-    exChamp(o,2);o.max=o.hp=svBossHp(L.L,hk);o.sz=(o.sz||1)*1.5;o.r*=1.35;o.dm*=1.4;o.spd*=.9;o.bs=1;o.el=1;L.elite=o;
+    exChamp(o,2);o.max=o.hp=svBossHp(L.Le||L.L,hk);o.sz=(o.sz||1)*1.5;o.r*=1.35;o.dm*=1.4;o.spd*=.9;o.bs=1;o.el=1;L.elite=o;
     wave(o.x,o.z,150,'#ffc23d',.7);flare(o.x,40,o.z,'#ffc23d',150,.5);pop(P.x,P.z,60,'Horde Champion!','#ffc23d');sfx.thud();shk=.4}
   else{const own=stageCur().S.boss,n=svIdx();let k=own;if(kind==='guest'){k=STAGES[(n+1)%STAGES.length].boss;if(k===own)k=STAGES[(n+STAGES.length-1)%STAGES.length].boss}
     const b=svBossNew(k===own?null:k,hk),a=P.mv>.05&&Math.random()<.7?Math.atan2(P.mz||0,P.mx||0)+(Math.random()-.5):Math.random()*6.283,r=Math.min(S.vw.wx,S.vw.zf)*.8;b.on=true;b.x=P.x+Math.cos(a)*r;b.z=P.z+Math.sin(a)*r;pushOut(b,30);b.g.visible=true;
