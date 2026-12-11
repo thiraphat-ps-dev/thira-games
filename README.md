@@ -13,7 +13,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 | Snow Squad | [`games/snow-squad/`](games/snow-squad/) | Crowd runner: steer a squad of snow kids through math gates, dodge ice holes, beat red squads and a giant snowman boss. Endless levels, coins upgrade your starting squad. 3D (Three.js). |
 | Pin Pour | [`games/pin-pour/`](games/pin-pour/) | Pull-the-pin puzzle: tap golden pins in the right order so hot cocoa pours into a penguin's mug. Snow turns to cocoa on touch; one ice drop ruins the cup. 6 levels, 2D canvas physics. |
 | Sled Jam | [`games/sled-jam/`](games/sled-jam/) | Traffic-jam puzzle: tap snowmobiles to drive them out of a packed lot in the direction of their arrows. Three hearts, stars for clean runs. Endless generated levels, always solvable. |
-| Horde Breaker | [`games/horde-breaker/`](games/horde-breaker/) | Arena survival shooter: move freely around a fenced city lot while your nail gun auto-fires, collect gems to level up and pick skills, survive the clock, beat a mid-run elite and the Foreman boss. Endless lots, coins upgrade your gear. 3D (Three.js). |
+| Horde Breaker | [`games/horde-breaker/`](games/horde-breaker/) | Voxel zombie survival: move freely on an open, endless map while your gun auto-fires and the horde closes in from every side. Collect gems to level up and pick skills, find gear, and survive 20 minutes with a boss every five; keep going in overtime. Eight maps, three difficulty tiers, a daily run. 3D (Three.js). |
 | Gobble Hole | [`games/gobble-hole/`](games/gobble-hole/) | Swallow-the-town game: steer a hole around a snowy town, eat cones and snowmen to grow, then cars, cabins, houses and the clock tower. Beat the timer; stars at 60/80/95% eaten. Endless generated towns. 3D (Three.js). |
 | Frost Tower | [`games/frost-tower/`](games/frost-tower/) | Stacking game: tap to drop sliding ice blocks onto the tower; overhangs get sliced off, perfect drops keep the size and chains grow it back. Endless, with a best height. 3D (Three.js). |
 | Snow Merge | [`games/snow-merge/`](games/snow-merge/) | Drop-and-merge puzzle: drop round winter critters into a jar; two of a kind that touch merge into the next one up, from flake to Snow King. Keep the jar below the line. Endless, with a best score. 2D canvas physics. |
@@ -34,4 +34,4 @@ Then open http://localhost:8000.
 
 1. Create `games/<game-name>/index.html` (kebab-case folder).
 2. Link the brand in its header back to `../../`.
-3. Add a card to `index.html` and a row to the table above.
+3. Add a cover to `covers/<game-name>.webp` (720x450, a real frame from the game), a card to `index.html` and a row to the table above.
