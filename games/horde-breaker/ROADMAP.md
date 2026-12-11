@@ -19,7 +19,7 @@ The core loop: a horde that keeps growing, level-ups every half minute early on,
 ## Bigger horde (done, needs a playtest)
 
 - **More of them:** past 4:00 the awake cap grows with the clock (up to 45% more by 17:00, held lower on phones and low quality), and part of the top-up climbs out of the ground inside the view instead of at the edge.
-- **Eight new monsters**, each map with its own three to six (they join from 2:30, one every 70 seconds; after 11:00 any of them can turn up anywhere):
+- **Eight new monsters**, each map with its own three to six (they join from 3:30, one every 70 seconds; after 11:00 any of them can turn up anywhere):
   Ghoul hound (packs, outruns a walking hero, pounces), Torchbearer (fire trail, a ring of fire on death), Powder keg (kill it in a crowd: a marked blast that chains to other kegs),
   Rammer (long marked lane charge that throws zombies aside and knocks the hero back), Hookman (marked hook lane that drags the hero in; dash or jump through it),
   Wraith (through walls, marked blinks), Houndmaster (whistles hound packs in from the edge), Ironclad (shrugs off small hits; the plate cracks at half health).
