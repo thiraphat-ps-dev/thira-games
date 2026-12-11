@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bolt Jam</title>
+<meta name="claude:search" content="Bolt Jam is a screw-pin puzzle from Thira Games, styled after mobile game ads. Coloured plates are stacked on a wooden board and held down by bolts. Tap a bolt to unscrew it and it flies into a box of the same colour; each box takes three bolts, then closes and the next box slides in. Bolts with no open box wait in a five-slot tray, and a full tray loses the level. A bolt under another plate is dimmed and stuck until that plate falls. Every level is solvable and grows with more plates and colours. Progress is saved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: handy and cheerful, short shop-floor words like "Boxed!"
+   IDEA: every bolt is a small decision, and the tray is the only safety net
+   PICTURE: a cosy workshop pegboard, a warm wooden board, glassy coloured plates and shiny bolts
+   COLOUR and TYPE: deep teal wall, honey wood, candy bolt colours on steel rims; Lilita One + Nunito
+   LAYOUT: slim brand bar, level and bolts on top, boxes, then tray, then the board filling the rest */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#24505a;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0007;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:var(--gold);font-weight:400}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0007;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730a0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Bolt Jam</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="A wooden board with coloured plates held by bolts. Tap a free bolt to unscrew it."></canvas>
+  <div class="hud">
+    <span class="pill"><b>Level</b> <span id="hL">1</span></span>
+    <span class="pill"><b>Bolts</b> <span id="hN">0</span></span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Unscrew it all</h2>
+    <p>Tap a bolt to unscrew it. It flies to the box of its colour. No box for it? It waits in the tray. Fill all five tray slots and you lose. Dim bolts are under a plate.</p>
+    <button class="play" id="go">Play</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Next level</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+const KEY='tg-boltjam';let save={level:1};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+// world: 400 x 720 units, y grows downward
+const WW=400,WH=720,BX0=24,BX1=376,BY0=256,BY1=704,SX=[106,294],SY=116,TY=214,TRAY=5,SL=2,SPIN=RM?.08:.22,FLY=RM?.22:.38,BR=15;
+const COLS=[['#e8452f','#ff8a74','#9e2414'],['#2f7fe8','#7fb4ff','#174a96'],['#ffc23d','#ffe38f','#b57c00'],['#3cb95a','#86e39a','#1d7533'],['#9b5de5','#c9a4ff','#5b2c96'],['#ff8a1f','#ffc07f','#a84f00']];
+const PCOL=['#9fd3f5','#f7c49a','#b7e3a4','#f5b3c4','#cdbcf5','#f6de8a','#a5e6dc','#e5c6a6'];
+let state='intro',level=save.level,plates=[],bolts=[],boxes=[],qi=0,slots=[],tray=[],fx=[],muted=false,endT=0,winT=0,V={sc:1,ox:0,oy:0},shakeT=0,trayFlash=0,msg=null;
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const toW=(p,lx,ly)=>[p.x+lx*Math.cos(p.a)-ly*Math.sin(p.a),p.y+lx*Math.sin(p.a)+ly*Math.cos(p.a)];
+// signed distance from a point to a plate's rounded rectangle
+function sd(p,x,y){const dx=x-p.x,dy=y-p.y,c=Math.cos(-p.a),s=Math.sin(-p.a),lx=Math.abs(dx*c-dy*s),ly=Math.abs(dx*s+dy*c),qx=lx-(p.hw-p.r),qy=ly-(p.hh-p.r);
+  return Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-p.r}
+const covers=(p,x,y)=>sd(p,x,y)<6;
+/* ---------- level generator: build a removal order first, then colour bolts so that order always works ---------- */
+function gen(n){
+  const nP=Math.min(2+n,14),nC=Math.min(6,2+Math.floor(n/2));
+  for(let att=0;att<80;att++){const R=rng(n*7919+att*131+7),pick=a=>a[Math.floor(R()*a.length)];
+    const P=[],H=[];
+    const far=(x,y,own)=>H.every(h=>Math.hypot(h.x-x,h.y-y)>=42)&&own.every(h=>Math.hypot(h[0]-x,h[1]-y)>=42);
+    for(let z=0;z<nP;z++){for(let t=0;t<80;t++){const ty=R();let p;
+        if(ty<.55){const L=110+R()*(n<3?90:130);p={hw:L/2,hh:23,r:23,a:pick([0,Math.PI/2,Math.PI/4,-Math.PI/4,Math.PI/6,-Math.PI/6,Math.PI/3,-Math.PI/3]),cand:[[-(L/2-23),0],[L/2-23,0],[0,0]],need:L>200?3:2}}
+        else if(ty<.8){const s=96+R()*36,k=s/2-22;p={hw:s/2,hh:s/2,r:18,a:(R()-.5)*.6,cand:R()<.5?[[-k,-k],[k,k],[k,-k],[-k,k]]:[[k,-k],[-k,k],[-k,-k],[k,k]],need:2+Math.floor(R()*3)}}
+        else{const w=150+R()*50,kx=w/2-22;p={hw:w/2,hh:42,r:18,a:pick([0,0,Math.PI/2,.2,-.2]),cand:[[-kx,-20],[kx,20],[kx,-20],[-kx,20]],need:2+Math.floor(R()*2)}}
+        p.x=BX0+50+R()*(BX1-BX0-100);p.y=BY0+50+R()*(BY1-BY0-100);
+        let ok=[[-1,-1],[1,-1],[1,1],[-1,1]].every(([sx,sy])=>{const[wx,wy]=toW(p,sx*p.hw,sy*p.hh);return wx>BX0+6&&wx<BX1-6&&wy>BY0+6&&wy<BY1-6});
+        if(!ok)continue;
+        const own=[];p.hl=[];
+        for(const c of p.cand){if(p.hl.length>=p.need)break;const[wx,wy]=toW(p,c[0],c[1]);if(far(wx,wy,own)){own.push([wx,wy]);p.hl.push(c)}}
+        if(p.hl.length<2)continue;
+        // later plates should overlap earlier ones so something is covered
+        if(z>0&&R()<.8&&!P.some(q=>sd(q,p.x,p.y)<p.hh+10))continue;
+        p.z=P.length;p.col=PCOL[Math.floor(R()*PCOL.length)];P.push(p);for(const[wx,wy]of own)H.push({x:wx,y:wy,p:p.z});break}}
+    if(P.length<Math.max(2,nP-2))continue;
+    // make the bolt count a multiple of three
+    let N=H.length,guard=0;
+    while(N%3&&guard++<20){let done=false;
+      for(const p of P){if(done)break;for(const c of p.cand){if(p.hl.includes(c))continue;const[wx,wy]=toW(p,c[0],c[1]);if(far(wx,wy,[])){p.hl.push(c);H.push({x:wx,y:wy,p:p.z});N++;done=true;break}}}
+      if(!done){const p=P.find(p=>p.hl.length>2)||P.find(p=>p.hl.length>1&&P.length>2);if(!p)break;const c=p.hl.pop(),[wx,wy]=toW(p,c[0],c[1]);H.splice(H.findIndex(h=>h.p===p.z&&Math.abs(h.x-wx)<.01&&Math.abs(h.y-wy)<.01),1);N--}}
+    if(N%3||N<6)continue;
+    const B=[];for(const p of P){p.holes=[];for(const c of p.hl){const[wx,wy]=toW(p,c[0],c[1]);p.holes.push(B.length);B.push({x:wx,y:wy,p:p.z,lx:c[0],ly:c[1]})}}
+    // a random order that respects covering: always pick some bolt that is free right now
+    const left=P.map(p=>p.holes.length),gone=new Set(),S=[];
+    while(S.length<B.length){const free=B.map((b,i)=>i).filter(i=>!gone.has(i)&&!P.some(q=>q.z>B[i].p&&left[q.z]>0&&covers(q,B[i].x,B[i].y)));
+      const i=pick(free);gone.add(i);S.push(i);left[B[i].p]--}
+    // fill boxes along that order; a full box is replaced by the next one in the queue
+    const K=N/3,bx=[],act=[];
+    const newBox=()=>{const used=act.filter(a=>a).map(a=>bx[a.b]);const prev=bx[bx.length-1];let opts=[...Array(nC).keys()].filter(c=>!used.includes(c)&&c!==prev);if(!opts.length)opts=[...Array(nC).keys()].filter(c=>!used.includes(c));if(!opts.length)opts=[...Array(nC).keys()];bx.push(pick(opts));return{b:bx.length-1,n:0}};
+    for(let s=0;s<Math.min(SL,K);s++)act[s]=newBox();
+    for(const i of S){const room=act.map((a,s)=>s).filter(s=>act[s]&&act[s].n<3),s=pick(room),a=act[s];B[i].c=bx[a.b];if(++a.n===3)act[s]=bx.length<K?newBox():null}
+    return{P,B,bx,S}}
+  return null}
+/* ---------- play ---------- */
+function load(n){level=n;const g=gen(n);
+  plates=g.P.map(p=>({x:p.x,y:p.y,a:p.a,hw:p.hw,hh:p.hh,r:p.r,z:p.z,col:p.col,holes:p.holes.slice(),all:p.holes.slice(),hl:p.hl,fall:0,vy:0,va:0,fy:0,flash:0}));
+  bolts=g.B.map((b,i)=>({id:i,x:b.x,y:b.y,p:b.p,c:b.c,st:'in',t:0,rot:R0(i),shake:0,dest:null}));
+  boxes=g.bx;qi=0;slots=[];for(let s=0;s<SL;s++)slots[s]=nextBox(s*.12);
+  tray=Array(TRAY).fill(null);fx=[];winT=0;endT=0;msg=null;state='play';$('intro').hidden=true;$('end').hidden=true;hud()}
+const R0=i=>(i*1.7)%Math.PI;
+function nextBox(delay=0){if(qi>=boxes.length)return null;return{c:boxes[qi++],n:0,res:0,st:'in',t:-delay,lid:0}}
+function hud(){$('hL').textContent=level;$('hN').textContent=bolts.filter(b=>b.st==='in').length}
+const alive=p=>p.holes.length>0&&!p.fall;
+function blocker(b){let best=null;for(const q of plates)if(q.z>b.p&&alive(q)&&covers(q,b.x,b.y)&&(!best||q.z>best.z))best=q;return best}
+const ease=k=>1-Math.pow(1-Math.min(1,Math.max(0,k)),3);
+function slotPos(s){const S=slots[s];let x=SX[s],y=SY,al=1;if(!S)return{x,y,al:0};
+  if(S.st==='in'){const e=ease(S.t/.35);x+=(1-e)*320*(s?1:-1)}
+  else if(S.st==='out'){const e=ease(S.t/.35);y-=e*180;al=1-e}
+  return{x,y,al}}
+const traySlotX=i=>WW/2+(i-(TRAY-1)/2)*64;
+function destPos(b){const d=b.dest;if(d.k==='box'){const p=slotPos(d.s);return[p.x+(d.i-1)*44,p.y+8]}return[traySlotX(d.i),TY]}
+function route(b){for(let s=0;s<SL;s++){const S=slots[s];if(S&&S.st==='open'&&S.c===b.c&&S.res<3){b.dest={k:'box',s,i:S.res++};return true}}return false}
+function tap(wx,wy){if(state!=='play')return;let best=null,bd=30,blk=null,bbd=30;
+  for(const b of bolts){if(b.st!=='in')continue;const d=Math.hypot(b.x-wx,b.y-wy);const q=blocker(b);if(!q&&d<bd){bd=d;best=b}else if(q&&d<bbd){bbd=d;blk=[b,q]}}
+  if(!best){if(blk){blk[0].shake=.35;blk[1].flash=.5;tone(140,.14,'square',.04,110)}return}
+  const b=best;
+  if(!route(b)){const i=tray.indexOf(null);if(i<0){trayFlash=.6;b.shake=.35;tone(140,.14,'square',.04,110);return}tray[i]=b.id;b.dest={k:'tray',i}}
+  b.st='spin';b.t=0;const p=plates[b.p];p.holes=p.holes.filter(h=>h!==b.id);
+  tone(700,.05,'square',.03,900);tone(900,.06,'square',.025,1200,.08);
+  for(let k=0;k<(RM?0:6);k++){const a=Math.random()*6.283;fx.push({x:b.x,y:b.y,vx:Math.cos(a)*120,vy:Math.sin(a)*120-60,t:0,d:.45,c:'#e9eef3',s:3})}
+  hud()}
+function land(b){const d=b.dest;
+  if(d.k==='box'){b.st='box';const S=slots[d.s];S.n++;tone(520+S.n*130,.09,'triangle',.06,0);
+    if(S.n===3){S.st='close';S.t=0;tone(660,.1,'sine',.06,0,.1);tone(990,.18,'sine',.06,0,.2);pop(slotPos(d.s).x,SY,COLS[S.c][0],16);msg={t:0,x:slotPos(d.s).x,y:SY-50,s:['Boxed!','Nice!','Tight!'][Math.floor(Math.random()*3)]}}}
+  else{b.st='tray';tone(330,.08,'triangle',.05,0);if(route(b)){tray[d.i]=null;b.st='fly';b.t=0;b.fx=traySlotX(d.i);b.fy=TY}}}
+function pull(s){const S=slots[s];for(let i=0;i<TRAY;i++){const id=tray[i];if(id===null)continue;const b=bolts[id];if(b.st!=='tray'||b.c!==S.c||S.res>=3)continue;
+  b.dest={k:'box',s,i:S.res++};tray[i]=null;b.st='fly';b.t=0;b.fx=traySlotX(i);b.fy=TY}}
+function pop(x,y,c,n){if(RM)n=Math.min(n,4);for(let k=0;k<n;k++){const a=Math.random()*6.283,v=80+Math.random()*180;fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,t:0,d:.7+Math.random()*.4,c:Math.random()<.3?'#fff':c,s:4+Math.random()*4})}}
+function finish(win){state='over';endT=win?1:.7;
+  if(win){save.level=level+1;persist();$('endTitle').textContent='Level cleared!';$('endTxt').textContent=`All bolts boxed. Level ${level+1} is next.`;$('next').textContent='Next level';
+    for(let i=0;i<5;i++)tone([523,659,784,1047,1319][i],.2,'triangle',.05,0,i*.09);if(!RM)for(let k=0;k<3;k++)pop(80+k*120,380,COLS[k][0],18)}
+  else{$('endTitle').textContent='Tray full!';$('endTxt').textContent='No room for one more bolt. Plan which bolt to pull next.';$('next').textContent='Try again';tone(300,.5,'sawtooth',.04,90);shakeT=.4}}
+function update(dt){
+  for(const b of bolts){if(b.shake)b.shake=Math.max(0,b.shake-dt);
+    if(b.st==='spin'){b.t+=dt;b.rot+=dt*24;if(b.t>=SPIN){b.st='fly';b.t=0;b.fx=b.x;b.fy=b.y;const p=plates[b.p];
+        if(!p.holes.length&&!p.fall){p.fall=1;p.vy=-80;p.va=(Math.random()-.5)*3;tone(220,.25,'triangle',.05,90)}}}
+    else if(b.st==='fly'){b.t+=dt;b.rot+=dt*10;if(b.t>=FLY)land(b)}}
+  for(let s=0;s<SL;s++){const S=slots[s];if(!S)continue;S.t+=dt;
+    if(S.st==='in'&&S.t>=.35){S.st='open';S.t=0;pull(s)}
+    else if(S.st==='close'){S.lid=Math.min(1,S.t/.3);if(S.t>=.45){S.st='out';S.t=0;tone(440,.15,'sine',.04,880)}}
+    else if(S.st==='out'&&S.t>=.35){for(const b of bolts)if(b.st==='box'&&b.dest.s===s)b.st='done';slots[s]=nextBox()}}
+  for(const p of plates){if(p.flash)p.flash=Math.max(0,p.flash-dt);if(p.fall&&p.fall<3){p.fall+=dt;p.vy+=1700*dt;p.fy+=p.vy*dt;p.a+=p.va*dt}}
+  for(const q of fx){q.t+=dt;q.vy+=700*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}fx=fx.filter(q=>q.t<q.d);
+  if(msg){msg.t+=dt;if(msg.t>1)msg=null}
+  trayFlash=Math.max(0,trayFlash-dt);shakeT=Math.max(0,shakeT-dt);
+  if(state!=='play')return;
+  const moving=bolts.some(b=>b.st==='spin'||b.st==='fly'),settled=!moving&&slots.every(S=>!S||S.st==='open');
+  if(bolts.every(b=>b.st==='done')&&slots.every(S=>!S)){winT+=dt;if(winT>.3)finish(true)}
+  else if(settled&&tray.every(id=>id!==null&&bolts[id].st==='tray'))finish(false)}
+/* ---------- input ---------- */
+cv.addEventListener('pointerdown',e=>{audio();const r=cv.getBoundingClientRect();tap((e.clientX-r.left-V.ox)/V.sc,(e.clientY-r.top-V.oy)/V.sc)});
+$('go').addEventListener('click',()=>{audio();load(level)});
+$('next').addEventListener('click',()=>load(save.level));
+$('reset').addEventListener('click',()=>{if(state!=='intro')load(level)});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+/* ---------- drawing ---------- */
+function rr(x,y,w,h,r){cx.beginPath();cx.roundRect(x,y,w,h,r)}
+function bolt(x,y,c,rot,s=1,dim=false){const C=COLS[c];cx.save();cx.translate(x,y);cx.scale(s,s);
+  cx.fillStyle='#0004';cx.beginPath();cx.arc(2,3,BR+1,0,6.283);cx.fill();
+  let g=cx.createLinearGradient(-BR,-BR,BR,BR);g.addColorStop(0,'#ffffff');g.addColorStop(.5,'#c3ccd6');g.addColorStop(1,'#6d7986');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,BR,0,6.283);cx.fill();
+  g=cx.createRadialGradient(-4,-5,1,0,0,12);g.addColorStop(0,C[1]);g.addColorStop(.6,C[0]);g.addColorStop(1,C[2]);cx.fillStyle=g;cx.beginPath();cx.arc(0,0,11.5,0,6.283);cx.fill();
+  cx.rotate(rot);cx.fillStyle='#00000059';rr(-7.5,-2,15,4,2);cx.fill();rr(-2,-7.5,4,15,2);cx.fill();cx.rotate(-rot);
+  cx.fillStyle='#ffffff80';cx.beginPath();cx.ellipse(-4,-6,4.5,2.2,-.6,0,6.283);cx.fill();
+  if(dim){cx.fillStyle='#24303cb0';cx.beginPath();cx.arc(0,0,BR+.5,0,6.283);cx.fill()}
+  cx.restore()}
+function plate(p){const fy=p.fy||0;cx.save();cx.translate(p.x,p.y+fy);cx.rotate(p.a);if(p.fall)cx.scale(1+p.fall*.15,1+p.fall*.15);
+  cx.fillStyle='#0000002e';rr(-p.hw+5,-p.hh+7,p.hw*2,p.hh*2,p.r);cx.fill();
+  const g=cx.createLinearGradient(0,-p.hh,0,p.hh);g.addColorStop(0,p.col);g.addColorStop(1,shade(p.col,-.18));
+  cx.globalAlpha=p.fall?Math.max(0,1-p.fall*.6):.76;cx.fillStyle=g;rr(-p.hw,-p.hh,p.hw*2,p.hh*2,p.r);cx.fill();
+  cx.lineWidth=2.5;cx.strokeStyle=p.flash?`rgba(232,69,47,${.4+p.flash})`:shade(p.col,-.35);cx.stroke();
+  cx.strokeStyle='#ffffff70';cx.lineWidth=2;rr(-p.hw+5,-p.hh+4,p.hw*2-10,p.hh*2-10,Math.max(4,p.r-5));cx.stroke();
+  for(const[lx,ly]of p.hl){cx.fillStyle='#ffffff55';cx.beginPath();cx.arc(lx,ly,18,0,6.283);cx.fill();cx.fillStyle='#3b2a1d';cx.beginPath();cx.arc(lx,ly,11,0,6.283);cx.fill()}
+  cx.restore();cx.globalAlpha=1}
+function shade(h,k){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.round(k<0?v*(1+k):v+(255-v)*k);return`rgb(${f(r)},${f(g)},${f(b)})`}
+const pegs=[];for(let i=0;i<260;i++)pegs.push([(i%20)/20,Math.floor(i/20)/13]);
+function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  const sc=Math.min(w/WW,h/WH);V={sc,ox:(w-WW*sc)/2,oy:Math.max(0,(h-WH*sc)/2)};cx.setTransform(dpr,0,0,dpr,0,0);
+  const dark=isDark(),g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#122b33':'#2f6a73');g.addColorStop(1,dark?'#0a171c':'#1c434b');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  cx.fillStyle='#00000026';const step=Math.max(26,w/20);for(let y=step/2;y<h;y+=step)for(let x=step/2;x<w;x+=step){cx.beginPath();cx.arc(x,y,3,0,6.283);cx.fill()}
+  const vg=cx.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,h*.9);vg.addColorStop(0,'#0000');vg.addColorStop(1,'#0005');cx.fillStyle=vg;cx.fillRect(0,0,w,h);
+  cx.save();const sh=shakeT&&!RM?Math.sin(t*90)*shakeT*10:0;cx.translate(V.ox+sh,V.oy);cx.scale(sc,sc);
+  // board
+  cx.fillStyle='#0004';rr(BX0-8,BY0-4,BX1-BX0+16,BY1-BY0+14,24);cx.fill();
+  const wg=cx.createLinearGradient(BX0,BY0,BX1,BY1);wg.addColorStop(0,'#f0c27f');wg.addColorStop(1,'#c98c4b');cx.fillStyle=wg;rr(BX0-8,BY0-8,BX1-BX0+16,BY1-BY0+12,22);cx.fill();
+  cx.save();cx.clip();cx.strokeStyle='#a8692f30';cx.lineWidth=2;for(let i=0;i<16;i++){const y=BY0+i*30;cx.beginPath();cx.moveTo(BX0-10,y);cx.bezierCurveTo(BX0+100,y+14,BX1-120,y-12,BX1+10,y+6);cx.stroke()}cx.restore();
+  cx.strokeStyle='#ffffff50';cx.lineWidth=2;rr(BX0-4,BY0-4,BX1-BX0+8,BY1-BY0+4,19);cx.stroke();
+  for(const b of bolts){cx.fillStyle='#7a4a22';cx.beginPath();cx.arc(b.x,b.y,10,0,6.283);cx.fill();cx.fillStyle='#3b2412';cx.beginPath();cx.arc(b.x,b.y+1.5,7.5,0,6.283);cx.fill()}
+  // plates in stacking order, each with its own bolts so upper plates cover lower bolts
+  const order=plates.slice().sort((a,b)=>a.z-b.z);
+  for(const p of order){if(p.fall)continue;plate(p);
+    for(const id of p.all){const b=bolts[id];if(b.st!=='in')continue;const bl=!!blocker(b),sx=b.shake&&!RM?Math.sin(b.shake*60)*4:0;bolt(b.x+sx,b.y,b.c,b.rot,1,bl)}}
+  // boxes
+  for(let s=0;s<SL;s++){const S=slots[s];const P=slotPos(s);
+    cx.fillStyle='#00000030';rr(SX[s]-78,SY-44,156,88,18);cx.fill();
+    if(!S)continue;const C=COLS[S.c];cx.save();cx.globalAlpha=P.al;cx.translate(P.x,P.y);
+    cx.fillStyle='#0004';rr(-72,-34,150,80,16);cx.fill();
+    const bg=cx.createLinearGradient(0,-40,0,40);bg.addColorStop(0,C[1]);bg.addColorStop(.35,C[0]);bg.addColorStop(1,C[2]);cx.fillStyle=bg;rr(-75,-40,150,80,16);cx.fill();
+    cx.strokeStyle='#ffffff66';cx.lineWidth=2;rr(-70,-36,140,72,13);cx.stroke();
+    for(let i=0;i<3;i++){cx.fillStyle='#00000055';cx.beginPath();cx.arc((i-1)*44,8,13,0,6.283);cx.fill()}
+    cx.restore()}
+  // tray
+  const full=tray.filter(x=>x!==null).length;
+  cx.fillStyle='#0005';rr(WW/2-170,TY-30,340,62,22);cx.fill();
+  cx.strokeStyle=full>=TRAY-1||trayFlash?`rgba(255,90,60,${.5+.5*Math.sin(t*10)})`:'#ffffff30';cx.lineWidth=3;cx.stroke();
+  for(let i=0;i<TRAY;i++){cx.fillStyle='#00000060';cx.beginPath();cx.arc(traySlotX(i),TY,17,0,6.283);cx.fill();cx.strokeStyle='#ffffff22';cx.lineWidth=2;cx.stroke()}
+  // upcoming boxes
+  const up=boxes.length-qi;cx.font="15px 'Lilita One',system-ui";cx.textAlign='center';cx.textBaseline='middle';
+  for(let k=0;k<Math.min(3,up);k++){cx.fillStyle=COLS[boxes[qi+k]][0];rr(WW/2-7,SY-28+k*20,14,14,4);cx.fill();cx.strokeStyle='#fff8';cx.lineWidth=1.5;cx.stroke()}
+  if(up>3){cx.fillStyle='#fff';cx.fillText('+'+(up-3),WW/2,SY+36)}
+  // landed and flying bolts
+  for(const b of bolts){if(b.st==='box'||b.st==='tray'){const[x,y]=destPos(b);const S=b.st==='box'?slots[b.dest.s]:null;cx.globalAlpha=S?slotPos(b.dest.s).al:1;bolt(x,y,b.c,b.rot,.95);cx.globalAlpha=1}}
+  for(let s=0;s<SL;s++){const S=slots[s];if(!S||!S.lid)continue;const P=slotPos(s),C=COLS[S.c];cx.save();cx.globalAlpha=P.al;cx.translate(P.x,P.y);
+    const lh=80*ease(S.lid);const lg=cx.createLinearGradient(0,-40,0,40);lg.addColorStop(0,C[1]);lg.addColorStop(1,C[0]);cx.fillStyle=lg;rr(-75,-40,150,lh,16);cx.fill();
+    if(S.lid>=1){cx.strokeStyle='#ffffffaa';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(-16,0);cx.lineTo(-4,12);cx.lineTo(18,-12);cx.stroke()}cx.restore()}
+  for(const p of plates)if(p.fall&&p.fall<2)plate(p);
+  for(const b of bolts){if(b.st==='spin'){bolt(b.x,b.y-b.t/SPIN*8,b.c,b.rot,1+b.t/SPIN*.25)}
+    else if(b.st==='fly'){const k=ease(b.t/FLY),[tx,ty]=destPos(b),x=b.fx+(tx-b.fx)*k,y=b.fy+(ty-b.fy)*k-Math.sin(Math.PI*k)*70;bolt(x,y,b.c,b.rot,1.25-k*.3+Math.sin(Math.PI*k)*.25)}}
+  for(const q of fx){cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=q.c;cx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}cx.globalAlpha=1;
+  if(msg){const k=msg.t;cx.globalAlpha=Math.max(0,1-k*k);cx.font="26px 'Lilita One',system-ui";cx.lineWidth=5;cx.strokeStyle='#1f3346';cx.strokeText(msg.s,msg.x,msg.y-k*30);cx.fillStyle='#fff';cx.fillText(msg.s,msg.x,msg.y-k*30);cx.globalAlpha=1}
+  cx.restore();
+  if(state==='over'&&endT>0){endT-=1/60;if(endT<=0)$('end').hidden=false}}
+// a quiet demo board behind the intro card
+load(level);state='intro';$('intro').hidden=false;
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw(now/1000);requestAnimationFrame(loop)}
+hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
