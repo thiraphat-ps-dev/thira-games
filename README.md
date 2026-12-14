@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Slice Storm | [`games/slice-storm/`](games/slice-storm/) | Swipe-to-slice arcade: winter treats and ornaments are tossed in arcs and split in two when sliced, with juice and crumb particles and a blade trail. Slices in one swipe build combos, frozen orbs slow time, a lit firework bomb or three drops end the round. Endless, best score saved. 2D canvas. |
 | Ice Putt | [`games/ice-putt/`](games/ice-putt/) | Top-down mini golf on a frozen course: drag back from the ball and release to putt. Ice slides, snow patches drag, with angled walls, bumpers, moving blockers, windmill bars, slopes and portals. Eighteen hand-made holes, each checked sinkable, with a scorecard against par. 2D canvas. |
 | Snip Drop | [`games/snip-drop/`](games/snip-drop/) | Rope-cutting physics puzzle: swipe across ropes to drop a gingerbread cookie into a penguin's mouth, collecting snowflakes on the way. Bubbles, puffers, icicle spikes and pegs that attach new ropes. Fifteen hand-made levels, each checked solvable. 2D canvas. |
 | Hail Guard | [`games/hail-guard/`](games/hail-guard/) | Draw-to-save puzzle: draw one ink-limited line, then it freezes and an eight-second hailstorm falls; pellets bounce off it and the ground. Three hits on the snowman lose. Eight hand-made levels with ledges, moving clouds and wind, then endless generated ones; stars for ink left. 2D canvas. |
