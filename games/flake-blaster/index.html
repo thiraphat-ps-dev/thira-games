@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flake Blaster</title>
+<meta name="claude:search" content="Flake Blaster is a snowy space-rock shooter from Thira Games, styled after mobile game ads. A little sleigh-ship sits in the middle of a wrapping night sky while giant snowflake crystals drift in. Shoot them and they split into smaller flakes. Aim with the mouse or drag a finger, fire, thrust, grab gift power-ups (rapid fire, spread shot, shield), clear bigger and bigger waves and keep your three lives. Best score is saved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: punchy and playful, short shouts like "Wave 2!"
+   IDEA: the old space-rock shooter, but the rocks are giant snowflakes and the ship is Santa's sleigh
+   PICTURE: a deep blue night with aurora and stars, a red sleigh-ship, glittering crystal flakes that shatter into smaller ones
+   COLOUR and TYPE: navy night, ice white and sky blue flakes, red sleigh, gold and green gifts; Lilita One + Nunito
+   LAYOUT: slim brand bar, score and best on top, lives and wave under them, the whole stage is the play field */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#0c1634;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0007;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:var(--gold);font-weight:400}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0007;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730a0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+@media(max-width:400px){.pill{padding:8px 11px;font-size:15px}.card h2{font-size:32px}.card{padding:22px 18px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Flake Blaster</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="A sleigh-ship in a night sky shooting giant snowflakes. Aim with the pointer, fire with a click or Space, thrust with W or the up arrow. On touch, drag to fly toward your finger and fire."></canvas>
+  <div class="hud">
+    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
+    <span class="pill"><b>Best</b> <span id="hB">0</span></span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Blast the flakes</h2>
+    <p>Giant snowflakes are drifting in. Shoot them and they split into smaller ones. Aim with the mouse, click or press Space to fire, W or Up to thrust. On a phone, drag anywhere: the sleigh flies toward your finger and fires by itself. Grab the gifts.</p>
+    <button class="play" id="go">Blast off!</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Blast again</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+const KEY='tg-flakeblaster';let save={best:0};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+const TAU=6.283,RAD=[0,15,27,46],PTS=[0,100,50,20],GIFT={rapid:{c:'#ffc23d',n:'Rapid fire'},spread:{c:'#4cd18a',n:'Spread shot'},shield:{c:'#59b8ff',n:'Shield'}};
+let W=400,H=700,U=1;
+let state='intro',S=null,flakes=[],bullets=[],gifts=[],fx=[],pops=[],keys={l:0,r:0,u:0,sp:0},ptr=null,muted=false,endT=0;
+let score=0,lives=3,wave=1,waveWait=0,banner=null,shk=0,pu={rapid:0,spread:0,shield:0},puff=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const wrapX=x=>(x%W+W)%W,wrapY=y=>(y%H+H)%H;
+function fitSize(){const w=stage.clientWidth,h=stage.clientHeight;W=w;H=h;U=Math.max(.62,Math.min(1.25,Math.min(w,h)/560))}
+function newFlake(x,y,size,vx,vy){const tw=[];for(let i=0;i<2+(Math.random()<.5);i++)tw.push({t:rnd(.3,.78),l:rnd(.2,.4)});
+  return{x,y,size,vx,vy,rot:rnd(0,TAU),spin:rnd(-.9,.9),hit:0,tw,hue:rnd(0,1)}}
+function startWave(){const n=[3,4,5,5,6,6,7,7,8][Math.min(wave-1,8)],sp=Math.min(80,24+wave*5);
+  for(let i=0;i<n;i++){let x,y,k=0;do{x=rnd(0,W);y=rnd(0,H);k++}while(Math.hypot(x-W/2,y-H/2)<190*U&&k<40);
+    const a=Math.atan2(H/2-y,W/2-x)+rnd(-.9,.9),v=sp*U*rnd(.8,1.2);flakes.push(newFlake(x,y,3,Math.cos(a)*v,Math.sin(a)*v))}
+  banner={txt:'Wave '+wave,t:1.6};tone(440,.12,'triangle',.05,660);tone(660,.2,'triangle',.05,880,.12)}
+function start(){fitSize();S={x:W/2,y:H/2,vx:0,vy:0,a:-Math.PI/2,inv:2,cool:0,dead:0};flakes=[];bullets=[];gifts=[];fx=[];pops=[];
+  score=0;lives=3;wave=1;waveWait=0;shk=0;pu={rapid:0,spread:0,shield:0};state='play';$('intro').hidden=true;$('end').hidden=true;startWave();hud()}
+let shownS=-1,shownB=-1;
+function hud(){const b=Math.max(save.best,score);if(shownS!==score){$('hS').textContent=score;shownS=score}if(shownB!==b){$('hB').textContent=b;shownB=b}}
+function over(){if(state!=='play')return;state='over';endT=1.1;const rec=score>save.best&&score>0;save.best=Math.max(save.best,score);persist();hud();
+  $('endTitle').textContent=rec?'New best!':'Sleigh down!';$('endTxt').textContent=`You scored ${score} and reached wave ${wave}. Best: ${save.best}.`;tone(420,.7,'sawtooth',.05,60)}
+function boom(x,y,n,col){const m=RM?Math.ceil(n/3):n;for(let i=0;i<m;i++){const a=rnd(0,TAU),v=rnd(40,230);fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,d:rnd(.4,.9),c:Array.isArray(col)?col[i%col.length]:col,s:rnd(2,5.5)*U})}}
+function pop(x,y,txt,c){pops.push({x,y,txt,c:c||'#fff',t:0})}
+function hitShip(){lives--;boom(S.x,S.y,34,['#ff6a4d','#ffc23d','#fff']);shk=RM?0:14;tone(180,.5,'sawtooth',.07,40);
+  if(lives<=0){S.dead=1;over()}else{S.x=W/2;S.y=H/2;S.vx=S.vy=0;S.inv=2.6}}
+function splitFlake(f,bx,by){const s=f.size;score+=PTS[s];pop(f.x,f.y-RAD[s]*U*.6,'+'+PTS[s],s===3?'#ffc23d':'#fff');
+  boom(f.x,f.y,s*7,['#fff','#cfeeff','#8fd0ff']);shk=RM?0:Math.max(shk,s*1.6);tone(s===3?150:s===2?240:380,.16,'square',.04,60);
+  if(s>1){const sp=Math.hypot(f.vx,f.vy)*1.25+14*U,b=Math.atan2(f.vy,f.vx);
+    for(const d of[-1,1]){const a=b+d*rnd(.5,1.1),v=sp*rnd(.9,1.2);flakes.push(newFlake(f.x+Math.cos(a)*6,f.y+Math.sin(a)*6,s-1,Math.cos(a)*v,Math.sin(a)*v))}}
+  if(Math.random()<[0,.05,.09,.16][s]){const k=['rapid','spread','shield'][Math.floor(Math.random()*3)];gifts.push({x:f.x,y:f.y,vx:f.vx*.4,vy:f.vy*.4,type:k,t:0,spin:rnd(0,TAU)})}}
+function world(dt){
+  for(const f of flakes){f.x=wrapX(f.x+f.vx*dt);f.y=wrapY(f.y+f.vy*dt);f.rot+=f.spin*dt;f.hit=Math.max(0,f.hit-dt)}
+  for(const b of bullets){b.x=wrapX(b.x+b.vx*dt);b.y=wrapY(b.y+b.vy*dt);b.t+=dt}bullets=bullets.filter(b=>b.t<b.d);
+  for(const g of gifts){g.x=wrapX(g.x+g.vx*dt);g.y=wrapY(g.y+g.vy*dt);g.t+=dt;g.spin+=dt*2}gifts=gifts.filter(g=>g.t<10);
+  for(const q of fx){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=Math.pow(.3,dt);q.vy*=Math.pow(.3,dt)}fx=fx.filter(q=>q.t<q.d);if(fx.length>400)fx.splice(0,fx.length-400);
+  for(const p of pops)p.t+=dt;pops=pops.filter(p=>p.t<.9);shk=Math.max(0,shk-dt*40);
+  if(banner){banner.t-=dt;if(banner.t<=0)banner=null}}
+function update(dt){
+  world(dt);if(state!=='play')return;
+  S.inv=Math.max(0,S.inv-dt);S.cool-=dt;for(const k in pu)pu[k]=Math.max(0,pu[k]-dt);
+  let th=0;
+  if(keys.l||keys.r)S.a+=(keys.r-keys.l)*4.6*dt;
+  else if(ptr&&(ptr.type==='mouse'||ptr.down)){const dx=ptr.x-S.x,dy=ptr.y-S.y;
+    if(dx*dx+dy*dy>16){let d=Math.atan2(dy,dx)-S.a;d=Math.atan2(Math.sin(d),Math.cos(d));S.a+=Math.max(-10*dt,Math.min(10*dt,d))}
+    if(ptr.type!=='mouse'&&ptr.down&&Math.hypot(dx,dy)>46*U)th=1}
+  if(keys.u)th=1;
+  if(th){S.vx+=Math.cos(S.a)*300*U*dt;S.vy+=Math.sin(S.a)*300*U*dt;puff-=dt;
+    if(puff<=0){puff=.03;fx.push({x:S.x-Math.cos(S.a)*14*U,y:S.y-Math.sin(S.a)*14*U,vx:-Math.cos(S.a)*90+rnd(-30,30),vy:-Math.sin(S.a)*90+rnd(-30,30),t:0,d:.4,c:Math.random()<.5?'#ffd27a':'#ff8a3d',s:rnd(2,4)*U})}}
+  const sp=Math.hypot(S.vx,S.vy),mx=330*U;if(sp>mx){S.vx*=mx/sp;S.vy*=mx/sp}
+  const dr=Math.pow(.55,dt);S.vx*=dr;S.vy*=dr;S.x=wrapX(S.x+S.vx*dt);S.y=wrapY(S.y+S.vy*dt);S.th=th;
+  // fire
+  const maxB=pu.rapid>0?10:pu.spread>0?9:6;
+  if((keys.sp||(ptr&&ptr.down))&&S.cool<=0&&bullets.length<maxB){S.cool=pu.rapid>0?.11:.24;const ang=pu.spread>0?[-.22,0,.22]:[0];let n=0;
+    for(const o of ang){if(bullets.length>=maxB)break;const a=S.a+o;bullets.push({x:S.x+Math.cos(S.a)*18*U,y:S.y+Math.sin(S.a)*18*U,vx:Math.cos(a)*580*U+S.vx*.3,vy:Math.sin(a)*580*U+S.vy*.3,t:0,d:.85});n++}
+    if(n)tone(pu.spread>0?620:820,.07,'triangle',.025,320)}
+  // bullets vs flakes
+  for(let i=bullets.length-1;i>=0;i--){const b=bullets[i];
+    for(let j=0;j<flakes.length;j++){const f=flakes[j];const dx=Math.abs(b.x-f.x),dy=Math.abs(b.y-f.y),r=RAD[f.size]*U+3;
+      if(Math.min(dx,W-dx)<r&&Math.min(dy,H-dy)<r&&Math.hypot(Math.min(dx,W-dx),Math.min(dy,H-dy))<r){flakes.splice(j,1);bullets.splice(i,1);splitFlake(f);break}}}
+  // flakes vs ship
+  const shielded=pu.shield>0;
+  if(S.inv<=0&&!shielded)for(const f of flakes){const dx=Math.abs(S.x-f.x),dy=Math.abs(S.y-f.y);if(Math.hypot(Math.min(dx,W-dx),Math.min(dy,H-dy))<RAD[f.size]*U*.85+10*U){hitShip();break}}
+  else if(shielded&&S.inv<=0)for(let j=flakes.length-1;j>=0;j--){const f=flakes[j],dx=Math.abs(S.x-f.x),dy=Math.abs(S.y-f.y);
+    if(Math.hypot(Math.min(dx,W-dx),Math.min(dy,H-dy))<RAD[f.size]*U*.85+20*U){flakes.splice(j,1);splitFlake(f);tone(700,.1,'sine',.05,200)}}
+  // gifts
+  for(let i=gifts.length-1;i>=0;i--){const g=gifts[i],dx=Math.abs(S.x-g.x),dy=Math.abs(S.y-g.y);
+    if(Math.hypot(Math.min(dx,W-dx),Math.min(dy,H-dy))<26*U){pu[g.type]=g.type==='shield'?8:9;if(g.type==='shield')S.inv=Math.max(S.inv,0);
+      boom(g.x,g.y,18,[GIFT[g.type].c,'#fff']);pop(g.x,g.y-22*U,GIFT[g.type].n+'!',GIFT[g.type].c);gifts.splice(i,1);
+      tone(520,.1,'triangle',.06,780);tone(780,.1,'triangle',.06,1040,.09);tone(1040,.16,'triangle',.06,1300,.18)}}
+  // wave flow
+  if(!flakes.length&&!waveWait){waveWait=1.5;score+=wave*50;pop(W/2,H/2-60*U,'Wave clear! +'+wave*50,'#ffc23d');tone(520,.1,'square',.04,660);tone(660,.1,'square',.04,880,.1);tone(880,.2,'square',.04,1100,.2)}
+  if(waveWait){waveWait-=dt;if(waveWait<=0){waveWait=0;wave++;startWave()}}
+  hud()}
+/* ---------- input ---------- */
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top,type:e.pointerType==='mouse'?'mouse':'touch'}};
+cv.addEventListener('pointerdown',e=>{audio();const p=pos(e);ptr={x:p.x,y:p.y,type:p.type,down:true};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{const p=pos(e);if(ptr&&ptr.type!==p.type)ptr=null;ptr=Object.assign(ptr||{down:false},p)});
+const up=e=>{if(ptr){ptr.down=false;if(ptr.type!=='mouse')ptr=null}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a')keys.l=1;if(k==='ArrowRight'||k==='d')keys.r=1;if(k==='ArrowUp'||k==='w')keys.u=1;
+  if(k===' '){keys.sp=1;if(state==='play')e.preventDefault()}if(k.startsWith('Arrow')&&state==='play')e.preventDefault()});
+addEventListener('keyup',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a')keys.l=0;if(k==='ArrowRight'||k==='d')keys.r=0;if(k==='ArrowUp'||k==='w')keys.u=0;if(k===' ')keys.sp=0});
+addEventListener('blur',()=>{keys={l:0,r:0,u:0,sp:0};if(ptr)ptr.down=false});
+$('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+/* ---------- drawing ---------- */
+const stars=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:.5+Math.random()*1.4,p:Math.random()*6}));
+const snow=Array.from({length:50},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2,s:.02+Math.random()*.04}));
+// draw an entity again on the far side of the wrap when it touches an edge
+function wrapDraw(x,y,r,fn){fn(x,y);const ox=x<r?W:x>W-r?-W:0,oy=y<r?H:y>H-r?-H:0;if(ox)fn(x+ox,y);if(oy)fn(x,y+oy);if(ox&&oy)fn(x+ox,y+oy)}
+function drawFlake(f,x,y){const r=RAD[f.size]*U;cx.save();cx.translate(x,y);
+  const g=cx.createRadialGradient(0,0,r*.2,0,0,r*1.15);g.addColorStop(0,'rgba(190,232,255,.32)');g.addColorStop(1,'rgba(190,232,255,0)');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,r*1.15,0,TAU);cx.fill();
+  cx.rotate(f.rot);cx.lineCap='round';
+  cx.beginPath();for(let k=0;k<6;k++){cx.save();cx.rotate(k*1.0472);cx.moveTo(0,0);cx.lineTo(r*.94,0);
+    for(const t of f.tw){const bx=r*t.t,l=r*t.l;cx.moveTo(bx,0);cx.lineTo(bx+l*.5,l*.87);cx.moveTo(bx,0);cx.lineTo(bx+l*.5,-l*.87)}
+    cx.moveTo(r*.94,0);cx.lineTo(r*.78,r*.07);cx.moveTo(r*.94,0);cx.lineTo(r*.78,-r*.07);cx.restore()}
+  cx.strokeStyle='rgba(120,190,255,.55)';cx.lineWidth=Math.max(3,r*.16);cx.stroke();
+  cx.strokeStyle=f.hit>0?'#fff':'#e6f6ff';cx.lineWidth=Math.max(1.6,r*.075);cx.stroke();
+  cx.fillStyle=f.hit>0?'#fff':'#d4efff';cx.beginPath();for(let k=0;k<6;k++){const a=k*1.0472;cx.lineTo(Math.cos(a)*r*.2,Math.sin(a)*r*.2)}cx.closePath();cx.fill();
+  cx.restore()}
+function drawShip(x,y){cx.save();cx.translate(x,y);cx.rotate(S.a);cx.scale(U*1.25,U*1.25);
+  if(S.th){const fl=10+Math.random()*8;cx.fillStyle='#ffb43d';cx.beginPath();cx.moveTo(-12,-4);cx.lineTo(-12-fl,0);cx.lineTo(-12,4);cx.fill();cx.fillStyle='#fff3b0';cx.beginPath();cx.moveTo(-12,-2);cx.lineTo(-12-fl*.55,0);cx.lineTo(-12,2);cx.fill()}
+  cx.strokeStyle='#ffc23d';cx.lineWidth=3;cx.lineCap='round';cx.beginPath();cx.moveTo(-13,9);cx.lineTo(10,9);cx.quadraticCurveTo(18,9,17,3);cx.stroke();
+  cx.lineWidth=2;cx.beginPath();cx.moveTo(-8,5);cx.lineTo(-8,9);cx.moveTo(6,5);cx.lineTo(6,9);cx.stroke();
+  const hg=cx.createLinearGradient(0,-10,0,7);hg.addColorStop(0,'#ff6a4d');hg.addColorStop(1,'#b8291a');cx.fillStyle=hg;
+  cx.beginPath();cx.moveTo(20,0);cx.quadraticCurveTo(12,-10,-2,-10);cx.lineTo(-13,-8);cx.lineTo(-15,0);cx.lineTo(-13,6);cx.lineTo(8,6);cx.closePath();cx.fill();
+  cx.strokeStyle='#ffffffcc';cx.lineWidth=1.8;cx.beginPath();cx.moveTo(-12,-7);cx.lineTo(-1,-8.5);cx.quadraticCurveTo(9,-8.5,16,-2);cx.stroke();
+  cx.fillStyle='#bfe8ff';cx.beginPath();cx.ellipse(4,-2.5,5,3.6,0,0,TAU);cx.fill();cx.fillStyle='#ffffffaa';cx.beginPath();cx.ellipse(3,-3.6,2.2,1.2,0,0,TAU);cx.fill();
+  cx.fillStyle='#2f9e5f';cx.beginPath();cx.arc(-9,-10,5.5,0,TAU);cx.fill();cx.fillStyle='#ffc23d';cx.fillRect(-11,-10.8,4,1.6);
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(21,0,2,0,TAU);cx.fill();cx.restore()}
+function drawGift(g,x,y){const s=14*U,b=1+Math.sin(g.t*6)*.08,c=GIFT[g.type].c;cx.save();cx.translate(x,y);cx.scale(b,b);cx.rotate(Math.sin(g.spin)*.2);
+  cx.globalAlpha=g.t>8?(Math.sin(g.t*20)>0?1:.35):1;
+  const gl=cx.createRadialGradient(0,0,0,0,0,s*2);gl.addColorStop(0,c+'88');gl.addColorStop(1,c+'00');cx.fillStyle=gl;cx.beginPath();cx.arc(0,0,s*2,0,TAU);cx.fill();
+  cx.fillStyle=c;cx.beginPath();cx.roundRect(-s,-s,s*2,s*2,4);cx.fill();cx.fillStyle='#00000026';cx.fillRect(-s,s*.2,s*2,s*.8);
+  cx.fillStyle='#fff';cx.fillRect(-s*.18,-s,s*.36,s*2);cx.fillRect(-s,-s*.18,s*2,s*.36);
+  cx.beginPath();cx.ellipse(-s*.35,-s*1.15,s*.35,s*.22,-.5,0,TAU);cx.ellipse(s*.35,-s*1.15,s*.35,s*.22,.5,0,TAU);cx.fill();cx.restore()}
+function draw(t){const dpr=Math.min(2,devicePixelRatio||1);fitSize();
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);const dark=isDark();
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,dark?'#070d26':'#0d1b4a');g.addColorStop(.6,dark?'#10205a':'#1b3a86');g.addColorStop(1,dark?'#1a3a7a':'#2d63b0');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  // aurora
+  const ar=RM?0:t*.15;for(let i=0;i<2;i++){const ax=W*(.3+i*.4)+Math.sin(ar+i*2)*W*.12,gg=cx.createRadialGradient(ax,H*.2,0,ax,H*.2,W*.55);gg.addColorStop(0,i?'rgba(120,255,200,.16)':'rgba(120,170,255,.2)');gg.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=gg;cx.fillRect(0,0,W,H)}
+  cx.fillStyle='#fff';for(const s of stars){cx.globalAlpha=.35+.45*(RM?.6:Math.sin(t*1.6+s.p)*.5+.5);cx.beginPath();cx.arc(s.x*W,s.y*H,s.r,0,TAU);cx.fill()}
+  cx.globalAlpha=.5;for(const s of snow){const yy=RM?s.y*H:((s.y+t*s.s)%1)*H;cx.beginPath();cx.arc(s.x*W,yy,s.r,0,TAU);cx.fill()}cx.globalAlpha=1;
+  cx.save();if(shk>0){cx.translate(rnd(-shk,shk)*.5,rnd(-shk,shk)*.5)}
+  for(const q of fx){cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=q.c;cx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}cx.globalAlpha=1;
+  for(const f of flakes)wrapDraw(f.x,f.y,RAD[f.size]*U*1.2,(x,y)=>drawFlake(f,x,y));
+  for(const gf of gifts)wrapDraw(gf.x,gf.y,30*U,(x,y)=>drawGift(gf,x,y));
+  for(const b of bullets){wrapDraw(b.x,b.y,8,(x,y)=>{cx.fillStyle='rgba(255,230,140,.35)';cx.beginPath();cx.arc(x,y,6*U,0,TAU);cx.fill();cx.fillStyle='#fff6c8';cx.beginPath();cx.arc(x,y,3*U,0,TAU);cx.fill()})}
+  if(S&&!S.dead&&state==='play'){const blink=S.inv>0&&pu.shield<=0&&Math.floor(t*12)%2===0;
+    wrapDraw(S.x,S.y,30*U,(x,y)=>{if(!blink)drawShip(x,y);
+      if(pu.shield>0||S.inv>0){const a=pu.shield>0?(pu.shield<2&&Math.floor(t*10)%2?.25:.8):.4,r=26*U;cx.globalAlpha=a;cx.strokeStyle=pu.shield>0?'#7cc8ff':'#fff';cx.lineWidth=2.5;cx.fillStyle='#59b8ff22';cx.beginPath();cx.arc(x,y,r,0,TAU);cx.fill();cx.stroke();cx.globalAlpha=1}})}
+  for(const p of pops){cx.globalAlpha=1-p.t/.9;cx.fillStyle=p.c;cx.font=`${Math.round(18*Math.max(.85,U))}px 'Lilita One',system-ui`;cx.textAlign='center';cx.fillText(p.txt,Math.max(60,Math.min(W-60,p.x)),p.y-p.t*40)}cx.globalAlpha=1;
+  cx.restore();
+  // heads-up on canvas: lives, wave, active gifts
+  if(state!=='intro'){const ly=66;for(let i=0;i<lives;i++){cx.save();cx.translate(26+i*32,ly);cx.scale(.75,.75);drawMini();cx.restore()}
+    cx.fillStyle='#fff';cx.font="17px 'Lilita One',system-ui";cx.textAlign='right';cx.globalAlpha=.85;cx.fillText('Wave '+wave,W-14,ly+6);cx.globalAlpha=1;
+    let yy=ly+30;for(const k in pu)if(pu[k]>0){const tot=k==='shield'?8:9;cx.fillStyle='#0006';cx.beginPath();cx.roundRect(12,yy,104,18,9);cx.fill();cx.fillStyle=GIFT[k].c;cx.beginPath();cx.roundRect(12,yy,Math.max(10,104*pu[k]/tot),18,9);cx.fill();
+      cx.font="13px 'Lilita One',system-ui";cx.textAlign='left';cx.lineWidth=3;cx.strokeStyle='#0b1420';cx.lineJoin='round';cx.strokeText(GIFT[k].n,20,yy+14);cx.fillStyle='#fff';cx.fillText(GIFT[k].n,20,yy+14);yy+=24}}
+  if(banner){const k=Math.min(1,(1.6-banner.t)*5),a=Math.min(1,banner.t*2);cx.globalAlpha=a;cx.fillStyle='#fff';cx.font=`${Math.round((46+(1-k)*30)*Math.max(.75,U))}px 'Lilita One',system-ui`;cx.textAlign='center';cx.shadowColor='#59b8ff';cx.shadowBlur=18;cx.fillText(banner.txt+'!',W/2,H*.32);cx.shadowBlur=0;cx.globalAlpha=1}
+  if(state==='over'&&endT>0){endT-=1/60;if(endT<=0)$('end').hidden=false}}
+function drawMini(){// small sleigh icon for lives, pointing up
+  cx.rotate(-Math.PI/2);cx.fillStyle='#e8452f';cx.beginPath();cx.moveTo(20,0);cx.quadraticCurveTo(12,-10,-2,-10);cx.lineTo(-13,-8);cx.lineTo(-15,0);cx.lineTo(-13,6);cx.lineTo(8,6);cx.closePath();cx.fill();
+  cx.strokeStyle='#ffc23d';cx.lineWidth=3;cx.beginPath();cx.moveTo(-13,9);cx.lineTo(10,9);cx.stroke();cx.fillStyle='#bfe8ff';cx.beginPath();cx.ellipse(4,-2.5,5,3.6,0,0,TAU);cx.fill()}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state!=='intro')update(dt);draw(now/1000);requestAnimationFrame(loop)}
+fitSize();hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
