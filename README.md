@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Penguin Push | [`games/penguin-push/`](games/penguin-push/) | Sokoban-style puzzle: a penguin pushes ice blocks onto glowing targets, never pulling. Blocks fill holes and slide on slippery ice. Twenty-six levels, each solved by a search that also sets the par; swipe, arrow keys or tap to walk, undo, restart and a level select. Stars against par. 2D canvas. |
 | Jingle Beats | [`games/jingle-beats/`](games/jingle-beats/) | Four-lane rhythm tapper: tap falling bells in time with a carol synthesized live in WebAudio (melody, bass, pad and drums, no audio files). Perfect and good timing windows, combo multiplier up to x4, a health bar, four songs of rising speed with stars for accuracy. Works muted with a visual clock. 2D canvas. |
 | Peg Fall | [`games/peg-fall/`](games/peg-fall/) | Aim-and-drop peg puzzle: aim with a dotted bounce preview and drop a ball that bounces off round and long pegs; lit pegs clear when the ball leaves. Light every amber target within ten balls, catch the ball in the moving sled for a free one. Fifteen hand-made layouts then generated levels, slow-motion on the last target. 2D canvas. |
 | Gust Glide | [`games/gust-glide/`](games/gust-glide/) | One-tap flyer: tap or press space to flap a snow owl through gaps between icicle columns. Gaps start generous, then move up and down; wind gusts, snowflake coins, parallax background, bronze, silver and gold medals. Endless, best score saved. 2D canvas. |
