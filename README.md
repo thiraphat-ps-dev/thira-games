@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Peg Fall | [`games/peg-fall/`](games/peg-fall/) | Aim-and-drop peg puzzle: aim with a dotted bounce preview and drop a ball that bounces off round and long pegs; lit pegs clear when the ball leaves. Light every amber target within ten balls, catch the ball in the moving sled for a free one. Fifteen hand-made layouts then generated levels, slow-motion on the last target. 2D canvas. |
 | Gust Glide | [`games/gust-glide/`](games/gust-glide/) | One-tap flyer: tap or press space to flap a snow owl through gaps between icicle columns. Gaps start generous, then move up and down; wind gusts, snowflake coins, parallax background, bronze, silver and gold medals. Endless, best score saved. 2D canvas. |
 | Snowball Hoops | [`games/snowball-hoops/`](games/snowball-hoops/) | Flick-to-shoot game: swipe up to throw a snowball in a 3D arc at a hoop with backboard, rim and net. A swish scores 3 and adds time, rim shots score 2, streaks multiply the score up to x4. The hoop starts still, then slides and moves closer and farther. 60-second round, best saved. 2D canvas. |
 | Slice Storm | [`games/slice-storm/`](games/slice-storm/) | Swipe-to-slice arcade: winter treats and ornaments are tossed in arcs and split in two when sliced, with juice and crumb particles and a blade trail. Slices in one swipe build combos, frozen orbs slow time, a lit firework bomb or three drops end the round. Endless, best score saved. 2D canvas. |
