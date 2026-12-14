@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snowman Factory</title>
+<meta name="claude:search" content="Snowman Factory is an idle clicker tycoon from Thira Games, styled after mobile game ads. Tap a big snow pile to roll snowballs, watch a conveyor build snowmen, and sell them for coins. Spend coins on a bigger tap, auto-rollers, a faster conveyor, fancy hats and two extra factory floors, then reset with a Blizzard for a permanent bonus. Earnings continue for up to two hours while you are away. Progress is saved in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cosy and proud, small cheers like "Fresh batch!"
+   IDEA: roll snow by hand at first, then hire a whole winter workforce to do it for you
+   PICTURE: a dusk sky over a big snow pile, a three-storey toy factory with belts, workers and little hatted snowmen
+   COLOUR and TYPE: dusk navy, snow white, warm wood and lamp yellow, teal machines, gold coins; Lilita One + Nunito
+   LAYOUT: slim brand bar, coin pills on top, the scene above, a scrolling upgrade panel below (two columns on wide screens) */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--pan:light-dark(#dbe8f3,#0f1a2b);--red:#e8452f;--gold:#ffc23d;--teal:#2aa79c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:540px;max-width:1040px;margin:0 auto;overflow:hidden;background:#1b2a52;display:grid;grid-template-rows:minmax(0,1fr) 44%;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+.scene{position:relative;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:pointer}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0008;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:var(--gold);font-weight:400}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0008;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.panel{background:var(--pan);color:var(--cink);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:10px 10px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px;align-content:start;border-top:4px solid #0003}
+.stats{grid-column:1/-1;font:700 13px/1.3 Nunito,system-ui;opacity:.85;padding:0 4px}
+.stats.warn b{color:var(--red)}
+.up{--p:0%;position:relative;display:flex;align-items:center;gap:10px;min-height:66px;width:100%;text-align:start;border:3px solid #0002;border-radius:16px;padding:8px 12px;color:var(--cink);cursor:pointer;font:inherit;background:linear-gradient(90deg,#2aa79c33 var(--p),transparent var(--p)),var(--card);transition:transform .08s}
+.up .t{flex:1;display:grid;gap:1px}.up .t b{font:19px/1.1 'Lilita One',system-ui;font-weight:400}.up .t i{font:700 13px/1.25 Nunito,system-ui;font-style:normal;opacity:.78}
+.up .c{flex:none;font:18px/1 'Lilita One',system-ui;padding:9px 12px;border-radius:999px;background:#0002;white-space:nowrap}
+.up.cant{opacity:.72}.up.cant .c{color:#b3392a}
+.up.can{border-color:var(--teal);box-shadow:0 0 0 3px #2aa79c44;opacity:1;animation:glow 1.6s ease-in-out infinite}
+.up.can .c{background:var(--teal);color:#fff}
+.up:active{transform:scale(.97)}
+.up.blz{border-color:#7ab7ef66}.up.blz.can{border-color:#7ab7ef;box-shadow:0 0 0 3px #7ab7ef55}.up.blz.can .c{background:#3c82c8}
+.up[hidden]{display:none}
+.shake{animation:shk .25s}
+@keyframes glow{50%{box-shadow:0 0 0 6px #2aa79c22}}
+@keyframes shk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media(prefers-reduced-motion:reduce){.up.can,.shake{animation:none}}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730a0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance;font-weight:400}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Snowman Factory</span></header>
+<main class="stage" id="stage">
+  <div class="scene" id="scene">
+    <canvas id="cv" aria-label="A snow pile above a three-floor snowman factory. Tap the pile to roll snow."></canvas>
+    <div class="hud">
+      <span class="pill"><b>Coins</b> <span id="hC">0</span></span>
+      <span class="pill"><b id="hR">0</b>/s</span>
+      <span class="sp"></span>
+      <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+    </div>
+  </div>
+  <div class="panel" id="panel" aria-label="Upgrades"><div class="stats" id="stats"></div></div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Snowman Factory</h2>
+    <p>Tap the snow pile to roll snow. Belts turn it into snowmen, snowmen sell for coins. Spend coins to grow the factory.</p>
+    <button class="play" id="go">Start rolling</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2>Welcome back!</h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Collect</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),scene=$('scene'),cx=cv.getContext('2d');
+const KEY='tg-snowmanfactory';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+const rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* ---------- numbers ---------- */
+const UN=['','K','M','B','T','Qa','Qi'];
+function fmt(n){n=Math.floor(n+1e-9);if(n<1000)return''+n;let i=0,v=n;while(v>=999.995&&i<UN.length-1){v/=1000;i++}return(v<10?v.toFixed(2):v<100?v.toFixed(1):v.toFixed(0))+UN[i]}
+const fmtR=n=>n<10?n.toFixed(1):fmt(n);
+/* ---------- economy ---------- */
+const SPM=4,TRAVEL=2.2,FLOOR_COST=[0,0,500,8000],B={tap:[10,1.4],roller:[25,1.17],conv:[60,1.6],hat:[100,2.2]};
+const fresh=()=>({coins:0,snow:0,run:0,taps:0,lv:{tap:0,roller:0,conv:0,hat:0},floors:1,flakes:0,t:Date.now()});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object'){const f=fresh();S=Object.assign(f,s,{lv:Object.assign(f.lv,s.lv||{})});for(const k of['coins','snow','run','taps','floors','flakes','t'])if(!isFinite(S[k]))S[k]=f[k];S.floors=cl(S.floors|0,1,3)}}catch(e){}
+const persist=()=>{S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const cst=k=>Math.ceil(B[k][0]*B[k][1]**S.lv[k]);
+const tapPow=()=>1+S.lv.tap,snowIn=()=>S.lv.roller*2,mult=()=>1+.3*S.flakes;
+const manVal=()=>3*1.5**S.lv.hat*mult(),lineRate=()=>1*1.3**S.lv.conv,convRate=()=>S.floors*lineRate();
+const perSec=()=>Math.min(snowIn()/SPM,convRate())*manVal();
+const pending=()=>Math.floor(Math.sqrt(S.run/1000));
+const lines=Array.from({length:3},()=>({acc:0,items:[],spin:0}));
+let fx=[],flakes=[],pileSq=0,blz=0,started=false,muted=false,pend=null,L={w:400,h:600,ox:0,cw:400,zone:200,rowH:90};
+function earn(e){S.coins+=e;S.run+=e}
+function tick(dt){
+  S.snow+=snowIn()*dt;
+  for(let i=0;i<S.floors;i++){const ln=lines[i],cap=lineRate(),want=Math.min(S.snow/SPM,cap*dt);S.snow-=want*SPM;ln.acc+=want;ln.spin+=want>0?dt*3:0;
+    const batch=Math.max(1,Math.floor(cap/3));while(ln.acc>=batch){ln.acc-=batch;ln.items.push({p:0,n:batch})}
+    for(const it of ln.items)it.p+=dt/TRAVEL;
+    while(ln.items.length&&ln.items[0].p>=1){const it=ln.items.shift(),v=it.n*manVal();earn(v);sold(i,v)}}
+  pileSq=Math.max(0,pileSq-dt*5);blz=Math.max(0,blz-dt)}
+function offline(){const now=Date.now(),raw=(now-S.t)/1000;if(!(raw>=20))return;
+  const sec=Math.min(raw,7200),sn=S.snow+snowIn()*sec,men=Math.min(sn/SPM,convRate()*sec),e=men*manVal();
+  S.snow=Math.max(0,sn-men*SPM);earn(e);S.t=now;
+  if(e>=1){pend={sec,e,cap:raw>7200};if(started)showBack()}}
+function showBack(){if(!pend)return;const m=Math.round(pend.sec/60),t=m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${Math.max(1,m)} min`;
+  $('endTxt').textContent=`Your factory kept working for ${t}${pend.cap?' (the limit is 2 hours)':''} and earned ${fmt(pend.e)} coins.`;$('end').hidden=false;pend=null}
+/* ---------- effects ---------- */
+function puff(x,y,n,c,sp=90){if(RM)n=Math.min(n,2);for(let i=0;i<n&&fx.length<260;i++)fx.push({x,y,vx:rnd(-sp,sp),vy:rnd(-sp*1.3,-10),t:0,d:rnd(.5,.9),s:rnd(3,7),c})}
+function float(x,y,txt,c){if(fx.length<260)fx.push({x,y,vx:0,vy:-34,t:0,d:1,txt,c})}
+function sold(i,v){const x=L.ox+L.cw-34,y=L.zone+i*L.rowH+L.rowH*.5;puff(x,y,6,'#ffc23d',70);float(x,y-14,'+'+fmt(v),'#ffd966');tone(700+rnd(0,80),.09,'triangle',.04,1100)}
+function tap(x,y){audio();S.snow+=tapPow();S.taps++;pileSq=1;puff(x,y,7,'#ffffff');float(x,y-10,'+'+tapPow(),'#ffffff');tone(260+rnd(0,120),.07,'sine',.05,520)}
+cv.addEventListener('pointerdown',e=>{if(!started)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(y<L.zone+8)tap(x,y)});
+addEventListener('keydown',e=>{if(started&&(e.key===' '||e.key==='Enter')&&document.activeElement===document.body){e.preventDefault();tap(L.w/2,L.zone-L.zone*.35)}});
+/* ---------- panel ---------- */
+const panel=$('panel'),defs=[
+ {k:'tap',n:()=>'Bigger Tap',lv:()=>S.lv.tap,d:()=>`Snow per tap: ${tapPow()} → ${tapPow()+1}`,cost:()=>cst('tap'),buy:()=>S.lv.tap++},
+ {k:'roller',n:()=>'Auto-Roller',lv:()=>S.lv.roller,d:()=>`Hire a worker: +2 snow/s (now ${fmtR(snowIn())}/s)`,cost:()=>cst('roller'),buy:()=>S.lv.roller++},
+ {k:'conv',n:()=>'Faster Conveyor',lv:()=>S.lv.conv,d:()=>`Each belt ${lineRate().toFixed(2)} → ${(lineRate()*1.3).toFixed(2)} snowmen/s`,cost:()=>cst('conv'),buy:()=>S.lv.conv++},
+ {k:'hat',n:()=>'Fancy Hats',lv:()=>S.lv.hat,d:()=>`Snowman worth ${fmt(manVal())} → ${fmt(manVal()*1.5)}`,cost:()=>cst('hat'),buy:()=>S.lv.hat++},
+ {k:'floor',n:()=>`Build Floor ${S.floors+1}`,d:()=>`One more belt, ${S.floors+1} lines in all`,cost:()=>FLOOR_COST[S.floors+1],buy:()=>S.floors++,show:()=>S.floors<3&&S.run>=FLOOR_COST[S.floors+1]*.15}];
+for(const d of defs){const b=document.createElement('button');b.className='up cant';b.id='up-'+d.k;b.innerHTML='<span class="t"><b></b><i></i></span><span class="c"></span>';d.el=b;d.q=[b.querySelector('b'),b.querySelector('i'),b.querySelector('.c')];panel.append(b);
+  b.addEventListener('click',()=>{audio();const c=d.cost();if(S.coins>=c){S.coins-=c;d.buy();tone(440,.08,'square',.04,880);tone(660,.12,'triangle',.05,1320,.07);puff(L.w/2,L.zone*.5,10,'#ffd966',120);persist();ui()}else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');tone(150,.12,'square',.04,100)}})}
+const bz=document.createElement('button');bz.className='up blz cant';bz.id='blizzard';bz.innerHTML='<span class="t"><b>Blizzard</b><i></i></span><span class="c"></span>';panel.append(bz);
+let conf=0;bz.addEventListener('click',()=>{audio();const n=pending();if(n<1){bz.classList.remove('shake');void bz.offsetWidth;bz.classList.add('shake');return}
+  if(Date.now()>conf){conf=Date.now()+3500;ui();return}
+  conf=0;S.flakes+=n;S.coins=0;S.snow=0;S.run=0;S.floors=1;S.lv={tap:0,roller:0,conv:0,hat:0};for(const l of lines){l.acc=0;l.items=[]}blz=2.2;
+  tone(200,.8,'sine',.07,900);tone(300,1,'triangle',.05,1400,.1);persist();ui()});
+function ui(){const w=S.coins;
+  $('hC').textContent=fmt(S.coins);$('hR').textContent='+'+fmtR(perSec());
+  for(const d of defs){const c=d.cost(),show=!d.show||d.show();d.el.hidden=!show;if(!show)continue;
+    d.q[0].textContent=d.n()+(d.lv?' · Lv '+d.lv():'');d.q[1].textContent=d.d();d.q[2].textContent=fmt(c);
+    const can=w>=c;d.el.className='up '+(can?'can':'cant');d.el.style.setProperty('--p',Math.min(100,w/c*100)+'%');d.el.setAttribute('aria-label',`${d.n()}, cost ${fmt(c)} coins, ${can?'you can afford it':'not enough coins'}`)}
+  const n=pending(),q=bz.querySelectorAll('i,.c'),armed=Date.now()<conf;
+  q[0].textContent=n>=1?`Reset for +${n} flakes. Value x${mult().toFixed(2)} → x${(1+.3*(S.flakes+n)).toFixed(2)}, kept forever`:`Earn ${fmt(1000)} coins in one run to unlock (${fmt(S.run)} now)`;
+  q[1].textContent=armed?'Sure?':n>=1?'Reset':'Locked';bz.className='up blz '+(n>=1?'can':'cant');bz.style.setProperty('--p',Math.min(100,S.run/10)+'%');
+  const inn=snowIn(),cap=convRate()*SPM,st=$('stats');st.className='stats'+(inn>cap?' warn':'');
+  st.innerHTML=`Snow in <b>${fmtR(inn)}/s</b> · belts take up to <b>${fmtR(cap)}/s</b>${inn>cap?' (belts are the limit)':''} · flakes ${S.flakes} (x${mult().toFixed(2)})`}
+setInterval(ui,200);setInterval(persist,3000);
+addEventListener('visibilitychange',()=>{if(document.hidden)persist();else offline()});addEventListener('pagehide',persist);
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('go').addEventListener('click',()=>{audio();started=true;$('intro').hidden=true;showBack();persist()});
+$('next').addEventListener('click',()=>{$('end').hidden=true;tone(600,.1,'triangle',.05,1000)});
+/* ---------- drawing ---------- */
+const WORK=['#e8452f','#2aa79c','#ffc23d','#8e6be8','#ff8a3d','#3c82c8'];
+function ball(x,y,r,a=1){if(r<=0)return;cx.globalAlpha=a;const g=cx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(1,'#bcd8ee');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fill();cx.globalAlpha=1}
+function man(x,base,sz,p,hat,t){const r1=sz*.2,r2=sz*.15,r3=sz*.11,g1=cl(p/.3,0,1),g2=cl((p-.3)/.25,0,1),g3=cl((p-.55)/.25,0,1),g4=cl((p-.8)/.2,0,1);
+  const y1=base-r1,y2=base-r1*1.7-r2*.7,y3=y2-r2*.8-r3*.6;ball(x,y1,r1*g1);if(g2>0)ball(x,y2,r2*g2);if(g3>0)ball(x,y3,r3*g3);
+  if(g4>0){cx.globalAlpha=g4;cx.fillStyle='#222';cx.beginPath();cx.arc(x-r3*.35,y3-r3*.15,r3*.1,0,6.283);cx.arc(x+r3*.35,y3-r3*.15,r3*.1,0,6.283);cx.fill();
+    cx.fillStyle='#ff8a1f';cx.beginPath();cx.moveTo(x,y3+r3*.05);cx.lineTo(x+r3*.9,y3+r3*.2);cx.lineTo(x,y3+r3*.3);cx.fill();
+    cx.fillStyle='#222';for(let i=0;i<2;i++){cx.beginPath();cx.arc(x,y2-r2*.3+i*r2*.5,r2*.08,0,6.283);cx.fill()}
+    if(hat>=3){cx.fillStyle='#e8452f';cx.fillRect(x-r3*1.05,y3+r3*.62,r3*2.1,r3*.4);cx.fillRect(x+r3*.4,y3+r3*.62,r3*.4,r3*.9)}
+    const hy=y3-r3*.75;
+    if(hat===1){cx.fillStyle='#e8452f';cx.beginPath();cx.arc(x,hy+r3*.2,r3*.95,Math.PI,0);cx.fill();cx.fillStyle='#fff';cx.fillRect(x-r3,hy+r3*.05,r3*2,r3*.3);cx.beginPath();cx.arc(x,hy-r3*.8,r3*.25,0,6.283);cx.fill()}
+    else if(hat>=2&&hat<5){cx.fillStyle='#1d2433';cx.fillRect(x-r3*1.3,hy+r3*.1,r3*2.6,r3*.28);cx.fillRect(x-r3*.8,hy-r3*1.1,r3*1.6,r3*1.25);cx.fillStyle=hat===2?'#e8452f':'#2aa79c';cx.fillRect(x-r3*.8,hy-r3*.1,r3*1.6,r3*.3)}
+    else if(hat>=5){cx.fillStyle='#ffc23d';cx.beginPath();cx.moveTo(x-r3*1,hy+r3*.3);cx.lineTo(x-r3*1,hy-r3*.9);cx.lineTo(x-r3*.5,hy-r3*.3);cx.lineTo(x,hy-r3*1.1);cx.lineTo(x+r3*.5,hy-r3*.3);cx.lineTo(x+r3,hy-r3*.9);cx.lineTo(x+r3,hy+r3*.3);cx.fill();cx.fillStyle='#fff';cx.globalAlpha=g4*(.5+.5*Math.sin(t*5+x));cx.fillRect(x+r3*.6,hy-r3*1.3,2,2);}
+    cx.globalAlpha=1}}
+function worker(x,y,s,i,t){const c=WORK[i%WORK.length],b=RM?0:Math.sin(t*5+i*1.7),roll=x<L.w/2?1:-1;
+  const bx=x+roll*s*.75+(RM?0:Math.sin(t*3+i)*s*.1);ball(bx,y-s*.22,s*.22);
+  cx.fillStyle='#0003';cx.beginPath();cx.ellipse(x,y,s*.4,s*.1,0,0,6.283);cx.fill();
+  cx.fillStyle=c;cx.beginPath();cx.roundRect(x-s*.26,y-s*.8+b*1.5,s*.52,s*.62,s*.2);cx.fill();
+  cx.fillStyle='#ffd9b8';cx.beginPath();cx.arc(x,y-s*.98+b*1.5,s*.22,0,6.283);cx.fill();
+  cx.fillStyle=c;cx.beginPath();cx.arc(x,y-s*1.04+b*1.5,s*.24,Math.PI,0);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(x,y-s*1.3+b*1.5,s*.07,0,6.283);cx.fill()}
+function lock(x,y,s){cx.strokeStyle='#cfd8e6';cx.lineWidth=s*.12;cx.beginPath();cx.arc(x,y-s*.2,s*.22,Math.PI,0);cx.stroke();cx.fillStyle='#cfd8e6';cx.beginPath();cx.roundRect(x-s*.32,y-s*.2,s*.64,s*.5,s*.08);cx.fill();cx.fillStyle='#2b3a55';cx.beginPath();cx.arc(x,y+s*.05,s*.07,0,6.283);cx.fill()}
+function draw(t){const w=scene.clientWidth,h=scene.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  const cw=Math.min(w,760),ox=(w-cw)/2,zone=Math.round(h*.4),rowH=(h-zone)/3;L={w,h,ox,cw,zone,rowH};
+  const dark=isDark(),sky=cx.createLinearGradient(0,0,0,zone);sky.addColorStop(0,dark?'#0a1030':'#1b2a62');sky.addColorStop(1,dark?'#2a3a72':'#6a8fd0');cx.fillStyle=sky;cx.fillRect(0,0,w,h);
+  cx.fillStyle='#fff';for(let i=0;i<24;i++){cx.globalAlpha=.4+.4*Math.sin(t*2+i*3.1);cx.fillRect((i*97.3)%w,(i*53.7)%(zone*.55),2,2)}cx.globalAlpha=1;
+  cx.fillStyle='#4a6aa8';cx.beginPath();cx.moveTo(0,zone-30);for(let x=0;x<=w;x+=20)cx.lineTo(x,zone-40-Math.sin(x*.013+1)*22-Math.sin(x*.031)*8);cx.lineTo(w,zone);cx.lineTo(0,zone);cx.fill();
+  cx.fillStyle='#e9f3fb';cx.fillRect(0,zone-14,w,16);
+  // pile
+  const g=.7+.3*Math.min(1,Math.log10(1+S.snow)/3),ph=Math.max(60,zone-62)*g,pw=Math.min(cw*.52,ph*2.2),px=w/2,base=zone-10,sq=RM?0:pileSq;
+  cx.save();cx.translate(px,base);cx.scale(1+sq*.1,1-sq*.12);cx.translate(-px,-base);
+  const pg=cx.createLinearGradient(0,base-ph,0,base);pg.addColorStop(0,'#fff');pg.addColorStop(1,'#bcd8ee');cx.fillStyle=pg;
+  cx.beginPath();cx.moveTo(px-pw/2,base);cx.bezierCurveTo(px-pw*.36,base-ph*1.3,px+pw*.36,base-ph*1.3,px+pw/2,base);cx.fill();
+  cx.fillStyle='#ffffffcc';cx.beginPath();cx.ellipse(px-pw*.14,base-ph*.78,pw*.09,ph*.07,-.5,0,6.283);cx.fill();
+  cx.fillStyle='#9ec3e2';for(let i=0;i<5;i++){cx.beginPath();cx.arc(px-pw*.3+i*pw*.15,base-ph*(.12+.08*(i%2)),3,0,6.283);cx.fill()}
+  cx.restore();
+  cx.fillStyle='#35557a';cx.font="20px 'Lilita One',system-ui";cx.textAlign='center';cx.fillText(fmt(S.snow)+' snow',px,base-ph*.22);
+  if(S.taps<8){cx.globalAlpha=.6+.4*Math.sin(t*5);cx.fillStyle='#fff';cx.font="24px 'Lilita One',system-ui";cx.fillText('Tap the snow!',px,base-ph*1.08);cx.globalAlpha=1}
+  // workers
+  const ws=Math.min(34,zone*.2),slots=Math.max(0,Math.floor((w/2-pw/2-ws)/(ws*1.25))),show=Math.min(S.lv.roller,slots*2);
+  for(let i=0;i<show;i++){const side=i%2?1:-1,k=i>>1;worker(px+side*(pw/2+ws*.9+k*ws*1.25),zone-6,ws,i,t)}
+  if(S.lv.roller>show){cx.fillStyle='#fff';cx.font="16px 'Lilita One',system-ui";cx.textAlign='left';cx.fillText('x'+S.lv.roller,Math.min(w-48,px+pw/2+ws*.9+(show>>1)*ws*1.25-6),zone-ws*1.5)}
+  // factory
+  cx.fillStyle=dark?'#151f3d':'#26365f';cx.fillRect(0,zone,w,h-zone);cx.fillStyle='#5b3a2e';cx.fillRect(ox,zone,cw,h-zone);
+  cx.fillStyle='#8a5a44';cx.fillRect(ox-4,zone-4,cw+8,8);
+  const bx0=ox+66,bx1=ox+cw-58,hat=S.lv.hat;
+  for(let i=0;i<3;i++){const y0=zone+i*rowH,open=i<S.floors,ln=lines[i];
+    const rg=cx.createLinearGradient(0,y0,0,y0+rowH);rg.addColorStop(0,'#ffe9b8');rg.addColorStop(1,'#f0b774');cx.fillStyle=rg;cx.fillRect(ox+4,y0+(i?3:6),cw-8,rowH-(i?6:9));
+    const by=y0+rowH*.8;
+    // machine
+    cx.fillStyle='#2aa79c';cx.beginPath();cx.roundRect(ox+10,y0+rowH*.28,48,by-y0-rowH*.28,6);cx.fill();cx.fillStyle='#1d7f77';cx.fillRect(ox+10,y0+rowH*.28,48,6);
+    cx.fillStyle='#e9f3fb';cx.beginPath();cx.moveTo(ox+14,y0+rowH*.1);cx.lineTo(ox+54,y0+rowH*.1);cx.lineTo(ox+44,y0+rowH*.28);cx.lineTo(ox+24,y0+rowH*.28);cx.fill();
+    cx.save();cx.translate(ox+34,y0+rowH*.55);cx.rotate(RM?0:ln.spin);cx.fillStyle='#ffd966';for(let k=0;k<6;k++){cx.rotate(1.047);cx.fillRect(-2,-11,4,7)}cx.beginPath();cx.arc(0,0,6,0,6.283);cx.fill();cx.restore();
+    // belt
+    cx.fillStyle='#3b4252';cx.fillRect(bx0-8,by,bx1-bx0+16,9);
+    cx.fillStyle='#596277';const off=RM?0:(t*(bx1-bx0)/TRAVEL)%14;for(let x=bx0-8+off;x<bx1+8;x+=14)cx.fillRect(x,by+3,6,3);
+    // shop
+    cx.fillStyle='#fff7e6';cx.fillRect(ox+cw-52,y0+rowH*.36,40,by-y0-rowH*.36);cx.fillStyle='#e8452f';cx.beginPath();cx.moveTo(ox+cw-58,y0+rowH*.38);cx.lineTo(ox+cw-32,y0+rowH*.14);cx.lineTo(ox+cw-6,y0+rowH*.38);cx.fill();
+    cx.fillStyle='#ffc23d';cx.beginPath();cx.arc(ox+cw-32,y0+rowH*.56,7,0,6.283);cx.fill();cx.fillStyle='#a06a00';cx.font="11px 'Lilita One',system-ui";cx.textAlign='center';cx.fillText('$',ox+cw-32,y0+rowH*.56+4);
+    if(open)for(const it of ln.items){const x=bx0+(bx1-bx0)*it.p;man(x,by,rowH*.62,it.p<.97?cl(it.p*1.15,0,1):1,hat,t);if(it.n>1){cx.fillStyle='#5b3a2e';cx.font="13px 'Lilita One',system-ui";cx.textAlign='center';cx.fillText('x'+it.n,x,by-rowH*.66)}}
+    if(!open){cx.fillStyle='#14203cc4';cx.fillRect(ox+4,y0+(i?3:6),cw-8,rowH-(i?6:9));lock(ox+cw/2-40,y0+rowH*.5,rowH*.5);cx.fillStyle='#e9f3fb';cx.font="20px 'Lilita One',system-ui";cx.textAlign='left';cx.fillText('Floor '+(i+1),ox+cw/2-14,y0+rowH*.5+7)}}
+  // particles, flakes
+  for(const q of fx){q.t+=1/60;q.x+=q.vx/60;q.y+=q.vy/60;if(!q.txt)q.vy+=260/60;cx.globalAlpha=Math.max(0,1-q.t/q.d);
+    if(q.txt){cx.fillStyle=q.c;cx.font="20px 'Lilita One',system-ui";cx.textAlign='center';cx.strokeStyle='#0006';cx.lineWidth=3;cx.strokeText(q.txt,q.x,q.y);cx.fillText(q.txt,q.x,q.y)}else{cx.fillStyle=q.c;cx.beginPath();cx.arc(q.x,q.y,q.s/2,0,6.283);cx.fill()}}
+  fx=fx.filter(q=>q.t<q.d);cx.globalAlpha=1;
+  if(!RM){const sp=blz>0?4:1;cx.fillStyle='#fff';for(const f of flakes){f.y+=f.v*sp/60;f.x+=Math.sin(t+f.p)*.3+(blz>0?2:0);if(f.y>zone){f.y=-4;f.x=Math.random()*w}if(f.x>w)f.x=0;cx.globalAlpha=.7;cx.beginPath();cx.arc(f.x,f.y,f.r*(blz>0?1.3:1),0,6.283);cx.fill()}cx.globalAlpha=1}
+  if(blz>0){cx.fillStyle='#fff';cx.globalAlpha=Math.min(.7,blz*.5);cx.fillRect(0,0,w,h);cx.globalAlpha=1}}
+for(let i=0;i<50;i++)flakes.push({x:Math.random()*600,y:Math.random()*300,v:rnd(15,40),r:rnd(1,2.6),p:Math.random()*6});
+offline();ui();
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;tick(dt);draw(now/1000);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
