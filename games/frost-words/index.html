@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frost Words</title>
+<meta name="claude:search" content="Frost Words is a five-letter word puzzle from Thira Games, styled after mobile game ads. Guess the hidden word in six tries using the on-screen keyboard or your own. Each guess freezes into ice tiles: glowing blue means the right letter in the right place, gold means the right letter in the wrong place, and grey-white frost means the letter is not in the word. Repeated letters are counted correctly. Your streak, wins and guess distribution are saved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet and crisp, short hints like "Not in word list"
+   IDEA: every guess freezes letter by letter, and the ice colour tells you how close you are
+   PICTURE: a night window with falling snow and a soft aurora, tiles that flip into glassy ice
+   COLOUR and TYPE: navy night, glowing blue, gold, grey-white frost; Lilita One + Nunito
+   LAYOUT: slim brand bar, streak and wins on top, a six-row board, the keyboard under it */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#17305c;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0007;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:var(--gold);font-weight:400}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0007;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730a0;padding:16px;z-index:2;overflow:auto}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:24px 22px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 16px;text-wrap:pretty}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+.leg{display:flex;justify-content:center;gap:8px;margin:0 0 16px;font:15px/1 'Lilita One',system-ui}
+.leg i{display:inline-block;width:34px;height:34px;border-radius:8px;font-style:normal;line-height:34px;color:#fff}
+.t-c{background:linear-gradient(#7fd8ff,#1f78ff);box-shadow:0 0 10px #4cc3ff}.t-p{background:linear-gradient(#ffe08a,#f2a516);color:#3b2a00!important}.t-a{background:linear-gradient(#f5f9fc,#b7c4cf);color:#4f6173!important}
+.ans{display:flex;justify-content:center;gap:6px;margin:0 0 12px}
+.ans i{width:42px;height:42px;border-radius:9px;font:normal 26px/42px 'Lilita One',system-ui;text-transform:uppercase;color:#fff;background:linear-gradient(#7fd8ff,#1f78ff);box-shadow:0 0 12px #4cc3ff88}
+.dist{display:grid;gap:4px;margin:0 0 16px;text-align:left;font:14px/1 'Lilita One',system-ui}
+.dr{display:flex;align-items:center;gap:6px}.dr em{width:12px;font-style:normal;opacity:.7}
+.dr span{display:block;min-width:22px;padding:4px 6px;border-radius:5px;background:#9fb4c4;color:#fff;text-align:right}
+.dr .hit{background:#1f78ff}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Frost Words</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="Frost Words board and keyboard. Type a five-letter word, press Enter to freeze it."></canvas>
+  <div class="hud">
+    <span class="pill"><b>Streak</b> <span id="hS">0</span></span>
+    <span class="pill"><b>Wins</b> <span id="hW">0</span></span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+  </div>
+  <div class="sr" id="sr" aria-live="polite"></div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Melt the word</h2>
+    <p>Find the hidden five-letter word in six guesses. Every guess freezes into ice.</p>
+    <div class="leg"><i class="t-c">A</i><i class="t-p">B</i><i class="t-a">C</i></div>
+    <p>Blue: right place. Gold: wrong place. Frost: not in the word.</p>
+    <button class="play" id="go">Play</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <div class="ans" id="endAns"></div>
+    <div class="dist" id="dist"></div>
+    <button class="play" id="next">Next word</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+const KEY='tg-frostwords';let save={streak:0,best:0,wins:0,played:0,dist:[0,0,0,0,0,0],recent:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)save=Object.assign(save,s);if(!Array.isArray(save.dist)||save.dist.length!==6)save.dist=[0,0,0,0,0,0];if(!Array.isArray(save.recent))save.recent=[]}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+/* ---------- words (written for this game) ---------- */
+const ANS='abbey above adult again agree ahead album alert alien allow alter angel anger angle angry apart apron arena argue arise armor array aside atlas audio avoid awake award aware awful badge baker basic basin basis batch beard begin being belly below bench berry birth black blame blast blaze bless blind bloom blown boost booth bound brain brave bread breed brief bring broke broom bunch burst candy canoe carry catch cause cedar chain champ chart cheap check cheek cheer chief child chill chime chunk cider civil clash clean clear cliff cling clock close cloth cloud clown coast couch could count court cover crane crash crawl creek crest crisp crowd crush crust crypt curve cycle dairy dance dealt debut decay delay dense diary disco ditch diver dizzy donor dough dozen drain drape drawn dream dress dried drill drink drown dryly dusty dwarf early easel eaten eight elder elect elite enemy enter entry essay event exact exist extra fable faint fairy faith fault ferry fever fiber fifth first flash float flood floor flute forth frame frank fried fruit gauge ghost giant given glade glory going grace grain grand grant graph grasp grave greed greet grill groan groom group grove grown guest guide haste hasty hatch haven hedge hence hinge hobby honor hotel house hover human icing image imply irony jelly jolly judge jumbo karma kayak knead knife knock known label labor lance later laugh layer lease least leave legal lemon level light lilac limit linen local lodge logic loose lower loyal lucky lunar lying magic major mango march marry marsh media merge metal midst might mimic minor mirth mixed model money mound mount movie muddy naive nasty naval nerve never newly night noisy north notch nurse nylon orbit order organ other otter ought ounce outer owner oxide panic pasta peace pearl phone piano piece pilot pinch pitch pixel pizza plain plaza plead pluck plush polar porch pound power prank price pride probe proof proud prove prowl punch pupil puppy quack queen query quest queue quick quiet quill quilt quirk quota rally ranch ratio ready realm reign renew rider ridge rifle right rigid rinse risky robot round route royal rugby rural safer saint satin sauce scene scent scope scout scrub seize sense serve seven shake shame share shark shave sheep sheer sheet shelf shift shine shiny shirt short shown sixty skate skull slash slate sleep slope small smile snack snail snake solar sound south spark speak speed spell spend spice spike spoon spray squad staff stage stair stamp stand stare state steak steel stern stick stiff still stock stone stood store story straw stuck stuff style sugar sunny surge swamp swear sweat sweet swept swing sword taste teach tempo thank thick thief thing third those threw tidal tight title toast tooth total touch tough toxic trace track train trait trend trick tried trout truck truth tulip tweed twist ultra uncle under unite unity urban usage utter valid value valve verse video vinyl viola visit vital vivid vocal voice waste water weave weigh weird wheat wheel where which whirl white whose widen widow width witch worse worst wound wrist wrong yacht yield yodel youth zesty'.split(' ');
+const ACC=new Set(ANS.concat('abide abort acorn acrid actor acute adapt added adder admit adobe adopt adore affix agent agile aisle alarm alike alley alloy along alpha altar ambit among ample amply amuse angst anime ankle annex aorta apple aptly arbor ardor aspen atoll attic audit avert avian await axiom azure bagel baggy balmy banjo baron basso beach beady beast beech beefy befit belch belie belle belts bento berth beset bevel bigot bilge billy binge biome birch bison bitty blank blend blink block blood blunt board boast bobby bogus boozy borax bossy botch boxer brace brake brash braze break brink briny broad broil brook brown bruin brunt buddy budge buggy build built bulge bulky bully bunny burly butch butte bylaw cabal cable cacao cameo canal caper carat carol carte carve caste caulk cavil cease chafe chalk chant chard charm chasm cheat chess chest chimp china chirp choke chore chose chuck churn chute cinch claim clasp class clerk climb coder colon comet condo copse coupe coyly craft crank crate craze crazy creak crick crook croon cross curio curry curse cynic daily daisy daunt deals debit decal decor decoy decry delta denim depot deter detox deuce devil digit dinky diode dirge disks doing dolly doubt downy drama drank droll drone drool droop dross drove drums duchy dully dunce dusky dying eager eagle eased edict edify eerie elbow elegy elfin elude email embed ember emend emote empty enact endow ensue epoch equip erase erode error ether ethic evade exalt excel exert extol exude faced faked fauna favor feign feint femur fetal fetus feuds fiend filth final finch finer fiord fishy flail flair flake flame flank flask fleck fleet flesh flirt flits floss flour fluff fluid flung flunk flyer focus folly force forge forte forty forum foyer franc fresh friar fries frill frisk frizz frock frost fudge fugue fully funky funny fussy fuzzy gaily gamer gamma gamut gassy gaunt gawky geese ghoul giddy glass glide glint gloat gloss glove gluey gnarl gnome goody goose gouge gourd grate gravy graze great grief grime grimy grist groin grout gruff guess guile guise gully guppy gusty hairy happy hardy harem harsh haunt hazel heart heave heavy hefty helix hello hippo honey hoped horde horse hovel hubby hulky humid humor hunch husky hutch hyena hymns icily ideal idiom idiot idler iliac imbue impel inbox incur index inert infer ingot inlay inner input inter intro irate islet itchy ivory jerky jewel jiffy joule juice jumpy junta juror kappa kebab khaki kitty knack knave kneel knelt knoll laden ladle lanky latch lathe latte leach leaky leapt leash leech leggy lemur leper libel liege liken liner lingo lithe livid llama loath lobby locus lofty loopy lorry lousy lover lucid lumen lumpy lunch lunge lurid lymph macaw macho macro madam madly mafia magma maker mambo mange mangy manic manly maple mason match mauve maxim maybe meant meaty medic melon mercy merit merry micro miner minim minty minus miser mocha modal modem moist molar moldy month moose moral motel motif mower mucky mulch mummy munch mushy music musky musty myrrh nasal natal newer nicer niche niece nosey noted novel nymph oaken octet offal offer often olden older olive omega optic outdo outgo ovary ovate ovine owing ozone paddy pagan paint palsy panel pansy paper parry parse party pasty patch patio patty peach pecan pedal perch peril perky pesky pesto petty photo picky piety piggy pinky pique pixie place plait plank plant pleat plied plier poach poise poker polka poppy poser posit posse pouch pouty prawn preen prick pried prime print prior prism privy prize proxy psalm pudgy puffy pulpy pulse puree purer pushy putty pygmy quail qualm quart quash quasi queer quell quote quoth rabid radar radii raise ramen randy range rarer raspy raven rayon razor reach rearm rebar rebel rebus rebut recur recut reedy refer regal rehab relay relic remit repay repel reply rerun resin retro retry reuse rhyme rigor riper rival rivet roast robin rocky rodeo rogue roost rouge rough rouse rover rower ruddy ruder rumor rupee salad sally salsa salty salve sandy saner sassy satyr saute savor scalp scamp scant scare scarf scary scion scoff scold scoop score scorn scour scrap scree screw sedan seedy sepia serif serum sever sewer shady shaky shale shalt shank shape sharp shawl sheen sheik shell shire shirk shoal shone shook shoot shore shorn shout showy shrub shrug shush shyly sieve sight sigma silky silly singe sixth skier skiff skill skulk slack slang slant slave sleet slept slick slime slimy sloop slosh slush smack smart smash smear smell smith smock smoky smote snaky snare snarl sneer snide sniff snipe snoop snout snowy snuck snuff sober soggy solve sonar sonic sooty sorry spade spank spawn spear spelt spent sperm spicy spiel spiky spill spoil spoke spoof spook spool spore sport spree sprig spunk spurt squat staid stain stake stale stalk stark start stash stead steep steer stein stilt sting stink stint stoic stomp stoop stork storm stove strap strip strut stunt suave suing sulky sully sumac surer surly swash sweep swell swift swill swipe swish swore sworn swung synod syrup tabby tacit tacky taker tally tango tangy taper tapir tarot tasty tatty tawny teddy teeth tense tenth tepee theft these thigh think thorn throw thumb thump thyme tibia tilde timer timid tipsy tired today toddy token tonal tonic topaz torus totem toxin tract trail tramp trawl treat triad trial trice trite truce truly trump trunk truss trust tryst tulle tumor tunic turbo tutor twang tweak twirl twixt tying udder ulcer undue unfed unfit union unset until unwed unzip upper upset urine usher valet vapor vaunt vegan venom venue verge verso vigil vigor villa viper viral vogue vomit vowel wacky wafer wagon waist waltz warty watch weary wedge whelp whiff whiny whoop willy wince winch windy wiser woken woman women woody wooer wordy world worry worth would wrath wreck wrest wring write wrote wrung wryly yearn yeast young yummy zebra zonal'.split(' ')));
+/* c = right place, p = right letter elsewhere, a = absent. Greens are claimed first, then yellows left to right from what is left. */
+function evaluate(g,a){const r=['a','a','a','a','a'],left={};
+  for(let i=0;i<5;i++){if(g[i]===a[i])r[i]='c';else left[a[i]]=(left[a[i]]||0)+1}
+  for(let i=0;i<5;i++)if(r[i]!=='c'&&left[g[i]]>0){r[i]='p';left[g[i]]--}
+  return r.join('')}
+const ROWS=['qwertyuiop','asdfghjkl','#zxcvbnm<'];
+const MAXG=6,ST=RM?0:.26,FL=RM?.01:.5,REV=4*ST+FL;
+let state='intro',ans='',rows=[],cur='',T=0,shakeT=-9,toast={m:'',t:-9},keySt={},pops=[-9,-9,-9,-9,-9],press={k:'',t:-9},fx=[],endAt=0,winT=0,muted=false,L=null;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const flakes=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),v:rnd(14,40),r:rnd(1,2.6),ph:rnd(0,6.28)}));
+function pick(){let w,n=0;do{w=ANS[Math.floor(Math.random()*ANS.length)]}while(save.recent.includes(w)&&++n<30);save.recent.push(w);if(save.recent.length>60)save.recent.shift();return w}
+function hud(){$('hS').textContent=save.streak;$('hW').textContent=save.wins}
+function say(s){$('sr').textContent=s}
+function start(){ans=pick();rows=[];cur='';keySt={};fx=[];endAt=0;shakeT=-9;state='play';persist();$('intro').hidden=true;$('end').hidden=true;hud();say('New word. Six guesses.')}
+const busy=()=>rows.length>0&&T<rows[rows.length-1].t0+REV;
+function bad(m){shakeT=T;toast={m,t:T};tone(170,.18,'square',.05,120);say(m)}
+function submit(){
+  if(cur.length<5)return bad('Need 5 letters');
+  if(!ACC.has(cur))return bad('Not in word list');
+  rows.push({w:cur,st:evaluate(cur,ans),t0:T,fired:0,done:false});cur='';tone(330,.08,'sine',.04,440)}
+function inp(k){
+  if(state!=='play'||busy())return;press={k,t:T};
+  if(k==='ENTER')submit();
+  else if(k==='DEL'){cur=cur.slice(0,-1);tone(250,.05,'sine',.03)}
+  else if(cur.length<5){pops[cur.length]=T;cur+=k;tone(520+cur.length*30,.04,'sine',.035)}}
+function flipFx(row,i,r){const x=L.bx+i*(L.s+L.tg)+L.s/2,y=L.by+r*(L.s+L.tg)+L.s/2,s=row.st[i];
+  tone(s==='c'?700:s==='p'?540:320,.14,'triangle',.05,s==='c'?1000:s==='p'?620:260);
+  if(RM)return;const n=s==='c'?10:s==='p'?5:4,col=s==='c'?['#bff0ff','#4cc3ff','#fff']:s==='p'?['#ffe08a','#fff']:['#ffffff','#dbe6ef'];
+  for(let k=0;k<n;k++){const a=rnd(0,6.28),v=rnd(40,150);fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-30,t:0,d:rnd(.45,.9),c:col[k%col.length],s:rnd(3,6.5)})}}
+function burst(){if(RM)return;for(let k=0;k<70;k++){const a=rnd(0,6.28),v=rnd(80,320);fx.push({x:L.bx+(5*L.s+4*L.tg)/2,y:L.by+(rows.length-.5)*(L.s+L.tg),vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,t:0,d:rnd(.8,1.5),c:['#bff0ff','#4cc3ff','#ffffff','#ffe08a'][k%4],s:rnd(3,7)})}}
+function win(){const n=rows.length;save.played++;save.wins++;save.streak++;save.best=Math.max(save.best,save.streak);save.dist[n-1]++;persist();hud();
+  state='over';winT=T;endAt=T+(RM?.3:1.4);burst();[0,1,2,3].forEach(i=>tone(520*Math.pow(1.26,i),.2,'triangle',.06,0,i*.1));
+  card(true,n)}
+function lose(){save.played++;save.streak=0;persist();hud();state='over';endAt=T+(RM?.3:.9);tone(300,.5,'sine',.06,90);card(false,0)}
+function card(won,n){
+  $('endTitle').textContent=won?['Frozen solid!','Ice cold!','Chilly work!','Nicely done!','Close one!','Just in time!'][n-1]:'Thawed out!';
+  $('endTxt').textContent=won?`Solved in ${n} of 6. Streak: ${save.streak}. Best streak: ${save.best}.`:`The word was below. Streak reset to 0. Best streak: ${save.best}.`;
+  const a=$('endAns');a.textContent='';for(const ch of ans){const i=document.createElement('i');i.textContent=ch;a.appendChild(i)}
+  const d=$('dist');d.textContent='';const mx=Math.max(1,...save.dist);
+  save.dist.forEach((v,i)=>{const r=document.createElement('div'),e=document.createElement('em'),s=document.createElement('span');r.className='dr';e.textContent=i+1;s.textContent=v;s.style.width=(8+v/mx*84)+'%';if(won&&i===n-1)s.className='hit';r.append(e,s);d.appendChild(r)});
+  say(won?`Solved in ${n}.`:`The word was ${ans}.`)}
+function update(dt){T+=dt;
+  for(let r=0;r<rows.length;r++){const row=rows[r];if(row.done)continue;
+    for(let i=0;i<5;i++)if(!(row.fired>>i&1)&&T>=row.t0+i*ST+FL/2){row.fired|=1<<i;if(L)flipFx(row,i,r)}
+    if(T>=row.t0+REV){row.done=true;row.fired=31;
+      for(let i=0;i<5;i++){const c=row.w[i],v=row.st[i]==='c'?3:row.st[i]==='p'?2:1;if((keySt[c]||0)<v)keySt[c]=v}
+      if(row.st==='ccccc')win();else if(rows.length>=MAXG)lose()}}
+  for(const q of fx){q.t+=dt;q.vy+=420*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}fx=fx.filter(q=>q.t<q.d);if(fx.length>240)fx.splice(0,fx.length-240);
+  if(endAt&&T>=endAt){endAt=0;$('end').hidden=false;$('next').focus({preventScroll:true})}}
+/* ---------- input ---------- */
+cv.addEventListener('pointerdown',e=>{audio();if(!L)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  for(const k of L.keys)if(x>=k.x-L.kg/2&&x<=k.x+k.w+L.kg/2&&y>=k.y-L.rg/2&&y<=k.y+k.h+L.rg/2){inp(k.k);break}});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||state!=='play')return;
+  if(e.key==='Enter'){e.preventDefault();inp('ENTER')}else if(e.key==='Backspace'){e.preventDefault();inp('DEL')}else if(/^[a-zA-Z]$/.test(e.key))inp(e.key.toLowerCase())});
+$('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound');$('mute').blur()});
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+/* ---------- layout ---------- */
+function layout(w,h){
+  const kbW=Math.min(w-8,520),kg=w<420?4:6,rg=w<420?7:9,u=(kbW-9*kg)/10,kh=Math.max(44,Math.min(58,u*1.55)),kbH=3*kh+2*rg,kbTop=h-kbH-12,kx=(w-kbW)/2,keys=[];
+  ROWS.forEach((row,ri)=>{const ks=[...row],wide=1.5*u+kg/2;let tot=0;for(const c of ks)tot+=(c==='#'||c==='<')?wide:u;tot+=(ks.length-1)*kg;let x=(w-tot)/2;
+    for(const c of ks){const kw=(c==='#'||c==='<')?wide:u;keys.push({k:c==='#'?'ENTER':c==='<'?'DEL':c,x,y:kbTop+ri*(kh+rg),w:kw,h:kh});x+=kw+kg}});
+  const top=66,reg=kbTop-12-top;let tg=6,s=Math.min(74,(reg-5*tg)/6,(Math.min(w-24,400)-4*tg)/5);s=Math.max(28,s);tg=Math.max(4,Math.round(s*.1));
+  const bw=5*s+4*tg,bh=6*s+5*tg;return{s,tg,bx:(w-bw)/2,by:top+Math.max(0,(reg-bh)/2),keys,kg,rg,kbTop}}
+/* ---------- drawing ---------- */
+const rr=(x,y,w,h,r)=>{cx.beginPath();cx.roundRect(x,y,w,h,r)};
+function tile(x,y,s,ch,face,sy,sc){
+  cx.save();cx.translate(x+s/2,y+s/2);cx.scale(sc,sc*sy);const h=s/2,r=s*.17;
+  if(face===0){rr(-h,-h,s,s,r);cx.fillStyle='rgba(255,255,255,.07)';cx.fill();cx.strokeStyle='rgba(255,255,255,.24)';cx.lineWidth=2;cx.stroke()}
+  else if(face===1){rr(-h,-h,s,s,r);cx.fillStyle='rgba(255,255,255,.18)';cx.fill();cx.strokeStyle='rgba(255,255,255,.8)';cx.lineWidth=2;cx.stroke()}
+  else{const pal={c:['#8fe0ff','#1f78ff'],p:['#ffe591','#f0a010'],a:['#f7fbfe','#b4c2ce']}[face],g=cx.createLinearGradient(0,-h,0,h);g.addColorStop(0,pal[0]);g.addColorStop(1,pal[1]);
+    if(face==='c'){cx.shadowColor='#4cc3ff';cx.shadowBlur=s*(.34+(RM?0:.1*Math.sin(T*3)))}
+    rr(-h,-h,s,s,r);cx.fillStyle=g;cx.fill();cx.shadowBlur=0;
+    cx.save();rr(-h,-h,s,s,r);cx.clip();cx.fillStyle='rgba(255,255,255,.3)';cx.beginPath();cx.moveTo(-h,-h);cx.lineTo(h*.15,-h);cx.lineTo(-h,h*.35);cx.fill();
+    cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(h*.2,h);cx.lineTo(h,h*.2);cx.moveTo(h*.5,h);cx.lineTo(h,h*.5);cx.stroke();cx.restore();
+    rr(-h+1.5,-h+1.5,s-3,s-3,r);cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1.5;cx.stroke()}
+  if(ch){cx.font=`${Math.round(s*.58)}px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=face==='p'?'#3b2a00':face==='a'?'#4f6173':'#fff';cx.fillText(ch.toUpperCase(),0,s*.04)}
+  cx.restore()}
+function key(k,st,prs){
+  const lab=k.k==='ENTER'?'Enter':k.k;cx.save();cx.translate(k.x+k.w/2,k.y+k.h/2);const sc=prs?.92:1;cx.scale(sc,sc);const w=k.w,h=k.h;
+  rr(-w/2,-h/2,w,h,Math.min(9,h*.2));
+  if(st===3){const g=cx.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,'#7fd8ff');g.addColorStop(1,'#1f78ff');cx.fillStyle=g}
+  else if(st===2){const g=cx.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,'#ffe08a');g.addColorStop(1,'#f2a516');cx.fillStyle=g}
+  else if(st===1)cx.fillStyle='rgba(8,16,40,.55)';
+  else{const g=cx.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,prs?'rgba(255,255,255,.5)':'rgba(255,255,255,.34)');g.addColorStop(1,'rgba(255,255,255,.16)');cx.fillStyle=g}
+  cx.fill();if(st<2){cx.strokeStyle='rgba(255,255,255,.3)';cx.lineWidth=1.2;cx.stroke()}
+  cx.fillStyle=st===2?'#3b2a00':st===1?'rgba(255,255,255,.4)':'#fff';cx.textAlign='center';cx.textBaseline='middle';
+  if(k.k==='DEL'){cx.strokeStyle=cx.fillStyle;cx.lineWidth=2.2;cx.lineCap='round';cx.lineJoin='round';const a=Math.min(10,w*.22);cx.beginPath();cx.moveTo(-a,0);cx.lineTo(-a*.35,-a*.7);cx.lineTo(a,-a*.7);cx.lineTo(a,a*.7);cx.lineTo(-a*.35,a*.7);cx.closePath();cx.moveTo(-a*.1,-a*.3);cx.lineTo(a*.55,a*.3);cx.moveTo(a*.55,-a*.3);cx.lineTo(-a*.1,a*.3);cx.stroke()}
+  else{cx.font=k.k==='ENTER'?`800 ${Math.round(Math.min(15,w*.27))}px Nunito,system-ui`:`${Math.round(h*.46)}px 'Lilita One',system-ui`;cx.fillText(lab.length>1?lab:lab.toUpperCase(),0,h*.03)}
+  cx.restore()}
+function draw(){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);L=layout(w,h);const dark=isDark();
+  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#091030':'#1f4a86');g.addColorStop(1,dark?'#1c3066':'#4a86c4');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  // soft aurora ribbons
+  for(let k=0;k<3;k++){const gg=cx.createLinearGradient(0,h*.1,0,h*.5);gg.addColorStop(0,'rgba(120,240,220,0)');gg.addColorStop(.5,k===1?'rgba(150,170,255,.16)':'rgba(110,235,215,.14)');gg.addColorStop(1,'rgba(120,240,220,0)');cx.fillStyle=gg;cx.beginPath();cx.moveTo(0,h*.12);
+    for(let x=0;x<=w;x+=20)cx.lineTo(x,h*(.18+.07*k)+Math.sin(x*.012+k*2+(RM?0:T*.4))*h*.045);for(let x=w;x>=0;x-=20)cx.lineTo(x,h*(.38+.07*k)+Math.sin(x*.01+k+(RM?0:T*.3))*h*.05);cx.fill()}
+  cx.fillStyle='#fff';for(const f of flakes){cx.globalAlpha=.35+f.r*.12;const x=((f.x*w+(RM?0:Math.sin(T*.8+f.ph)*14))+w)%w,y=(f.y*h+(RM?0:T*f.v))%h;cx.beginPath();cx.arc(x,y,f.r,0,6.283);cx.fill()}cx.globalAlpha=1;
+  const {s,tg,bx,by}=L,tw=5*s+4*tg;
+  for(let r=0;r<MAXG;r++){const row=rows[r],act=!row&&r===rows.length&&state==='play';let sx=0;
+    if(act&&!RM){const d=T-shakeT;if(d<.4)sx=Math.sin(d*55)*9*(1-d/.4)}
+    for(let c=0;c<5;c++){let face=0,sy=1,sc=1,yo=0,ch='';const x=bx+c*(s+tg)+sx,y=by+r*(s+tg);
+      if(row){ch=row.w[c];const p=Math.max(0,Math.min(1,(T-row.t0-c*ST)/FL));face=p<.5?1:row.st[c];sy=RM?1:Math.max(.02,Math.abs(Math.cos(p*Math.PI)));
+        if(state==='over'&&row.st==='ccccc'&&r===rows.length-1&&!RM){const d=T-winT-c*.08;if(d>0&&d<.5)yo=-Math.sin(d/.5*Math.PI)*s*.35}}
+      else if(act&&cur[c]){ch=cur[c];face=1;const d=T-pops[c];if(d<.14&&!RM)sc=1+.16*Math.sin(d/.14*Math.PI)}
+      tile(x,y+yo,s,ch,face,sy,sc)}}
+  for(const k of L.keys)key(k,k.k.length===1?(keySt[k.k]||0):0,T-press.t<.12&&press.k===k.k);
+  for(const q of fx){cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=q.c;cx.save();cx.translate(q.x,q.y);cx.rotate(q.t*4);cx.fillRect(-q.s/2,-q.s/2,q.s,q.s);cx.restore()}cx.globalAlpha=1;
+  const ta=T-toast.t;if(ta<1.4){cx.globalAlpha=Math.min(1,(1.4-ta)*3);cx.font="17px 'Lilita One',system-ui";const tw2=cx.measureText(toast.m).width+36;rr((w-tw2)/2,58,tw2,34,17);cx.fillStyle='rgba(10,16,38,.88)';cx.fill();cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(toast.m,w/2,76);cx.globalAlpha=1}}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
+hud();L=layout(stage.clientWidth,stage.clientHeight);requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
