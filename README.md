@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Snow Slide | [`games/snow-slide/`](games/snow-slide/) | Sliding-tile merge puzzle on a 4x4 board: swipe or use arrow keys and WASD, equal tiles merge into the next picture on an eleven-step winter ladder (snowflake to snowman, igloo, castle, aurora and star). Three undos per game, win card with keep-going, score and best saved. 2D canvas. |
 | Bell Echo | [`games/bell-echo/`](games/bell-echo/) | Memory-sequence game: sleigh bells in a ring light up and chime in a pattern that you repeat by tapping or with keys. Each round adds a step and playback speeds up; every bell has its own symbol so it works muted. Classic has four bells, Six Bells unlocks after reaching 8. Best per mode saved. 2D canvas, WebAudio. |
 | Frost Words | [`games/frost-words/`](games/frost-words/) | Five-letter word puzzle: six guesses, letters freeze into ice tiles (blue is the right place, gold the wrong place, frost is absent), on-screen and physical keyboards. 520 answers and a 1500-word guess list written for this game, correct handling of repeated letters, streak and guess distribution saved. 2D canvas. |
 | Flake Blaster | [`games/flake-blaster/`](games/flake-blaster/) | Asteroids-style shooter: a sleigh-ship in a wrapping field blasts giant snowflake crystals that split into smaller ones. Mouse aims, keyboard or one-finger drag steers with auto-fire on touch. Gift power-ups: rapid fire, spread shot, shield. Waves grow, three lives, best saved. 2D canvas. |
