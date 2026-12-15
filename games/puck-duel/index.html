@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Puck Duel</title>
+<meta name="claude:search" content="Puck Duel is an air hockey game from Thira Games, styled after mobile game ads. Drag your mallet on your half of an ice rink, smack the sliding puck past a penguin opponent and into their goal. First to 7 wins the match. Eight stages, eight penguins, each quicker and sharper than the last. Stage progress and best win streak are saved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sporty and cheeky, short shouts like "Goal!" and "Ready"
+   IDEA: air hockey on an ice rink against a ladder of eight penguins, each one a bit sharper
+   PICTURE: a glossy rink seen from above with red and blue lines, a dark puck with a trail, round mallets
+   COLOUR and TYPE: ice white and pale blue on a deep teal arena, red player, cool-coloured penguins; Lilita One + Nunito
+   LAYOUT: slim brand bar, stage and score pills on top, the portrait rink centred below */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#12425a;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0008;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:var(--gold);font-weight:400}
+@media(max-width:420px){.pill{padding:8px 11px;font-size:15px}}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0008;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730a0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.pick{display:flex;justify-content:center;align-items:center;gap:12px;margin:0 0 16px}
+.pick button{width:40px;height:40px;border:0;border-radius:50%;background:var(--bar);color:#fff;font:22px/1 'Lilita One';cursor:pointer}
+.pick button:disabled{opacity:.3;cursor:default}
+.pick span{font:20px/1.1 'Lilita One',system-ui;min-width:150px}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Puck Duel</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="An air hockey rink seen from above. Drag your red mallet on the bottom half to hit the puck into the penguin's goal at the top."></canvas>
+  <div class="hud">
+    <span class="pill"><b>Stage</b> <span id="hS">1</span></span>
+    <span class="pill"><b>You</b> <span id="sMe">0</span> : <span id="sAi">0</span> <b id="aiN">Pip</b></span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Puck Duel</h2>
+    <p>Drag your red mallet on your half of the ice. Hit the puck into the penguin's goal at the top. First to 7 wins. Beat a penguin to unlock the next.</p>
+    <div class="pick"><button id="pPrev" aria-label="Previous stage">‹</button><span id="pName">Stage 1</span><button id="pNext" aria-label="Next stage">›</button></div>
+    <button class="play" id="go">Play</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Next stage</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+const KEY='tg-puckduel';let save={stage:0,streak:0,best:0};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+// world: the rink is 400 x 640, y grows downward; the penguin is at the top, you are at the bottom
+const W=400,H=640,GW=130,PR=15,MR=30,PK=26,WIN=7,VMAX=1400,E=.9,WE=.96;
+const STG=[
+{n:'Pip',s:'Pip',sp:300,re:.30,er:70,atk:230,tr:.55,pr:0,hm:120,c:'#8fd6ff'},
+{n:'Mochi',s:'Mochi',sp:380,re:.24,er:55,atk:280,tr:.65,pr:0,hm:110,c:'#ffb3d1'},
+{n:'Sleet',s:'Sleet',sp:460,re:.19,er:42,atk:340,tr:.75,pr:.25,hm:100,c:'#9be37f'},
+{n:'Biscuit',s:'Biscuit',sp:540,re:.15,er:32,atk:400,tr:.85,pr:.5,hm:95,c:'#ffc86b'},
+{n:'Flurry',s:'Flurry',sp:640,re:.11,er:22,atk:460,tr:.95,pr:.7,hm:90,c:'#b69bff'},
+{n:'Admiral Floe',s:'Floe',sp:740,re:.08,er:14,atk:520,tr:1,pr:.85,hm:85,c:'#5fe0c8'},
+{n:'Blizzard Bea',s:'Bea',sp:850,re:.05,er:8,atk:580,tr:1,pr:.95,hm:80,c:'#ff8a5f'},
+{n:'Emperor Koldo',s:'Koldo',sp:980,re:.03,er:4,atk:650,tr:1,pr:1,hm:75,c:'#ffd84a'}];
+let rest={x:0,y:0},last_=0,state='intro',sel=Math.min(7,save.stage),st=0,score=[0,0],wt=0,muted=false,endT=0,restT=0,shake=0,hintT=0,banner=null,drag=false,keys={l:0,r:0,u:0,d:0};
+const p={x:W/2,y:H/2+120,vx:0,vy:0},me={x:W/2,y:H-90,vx:0,vy:0,tx:W/2,ty:H-90},ai={x:W/2,y:90,vx:0,vy:0,tx:W/2,ty:90,t:0,seen:null,jx:0,aim:0};
+let L={sc:1,ox:0,oy:0},trail=[],fx=[],snow=[],ripple=[];
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const scratches=Array.from({length:46},()=>({x:Math.random()*W,y:Math.random()*H,l:rnd(20,90),a:rnd(-.6,.6)}));
+for(let i=0;i<40;i++)snow.push({x:Math.random(),y:Math.random(),r:rnd(1,2.6),v:rnd(.02,.06),ph:Math.random()*6});
+/* ---------- game flow ---------- */
+function hud(){$('hS').textContent=st+1;$('sMe').textContent=score[0];$('sAi').textContent=score[1];$('aiN').textContent=STG[st].s}
+function placePuck(side){p.x=W/2;p.y=H/2+(side>0?110:-110);p.vx=p.vy=0;trail=[];restT=0}
+function homeAll(){me.x=me.tx=W/2;me.y=me.ty=H-90;ai.x=ai.tx=W/2;ai.y=ai.ty=STG[st].hm;me.vx=me.vy=ai.vx=ai.vy=0}
+function start(){st=sel;score=[0,0];homeAll();placePuck(1);state='serve';wt=1;hintT=save.stage===0&&st===0?5:0;banner={t:'Stage '+(st+1)+': '+STG[st].n,a:1.4};ai.seen=null;ai.t=0;
+  $('intro').hidden=true;$('end').hidden=true;hud()}
+function burst(x,y,n,col,sp){if(RM)n=Math.ceil(n/3);for(let i=0;i<n;i++){const a=Math.random()*6.283,v=rnd(.3,1)*sp;fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,d:rnd(.4,.9),c:Array.isArray(col)?col[i%col.length]:col,s:rnd(3,6)})}}
+function goal(who){// who 0: you scored (puck in the top goal), 1: the penguin scored
+  score[who]++;hud();state='goal';wt=1.3;p.vx=p.vy=0;p.y=who?H+13:-13;last_=who;shake=RM?0:10;burst(p.x,who?H:0,34,who?['#8fd6ff','#fff','#e8452f']:['#ffc23d','#fff','#e8452f','#7fe0d6'],380);
+  banner={t:who?'Oops!':'Goal!',a:1.2};ripple.push({x:p.x,y:who?H:0,t:0});
+  if(who){tone(300,.5,'sawtooth',.05,90)}else{tone(520,.12,'square',.05,780);tone(780,.2,'square',.05,1040,.12);tone(1040,.3,'triangle',.06,1040,.26)}}
+function finish(){state='over';endT=1;const won=score[0]>=WIN,S=STG[st];
+  if(won){save.streak++;save.best=Math.max(save.best,save.streak);save.stage=Math.max(save.stage,Math.min(7,st+1))}else save.streak=0;persist();
+  const last=st===7;
+  $('endTitle').textContent=won?(last?'Champion!':'Stage '+(st+1)+' cleared!'):S.n+' wins';
+  $('endTxt').textContent=(won?(last?'You beat Emperor Koldo and the whole ladder. ':'You beat '+S.n+' '+score[0]+' to '+score[1]+'. Next up: '+STG[st+1].n+'. '):S.n+' won '+score[1]+' to '+score[0]+'. Try again, the penguin is not that scary. ')+'Win streak: '+save.streak+'. Best: '+save.best+'.';
+  $('next').textContent=won?(last?'Play stage 8 again':'Next stage'):'Rematch';sel=won?Math.min(7,st+1):st;
+  if(won){tone(520,.15,'square',.05);tone(660,.15,'square',.05,0,.15);tone(880,.35,'square',.05,0,.3)}else tone(200,.7,'sawtooth',.05,70)}
+/* ---------- physics ---------- */
+function moveMallet(m,tx,ty,sp,h,y0,y1){let dx=tx-m.x,dy=ty-m.y;const d=Math.hypot(dx,dy),mx=sp*h;let nx=tx,ny=ty;if(d>mx){nx=m.x+dx/d*mx;ny=m.y+dy/d*mx}
+  nx=clamp(nx,MR,W-MR);ny=clamp(ny,y0,y1);m.vx=(nx-m.x)/h;m.vy=(ny-m.y)/h;m.x=nx;m.y=ny}
+function hitMallet(m,y0,y1,dir){const R=MR+PR;let dx=p.x-m.x,dy=p.y-m.y,d=Math.hypot(dx,dy);if(d>=R)return;
+  let nx=0,ny=dir;if(d>1e-4){nx=dx/d;ny=dy/d}p.x=m.x+nx*R;p.y=m.y+ny*R;
+  const vn=(p.vx-m.vx)*nx+(p.vy-m.vy)*ny;
+  if(vn<0){const j=-(1+E)*vn;p.vx+=j*nx;p.vy+=j*ny;if(-vn>60){const v=Math.min(1,-vn/900);tone(150+v*300,.09,'triangle',.05+v*.06,90);burst(m.x+nx*MR,m.y+ny*MR,Math.round(3+v*8),'#e6f6ff',90+v*200);shake=Math.max(shake,RM?0:v*5)}}}
+function unpin(m,y0,y1){const R=MR+PR,d=Math.hypot(p.x-m.x,p.y-m.y);if(d<R-.5){const nx=(m.x-p.x)/(d||1),ny=(m.y-p.y)/(d||1);m.x=clamp(p.x+nx*R,MR,W-MR);m.y=clamp(p.y+ny*R,y0,y1)}}
+function walls(){let hit=0;
+  if(p.x<PR){p.x=PR;p.vx=Math.abs(p.vx)*WE;hit=1}if(p.x>W-PR){p.x=W-PR;p.vx=-Math.abs(p.vx)*WE;hit=1}
+  const gap=Math.abs(p.x-W/2)<GW/2;
+  if(p.y<PR&&!gap){p.y=PR;p.vy=Math.abs(p.vy)*WE;hit=1}if(p.y>H-PR&&!gap){p.y=H-PR;p.vy=-Math.abs(p.vy)*WE;hit=1}
+  for(const px of[W/2-GW/2,W/2+GW/2])for(const py of[0,H]){const dx=p.x-px,dy=p.y-py,d=Math.hypot(dx,dy),R=PR+6;if(d<R){const nx=dx/(d||1),ny=dy/(d||1);p.x=px+nx*R;p.y=py+ny*R;const vn=p.vx*nx+p.vy*ny;if(vn<0){p.vx-=(1+WE)*vn*nx;p.vy-=(1+WE)*vn*ny;hit=1}}}
+  if(hit&&Math.hypot(p.vx,p.vy)>120){tone(380+Math.random()*60,.05,'sine',.035,260);burst(p.x,p.y,2,'#e6f6ff',60)}}
+function puckStep(h){p.x+=p.vx*h;p.y+=p.vy*h;
+  hitMallet(me,0,0,-1);hitMallet(ai,0,0,1);walls();unpin(me,H/2+MR,H-MR);unpin(ai,MR,H/2-MR);
+  const sp=Math.hypot(p.vx,p.vy);if(sp>VMAX){p.vx*=VMAX/sp;p.vy*=VMAX/sp}
+  if(!isFinite(p.x+p.y+p.vx+p.vy)){placePuck(1);return}
+  if(p.y<-4)goal(0);else if(p.y>H+4)goal(1)}
+const fold=x=>{const a=PR,b=W-PR,r=b-a;let t=((x-a)%(2*r)+2*r)%(2*r);return a+(t>r?2*r-t:t)};
+function think(dt){const S=STG[st];ai.t-=dt;
+  if(ai.t<=0||!ai.seen){ai.t=S.re;ai.seen={x:p.x,y:p.y,vx:p.vx,vy:p.vy,age:0};ai.jx=rnd(-S.er,S.er);ai.aim=rnd(-1,1)*S.er*.6+(st>=4?(me.x<W/2?1:-1)*38:0)}
+  const s=ai.seen;s.age+=dt;const ex=clamp(s.x+s.vx*s.age,PR,W-PR),ey=s.y+s.vy*s.age,sp=Math.hypot(s.vx,s.vy);let tx,ty,speed=S.sp;
+  if(state!=='play'){tx=W/2;ty=S.hm}
+  else if(ey<H/2+10&&(sp<S.atk||s.vy>0)){
+    let dx=W/2+ai.aim-ex,dy=H-ey,dl=Math.hypot(dx,dy);dx/=dl;dy/=dl;const g=MR+PR+4,rx=ai.x-ex,ry=ai.y-ey,along=rx*dx+ry*dy;
+    if(along<-g*.6&&Math.abs(rx*dy-ry*dx)<MR*.9){tx=ex+dx*45;ty=ey+dy*45;speed*=1.25}else{tx=ex-dx*g;ty=ey-dy*g}}
+  else{let x=W/2+(ex-W/2)*S.tr;if(s.vy<-40&&S.pr){const t=(ey-S.hm)/-s.vy;x=x*(1-S.pr)+fold(ex+s.vx*t)*S.pr}tx=x+ai.jx;ty=S.hm}
+  ai.tx=clamp(tx,MR,W-MR);ai.ty=clamp(ty,MR,H/2-MR);ai.sp=speed}
+function update(dt){
+  if(keys.l||keys.r||keys.u||keys.d){me.tx+=(keys.r-keys.l)*520*dt;me.ty+=(keys.d-keys.u)*520*dt;me.tx=clamp(me.tx,MR,W-MR);me.ty=clamp(me.ty,H/2+MR,H-MR)}
+  if(state==='play'||state==='serve'||state==='goal')think(dt);
+  if(state==='goal'||state==='serve'){wt-=dt;if(wt<=0){if(state==='goal'){if(score[0]>=WIN||score[1]>=WIN){finish()}else{placePuck(last_===0?-1:1);state='serve';wt=.8;banner={t:'Ready',a:.8}}}else{state='play';restT=0}}}
+  const n=Math.ceil(dt/.004),h=dt/n;
+  for(let i=0;i<n;i++){moveMallet(me,me.tx,me.ty,2600,h,H/2+MR,H-MR);moveMallet(ai,ai.tx,ai.ty,ai.sp||300,h,MR,H/2-MR);if(state==='play')puckStep(h)}
+  if(state==='play'){if(Math.hypot(p.x-rest.x,p.y-rest.y)>24){rest.x=p.x;rest.y=p.y;restT=0}else restT+=dt;// stays inside a small spot (resting or jammed in a corner)
+    if(restT>2.5){placePuck(1);p.y=H/2;p.vx=rnd(-120,120);p.vy=(Math.random()<.5?-1:1)*160;restT=0;burst(p.x,p.y,10,'#e6f6ff',120)}
+    trail.push({x:p.x,y:p.y});if(trail.length>9)trail.shift()}else trail.length=0;
+  for(const q of fx){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.96;q.vy*=.96}fx=fx.filter(q=>q.t<q.d);
+  for(const r of ripple)r.t+=dt;ripple=ripple.filter(r=>r.t<.7);
+  if(hintT>0&&state==='play')hintT-=dt;shake*=Math.pow(.01,dt);if(banner){banner.a-=dt;if(banner.a<=0)banner=null}
+  if(state==='over'){endT-=dt;if(endT<=0){state='done';$('end').hidden=false}}}
+/* ---------- input ---------- */
+const toWorld=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left-L.ox)/L.sc,y:(e.clientY-r.top-L.oy)/L.sc}};
+function aimAt(e){const w=toWorld(e);me.tx=clamp(w.x,MR,W-MR);me.ty=clamp(w.y-(e.pointerType==='touch'?36:0),H/2+MR,H-MR)}
+cv.addEventListener('pointerdown',e=>{audio();drag=true;aimAt(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||drag)aimAt(e)});
+cv.addEventListener('pointerup',()=>{drag=false});cv.addEventListener('pointercancel',()=>{drag=false});
+const KM={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',ArrowUp:'u',w:'u',ArrowDown:'d',s:'d'};
+addEventListener('keydown',e=>{const k=KM[e.key];if(k){keys[k]=1;if(e.key.startsWith('Arrow'))e.preventDefault()}});
+addEventListener('keyup',e=>{const k=KM[e.key];if(k)keys[k]=0});
+function pickUI(){const S=STG[sel];$('pName').textContent='Stage '+(sel+1)+': '+S.n;$('pPrev').disabled=sel<=0;$('pNext').disabled=sel>=Math.min(7,save.stage)}
+$('pPrev').addEventListener('click',()=>{sel=Math.max(0,sel-1);pickUI()});$('pNext').addEventListener('click',()=>{sel=Math.min(Math.min(7,save.stage),sel+1);pickUI()});
+$('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',()=>{audio();start()});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+/* ---------- drawing ---------- */
+function mallet(x,y,col,pen){cx.save();cx.translate(x,y);
+  cx.fillStyle='#0004';cx.beginPath();cx.ellipse(4,7,MR,MR*.95,0,0,6.283);cx.fill();
+  let g=cx.createRadialGradient(-9,-11,3,0,0,MR);g.addColorStop(0,'#fff');g.addColorStop(.25,col);g.addColorStop(1,'#0006');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,MR,0,6.283);cx.fill();
+  cx.strokeStyle='#ffffff90';cx.lineWidth=2.5;cx.beginPath();cx.arc(0,0,MR-3.5,0,6.283);cx.stroke();
+  g=cx.createRadialGradient(-6,-8,2,0,0,MR*.62);g.addColorStop(0,pen?'#4a566e':'#ff8a73');g.addColorStop(1,pen?'#1c2232':'#c9301c');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,MR*.6,0,6.283);cx.fill();
+  if(pen){cx.fillStyle='#fff';cx.beginPath();cx.ellipse(0,3,9,10.5,0,0,6.283);cx.fill();cx.fillStyle='#111';cx.beginPath();cx.arc(-4,0,2,0,6.283);cx.arc(4,0,2,0,6.283);cx.fill();cx.fillStyle='#ff9f1c';cx.beginPath();cx.moveTo(-3.5,4);cx.lineTo(3.5,4);cx.lineTo(0,10);cx.fill()}
+  else{cx.strokeStyle='#fff';cx.lineWidth=2.4;cx.lineCap='round';cx.beginPath();for(let i=0;i<3;i++){const a=i*1.047;cx.moveTo(Math.cos(a)*10,Math.sin(a)*10);cx.lineTo(-Math.cos(a)*10,-Math.sin(a)*10)}cx.stroke()}
+  cx.fillStyle='#ffffff70';cx.beginPath();cx.ellipse(-10,-14,8,4,-.6,0,6.283);cx.fill();cx.restore()}
+function puckDraw(x,y){const sp=Math.hypot(p.vx,p.vy);
+  for(let i=0;i<trail.length;i++){cx.globalAlpha=i/trail.length*Math.min(.35,sp/1800);cx.fillStyle='#bfe6ff';cx.beginPath();cx.arc(trail[i].x,trail[i].y,PR*(.5+i/trail.length*.5),0,6.283);cx.fill()}cx.globalAlpha=1;
+  cx.fillStyle='#0004';cx.beginPath();cx.ellipse(x+3,y+5,PR,PR*.92,0,0,6.283);cx.fill();
+  const g=cx.createRadialGradient(x-5,y-6,1,x,y,PR);g.addColorStop(0,'#6a7a99');g.addColorStop(.5,'#232b3d');g.addColorStop(1,'#0c101a');cx.fillStyle=g;cx.beginPath();cx.arc(x,y,PR,0,6.283);cx.fill();
+  cx.strokeStyle=sp>700?'#ffc23d':'#7fe0d6';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,PR-4,0,6.283);cx.stroke();
+  cx.fillStyle='#ffffff80';cx.beginPath();cx.ellipse(x-5,y-7,4.5,2.2,-.6,0,6.283);cx.fill()}
+function rink(){const R=18;
+  let g=cx.createLinearGradient(0,-PK,0,H+PK);g.addColorStop(0,'#2b8aa8');g.addColorStop(.5,'#1d6a89');g.addColorStop(1,'#2b8aa8');cx.fillStyle='#0005';cx.beginPath();cx.roundRect(-10,-PK+8,W+20,H+2*PK,30);cx.fill();
+  cx.fillStyle=g;cx.beginPath();cx.roundRect(-14,-PK,W+28,H+2*PK,30);cx.fill();cx.strokeStyle='#ffffff55';cx.lineWidth=2;cx.stroke();
+  g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#f8fdff');g.addColorStop(.5,'#dff1fb');g.addColorStop(1,'#c3e1f3');cx.fillStyle=g;cx.beginPath();cx.roundRect(0,0,W,H,R);cx.fill();
+  cx.save();cx.clip();cx.strokeStyle='#8fb9d460';cx.lineWidth=1;for(const s of scratches){cx.beginPath();cx.moveTo(s.x,s.y);cx.lineTo(s.x+Math.cos(s.a)*s.l,s.y+Math.sin(s.a)*s.l);cx.stroke()}
+  cx.globalAlpha=.25;cx.strokeStyle='#fff';cx.lineWidth=14;cx.beginPath();cx.moveTo(-20,H*.62);cx.lineTo(W*.7,-10);cx.stroke();cx.globalAlpha=1;
+  cx.lineWidth=4;cx.strokeStyle='#e8452f99';cx.beginPath();cx.moveTo(0,H/2);cx.lineTo(W,H/2);cx.stroke();
+  cx.strokeStyle='#3b8fd199';cx.lineWidth=3;cx.beginPath();cx.arc(W/2,H/2,58,0,6.283);cx.stroke();cx.fillStyle='#3b8fd1aa';cx.beginPath();cx.arc(W/2,H/2,7,0,6.283);cx.fill();
+  cx.beginPath();cx.arc(W/2,0,84,0,3.1416);cx.stroke();cx.beginPath();cx.arc(W/2,H,84,3.1416,6.283);cx.stroke();
+  cx.fillStyle='#e8452f88';for(const[x,y]of[[W*.2,H*.25],[W*.8,H*.25],[W*.2,H*.75],[W*.8,H*.75]]){cx.beginPath();cx.arc(x,y,6,0,6.283);cx.fill()}
+  cx.restore();
+  for(const y of[0,H]){const top=y===0,y0=top?-PK+4:H-6;g=cx.createLinearGradient(0,y0,0,y0+PK+2);g.addColorStop(top?0:1,'#06121c');g.addColorStop(top?1:0,'#1c4258');cx.fillStyle=g;cx.fillRect(W/2-GW/2,y0,GW,PK+2);
+    cx.strokeStyle='#ffffff22';cx.lineWidth=1;for(let i=1;i<9;i++){cx.beginPath();cx.moveTo(W/2-GW/2+i*GW/9,y0);cx.lineTo(W/2-GW/2+i*GW/9,y0+PK+2);cx.stroke()}
+    for(const px of[W/2-GW/2,W/2+GW/2]){const gg=cx.createRadialGradient(px-2,y-2,1,px,y,7);gg.addColorStop(0,'#fff');gg.addColorStop(1,'#e8452f');cx.fillStyle=gg;cx.beginPath();cx.arc(px,y,6.5,0,6.283);cx.fill()}}}
+function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  const TW=W+36,TH=H+2*PK+6,top=64,sc=Math.max(.3,Math.min((w-12)/TW,(h-top-8)/TH));L={sc,ox:(w-W*sc)/2,oy:top+(h-top-6-TH*sc)/2+(PK+3)*sc};
+  cx.setTransform(dpr,0,0,dpr,0,0);const dark=isDark();
+  let g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0a1f2e':'#145a78');g.addColorStop(1,dark?'#0f3447':'#0d3f58');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  g=cx.createRadialGradient(w/2,h/2,40,w/2,h/2,Math.max(w,h)*.7);g.addColorStop(0,'#ffffff18');g.addColorStop(1,'#0000');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  cx.fillStyle='#fff';for(const s of snow){const y=((s.y+(RM?0:t*s.v))%1)*h,x=s.x*w+(RM?0:Math.sin(t+s.ph)*10);cx.globalAlpha=.35;cx.beginPath();cx.arc(x,y,s.r,0,6.283);cx.fill()}cx.globalAlpha=1;
+  cx.save();cx.translate(L.ox+(shake>.3?rnd(-shake,shake):0),L.oy+(shake>.3?rnd(-shake,shake):0));cx.scale(sc,sc);
+  rink();
+  if(state==='intro'||state==='done'||state==='over'){}
+  for(const r of ripple){cx.globalAlpha=.7*(1-r.t/.7);cx.strokeStyle='#ffc23d';cx.lineWidth=4;cx.beginPath();cx.arc(r.x,r.y,10+r.t*200,0,6.283);cx.stroke()}cx.globalAlpha=1;
+  // penguin name plate and the score as big soft numbers on the ice
+  cx.textAlign='center';cx.font="86px 'Lilita One',system-ui";cx.fillStyle='#3b8fd126';cx.fillText(score[1],W*.5,H*.25+30);cx.fillStyle='#e8452f22';cx.fillText(score[0],W*.5,H*.75+30);
+  puckDraw(p.x,p.y);
+  mallet(ai.x,ai.y,STG[st].c,true);mallet(me.x,me.y,'#ff6a52',false);
+  for(const q of fx){cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=q.c;cx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}cx.globalAlpha=1;
+  if(hintT>0&&state==='play'){cx.globalAlpha=Math.min(1,hintT);cx.fillStyle='#1f3346';cx.font="22px 'Lilita One',system-ui";cx.fillText('Drag to move your mallet',W/2,H*.5+100);cx.globalAlpha=1}
+  if(banner&&state!=='intro'){const k=Math.min(1,banner.a*2.2),pop=RM?1:1+Math.max(0,banner.a-.9)*.5;cx.save();cx.translate(W/2,H/2);cx.scale(pop,pop);cx.globalAlpha=k;cx.font="52px 'Lilita One',system-ui";cx.lineWidth=8;cx.lineJoin='round';cx.strokeStyle='#1f3346';cx.strokeText(banner.t,0,16);cx.fillStyle=banner.t==='Oops!'?'#8fd6ff':'#ffc23d';cx.fillText(banner.t,0,16);cx.restore()}
+  cx.restore()}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state!=='intro'&&state!=='done')update(dt);draw(now/1000);requestAnimationFrame(loop)}
+pickUI();hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
