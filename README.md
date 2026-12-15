@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Glacier Drop | [`games/glacier-drop/`](games/glacier-drop/) | Falling-block line-clearing puzzle: seven ice-crystal shapes, 7-bag draw, next preview, hold, ghost piece, wall kicks, lock delay, levels every ten lines. On-screen buttons and board gestures (tap to turn, drag to move, swipe down to drop, swipe up to hold), keyboard on desktop. Best score saved. 2D canvas. |
 | Snow Sweep | [`games/snow-sweep/`](games/snow-sweep/) | Mine-sweeper style logic puzzle: dig snow tiles to reveal how many icicle traps touch them, flag the traps, and clear the field. First dig is always safe, zeros flood open, chording on satisfied numbers, flag toggle, long-press and right-click. Three sizes with best times saved. 2D canvas. |
 | Snow Slide | [`games/snow-slide/`](games/snow-slide/) | Sliding-tile merge puzzle on a 4x4 board: swipe or use arrow keys and WASD, equal tiles merge into the next picture on an eleven-step winter ladder (snowflake to snowman, igloo, castle, aurora and star). Three undos per game, win card with keep-going, score and best saved. 2D canvas. |
 | Bell Echo | [`games/bell-echo/`](games/bell-echo/) | Memory-sequence game: sleigh bells in a ring light up and chime in a pattern that you repeat by tapping or with keys. Each round adds a step and playback speeds up; every bell has its own symbol so it works muted. Classic has four bells, Six Bells unlocks after reaching 8. Best per mode saved. 2D canvas, WebAudio. |
