@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snow Sweep</title>
+<meta name="claude:search" content="Snow Sweep is a logic puzzle from Thira Games, styled after mobile game ads. A snowfield hides buried icicle traps. Tap a tile to dig it and it shows how many traps touch it; zeros open their neighbours. Flag suspect tiles with the Flag button, a long press or a right click, and tap a satisfied number to dig around it. The first dig is always safe. Choose Easy 8 by 8, Medium 10 by 12 or Hard 12 by 16. A timer runs and the best time for each size is saved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm and careful, short hints like "Crack!" and "Field cleared!"
+   IDEA: a snowfield with icicle traps under it, and the numbers tell you where they are
+   PICTURE: fluffy white tiles on a pale winter hillside, sunken blue ground where you dug, red flags, glassy icicles
+   COLOUR and TYPE: sky blue, snow white, ice blue; number colours blue green red purple; Lilita One + Nunito
+   LAYOUT: slim brand bar, time and flags on top, the grid in the middle, Dig/Flag switch and best time below */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d;--ice:light-dark(#e3eef9,#24324f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#9ed3f5;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0007;border-radius:999px;padding:8px 12px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:var(--gold);font-weight:400}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0007;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.bar{position:absolute;left:8px;right:8px;bottom:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:1;pointer-events:none}
+.seg{display:flex;background:#0007;border-radius:999px;padding:4px;gap:4px;pointer-events:auto}
+.seg button{border:0;border-radius:999px;background:transparent;color:#fff;font:19px/1 'Lilita One',system-ui;padding:0 22px;height:48px;min-width:84px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:#3a2a00}
+.seg button[data-m=flag][aria-pressed=true]{background:var(--red);color:#fff}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730a0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:24px 22px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 16px;text-wrap:pretty}
+.sizes{display:grid;gap:8px;margin:0 0 12px}
+.chip{display:flex;justify-content:space-between;align-items:center;gap:8px;border:3px solid transparent;border-radius:16px;background:var(--ice);color:var(--cink);font:19px/1 'Lilita One',system-ui;padding:12px 16px;cursor:pointer;min-height:48px}
+.chip small{font:800 14px/1 Nunito,system-ui;opacity:.7}
+.chip[aria-pressed=true]{border-color:var(--red);background:light-dark(#fff,#2c3d63)}
+.best{font:800 14px/1.2 Nunito,system-ui;margin:0 0 16px;opacity:.8}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+.link{display:block;margin:14px auto 0;border:0;background:none;color:var(--cink);font:800 15px/1 Nunito,system-ui;text-decoration:underline;cursor:pointer;padding:8px}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Snow Sweep</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="A snowfield grid with hidden icicle traps. Tap a tile to dig it, or switch to Flag to mark traps."></canvas>
+  <div class="hud">
+    <span class="pill"><b>Time</b> <span id="hT">0:00</span></span>
+    <span class="pill"><b>Flags</b> <span id="hF">0</span></span>
+    <span class="sp"></span>
+    <span class="btns"><button id="reset" aria-label="New field">&#8635;</button><button id="mute" aria-label="Mute sound">♪</button></span>
+  </div>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Tap mode"><button data-m="dig" aria-pressed="true">Dig</button><button data-m="flag" aria-pressed="false">Flag</button></div>
+    <span class="pill"><b>Best</b> <span id="hB">-</span></span>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Snow Sweep</h2>
+    <p>Icicle traps are buried in the snow. Dig a tile to see how many traps touch it. Flag the traps with the Flag button or a long press.</p>
+    <div class="sizes" id="sizes"></div>
+    <p class="best" id="introBest"></p>
+    <button class="play" id="go">Dig in</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Play again</button>
+    <button class="link" id="menu">Change size</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+const KEY='tg-snowsweep';let save={size:'easy',best:{}};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)save=Object.assign(save,s)}catch(e){}
+if(!save.best||typeof save.best!=='object')save.best={};
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+const SIZES={easy:{c:8,r:8,m:10,name:'Easy'},medium:{c:10,r:12,m:20,name:'Medium'},hard:{c:12,r:16,m:35,name:'Hard'}};
+const NUMC=['','#2f6fe0','#2e9d4f','#e0443a','#7b3fc4','#d9791a','#14a0a0','#2b3550','#7c8798'],NUMD=['','#7db0ff','#6fdc98','#ff857a','#c39cff','#ffb455','#55dede','#e3ebff','#b4bdd0'];
+let state='intro',size=SIZES[save.size]?save.size:'easy',G=null,mode='dig',muted=false,T=0,endT=0,shake=0,fx=[],L={ts:30,ox:0,oy:0},press=null,rng=Math.random;
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const rnd=(a,b)=>a+Math.random()*(b-a);
+/* ---------- rules ---------- */
+function newGame(sz){size=sz;save.size=sz;persist();const S=SIZES[sz],n=S.c*S.r,nb=[];
+  for(let i=0;i<n;i++){const x=i%S.c,y=(i/S.c)|0,a=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X>=0&&X<S.c&&Y>=0&&Y<S.r)a.push(Y*S.c+X)}nb.push(a)}
+  G={c:S.c,r:S.r,m:S.m,n,nb,mine:new Uint8Array(n),num:new Uint8Array(n),st:new Uint8Array(n),ot:new Float32Array(n),rv:new Float32Array(n),
+    placed:false,running:false,over:0,t:0,hit:-1,flags:0,opened:0,rec:false};
+  hud()}
+// st: 0 hidden, 1 dug, 2 flagged. over: 0 playing, 1 won, 2 lost
+function place(safe){const ban=new Set([safe,...G.nb[safe]]),pool=[];for(let i=0;i<G.n;i++)if(!ban.has(i))pool.push(i);
+  for(let k=0;k<G.m;k++){const j=k+Math.floor(rng()*(pool.length-k));[pool[k],pool[j]]=[pool[j],pool[k]];G.mine[pool[k]]=1}
+  for(let i=0;i<G.n;i++)G.num[i]=G.nb[i].reduce((s,j)=>s+G.mine[j],0);G.placed=true}
+function dig(i){if(!G||G.over||G.st[i]!==0)return;
+  if(!G.placed){place(i);G.running=true}
+  if(G.mine[i]){lose(i);return}
+  const q=[i],dist={[i]:0};let head=0,count=0;G.st[i]=1;G.opened++;G.ot[i]=T;puff(i);
+  while(head<q.length){const c=q[head++];if(G.num[c]!==0)continue;
+    for(const j of G.nb[c])if(G.st[j]===0){G.st[j]=1;G.opened++;dist[j]=dist[c]+1;G.ot[j]=T+(RM?0:dist[j]*.045);q.push(j);count++;if(count<40&&!RM)puff(j,2)}}
+  tone(count?520:640,.08,'sine',.05,count?900:760);if(count>3)tone(380,.25,'triangle',.04,1000,.03);
+  if(G.opened===G.n-G.m)win();hud()}
+function flag(i){if(!G||G.over||G.st[i]===1)return;G.st[i]=G.st[i]===2?0:2;G.flags+=G.st[i]===2?1:-1;
+  tone(G.st[i]===2?700:420,.07,'square',.04,G.st[i]===2?900:300);const p=cell(i);for(let k=0;k<5;k++)fx.push({x:p.x,y:p.y-L.ts*.2,vx:rnd(-50,50),vy:rnd(-90,-20),t:0,d:.5,c:G.st[i]===2?'#ff6a55':'#fff',s:3});hud()}
+function chord(i){if(!G||G.over||G.st[i]!==1||!G.num[i])return false;
+  if(G.nb[i].reduce((s,j)=>s+(G.st[j]===2),0)!==G.num[i]){tone(200,.08,'square',.03,150);return false}
+  for(const j of G.nb[i])if(G.st[j]===0)dig(j);return true}
+function lose(i){G.over=2;G.hit=i;G.running=false;state='end';endT=1.15;shake=RM?0:.4;
+  const m=[];for(let k=0;k<G.n;k++)if(G.mine[k])m.push(k);const hc=cell(i);
+  m.sort((a,b)=>Math.hypot(cell(a).x-hc.x,cell(a).y-hc.y)-Math.hypot(cell(b).x-hc.x,cell(b).y-hc.y));
+  m.forEach((k,r)=>{G.rv[k]=T+(RM?0:Math.min(.8,r*.05));const p=cell(k);if(!RM)for(let n=0;n<4;n++)fx.push({x:p.x,y:p.y,vx:rnd(-160,160),vy:rnd(-200,-40),t:-G.rv[k]+T,d:.8,c:n%2?'#bfeaff':'#ff7a4a',s:5,g:600})});
+  tone(160,.5,'sawtooth',.07,40);tone(900,.3,'triangle',.04,200,.05);hud()}
+function win(){G.over=1;G.running=false;state='end';endT=1;
+  for(let k=0;k<G.n;k++)if(G.mine[k]&&G.st[k]!==2){G.st[k]=2;G.flags++}
+  const s=Math.max(1,Math.floor(G.t)),b=save.best[size];G.rec=!b||s<b;if(G.rec)save.best[size]=s;persist();
+  const W=stage.clientWidth,H=stage.clientHeight;if(!RM)for(let k=0;k<90;k++)fx.push({x:rnd(0,W),y:rnd(-20,H*.3),vx:rnd(-90,90),vy:rnd(60,260),t:0,d:rnd(1.2,2.2),c:['#ffc23d','#e8452f','#fff','#7fd3ff','#6fdc98'][k%5],s:rnd(4,8),g:200});
+  [523,659,784,1047].forEach((f,i)=>tone(f,.25,'triangle',.06,0,i*.1));hud()}
+function hud(){if(!G)return;$('hT').textContent=fmt(G.t);$('hF').textContent=G.m-G.flags;const b=save.best[size];$('hB').textContent=b?fmt(b):'-'}
+/* ---------- board geometry ---------- */
+function layout(){const w=stage.clientWidth,h=stage.clientHeight,top=62,bot=76;
+  const ts=Math.max(16,Math.floor(Math.min((w-10)/G.c,(h-top-bot-6)/G.r,64)));L={ts,ox:Math.round((w-ts*G.c)/2),oy:Math.round(top+(h-top-bot-ts*G.r)/2),w,h}}
+function cell(i){return{x:L.ox+(i%G.c+.5)*L.ts,y:L.oy+((i/G.c|0)+.5)*L.ts}}
+function cellAt(e){const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left-L.ox)/L.ts),y=Math.floor((e.clientY-r.top-L.oy)/L.ts);return x>=0&&y>=0&&x<G.c&&y<G.r?y*G.c+x:-1}
+function puff(i,n=6){if(RM)return;const p=cell(i);for(let k=0;k<n;k++)fx.push({x:p.x+rnd(-8,8),y:p.y+rnd(-8,8),vx:rnd(-70,70),vy:rnd(-90,-10),t:0,d:rnd(.35,.7),c:'#fff',s:rnd(3,6),g:120})}
+/* ---------- input ---------- */
+const act=i=>{if(G.st[i]===1){chord(i);return}if(mode==='flag')flag(i);else if(G.st[i]===0)dig(i)};
+cv.addEventListener('pointerdown',e=>{audio();if(state!=='play'||!G||G.over)return;const i=cellAt(e);if(i<0)return;
+  if(e.pointerType==='mouse'&&e.button===2){flag(i);press=null;return}
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  clearTimeout(press&&press.tm);press={i,x:e.clientX,y:e.clientY,long:false,tm:setTimeout(()=>{if(press&&press.i===i){press.long=true;flag(i);navigator.vibrate&&navigator.vibrate(15)}},420)}});
+cv.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>14){clearTimeout(press.tm);press=null}});
+cv.addEventListener('pointerup',e=>{if(!press)return;clearTimeout(press.tm);const p=press;press=null;if(p.long||state!=='play'||G.over)return;if(cellAt(e)===p.i)act(p.i)});
+cv.addEventListener('pointercancel',()=>{if(press)clearTimeout(press.tm);press=null});
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+const setMode=m=>{mode=m;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m))};
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{audio();setMode(b.dataset.m)}));
+addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')setMode(mode==='dig'?'flag':'dig')});
+function begin(sz){audio();newGame(sz||size);fx=[];state='play';$('intro').hidden=true;$('end').hidden=true}
+function showIntro(){state='intro';$('end').hidden=true;$('intro').hidden=false;fillIntro()}
+function fillIntro(){$('sizes').innerHTML='';for(const k in SIZES){const S=SIZES[k],b=document.createElement('button');b.className='chip';b.setAttribute('aria-pressed',k===size);b.dataset.s=k;
+    b.innerHTML=`${S.name}<small>${S.c} x ${S.r} &middot; ${S.m} traps</small>`;b.addEventListener('click',()=>{audio();size=k;save.size=k;persist();fillIntro()});$('sizes').appendChild(b)}
+  const b=save.best[size];$('introBest').textContent=b?`Best ${SIZES[size].name} time: ${fmt(b)}`:`No ${SIZES[size].name} time yet`}
+$('go').addEventListener('click',()=>begin(size));$('next').addEventListener('click',()=>begin(size));$('menu').addEventListener('click',showIntro);
+$('reset').addEventListener('click',()=>{if(state==='play')begin(size)});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+/* ---------- drawing ---------- */
+const flakes=Array.from({length:55},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2,s:.03+Math.random()*.05,p:Math.random()*6}));
+const rr=(x,y,w,h,r)=>{cx.beginPath();cx.roundRect(x,y,w,h,r)};
+function flagShape(x,y,s,t){const w=RM?0:Math.sin(t*5+x)*s*.04;cx.fillStyle='#5a4a3a';cx.fillRect(x-s*.22,y-s*.32,s*.07,s*.64);cx.fillStyle='#ffffff55';cx.fillRect(x-s*.32,y+s*.3,s*.5,s*.07);
+  cx.fillStyle='#5a4a3a';cx.fillRect(x-s*.3,y+s*.3,s*.46,s*.07);
+  const g=cx.createLinearGradient(x,y-s*.32,x,y);g.addColorStop(0,'#ff6a55');g.addColorStop(1,'#d8321f');cx.fillStyle=g;
+  cx.beginPath();cx.moveTo(x-s*.15,y-s*.32);cx.quadraticCurveTo(x+s*.15,y-s*.38+w,x+s*.32,y-s*.2+w);cx.quadraticCurveTo(x+s*.12,y-s*.14-w,x-s*.15,y-s*.04);cx.closePath();cx.fill()}
+function trap(x,y,s,hot){const sp=[[-.26,.2,.24,-.1],[.26,.2,.2,.05],[0,.28,.42,0],[-.1,.26,.3,-.05],[.12,.26,.34,.04]];
+  for(const [dx,by,h,tilt] of sp){const bx=x+dx*s,b=y+by*s,g=cx.createLinearGradient(bx-s*.1,b,bx+s*.1,b-h*s);g.addColorStop(0,hot?'#ff9a6a':'#7fd3ff');g.addColorStop(1,hot?'#fff0d8':'#f2fbff');cx.fillStyle=g;
+    cx.beginPath();cx.moveTo(bx-s*.1,b);cx.lineTo(bx+tilt*s,b-h*s*1.25);cx.lineTo(bx+s*.1,b);cx.closePath();cx.fill();cx.strokeStyle='#2a6a9a99';cx.lineWidth=1;cx.stroke()}}
+function draw(t,dt){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1),dark=isDark();
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0f1a3a':'#7cc0ee');g.addColorStop(1,dark?'#2a3a66':'#e8f6ff');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  cx.fillStyle=dark?'#2f3f6a':'#f4fbff';cx.beginPath();cx.moveTo(0,h*.86);cx.quadraticCurveTo(w*.3,h*.76,w*.6,h*.84);cx.quadraticCurveTo(w*.85,h*.9,w,h*.8);cx.lineTo(w,h);cx.lineTo(0,h);cx.fill();
+  cx.fillStyle=dark?'#3a4c7e':'#fff';cx.beginPath();cx.moveTo(0,h*.93);cx.quadraticCurveTo(w*.5,h*.84,w,h*.94);cx.lineTo(w,h);cx.lineTo(0,h);cx.fill();
+  cx.fillStyle='#fff';cx.globalAlpha=dark?.6:.8;for(const f of flakes){f.y+=RM?0:f.s*dt;if(f.y>1)f.y-=1;cx.beginPath();cx.arc(((f.x+Math.sin(t+f.p)*.02)%1)*w,f.y*h,f.r,0,6.283);cx.fill()}cx.globalAlpha=1;
+  if(!G)return;layout();const ts=L.ts,sx=shake>0?rnd(-5,5)*shake*2:0,sy=shake>0?rnd(-5,5)*shake*2:0;cx.save();cx.translate(sx,sy);
+  const pad=Math.max(6,ts*.2);cx.fillStyle='#0003';rr(L.ox-pad+2,L.oy-pad+5,ts*G.c+pad*2,ts*G.r+pad*2,pad*1.6);cx.fill();
+  cx.fillStyle=dark?'#1c2a4d':'#bcdcf2';rr(L.ox-pad,L.oy-pad,ts*G.c+pad*2,ts*G.r+pad*2,pad*1.6);cx.fill();cx.strokeStyle='#ffffff99';cx.lineWidth=2;cx.stroke();
+  const gap=Math.max(1,ts*.045);
+  for(let i=0;i<G.n;i++){const p=cell(i),x=p.x-ts/2+gap,y=p.y-ts/2+gap,s=ts-gap*2,rad=ts*.2;let st=G.st[i];
+    const age=T-G.ot[i],shown=st===1&&age>=0;
+    if(st===1&&!shown)st=0;
+    const lost=G.over===2,isMine=G.mine[i],reveal=lost&&isMine&&T>=G.rv[i]&&st!==2;
+    if(shown){const k=RM?1:Math.min(1,age/.16),sc=.7+.3*(1-Math.pow(1-k,3));cx.save();cx.translate(p.x,p.y);cx.scale(sc,sc);cx.translate(-p.x,-p.y);
+      cx.fillStyle=dark?'#2a3a60':'#d3e4f3';rr(x,y,s,s,rad);cx.fill();cx.fillStyle=dark?'#1f2d50':'#b8d0e6';rr(x,y,s,s*.18,[rad,rad,0,0]);cx.fill();
+      if(G.num[i]){cx.font=`${Math.round(ts*.66)}px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=ts*.06;cx.strokeStyle=dark?'#0b1430':'#ffffffcc';cx.strokeText(G.num[i],p.x,p.y+ts*.04);cx.fillStyle=(dark?NUMD:NUMC)[G.num[i]];cx.fillText(G.num[i],p.x,p.y+ts*.04)}
+      cx.restore()}
+    else if(reveal){cx.fillStyle=i===G.hit?'#e8452f':dark?'#2a3a60':'#d3e4f3';rr(x,y,s,s,rad);cx.fill();trap(p.x,p.y,ts*.9,i===G.hit)}
+    else{ // snow tile
+      cx.fillStyle=dark?'#7d93bd':'#8fbfe3';rr(x,y+ts*.07,s,s,rad);cx.fill();
+      const sg=cx.createLinearGradient(x,y,x,y+s);sg.addColorStop(0,'#ffffff');sg.addColorStop(1,dark?'#c9d8f2':'#e1effb');cx.fillStyle=sg;rr(x,y,s,s-ts*.02,rad);cx.fill();
+      cx.fillStyle='#ffffffcc';rr(x+s*.14,y+s*.1,s*.4,s*.1,s*.05);cx.fill();
+      if(st===2){flagShape(p.x,p.y,ts*.95,t);if(lost&&!isMine){cx.strokeStyle='#e8452f';cx.lineWidth=Math.max(2,ts*.09);cx.beginPath();cx.moveTo(x+s*.15,y+s*.15);cx.lineTo(x+s*.85,y+s*.85);cx.moveTo(x+s*.85,y+s*.15);cx.lineTo(x+s*.15,y+s*.85);cx.stroke()}}}}
+  cx.restore();
+  for(const q of fx){if(q.t<0)continue;const a=Math.max(0,1-q.t/q.d);cx.globalAlpha=a;cx.fillStyle=q.c;cx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}cx.globalAlpha=1}
+function step(dt){T+=dt;if(G&&G.running){G.t+=dt;const s=Math.floor(G.t);if(s!==G._s){G._s=s;hud()}}
+  for(const q of fx){q.t+=dt;if(q.t>0){q.vy+=(q.g||0)*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}}fx=fx.filter(q=>q.t<q.d);shake=Math.max(0,shake-dt);
+  if(state==='end'&&endT>0){endT-=dt;if(endT<=0)showEnd()}}
+function showEnd(){const S=SIZES[size];
+  if(G.over===1){const s=Math.max(1,Math.floor(G.t));$('endTitle').textContent=G.rec?'New best time!':'Field cleared!';$('endTxt').textContent=`${S.name} cleared in ${fmt(s)}. Best: ${fmt(save.best[size])}.`}
+  else{$('endTitle').textContent='Crack!';$('endTxt').textContent=`You dug up an icicle trap. ${G.opened} of ${G.n-G.m} safe tiles dug in ${fmt(G.t)}.`}
+  $('end').hidden=false;hud()}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;step(dt);draw(T,dt);requestAnimationFrame(loop)}
+newGame(size);fillIntro();hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
