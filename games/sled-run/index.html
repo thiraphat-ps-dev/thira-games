@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sled Run</title>
+<meta name="claude:search" content="Sled Run is a one-touch endless downhill snowboard game from Thira Games, styled after mobile game ads. Ride rolling snowy hills from day through dusk to a starry night with aurora. Hold to tuck for speed and to spin in the air, let go to coast, jump off ramps, land flips cleanly, grab snowflakes, clear gaps and rocks, and outrun the avalanche behind you. Distance and best score are saved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm and quick, short cheers like "Flip!" and "Clean!"
+   IDEA: one finger rides a snowboarder down endless hills, tuck to speed up, spin to score, stay ahead of the avalanche
+   PICTURE: soft rolling snow hills in side view, pine ridges far away, a sky that drifts from day to dusk to aurora night
+   COLOUR and TYPE: snow white and blue shadows, orange jacket, red scarf, sky gradients; Lilita One + Nunito
+   LAYOUT: slim brand bar, score and best on top, a wide side-scrolling stage that fills the screen */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#7fb6ea;user-select:none;-webkit-user-select:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#0007;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:var(--gold);font-weight:400}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0007;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730a0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+@media(max-width:400px){.pill{padding:8px 11px;font-size:16px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Sled Run</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="A snowboarder riding down rolling snowy hills with an avalanche behind. Hold the screen or press space to tuck for speed and spin in the air."></canvas>
+  <div class="hud">
+    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
+    <span class="pill"><b>Best</b> <span id="hB">0</span></span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Outrun the avalanche</h2>
+    <p>Hold the screen (or space) to tuck: you go faster and spin in the air. Let go to coast. Land flat after a jump, grab the flakes, and clear the gaps and rocks.</p>
+    <button class="play" id="go">Ride!</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Ride again</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+const KEY='tg-sledrun';let save={best:0,dist:0};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+// world: x runs right, y runs up, 20 units = 1 metre
+const G=780,CH=900,UM=20,SPIN=11,TOL=.95,TAU=6.2832,VW=700;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ss=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const wrap=a=>{a%=TAU;if(a>TAU/2)a-=TAU;if(a<-TAU/2)a+=TAU;return a};
+let state='intro',R=null,hold=false,ptrs=new Set(),keyH=false,muted=false,endT=0,V={sc:1,w:400,h:700},seed=0;
+let fx=[],pops=[],cam={x:0,y:0},shake=0,AX=0,st={flips:0,flakes:0,bonus:0,best:0},FC=new Map(),got=new Set(),T=0,snow=[],lastHud='';
+/* ---------- terrain: every height is a pure function of x ---------- */
+const base=x=>{const e=ss(x/700);return -x*(.17+.02*Math.sin(x/2100))+e*(34*Math.sin(x/330+seed)+10*Math.sin(x/141+1.3+seed)+3*Math.sin(x/63+.2))};
+function feat(c){let f=FC.get(c);if(f)return f;
+  const r=i=>hash(c*13.37+i*7.1+seed*3.3),d=Math.min(1,c/40),x0=c*CH;
+  f={c,type:'plain',amp:0,len:0,lip:0,w:0,rocks:[],flakes:[]};
+  let ty='plain';if(c===1)ty='ramp';else if(c>=3){const q=r(1);ty=c>=5&&q<.2+.1*d?'gap':q<.7?'ramp':'plain'}
+  f.type=ty;
+  if(ty==='ramp'){f.lip=x0+300+r(2)*200;f.len=130+d*50;f.amp=(c===1?58:52+r(3)*42+d*36);
+    if(c>=3&&r(4)>.45){const n=1+(r(5)>.6&&c>8?1:0);for(let i=0;i<n;i++)f.rocks.push({x:f.lip+24+i*32+r(6)*8,h:rnd(16,22)+d*4,w:13+r(7)*5,hit:0,id:c+'r'+i})}}
+  if(ty==='gap'){f.lip=x0+330+r(2)*180;f.len=150;f.amp=52;f.w=60+r(3)*24+d*36}
+  f.coinY=0;
+  const put=(x,y,i)=>f.flakes.push({x,y,id:c+'f'+i});
+  if(ty==='plain'){const n=4+(r(8)>.5?2:0),sx=x0+250+r(9)*250;for(let i=0;i<n;i++)put(sx+i*42,null,i)}
+  else{const lip=f.lip;for(let i=0;i<6;i++)put(lip+16+i*(ty==='gap'?(f.w+60)/5:36),'a'+Math.sin(Math.PI*i/5),i)}
+  FC.set(c,f);if(FC.size>40)FC.delete(FC.keys().next().value);return f}
+const kick=x=>{const c=Math.floor(x/CH);if(c<1)return 0;const f=feat(c);if(!f.amp)return 0;const u=x-(f.lip-f.len);if(u<=0)return 0;
+  if(x<f.lip)return f.amp*Math.pow(u/f.len,2);
+  if(f.type==='gap')return x<f.lip+f.w?f.amp:0;
+  const v=(x-f.lip)/40;return v>=1?0:f.amp*(1-ss(v))};
+const Hb=x=>base(x)+kick(x);
+const inGap=x=>{const f=feat(Math.floor(x/CH));return f.type==='gap'&&x>=f.lip&&x<f.lip+f.w};
+const Gr=x=>inGap(x)?-1e9:Hb(x);
+const dH=x=>(Hb(x+2)-Hb(x))/2;
+const slopeA=x=>-Math.atan(dH(x));
+const flakeY=(f,k)=>k.y===null?Hb(k.x)+34:base(k.x)+f.amp+30+(+k.y.slice(1))*55;
+/* ---------- run state ---------- */
+function reset(){seed=Math.random()*6;FC.clear();got=new Set();fx=[];pops=[];st={flips:0,flakes:0,bonus:0,best:0};
+  const x=60;R={x,y:Hb(x),vx:0,vy:0,s:220,gr:true,th:Math.atan(dH(x)),a:slopeA(x),av:0,crash:0,inv:0,acc:0,air:0,tk:0,tkOn:false};AX=-380;cam.x=x-VW*.28;cam.y=R.y+250;shake=0;endT=0;
+  if(!snow.length)snow=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),z:.4+Math.random()*.8}))}
+const dist=()=>Math.max(0,(R.x-60)/UM),score=()=>Math.floor(dist())+st.bonus;
+function hud(){const s=score(),b=Math.max(save.best,s),k=s+'|'+b;if(k===lastHud)return;lastHud=k;$('hS').textContent=s;$('hB').textContent=b}
+function pop(t,c,x,y){pops.push({t,c,x:x??R.x,y:y??R.y+50,a:0})}
+function burst(x,y,n,c,sp=140,g=500,sz=4){if(RM)n=Math.ceil(n/3);for(let i=0;i<n;i++){const a=Math.random()*TAU,v=rnd(.3,1)*sp;fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v+sp*.3,t:0,d:rnd(.4,.9),c,s:sz*rnd(.6,1.3),g})}}
+function crash(why){const r=R;if(r.crash>0)return;r.crash=1.1;r.why=why;r.s*=.42;r.av=(Math.random()<.5?-1:1)*9;r.inv=0;st.combo=0;shake=RM?0:10;
+  burst(r.x,r.y+10,22,'#fff',220);burst(r.x,r.y+10,8,'#9cc7ee',160);pop(why==='rock'?'Bonk!':'Ouch!','#ff8d6b');tone(220,.35,'sawtooth',.06,50);tone(90,.3,'square',.06,40,.05)}
+function die(kind){if(state!=='play')return;state='over';endT=.9;const s=score(),rec=s>save.best;save.best=Math.max(save.best,s);save.dist=Math.max(save.dist||0,Math.floor(dist()));persist();hud();
+  $('endTitle').textContent=rec&&s>0?'New best!':kind==='gap'?'Gap!':'Buried!';
+  $('endTxt').textContent=`${Math.floor(dist())} m, ${st.flips} flip${st.flips===1?'':'s'}, ${st.flakes} flakes. Score ${s}. Best ${save.best}.`;
+  tone(420,.7,'sine',.07,70);if(kind==='gap'){burst(R.x,R.y,12,'#fff',150)}else shake=RM?0:14}
+const avSpeed=()=>185+Math.min(150,dist()*.06);
+function step(dt){const r=R,tuck=hold&&r.crash<=0;
+  r.tk+=((tuck?1:0)-r.tk)*Math.min(1,dt*14);
+  if(tuck&&!r.tkOn)tone(380,.08,'sine',.02,520);r.tkOn=tuck;
+  if(r.crash>0){r.crash-=dt;if(r.crash<=0){r.inv=1.5;r.av=0;r.a=slopeA(r.x);r.s=Math.max(r.s,150)}}
+  if(r.inv>0)r.inv-=dt;
+  if(r.gr){
+    const th0=Math.atan(dH(r.x));// momentum: heading follows a rising slope at once but only slowly follows a falling one, so lips launch
+    r.th=th0>r.th||r.crash>0?th0:r.th+(th0-r.th)*Math.min(1,dt*5);const th=r.th,cs=Math.cos(th),sn=Math.sin(th);
+    const dk=(kick(r.x+2)-kick(r.x))/2,gs=Math.sin(Math.atan(dH(r.x)-dk*.8));// ramps are slick: they cost less speed to climb
+    let s=r.s-G*(tuck?1.3:1)*gs*dt;
+    s-=((tuck?.00062:.0011)*s*s+(r.crash>0?110:tuck?10:24))*dt;
+    s=r.crash>0?Math.max(s,0):Math.max(s,90);s=Math.min(s,720);r.s=s;
+    const vx=s*cs,vy=s*sn,nx=r.x+vx*dt,gy=Gr(nx),by=r.y+vy*dt-.5*G*dt*dt;
+    if(gy<by-.4){r.gr=false;r.vx=vx;r.vy=vy-G*dt;r.x=nx;r.y=by;r.acc=0;r.air=0;if(r.crash<=0&&!RM)burst(r.x,r.y,4,'#fff',70)}
+    else{r.x=nx;r.y=gy;
+      if(r.crash>0){r.a+=r.av*dt;r.av*=Math.pow(.3,dt)}else{const tg=slopeA(r.x);r.a+=wrap(tg-r.a)*Math.min(1,dt*16)}
+      if(r.crash<=0&&s>240&&Math.random()<dt*(tuck?40:20))fx.push({x:r.x-6,y:r.y+2,vx:-s*.25+rnd(-20,20),vy:rnd(30,90),t:0,d:rnd(.3,.6),c:'#fff',s:rnd(2,4),g:300})}
+  }else{
+    const tk=tuck;r.vy-=G*(tk?1.35:1)*dt;r.x+=r.vx*dt;r.y+=r.vy*dt;r.air+=dt;
+    if(r.crash>0){r.a+=r.av*dt}
+    else{const sa=slopeA(r.x);
+      if(tk){r.av+=(SPIN-r.av)*Math.min(1,dt*12)}else r.av*=Math.pow(.004,dt);
+      r.acc+=Math.max(0,r.av)*dt;r.a+=r.av*dt;
+      if(!tk){const tg=sa+TAU*Math.round((r.a-sa)/TAU);r.a+=(tg-r.a)*Math.min(1,dt*(Math.abs(r.av)<2?7:2.5))}}
+    const gy=Gr(r.x);
+    if(inGap(r.x)&&r.y<Hb(r.x)-45){die('gap');return}
+    if(r.y<Hb(r.x)-320){die('gap');return}
+    if(gy>-1e8&&r.y<=gy&&r.vy<=0)land(gy)}
+  // rocks and flakes near the rider
+  const c0=Math.floor(r.x/CH);
+  for(let c=c0-1;c<=c0+1;c++){if(c<1)continue;const f=feat(c);
+    for(const k of f.rocks){if(k.hit)continue;if(r.crash<=0&&r.inv<=0&&Math.abs(r.x-k.x)<k.w*.8+7&&r.y<Hb(k.x)+k.h*.9){k.hit=1;burst(k.x,Hb(k.x)+k.h*.5,14,'#8d99a6',200);crash('rock')}}
+    for(const k of f.flakes){if(got.has(k.id))continue;if(k.fy===undefined)k.fy=flakeY(f,k);if(Math.abs(r.x-k.x)<30&&Math.abs(r.y+16-k.fy)<32){got.add(k.id);st.flakes++;st.bonus+=5;burst(k.x,k.fy,7,'#bfe9ff',110,0,3);tone(900+Math.min(6,st.flakes%8)*70,.12,'triangle',.05,1500)}}}
+  // avalanche
+  AX+=avSpeed()*dt;if(AX<r.x-950)AX=r.x-950;
+  if(AX>=r.x-16){die('buried');return}
+  // camera
+  const vh=V.h/V.sc;cam.x+=(r.x-VW*.28-cam.x)*Math.min(1,dt*9);
+  const ty=r.y+vh*.5;cam.y+=(ty-cam.y)*Math.min(1,dt*4);cam.y=Math.max(r.y+vh*.28,Math.min(r.y+vh*.72,cam.y));
+  for(const q of fx){q.t+=dt;q.vy-=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}
+  hud()}
+function land(gy){const r=R;r.y=gy;const th=Math.atan(dH(r.x)),sa=-th,d=wrap(r.a-sa);
+  const along=r.vx*Math.cos(th)+r.vy*Math.sin(th);
+  r.th=th;if(r.crash>0){r.gr=true;r.s=Math.max(r.s,along*.5);return}
+  const flips=Math.floor((r.acc+1.2)/TAU);
+  if(Math.abs(d)<TOL){r.gr=true;r.s=Math.max(60,along);r.a=sa+d;burst(r.x,r.y,10,'#fff',120);tone(160,.1,'sine',.07,70);
+    if(flips>0){st.flips+=flips;const b=flips*100+(flips-1)*60;st.bonus+=b;r.s=Math.min(720,r.s+30*flips);pop((flips>1?flips+'x Flip! +':'Flip! +')+b,'#ffd23d');tone(600,.12,'triangle',.06,1000);tone(900,.2,'triangle',.06,1500,.1)}
+    else if(r.air>.5&&Math.abs(d)<.25){st.bonus+=10;pop('Clean +10','#bfe9ff')}}
+  else{r.gr=true;r.s=Math.max(30,along);crash('land')}}
+/* ---------- input ---------- */
+const setHold=()=>{hold=keyH||ptrs.size>0};
+cv.addEventListener('pointerdown',e=>{audio();ptrs.add(e.pointerId);setHold();try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+const rel=e=>{ptrs.delete(e.pointerId);setHold()};
+cv.addEventListener('pointerup',rel);cv.addEventListener('pointercancel',rel);cv.addEventListener('lostpointercapture',rel);
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='ArrowRight'){if(state==='play')e.preventDefault();keyH=true;setHold()}});
+addEventListener('keyup',e=>{if(e.key===' '||e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='ArrowRight'){keyH=false;setHold()}});
+addEventListener('blur',()=>{keyH=false;ptrs.clear();setHold()});
+const begin=()=>{reset();state='play';$('intro').hidden=true;$('end').hidden=true;lastHud='';hud()};
+$('go').addEventListener('click',()=>{audio();begin()});$('next').addEventListener('click',()=>{audio();begin()});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+/* ---------- drawing ---------- */
+const KS=[[0,[111,182,240],[220,240,255],0],[.28,[111,182,240],[220,240,255],0],[.45,[110,84,168],[255,170,110],.3],[.58,[22,28,76],[74,60,130],.8],[.68,[10,16,48],[34,48,104],1],[.84,[12,18,52],[50,60,120],.9],[.93,[150,110,170],[255,190,150],.3],[1,[111,182,240],[220,240,255],0]];
+const mixc=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),rgb=a=>`rgb(${a.map(Math.round).join()})`;
+function pal(ph){let i=1;while(i<KS.length-1&&ph>KS[i][0])i++;const a=KS[i-1],b=KS[i],k=ss((ph-a[0])/(b[0]-a[0]));
+  let n=a[3]+(b[3]-a[3])*k;const dk=isDark()?.4:0,top=mixc(a[1],b[1],k),bot=mixc(a[2],b[2],k);
+  const t2=mixc(top,[8,12,40],dk),b2=mixc(bot,[30,42,90],dk);n=Math.max(n,dk);return{top:t2,bot:b2,n,ph}}
+const phase=()=>R?((dist()/1200)%1+1)%1:.05;
+function ridge(P,par,yb,amp,col,sc,w,h,sd){cx.fillStyle=col;cx.beginPath();cx.moveTo(0,h);const o=cam.x*par;
+  for(let x=0;x<=w+12;x+=12){const wx=x/sc+o;const y=yb+Math.sin(wx/260+sd)*amp+Math.sin(wx/97+sd*2)*amp*.35+Math.sin(wx/610+sd)*amp*.8;cx.lineTo(x,y)}cx.lineTo(w,h);cx.fill()}
+function trees(par,sc,w,col,sd,yb,amp,H){const o=cam.x*par;cx.fillStyle=col;const sp=62;
+  for(let i=Math.floor(o/sp);i<=(o+w/sc)/sp+1;i++){const hh=hash(i*3.1+sd);if(hh<.35)continue;const wx=i*sp+hh*30,x=(wx-o)*sc,y=yb+Math.sin(wx/260+sd)*amp+Math.sin(wx/97+sd*2)*amp*.35+Math.sin(wx/610+sd)*amp*.8,s=(16+hh*14)*sc*1.5;
+    cx.beginPath();cx.moveTo(x,y-s*2.4);cx.lineTo(x+s*.7,y-s*.9);cx.lineTo(x+s*.4,y-s*.9);cx.lineTo(x+s*.9,y+2);cx.lineTo(x-s*.9,y+2);cx.lineTo(x-s*.4,y-s*.9);cx.lineTo(x-s*.7,y-s*.9);cx.fill()}}
+function rider(x,y,sc,r){cx.save();cx.translate(x,y);cx.scale(sc,sc);const pv=r.gr&&r.crash<=0?0:-16;cx.translate(0,pv);cx.rotate(r.a);cx.translate(0,-pv);
+  const tk=RM?(r.tkOn?1:0):r.tk,lean=tk*5,dy=tk*9;cx.lineCap='round';cx.lineJoin='round';
+  // scarf
+  const sp=Math.min(1,(r.gr?r.s:Math.hypot(r.vx,r.vy))/500);cx.strokeStyle='#e8452f';cx.lineWidth=5;cx.beginPath();const nx=3+lean,ny=-33+dy;cx.moveTo(nx,ny);
+  for(let i=1;i<=5;i++)cx.lineTo(nx-i*(5+sp*5),ny+i*1.5*(1-sp)+Math.sin(T*14-i*1.2)*(1+i*.7)*(.4+sp));cx.stroke();
+  // board
+  cx.fillStyle='#1d6f7a';cx.beginPath();cx.roundRect(-27,-6,50,6,3);cx.fill();cx.beginPath();cx.moveTo(20,-6);cx.quadraticCurveTo(34,-6,36,-13);cx.quadraticCurveTo(30,-1,20,0);cx.fill();
+  cx.fillStyle='#ffd23d';cx.fillRect(-8,-6,8,2);
+  // legs
+  cx.strokeStyle='#243b64';cx.lineWidth=6;cx.beginPath();cx.moveTo(-8,-6);cx.lineTo(-2+lean*.5,-15+dy*.4);cx.lineTo(1+lean,-20+dy);cx.moveTo(8,-6);cx.lineTo(7+lean*.6,-15+dy*.4);cx.lineTo(3+lean,-20+dy);cx.stroke();
+  // torso
+  cx.strokeStyle='#ff7a2f';cx.lineWidth=11;cx.beginPath();cx.moveTo(2+lean*.5,-20+dy);cx.lineTo(4+lean,-31+dy);cx.stroke();
+  cx.strokeStyle='#ff7a2f';cx.lineWidth=4;cx.beginPath();cx.moveTo(4+lean,-30+dy);cx.lineTo(13+lean*.6,-22+dy*.6);cx.stroke();
+  // head and beanie
+  const hx=6+lean,hy=-41+dy;cx.fillStyle='#ffd9b8';cx.beginPath();cx.arc(hx,hy,7,0,TAU);cx.fill();
+  cx.fillStyle='#e8452f';cx.beginPath();cx.arc(hx-1,hy-1,7.6,Math.PI*1.02,TAU*1.02);cx.fill();cx.fillRect(hx-8.4,hy-2,16.6,4);
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(hx-7,hy-7,3.4,0,TAU);cx.fill();
+  cx.fillStyle='#1d2a3a';cx.beginPath();cx.arc(hx+3.5,hy+1,1.4,0,TAU);cx.fill();cx.fillStyle='#14486b';cx.beginPath();cx.roundRect(hx+1,hy-3,8,5.5,2);cx.fill();cx.fillStyle='#aee3ff';cx.fillRect(hx+3,hy-2,4,2);
+  cx.restore()}
+function draw(){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  const sc=Math.min(w/VW,h/480);V={sc,w,h};cx.setTransform(dpr,0,0,dpr,0,0);
+  const p=pal(phase()),n=p.n,vw=w/sc,vh=h/sc;
+  const sx=shake>0?rnd(-shake,shake):0,sy=shake>0?rnd(-shake,shake):0;
+  const X=x=>(x-cam.x)*sc+sx,Y=y=>(cam.y-y)*sc+sy;
+  const g=cx.createLinearGradient(0,0,0,h*.8);g.addColorStop(0,rgb(p.top));g.addColorStop(1,rgb(p.bot));cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  // stars
+  if(n>.25){cx.fillStyle='#fff';for(let i=0;i<60;i++){const a=hash(i*5.3),b=hash(i*9.7);cx.globalAlpha=Math.min(1,(n-.25)*1.6)*(.4+.6*Math.sin(T*1.5+i));cx.beginPath();cx.arc(a*w,b*h*.5,.7+hash(i)*1.2,0,TAU);cx.fill()}cx.globalAlpha=1}
+  // sun and moon
+  {const ph=p.ph,sy2=ph<.28?.16:ph<.55?.16+.5*(ph-.28)/.27:ph<.85?.85:.85-.69*((ph-.85)/.15);
+   if(sy2<.8){const gx=w*.76,gy=h*sy2,gr=cx.createRadialGradient(gx,gy,4,gx,gy,70*sc+30);gr.addColorStop(0,'#fff6c8cc');gr.addColorStop(1,'#fff6c800');cx.fillStyle=gr;cx.fillRect(gx-200,gy-200,400,400);cx.fillStyle='#fff3b0';cx.beginPath();cx.arc(gx,gy,22+8*sc,0,TAU);cx.fill()}
+   if(n>.4){cx.globalAlpha=Math.min(1,(n-.4)*2);const mx=w*.2,my=h*.14;cx.save();cx.beginPath();cx.arc(mx,my,16+6*sc,0,TAU);cx.clip();cx.fillStyle='#f4f1e0';cx.beginPath();cx.rect(mx-40,my-40,80,80);cx.arc(mx+9,my-5,14+5*sc,0,TAU);cx.fill('evenodd');cx.restore();cx.globalAlpha=1}}
+  // aurora
+  if(n>.7){const a=Math.min(1,(n-.7)*3.3);cx.save();cx.globalCompositeOperation='lighter';const cols=[['#3dffb0','#1b8fff'],['#9d6bff','#2cd6ff'],['#52ffa8','#7a5cff']];
+    for(let i=0;i<3;i++){const y0=h*(.12+.07*i),amp=h*.05,th=70+30*i;const gr=cx.createLinearGradient(0,y0-amp,0,y0+th+amp);gr.addColorStop(0,'#0000');gr.addColorStop(.35,cols[i][0]);gr.addColorStop(1,'#0000');
+      cx.globalAlpha=a*.3;cx.fillStyle=gr;cx.beginPath();const tt=RM?0:T;for(let x=0;x<=w+20;x+=20)cx.lineTo(x,y0+Math.sin(x*.008+tt*.35+i*2)*amp+Math.sin(x*.021-tt*.5)*amp*.3);
+      for(let x=w+20;x>=0;x-=20)cx.lineTo(x,y0+th+Math.sin(x*.006+tt*.3+i)*amp*1.2);cx.fill()}cx.restore();cx.globalAlpha=1}
+  // far ridges and pines
+  const fb=mixc(p.bot,[255,255,255],.35),f1=rgb(mixc(fb,p.top,.35)),f2=rgb(mixc(fb,[60,90,140],.35+n*.25)),f3=rgb(mixc(mixc(fb,[90,125,175],.4),[10,18,50],n*.7));
+  const horiz=Math.max(h*.3,Math.min(h*.82,h*.6+(cam.y-R.y-vh*.5)*sc*.2));
+  ridge(p,.06,horiz-60*sc,34*sc,f1,sc,w,h,1.3);ridge(p,.14,horiz-6*sc,26*sc,f2,sc,w,h,4.1);
+  trees(.14,sc,w,f3,4.1,horiz-6*sc,26*sc);
+  ridge(p,.24,horiz+36*sc,22*sc,f3,sc,w,h,2.2);
+  // ambient snow
+  cx.fillStyle='#fff';cx.globalAlpha=.7;if(!RM)for(const q of snow){const x=((q.x*w-T*18*q.z-cam.x*.08*q.z)%w+w)%w,y=((q.y*h+T*(24+30*q.z))%h);cx.beginPath();cx.arc(x,y,1+q.z,0,TAU);cx.fill()}cx.globalAlpha=1;
+  // terrain segments
+  const x0=cam.x-30,x1=cam.x+vw+30,stp=10;let segs=[],cur=[],ing=null;const bot=h+40;
+  for(let x=Math.floor(x0/stp)*stp;x<=x1;x+=stp){const f=feat(Math.floor(x/CH)),gp=f.type==='gap'&&x>=f.lip&&x<f.lip+f.w;
+    if(gp){if(ing!==f){cur.push([f.lip,Hb(f.lip-.01)]);segs.push(cur);cur=[];ing=f;
+        const gx=X(f.lip),gw=f.w*sc,gg=cx.createLinearGradient(0,Y(Hb(f.lip)),0,bot);gg.addColorStop(0,rgb(mixc(p.bot,[20,30,70],.7)));gg.addColorStop(1,'#050a1e');cx.fillStyle=gg;cx.fillRect(gx,Y(Hb(f.lip))-2,gw,bot);
+        cx.strokeStyle='#ffffff30';cx.lineWidth=2;for(let i=1;i<5;i++){cx.beginPath();cx.moveTo(gx+gw*(i/5),Y(Hb(f.lip))+10);cx.lineTo(gx+gw*(i/5)-6*sc,bot);cx.stroke()}}continue}
+    if(ing){cur.push([ing.lip+ing.w,Hb(ing.lip+ing.w)]);ing=null}
+    cur.push([x,Hb(x)])}
+  if(cur.length)segs.push(cur);
+  const sA=mixc([255,255,255],[150,168,220],n),sB=mixc([188,218,240],[52,70,140],n),sC=mixc([236,246,255],[96,116,190],n);
+  const tg=cx.createLinearGradient(0,h*.3,0,h);tg.addColorStop(0,rgb(sA));tg.addColorStop(.45,rgb(sC));tg.addColorStop(1,rgb(sB));
+  for(const s of segs){if(s.length<2)continue;cx.fillStyle=tg;cx.beginPath();cx.moveTo(X(s[0][0]),bot);for(const q of s)cx.lineTo(X(q[0]),Y(q[1]));cx.lineTo(X(s[s.length-1][0]),bot);cx.fill();
+    cx.strokeStyle=rgb(mixc([255,255,255],[190,205,255],n));cx.lineWidth=3.5*sc;cx.lineJoin='round';cx.beginPath();s.forEach((q,i)=>i?cx.lineTo(X(q[0]),Y(q[1])):cx.moveTo(X(q[0]),Y(q[1])));cx.stroke();
+    cx.strokeStyle=rgb(mixc([160,196,230],[60,76,150],n));cx.globalAlpha=.35;cx.lineWidth=9*sc;cx.beginPath();s.forEach((q,i)=>i?cx.lineTo(X(q[0]),Y(q[1])+8*sc):cx.moveTo(X(q[0]),Y(q[1])+8*sc));cx.stroke();cx.globalAlpha=1}
+  // drifts on the snow
+  cx.lineWidth=2;for(const s of segs){if(s.length<2)continue;for(const [off,al] of [[46,.22],[120,.16]]){cx.strokeStyle=rgb(mixc([150,190,230],[70,90,170],n));cx.globalAlpha=al;cx.beginPath();s.forEach((q,i)=>i?cx.lineTo(X(q[0]),Y(q[1])+off*sc*(1+.15*Math.sin(q[0]/70))):cx.moveTo(X(q[0]),Y(q[1])+off*sc));cx.stroke()}cx.globalAlpha=1}
+  // rocks and flakes
+  const c0=Math.floor(x0/CH),c1=Math.floor(x1/CH);
+  for(let c=Math.max(1,c0);c<=c1;c++){const f=feat(c);
+    for(const k of f.rocks){if(k.hit)continue;const bx=X(k.x),by=Y(Hb(k.x))+3*sc,rw=k.w*sc,rh=k.h*sc;
+      cx.fillStyle=rgb(mixc([120,134,150],[40,50,90],n));cx.beginPath();cx.moveTo(bx-rw*1.1,by);cx.quadraticCurveTo(bx-rw,by-rh*1.1,bx-rw*.2,by-rh);cx.quadraticCurveTo(bx+rw*.9,by-rh*1.05,bx+rw*1.1,by);cx.fill();
+      cx.fillStyle=rgb(mixc([170,184,198],[70,84,140],n));cx.beginPath();cx.moveTo(bx-rw*.9,by-rh*.5);cx.quadraticCurveTo(bx-rw*.6,by-rh*1.05,bx-rw*.1,by-rh);cx.quadraticCurveTo(bx-rw*.5,by-rh*.7,bx-rw*.9,by-rh*.5);cx.fill();
+      cx.fillStyle=rgb(sA);cx.beginPath();cx.ellipse(bx-rw*.1,by-rh*.98,rw*.75,rh*.18,0,Math.PI,0);cx.fill()}
+    for(const k of f.flakes){if(got.has(k.id))continue;if(k.fy===undefined)k.fy=flakeY(f,k);const fx0=X(k.x),fy0=Y(k.fy);if(fx0<-30||fx0>w+30)continue;
+      const gl=cx.createRadialGradient(fx0,fy0,1,fx0,fy0,18*sc);gl.addColorStop(0,'#bfe9ffcc');gl.addColorStop(1,'#bfe9ff00');cx.fillStyle=gl;cx.fillRect(fx0-20*sc,fy0-20*sc,40*sc,40*sc);
+      cx.save();cx.translate(fx0,fy0);cx.rotate(RM?0:T*1.5+k.x*.02);cx.strokeStyle='#fff';cx.lineWidth=2.2*sc;cx.lineCap='round';cx.beginPath();for(let i=0;i<3;i++){const a=i*Math.PI/3,dx=Math.cos(a)*9*sc,dy=Math.sin(a)*9*sc;cx.moveTo(-dx,-dy);cx.lineTo(dx,dy)}cx.stroke();cx.restore()}}
+  // particles
+  for(const q of fx){cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=q.c;const s=q.s*sc;cx.beginPath();cx.arc(X(q.x),Y(q.y),s,0,TAU);cx.fill()}cx.globalAlpha=1;
+  // rider (blinks while safe after a crash)
+  if(R&&!(R.inv>0&&Math.floor(T*14)%2&&!RM))rider(X(R.x),Y(R.y),sc*(w<500?1.7:1.2),R);
+  // avalanche wall
+  const ax=X(AX);
+  if(ax>-120){const len=Math.min(ax+120,w+120);cx.save();
+    const sh=cx.createLinearGradient(ax,0,ax+240*sc,0);sh.addColorStop(0,'#0a1a3a55');sh.addColorStop(1,'#0a1a3a00');cx.fillStyle=sh;cx.fillRect(ax,0,240*sc,h);
+    const wg=cx.createLinearGradient(ax-300*sc,0,ax,0);wg.addColorStop(0,rgb(mixc([200,222,246],[70,86,150],n)));wg.addColorStop(1,rgb(mixc([250,253,255],[170,186,235],n)));cx.fillStyle=wg;
+    cx.beginPath();cx.moveTo(-2,-2);const tt=RM?0:T;for(let y=-20;y<=h+40;y+=26)cx.lineTo(ax+Math.sin(y*.05+tt*5)*14*sc+Math.sin(y*.13-tt*3)*7*sc,y);cx.lineTo(-2,h+40);cx.fill();
+    cx.fillStyle=rgb(mixc([255,255,255],[190,205,255],n));for(let y=-10;y<h+50;y+=34){const bx=ax+Math.sin(y*.07+tt*6)*16*sc-8*sc,r2=(22+(hash(y)*14))*sc;cx.beginPath();cx.arc(bx,y+Math.sin(tt*4+y)*5,r2,0,TAU);cx.fill()}
+    cx.restore()}
+  // danger warning
+  if(R&&state==='play'){const gap=R.x-AX;if(gap<320){const k=1-gap/320;cx.fillStyle=`rgba(232,69,47,${(.25+.15*Math.sin(T*12))*k})`;const gv=cx.createLinearGradient(0,0,w*.5,0);gv.addColorStop(0,cx.fillStyle);gv.addColorStop(1,'#e8452f00');cx.fillStyle=gv;cx.fillRect(0,0,w,h)}}
+  // popups and flake count
+  cx.textAlign='center';cx.font=`${Math.round(22*Math.min(1.2,sc+.4))}px 'Lilita One',system-ui`;
+  for(const q of pops){const a=Math.max(0,1-q.a/1.2);cx.globalAlpha=a;cx.lineWidth=5;cx.strokeStyle='#0d1730';cx.strokeText(q.t,X(q.x),Y(q.y)-q.a*50*sc);cx.fillStyle=q.c;cx.fillText(q.t,X(q.x),Y(q.y)-q.a*50*sc)}cx.globalAlpha=1;
+  if(R&&state!=='intro'){cx.textAlign='left';cx.font="17px 'Lilita One',system-ui";cx.fillStyle='#fff';cx.lineWidth=4;cx.strokeStyle='#0d173099';const tx=`Flakes ${st.flakes}   Flips ${st.flips}`;cx.strokeText(tx,14,72);cx.fillText(tx,14,72)}}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;T+=dt;
+  if(state==='play'){const n=4;for(let i=0;i<n&&state==='play';i++)step(dt/n)}
+  else if(state==='over'){for(const q of fx){q.t+=dt;q.vy-=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}if(endT>0){endT-=dt;if(endT<=0)$('end').hidden=false}}
+  else if(R){R.a=slopeA(R.x);AX=-380}
+  fx=fx.filter(q=>q.t<q.d);for(const q of pops)q.a+=dt;pops=pops.filter(q=>q.a<1.2);shake=Math.max(0,shake-dt*30);
+  draw();requestAnimationFrame(loop)}
+reset();hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
