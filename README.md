@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Snow Snake | [`games/snow-snake/`](games/snow-snake/) | Grid snake with a winter skin: a snowball worm with a scarf glides smoothly through a snowy garden eating berries and growing. Swipe, arrows or WASD, buffered turns, speed rises with each berry, golden berries on a timer, rocks and ice patches that make you slide an extra tile. Best saved. 2D canvas. |
 | Glacier Drop | [`games/glacier-drop/`](games/glacier-drop/) | Falling-block line-clearing puzzle: seven ice-crystal shapes, 7-bag draw, next preview, hold, ghost piece, wall kicks, lock delay, levels every ten lines. On-screen buttons and board gestures (tap to turn, drag to move, swipe down to drop, swipe up to hold), keyboard on desktop. Best score saved. 2D canvas. |
 | Snow Sweep | [`games/snow-sweep/`](games/snow-sweep/) | Mine-sweeper style logic puzzle: dig snow tiles to reveal how many icicle traps touch them, flag the traps, and clear the field. First dig is always safe, zeros flood open, chording on satisfied numbers, flag toggle, long-press and right-click. Three sizes with best times saved. 2D canvas. |
 | Snow Slide | [`games/snow-slide/`](games/snow-slide/) | Sliding-tile merge puzzle on a 4x4 board: swipe or use arrow keys and WASD, equal tiles merge into the next picture on an eleven-step winter ladder (snowflake to snowman, igloo, castle, aurora and star). Three undos per game, win card with keep-going, score and best saved. 2D canvas. |

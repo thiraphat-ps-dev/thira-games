@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snow Snake</title>
+<meta name="claude:search" content="Snow Snake is a grid-steering game from Thira Games, styled after mobile game ads. A scarf-wearing snowball worm glides through a snowy garden, one tile at a time. Swipe, or use the arrow keys or WASD, to eat red berries and grow longer. Golden berries are worth more but vanish on a timer. Later rocks and slippery ice patches appear, and the worm speeds up. Hitting a wall, a rock or your own body ends the run. Best score is saved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm and cosy, short cheers like "Yum!" and "Shiny!"
+   IDEA: the old grid-snake rule, steer a growing line and never touch it, wrapped in a snowy garden
+   PICTURE: a fenced white lawn at dusk, a chain of snowballs in a red scarf with a carrot nose, red and gold berries
+   COLOUR and TYPE: pale sky blue and snow white, scarf red, berry red, gold bonus; Lilita One + Nunito
+   LAYOUT: slim brand bar, score and best on top, a grid that fills the stage and adapts to portrait or wide */
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);background:var(--bar);height:52px}
+.brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
+.brand b{color:var(--gold);font-weight:400}
+.game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#cfe6f7;user-select:none;-webkit-user-select:none;touch-action:none}
+@media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:1}
+.pill{background:#1f3346b8;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+.pill b{color:var(--gold);font-weight:400}
+.sp{margin-inline-start:auto}
+.btns{display:flex;gap:6px;pointer-events:auto}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#1f3346b8;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730a0;padding:16px;z-index:2}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
+.card p{margin:0 0 18px;text-wrap:pretty}
+.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
+</style>
+</head>
+<body>
+<header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Snow Snake</span></header>
+<main class="stage" id="stage">
+  <canvas id="cv" aria-label="A snowball worm gliding around a snowy garden grid. Swipe or use the arrow keys to steer it to the berries."></canvas>
+  <div class="hud">
+    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
+    <span class="pill"><b>Best</b> <span id="hB">0</span></span>
+    <span class="sp"></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+  </div>
+  <div class="ov" id="intro"><div class="card">
+    <h2>Snow Snake</h2>
+    <p>Swipe or use the arrow keys to steer. Eat berries to grow. Golden berries are worth more but melt away. Avoid walls, rocks and your own body. Ice makes you slide one extra tile.</p>
+    <button class="play" id="go">Glide!</button>
+  </div></div>
+  <div class="ov" id="end" hidden><div class="card">
+    <h2 id="endTitle"></h2>
+    <p id="endTxt"></p>
+    <button class="play" id="next">Glide again</button>
+  </div></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),stage=$('stage'),cx=cv.getContext('2d');
+const KEY='tg-snowsnake';let save={best:0};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
+const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
+const DIRS=[[0,-1],[1,0],[0,1],[-1,0]];// up right down left
+const TOP=64,PAD=10;
+let state='intro',muted=false,fx=[],shake=0,dieT=0,G=null,T=0,L={cols:12,rows:18,cell:30,x0:0,y0:0,w:360,h:600};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const snow=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*2,v:.03+Math.random()*.05,p:Math.random()*6}));
+/* ---------- layout ---------- */
+function setup(){const w=stage.clientWidth,h=stage.clientHeight,c0=w<600?30:36;
+  const cols=Math.max(11,Math.min(21,Math.floor((w-PAD*2)/c0))),rows=Math.max(11,Math.min(21,Math.floor((h-TOP-PAD)/c0)));
+  L.cols=cols;L.rows=rows;fit(w,h)}
+function fit(w,h){L.w=w;L.h=h;L.cell=Math.min((w-PAD*2)/L.cols,(h-TOP-PAD)/L.rows);L.x0=(w-L.cell*L.cols)/2;L.y0=TOP+(h-TOP-PAD-L.cell*L.rows)/2}
+/* ---------- game ---------- */
+const eq=(a,b)=>a.x===b.x&&a.y===b.y,has=(arr,c)=>arr.some(o=>eq(o,c));
+function freeCell(minDist){for(let n=0;n<300;n++){const c={x:Math.floor(Math.random()*L.cols),y:Math.floor(Math.random()*L.rows)};
+  if(has(G.body,c)||has(G.rocks,c)||has(G.ice,c)||(G.berry&&eq(G.berry,c))||(G.gold&&eq(G.gold,c)))continue;
+  if(minDist&&Math.abs(c.x-G.body[0].x)+Math.abs(c.y-G.body[0].y)<minDist)continue;return c}return null}
+// every free cell stays reachable, so a rock never walls off the garden
+function connected(extra){const blocked=new Set([...G.rocks,extra].map(c=>c.x+','+c.y)),seen=new Set(),st=[G.body[0]];let free=L.cols*L.rows-blocked.size;
+  seen.add(G.body[0].x+','+G.body[0].y);let n=0;
+  while(st.length){const c=st.pop();n++;for(const d of DIRS){const x=c.x+d[0],y=c.y+d[1],k=x+','+y;if(x<0||y<0||x>=L.cols||y>=L.rows||blocked.has(k)||seen.has(k))continue;seen.add(k);st.push({x,y})}}
+  return n>=free}
+function bands(){const b=G.berries;
+  const wantR=b<5?0:Math.min(10,2+Math.floor((b-5)/3)),wantI=b<9?0:Math.min(6,1+Math.floor((b-9)/3));
+  while(G.rocks.length<wantR){const c=freeCell(5);if(!c||!connected(c))break;G.rocks.push(c);puff(c,'#c8d4de',6)}
+  while(G.ice.length<wantI){const c=freeCell(4);if(!c)break;G.ice.push(c)}}
+function start(){setup();const cy=Math.floor(L.rows/2),hx=Math.floor(L.cols/3);
+  G={body:[{x:hx,y:cy},{x:hx-1,y:cy},{x:hx-2,y:cy}],old:null,dir:1,q:[],acc:-.5,berry:null,gold:null,goldT:0,lastGold:0,rocks:[],ice:[],score:0,berries:0,grow:0,slide:false,hit:null};
+  G.old=G.body.map(c=>({...c}));G.berry=freeCell(4);fx=[];shake=0;state='play';$('intro').hidden=true;$('end').hidden=true;hud()}
+function hud(){$('hS').textContent=G?G.score:0;$('hB').textContent=Math.max(save.best,G?G.score:0)}
+const stepT=()=>Math.max(.1,.24-G.berries*.0035);
+function puff(c,col,n){const p=cell2px(c.x+.5,c.y+.5);if(RM)return;for(let i=0;i<n;i++)fx.push({x:p.x,y:p.y,vx:rnd(-110,110),vy:rnd(-150,40),t:0,d:rnd(.4,.8),c:col,s:rnd(3,6)})}
+function text(c,s,col){const p=cell2px(c.x+.5,c.y+.5);fx.push({x:p.x,y:p.y,vx:0,vy:-60,t:0,d:.9,c:col,txt:s,g:0})}
+const cell2px=(x,y)=>({x:L.x0+x*L.cell,y:L.y0+y*L.cell});
+function turn(d){if(!G||state!=='play')return;const last=G.q.length?G.q[G.q.length-1]:G.dir;
+  if(d===last||d===(last+2)%4||G.q.length>=2)return;G.q.push(d)}
+function step(){
+  if(!G.slide&&G.q.length)G.dir=G.q.shift();
+  const wasSlide=G.slide;G.slide=false;
+  const h=G.body[0],nh={x:h.x+DIRS[G.dir][0],y:h.y+DIRS[G.dir][1]};
+  const eatB=G.berry&&eq(nh,G.berry),eatG=G.gold&&eq(nh,G.gold);
+  const bodyHit=G.body.some((c,i)=>eq(c,nh)&&!(i===G.body.length-1&&!G.grow&&!eatB&&!eatG));
+  if(nh.x<0||nh.y<0||nh.x>=L.cols||nh.y>=L.rows||has(G.rocks,nh)||bodyHit){crash(nh);return}
+  G.old=G.body.map(c=>({...c}));G.body.unshift(nh);
+  if(eatB){G.score++;G.berries++;G.grow++;puff(nh,'#ff6b57',10);text(nh,'+1','#fff');tone(620,.1,'sine',.06,990);G.berry=null;bands();G.berry=freeCell(2);
+    if(!G.gold&&G.berries>=3&&G.berries-G.lastGold>=5){const c=freeCell(3);if(c){G.gold=c;G.goldT=8;G.lastGold=G.berries;tone(900,.25,'triangle',.04,1500)}}}
+  if(eatG){G.score+=3;G.grow+=2;G.gold=null;puff(nh,'#ffd45c',16);text(nh,'+3','#ffd45c');tone(760,.18,'triangle',.07,1500);tone(1100,.2,'triangle',.05,1800,.1)}
+  if(G.grow>0)G.grow--;else G.body.pop();
+  if(!wasSlide&&has(G.ice,nh)){G.slide=true;tone(1300,.12,'sine',.03,700)}
+  hud()}
+function crash(nh){G.hit=nh;state='dying';dieT=.9;shake=RM?0:12;tone(220,.5,'sawtooth',.06,50);puff(G.body[0],'#ffffff',22);
+  const rec=G.score>save.best&&G.score>0;save.best=Math.max(save.best,G.score);persist();hud();
+  $('endTitle').textContent=rec?'New best!':'Brr, bumped!';$('endTxt').textContent=`You scored ${G.score}. Best: ${save.best}.`}
+function update(dt){
+  if(state!=='play')return;
+  G.acc+=dt;let n=0;while(G.acc>=stepT()&&state==='play'&&n++<4){G.acc-=stepT();step()}
+  if(G.gold){G.goldT-=dt;if(G.goldT<=0){puff(G.gold,'#ffe7a0',8);G.gold=null}}}
+/* ---------- input ---------- */
+const KMAP={ArrowUp:0,w:0,W:0,ArrowRight:1,d:1,D:1,ArrowDown:2,s:2,S:2,ArrowLeft:3,a:3,A:3};
+addEventListener('keydown',e=>{if(e.key in KMAP){if(e.key.startsWith('Arrow'))e.preventDefault();audio();turn(KMAP[e.key])}});
+let sw=null;
+cv.addEventListener('pointerdown',e=>{audio();sw={x:e.clientX,y:e.clientY,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;
+  turn(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0));sw.x=e.clientX;sw.y=e.clientY});
+const endSw=()=>{sw=null};cv.addEventListener('pointerup',endSw);cv.addEventListener('pointercancel',endSw);
+cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+$('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',()=>{audio();start()});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+/* ---------- drawing ---------- */
+const circ=(x,y,r)=>{cx.beginPath();cx.arc(x,y,r,0,6.283)};
+function tree(x,y,s){cx.fillStyle='#5a3d2b';cx.fillRect(x-3*s,y-6*s,6*s,10*s);
+  for(let i=0;i<3;i++){const w=(26-i*6)*s,yy=y-8*s-i*14*s;cx.fillStyle=i%2?'#2f6b52':'#2a5f49';cx.beginPath();cx.moveTo(x-w,yy+12*s);cx.lineTo(x,yy-14*s);cx.lineTo(x+w,yy+12*s);cx.fill();
+    cx.fillStyle='#f2f8ff';cx.beginPath();cx.moveTo(x-w*.55,yy-2*s);cx.lineTo(x,yy-14*s);cx.lineTo(x+w*.55,yy-2*s);cx.quadraticCurveTo(x,yy+3*s,x-w*.55,yy-2*s);cx.fill()}}
+function berry(x,y,r,gold,t){const pulse=RM?1:1+.06*Math.sin(t*6);r*=pulse;
+  const g=cx.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);g.addColorStop(0,gold?'#fff3b0':'#ff8a76');g.addColorStop(1,gold?'#e89a10':'#c9261a');
+  cx.fillStyle='#0002';circle2(x+1,y+r*.8,r*.8,r*.3);cx.fillStyle=g;circ(x,y,r);cx.fill();
+  cx.fillStyle='#ffffffaa';circ(x-r*.35,y-r*.35,r*.2);cx.fill();
+  cx.fillStyle='#3f9a52';cx.beginPath();cx.ellipse(x+r*.25,y-r*.9,r*.4,r*.2,-.5,0,6.283);cx.fill()}
+function circle2(x,y,rx,ry){cx.beginPath();cx.ellipse(x,y,rx,ry,0,0,6.283);cx.fill()}
+function rock(x,y,c){const r=c*.42;cx.fillStyle='#0002';circle2(x,y+r*.8,r*1.05,r*.35);
+  const g=cx.createLinearGradient(x,y-r,x,y+r);g.addColorStop(0,'#aab5c0');g.addColorStop(1,'#5f6c7a');cx.fillStyle=g;
+  cx.beginPath();cx.moveTo(x-r,y+r*.7);cx.lineTo(x-r*.8,y-r*.2);cx.lineTo(x-r*.2,y-r*.85);cx.lineTo(x+r*.6,y-r*.6);cx.lineTo(x+r,y+r*.1);cx.lineTo(x+r*.85,y+r*.7);cx.closePath();cx.fill();
+  cx.fillStyle='#f5faff';cx.beginPath();cx.moveTo(x-r*.8,y-r*.2);cx.lineTo(x-r*.2,y-r*.85);cx.lineTo(x+r*.6,y-r*.6);cx.lineTo(x+r*.3,y-r*.2);cx.lineTo(x-r*.1,y-r*.35);cx.lineTo(x-r*.5,y-r*.05);cx.closePath();cx.fill()}
+function iceTile(x,y,c){const g=cx.createLinearGradient(x,y,x+c,y+c);g.addColorStop(0,'#e4faff');g.addColorStop(1,'#8fd3ee');cx.fillStyle=g;cx.beginPath();cx.roundRect(x+1,y+1,c-2,c-2,c*.18);cx.fill();
+  cx.strokeStyle='#ffffffcc';cx.lineWidth=Math.max(1.5,c*.07);cx.lineCap='round';cx.beginPath();cx.moveTo(x+c*.25,y+c*.7);cx.lineTo(x+c*.5,y+c*.3);cx.moveTo(x+c*.5,y+c*.78);cx.lineTo(x+c*.75,y+c*.4);cx.stroke()}
+function ball(x,y,r,i){const g=cx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,'#ffffff');g.addColorStop(.7,i%2?'#e3effa':'#eaf4fc');g.addColorStop(1,'#a9c9e4');
+  cx.fillStyle='#1f33461f';circle2(x+r*.1,y+r*.85,r*.95,r*.35);cx.fillStyle=g;circ(x,y,r);cx.fill()}
+function snake(t){const body=G.body,old=G.old||body,a=state==='play'?Math.max(0,Math.min(1,G.acc/stepT())):1,c=L.cell;
+  const P=body.map((b,i)=>{const o=old[i]||old[old.length-1]||b;return {x:L.x0+(o.x+(b.x-o.x)*a+.5)*c,y:L.y0+(o.y+(b.y-o.y)*a+.5)*c}});
+  const n=P.length,R=i=>c*(i===0?.5:.46-.14*Math.min(1,i/Math.max(8,n)));
+  cx.lineCap='round';cx.strokeStyle='#cfe3f4';
+  for(let i=n-1;i>0;i--){cx.lineWidth=Math.min(R(i),R(i-1))*1.6;cx.beginPath();cx.moveTo(P[i].x,P[i].y);cx.lineTo(P[i-1].x,P[i-1].y);cx.stroke()}
+  for(let i=n-1;i>=0;i--)ball(P[i].x,P[i].y,R(i),i);
+  let hx=P[0].x-P[1].x,hy=P[0].y-P[1].y;const hl=Math.hypot(hx,hy);if(hl<.01){hx=DIRS[G.dir][0];hy=DIRS[G.dir][1]}else{hx/=hl;hy/=hl}
+  const px=-hy,py=hx,r0=R(0),nk={x:P[0].x-hx*r0*.95,y:P[0].y-hy*r0*.95};
+  // scarf: band around the neck plus a fluttering tail
+  const wob=RM?0:Math.sin(t*9)*c*.12;
+  cx.strokeStyle='#d8382a';cx.lineWidth=c*.3;cx.lineCap='round';cx.beginPath();cx.moveTo(nk.x+px*r0*.62,nk.y+py*r0*.62);cx.lineTo(nk.x-px*r0*.62,nk.y-py*r0*.62);cx.stroke();
+  cx.strokeStyle='#f06a58';cx.lineWidth=c*.08;cx.beginPath();cx.moveTo(nk.x+px*r0*.6-hx*c*.06,nk.y+py*r0*.6-hy*c*.06);cx.lineTo(nk.x-px*r0*.6-hx*c*.06,nk.y-py*r0*.6-hy*c*.06);cx.stroke();
+  const sx=nk.x+px*r0*.5,sy=nk.y+py*r0*.5;cx.strokeStyle='#d8382a';cx.lineWidth=c*.24;cx.beginPath();cx.moveTo(sx,sy);cx.quadraticCurveTo(sx-hx*c*.5+px*wob,sy-hy*c*.5+py*wob,sx-hx*c*.95+px*wob*-.6,sy-hy*c*.95+py*wob*-.6);cx.stroke();
+  // face
+  const ex=P[0].x+hx*r0*.2,ey=P[0].y+hy*r0*.2;
+  for(const s of[-1,1]){const x=ex+px*s*r0*.38,y=ey+py*s*r0*.38;cx.fillStyle='#fff';circ(x,y,c*.13);cx.fill();cx.fillStyle='#17202c';circ(x+hx*c*.04,y+hy*c*.04,c*.075);cx.fill()}
+  cx.fillStyle='#ff9f1c';cx.beginPath();cx.moveTo(P[0].x+hx*r0*.55+px*c*.09,P[0].y+hy*r0*.55+py*c*.09);cx.lineTo(P[0].x+hx*(r0+c*.4),P[0].y+hy*(r0+c*.4));cx.lineTo(P[0].x+hx*r0*.55-px*c*.09,P[0].y+hy*r0*.55-py*c*.09);cx.fill();
+  cx.fillStyle='#ffffff55';circ(P[0].x-r0*.35,P[0].y-r0*.4,r0*.18);cx.fill()}
+function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  if(w!==L.w||h!==L.h){if(state==='play'||state==='dying')fit(w,h);else setup()}
+  cx.setTransform(dpr,0,0,dpr,0,0);const dark=isDark(),c=L.cell;
+  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0f1b36':'#a9d3f2');g.addColorStop(1,dark?'#223457':'#eaf5fd');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  const sh=shake>0?shake:0;cx.save();if(sh)cx.translate(rnd(-sh,sh),rnd(-sh,sh));
+  // trees in the side margins when there is room
+  const gx=L.x0,gy=L.y0,gw=c*L.cols,gh=c*L.rows;
+  if(gx>46){for(let i=0;i<5;i++){tree(gx*.5-4+(i%2)*8,TOP+30+i*(h-TOP-60)/4,1+(i%3)*.15);tree(w-gx*.5+4-(i%2)*8,TOP+50+i*(h-TOP-70)/4,1.1-(i%3)*.1)}}
+  // fence
+  const fo=Math.max(5,c*.22);cx.fillStyle='#0003';cx.beginPath();cx.roundRect(gx-fo+2,gy-fo+5,gw+fo*2,gh+fo*2,10);cx.fill();
+  cx.fillStyle=dark?'#6b5340':'#a8794f';cx.beginPath();cx.roundRect(gx-fo,gy-fo,gw+fo*2,gh+fo*2,10);cx.fill();
+  cx.fillStyle=dark?'#85684f':'#cf9c6c';cx.fillRect(gx-fo,gy-fo,gw+fo*2,Math.max(2,fo*.35));
+  cx.save();cx.beginPath();cx.roundRect(gx,gy,gw,gh,4);cx.clip();
+  for(let y=0;y<L.rows;y++)for(let x=0;x<L.cols;x++){cx.fillStyle=(x+y)%2?(dark?'#3b4b6c':'#e7f2fb'):(dark?'#43547a':'#f7fbff');cx.fillRect(gx+x*c,gy+y*c,c+.5,c+.5)}
+  if(G){for(const i of G.ice)iceTile(gx+i.x*c,gy+i.y*c,c);
+    for(const r of G.rocks)rock(gx+(r.x+.5)*c,gy+(r.y+.5)*c,c);
+    if(G.berry)berry(gx+(G.berry.x+.5)*c,gy+(G.berry.y+.5)*c,c*.34,false,t);
+    if(G.gold){const x=gx+(G.gold.x+.5)*c,y=gy+(G.gold.y+.5)*c,f=G.goldT/8;
+      cx.strokeStyle='#ffc23d';cx.lineWidth=Math.max(2,c*.1);cx.globalAlpha=f<.3&&!RM?.5+.5*Math.sin(t*14):1;cx.beginPath();cx.arc(x,y,c*.47,-1.5708,-1.5708+6.283*f);cx.stroke();cx.globalAlpha=1;
+      berry(x,y,c*.32,true,t)}
+    snake(t)}
+  cx.restore();
+  for(const q of fx){const k=1-q.t/q.d;cx.globalAlpha=Math.max(0,k);
+    if(q.txt){cx.fillStyle=q.c;cx.strokeStyle='#1f3346';cx.lineWidth=4;cx.font=`${Math.round(c*.8)}px 'Lilita One',system-ui`;cx.textAlign='center';cx.strokeText(q.txt,q.x,q.y);cx.fillText(q.txt,q.x,q.y)}
+    else{cx.fillStyle=q.c;circ(q.x,q.y,q.s*(.4+k*.6));cx.fill()}}cx.globalAlpha=1;
+  cx.restore();
+  if(!RM){cx.fillStyle='#fff';for(const s of snow){const x=((s.x+Math.sin(t*.6+s.p)*.02)%1+1)%1*w,y=((s.y+t*s.v)%1)*h;cx.globalAlpha=dark?.55:.8;circ(x,y,s.r);cx.fill()}cx.globalAlpha=1}}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+  if(state==='play')update(dt);
+  if(state==='dying'){dieT-=dt;if(dieT<=0){state='over';$('end').hidden=false}}
+  if(shake>0)shake=Math.max(0,shake-dt*30);
+  for(const q of fx){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;if(!q.txt)q.vy+=300*dt}fx=fx.filter(q=>q.t<q.d);
+  draw(T);requestAnimationFrame(loop)}
+setup();hud();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
