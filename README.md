@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Pitch Kings | [`games/pitch-kings/`](games/pitch-kings/) | 3D voxel football: 7-a-side (11 optional), passing, shooting, tackles, keepers, AI that holds shape, set pieces, replays, Quick Match, an 8-team Cup and Penalties. Keyboard, gamepad and touch. |
 | Home Blocks | [`games/home-blocks/`](games/home-blocks/) | Cosy voxel life sim: a cut-away house, residents with six needs who choose their own actions, build mode with 30+ objects, a job, bills, goals and random events. Autosaves. |
 | Blast Grid | [`games/blast-grid/`](games/blast-grid/) | Bomber-style mine maze: drop dynamite that bursts in a cross and chains, blast rock for power-ups, catch every critter (slimes, rats, bats, golems) and ride the lift out. 12 caves, bosses on 6 and 12, keyboard or on-screen pad, saves best cave. |
 | Frost Cards | [`games/frost-cards/`](games/frost-cards/) | Klondike-style patience with an original winter deck: four suits (snowflake, pine, star, bell), Penguin, Owl and Fox courts. Draw 1 or 3, drag or tap-to-move, double-tap to send to a foundation, unlimited undo, auto-complete, seeded deals shareable by URL. A built-in solver can deal winnable-only games. Stats saved. 2D canvas. |
