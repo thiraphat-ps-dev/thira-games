@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pin Drop</title>
-<meta name="claude:search" content="Pin Drop is a geo-guessing game from Thira Games, styled after mobile game ads. Each of five rounds shows a real photo from Wikimedia Commons; tap the world map to drop a pin where you think it was taken, press Guess, and see the true spot, the distance in kilometres and your points (up to 5,000 a round). Pan and zoom the map by drag, wheel or pinch; tap the photo to enlarge it. After each guess the photo's title, author and licence are shown. Needs an internet connection. Best total is saved.">
+<meta name="claude:search" content="Pin Drop is a geo-guessing game from Thira Games, styled after mobile game ads. Each of five rounds shows a real photo of a landmark, city street or landscape from Wikimedia Commons, starting with famous places and getting subtler; drop a pin on a labelled world map (country borders, country names, major cities when zoomed in) and see the true spot, the distance and your points (up to 5,000 a round, at least 3,500 for the right country). One hint per round names the continent for 25% of the round's points. Modes: Daily (the same five photos for everyone each date), World, Europe, Asia, Americas and Africa. My Records keeps best total, closest guess and countries guessed right. Pan and zoom by drag, wheel, pinch or buttons. After each guess the photo's title, author and licence are shown. Needs an internet connection.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: curious and friendly, "Where on Earth?" and short cheers
-   IDEA: a real photo, a flat world map, one pin; the closer you land the more you score
-   PICTURE: a soft blue ocean with warm green land, a red pin that drops in, a gold pin that pops out at the real spot
-   COLOUR and TYPE: ocean blue, land green and sand, red guess pin, gold answer pin; Lilita One + Nunito
+   IDEA: a real photo, a labelled world map, one pin; the closer you land the more you score
+   PICTURE: a soft blue ocean with warm pastel countries, a red pin that drops in, a gold pin that pops out at the real spot
+   COLOUR and TYPE: ocean blue, pastel land, red guess pin, gold answer pin; Lilita One + Nunito
    LAYOUT: photo on the left and map on the right on wide screens; on phones the photo fills the screen and the map is a sheet from the bottom */
-:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--red:#e8452f;--gold:#ffc23d}
+:root{color-scheme:light dark;--bar:light-dark(#1f3346,#0b1420);--card:light-dark(#fffdf8,#18233b);--cink:light-dark(#1f3346,#eaf0fb);--line:light-dark(#1f334622,#ffffff22);--red:#e8452f;--gold:#ffc23d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:light-dark(#dfeaf2,#101a26);color:#fff;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
@@ -21,81 +21,122 @@ header{display:flex;align-items:center;gap:12px;padding:8px max(16px,2vw);backgr
 .brand{font:22px/1 'Lilita One',system-ui;letter-spacing:.5px;color:#fff;text-decoration:none}
 .brand b{color:var(--gold);font-weight:400}
 .game{font:15px/1 'Lilita One',system-ui;opacity:.8;margin-inline-start:auto}
-.stage{position:relative;height:calc(100dvh - 52px);min-height:520px;max-width:1040px;margin:0 auto;overflow:hidden;background:#0d1b30;user-select:none;-webkit-user-select:none}
+.stage{position:relative;height:calc(100dvh - 52px);min-height:540px;max-width:1040px;margin:0 auto;overflow:hidden;background:#0d1b30;user-select:none;-webkit-user-select:none}
 @media(min-width:900px){.stage{height:min(calc(100dvh - 84px),820px);margin:16px auto;border-radius:22px;box-shadow:0 20px 60px #0004}}
-button{font-family:inherit}
+button{font-family:inherit;-webkit-tap-highlight-color:transparent}
 button:focus-visible,canvas:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .photo{position:absolute;inset:0;overflow:hidden;background:#0d1b30}
-.bg{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(26px) brightness(.5) saturate(1.2)}
-.pbtn{position:absolute;inset:56px 0 64px;border:0;padding:0;background:none;cursor:zoom-in;display:block}
+.bg{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(26px) brightness(.5) saturate(1.2);transition:opacity .5s}
+.pbtn{position:absolute;inset:60px 0 64px;border:0;padding:0;background:none;cursor:zoom-in;display:block}
 .pbtn[hidden]{display:none}
-.pbtn img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 18px #0008)}
-.zh{position:absolute;left:12px;bottom:70px;background:#0007;border-radius:999px;padding:6px 12px;font:14px/1 'Lilita One',system-ui;pointer-events:none}
+.stage.mo .pbtn{bottom:calc(min(64%,520px) + 2px);transition:bottom .28s}.stage.mo .zh{display:none}
+.pbtn img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 18px #0008);animation:fin .45s ease-out}
+@keyframes fin{from{opacity:0;transform:scale(.97)}}
+.zh{position:absolute;left:12px;bottom:72px;background:#0008;border-radius:999px;padding:7px 12px;font:14px/1 'Lilita One',system-ui;pointer-events:none}
 .load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;font:20px/1 'Lilita One',system-ui;text-align:center;padding:16px}
 .load[hidden]{display:none}
 .spin{width:44px;height:44px;border-radius:50%;border:5px solid #ffffff40;border-top-color:var(--gold);animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(1turn)}}
-@keyframes up{from{transform:translateY(20px);opacity:0}}
-.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:2}
-.pill{background:#0007;border-radius:999px;padding:8px 14px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+@keyframes pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:6px;align-items:center;pointer-events:none;z-index:2}
+.pill{background:#000a;border-radius:999px;padding:0 13px;height:40px;display:flex;align-items:center;gap:6px;font:17px/1 'Lilita One',system-ui;white-space:nowrap}
 .pill b{color:var(--gold);font-weight:400}
+.pill.md{font-size:14px;background:#ffc23d;color:#3a2a00}
+.pill.bump{animation:pop .4s}
 .sp2{margin-inline-start:auto}
 .btns{display:flex;gap:6px;pointer-events:auto}
-.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#0007;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
-.map{position:absolute;left:0;right:0;bottom:0;height:min(58%,450px);z-index:1;transition:transform .28s;background:var(--bar);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px #0006}
-.map.shut{transform:translateY(calc(100% - 56px))}
-.mh{height:56px;display:flex;align-items:center;gap:10px;padding:0 12px;color:#fff}
+.btns button{width:44px;height:44px;border:0;border-radius:50%;background:#000a;color:#fff;font:18px/1 'Lilita One';cursor:pointer}
+.map{position:absolute;left:0;right:0;bottom:0;height:min(64%,520px);z-index:1;transition:transform .28s;background:var(--bar);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px #0006}
+.map.shut{transform:translateY(calc(100% - 60px))}
+.mh{height:60px;display:flex;align-items:center;gap:8px;padding:0 10px;color:#fff}
 .q{display:none;font:19px/1 'Lilita One',system-ui}
-.tg{height:40px;border:0;border-radius:999px;background:#ffffff22;color:#fff;font:17px/1 'Lilita One';padding:0 18px;cursor:pointer}
+.tg,.hb{min-height:44px;border:0;border-radius:999px;background:#ffffff22;color:#fff;font:17px/1 'Lilita One';padding:0 16px;cursor:pointer;white-space:nowrap}
+.hb small{font:13px/1 Nunito;font-weight:800;opacity:.75}
+.hb:disabled{opacity:.4;cursor:default}
 .map.shut .tg{background:var(--gold);color:#3a2a00}
-.mc{position:absolute;left:0;right:0;top:56px;bottom:0;background:#3f87c6;overflow:hidden}
+.mc{position:absolute;left:0;right:0;top:60px;bottom:0;background:#6fa8d8;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
 .zb{position:absolute;right:8px;top:8px;display:grid;gap:6px}
-.zb button{width:44px;height:44px;border:0;border-radius:12px;background:#0007;color:#fff;font:24px/1 'Lilita One';cursor:pointer}
-.hint{position:absolute;left:10px;top:10px;background:#0007;border-radius:999px;padding:7px 12px;font:14px/1 'Lilita One',system-ui;pointer-events:none}
-.hint[hidden]{display:none}
-.play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
+.zb button{width:44px;height:44px;border:0;border-radius:12px;background:#1f3346d0;color:#fff;font:24px/1 'Lilita One';cursor:pointer;display:grid;place-items:center;padding:0}
+.zb button:active,.btns button:active,.tg:active,.hb:active,.chips button:active,.sec:active{transform:scale(.94)}
+.zb svg{width:22px;height:22px}
+.hint{position:absolute;left:10px;top:10px;background:#1f3346d0;color:#fff;border-radius:999px;padding:8px 13px;font:14px/1 'Lilita One',system-ui;pointer-events:none;max-width:calc(100% - 80px)}
+.hint[hidden],.hchip[hidden]{display:none}
+.hchip{position:absolute;left:10px;top:50px;background:var(--gold);color:#3a2a00;border-radius:999px;padding:8px 13px;font:15px/1 'Lilita One',system-ui;pointer-events:none;animation:pop .4s;box-shadow:0 4px 12px #0004}
+.play{min-height:48px;border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:13px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
-.play.sm{margin-inline-start:auto;font-size:19px;padding:11px 26px;box-shadow:0 4px 0 #a02a19}
+.play.sm{margin-inline-start:auto;font-size:19px;padding:10px 24px;min-height:44px;box-shadow:0 4px 0 #a02a19}
 .play:disabled{opacity:.4;cursor:default;box-shadow:0 4px 0 #a02a19;transform:none}
-.res{position:absolute;left:8px;right:8px;bottom:8px;max-width:560px;margin:0 auto;background:var(--card);color:var(--cink);border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px #0006;display:grid;gap:10px;animation:up .35s}
-.res[hidden]{display:none}
+.sec{min-height:48px;border:2px solid var(--line);border-radius:999px;background:none;color:inherit;font:18px/1 'Lilita One',system-ui;padding:0 20px;cursor:pointer}
+.res,.endp{position:absolute;left:8px;right:8px;bottom:8px;max-width:560px;margin:0 auto;background:var(--card);color:var(--cink);border-radius:18px;padding:12px 14px;box-shadow:0 10px 30px #0006;display:grid;gap:8px;animation:up .35s;z-index:2}
+.res[hidden],.endp[hidden]{display:none}
 .rt{display:flex;align-items:center;gap:12px}
-.rs{font:36px/1 'Lilita One',system-ui;color:var(--red)}
+.rs{font:36px/1 'Lilita One',system-ui;color:var(--red);font-variant-numeric:tabular-nums;min-width:4.2ch}
 .rd{font-weight:800;line-height:1.2}
-.rd small{display:block;font-weight:600;opacity:.7}
-.rt .play{margin-inline-start:auto;font-size:19px;padding:11px 22px;box-shadow:0 4px 0 #a02a19}
+.rd{white-space:nowrap}.rd small{display:block;font-weight:600;opacity:.7}
+.rt .play{margin-inline-start:auto;font-size:19px;padding:10px 18px;box-shadow:0 4px 0 #a02a19;white-space:nowrap;flex:none}
+.rp{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-weight:800;line-height:1.25}
+.badge{border-radius:999px;padding:4px 10px;font:14px/1.1 'Lilita One',system-ui;animation:pop .4s}
+.badge.ok{background:#2f9e5b;color:#fff}.badge.no{background:var(--line);color:inherit}.badge.h{background:var(--gold);color:#3a2a00}
 .rc{display:flex;gap:10px;align-items:center;font-size:13px;line-height:1.3}
 .rc img{width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none;background:#0003}
 .rc b{display:block;font-size:14px;overflow-wrap:anywhere}
 .rc a{color:inherit}
+.endp{max-width:520px;gap:10px;padding:14px 16px}
+.et{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.et h2{font:28px/1.05 'Lilita One',system-ui;margin:0;color:var(--red)}
+.etot{margin-inline-start:auto;font:20px/1 'Lilita One',system-ui}
+.etot b{font-weight:400;font-size:28px;font-variant-numeric:tabular-nums}
+.rl{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:14px}
+.rl li{display:grid;grid-template-columns:24px 1fr auto 4.2em;gap:8px;align-items:center;animation:up .35s backwards}
+.rl i{font:13px/24px 'Lilita One';font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#3a2a00;text-align:center}
+.rl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.rl em{font-style:normal;opacity:.7;font-size:13px}
+.rl b{text-align:end;font-variant-numeric:tabular-nums}
+.erec{margin:0;font-size:14px;font-weight:800;opacity:.85}
+.erec:empty{display:none}
+.eb{display:flex;gap:10px;flex-wrap:wrap}.eb .play{flex:1;padding:12px 20px}
 .stage.rev .map{inset:0;width:auto;height:auto;transform:none;border-radius:0;animation:up .3s}
 .stage.rev .mh{display:none}
 .stage.rev .mc{top:0}
-.stage.rev .zb{top:62px}
-.stage.rev .hint{display:none}
-.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730a0;padding:16px;z-index:4}
+.stage.rev .zb{top:60px}
+.stage.rev .hint,.stage.rev .hchip{display:none}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:#0d1730b8;padding:14px;z-index:4;overflow:auto}
 .ov[hidden]{display:none}
-.card{background:var(--card);color:var(--cink);border-radius:24px;padding:26px 24px;width:min(380px,100%);text-align:center;box-shadow:0 16px 40px #0006}
-.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 10px;text-wrap:balance}
-.card p{margin:0 0 18px;text-wrap:pretty;white-space:pre-line}
+.card{background:var(--card);color:var(--cink);border-radius:24px;padding:22px 20px;width:min(400px,100%);text-align:center;box-shadow:0 16px 40px #0006;animation:up .35s}
+.card h2{font:36px/1.05 'Lilita One',system-ui;margin:0 0 8px;text-wrap:balance}
+.card p{margin:0 0 14px;text-wrap:pretty}
+.goal{font-weight:800;font-size:17px;line-height:1.35}
+.ctl{font-size:14px;opacity:.75}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 8px}
+.chips button{min-height:44px;border:2px solid var(--line);border-radius:12px;background:none;color:inherit;font:16px/1 'Lilita One',system-ui;cursor:pointer;padding:0 4px}
+.chips button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.mdesc{font-size:14px;min-height:1.5em;margin:0 0 14px!important;opacity:.8}
+.recs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:16px;padding-top:12px;border-top:2px solid var(--line)}
+.recs div{display:grid;gap:2px}
+.recs b{font:20px/1.1 'Lilita One',system-ui;font-weight:400}
+.recs small{font-size:12px;opacity:.7;line-height:1.2}
+.rech{font:14px/1 'Lilita One',system-ui;opacity:.7;margin:22px 0 0!important;letter-spacing:.5px}
 .zo{position:absolute;inset:0;background:#000;z-index:3;display:grid}
 .zo[hidden]{display:none}
-.zs{overflow:auto;display:grid;place-items:center;padding:56px 8px 8px}
+.zs{overflow:auto;display:grid;place-items:center;padding:60px 8px 8px}
 .zs img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
 .zs.big{display:block}
 .zs.big img{max-width:none;max-height:none;cursor:zoom-out}
 .zx{position:absolute;top:8px;right:8px;height:44px;border:0;border-radius:999px;background:#fff;color:#1f3346;font:18px/1 'Lilita One';padding:0 22px;cursor:pointer}
+.eb2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@media(max-width:380px){.tg,.hb{padding:0 12px}.play.sm{padding:10px 18px}.pill{padding:0 10px;font-size:15px}.hb small{display:none}}
 @media(min-width:760px){
-  .map{top:0;left:auto;width:42%;height:auto;border-radius:0;transform:none!important;box-shadow:-6px 0 24px #0005}
+  .map{top:0;left:auto;width:44%;height:auto;border-radius:0;transform:none!important;box-shadow:-6px 0 24px #0005}
   .tg{display:none}.q{display:block}
-  .photo{right:42%}
-  .pbtn{inset:56px 8px 8px}
+  .photo{right:44%}
+  .pbtn{inset:60px 8px 8px}
   .zh{bottom:16px}
-  .hud{right:calc(42% + 10px)}
+  .hud{right:calc(44% + 10px)}
   .stage.rev .hud{right:10px}
 }
-@media(prefers-reduced-motion:reduce){.spin{animation:none}.map,.res{transition:none;animation:none}.stage.rev .map{animation:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -108,213 +149,571 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <div class="load" id="load" role="status"><i class="spin"></i><span id="loadTxt">Finding a photo...</span></div>
   </div>
   <section class="map shut" id="map" aria-label="World map">
-    <div class="mh"><button class="tg" id="tg">Open map</button><span class="q">Where was this taken?</span><button class="play sm" id="gs" disabled>Guess</button></div>
+    <div class="mh"><button class="tg" id="tg">Open map</button><span class="q">Where was this taken?</span><button class="hb" id="hb" aria-label="Hint: show the continent, costs 25% of this round">Hint <small>-25%</small></button><button class="play sm" id="gs" disabled>Guess</button></div>
     <div class="mc">
-      <canvas id="cv" tabindex="0" aria-label="World map. Tap or click to drop a pin. Arrow keys move the pin, plus and minus zoom."></canvas>
-      <div class="zb"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">-</button></div>
+      <canvas id="cv" tabindex="0" aria-label="World map with country names. Tap or click to drop a pin. Arrow keys move the pin, plus and minus zoom, Enter guesses."></canvas>
+      <div class="zb"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">&minus;</button><button id="zr" aria-label="Reset view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
       <div class="hint" id="hint">Tap the map to drop a pin</div>
+      <div class="hchip" id="hchip" hidden></div>
       <div class="res" id="res" hidden aria-live="polite">
         <div class="rt"><span class="rs" id="rS">0</span><span class="rd" id="rD"></span><button class="play" id="nx">Next round</button></div>
+        <div class="rp" id="rP"></div>
         <div class="rc"><img id="rImg" alt="The photo you just guessed"><span><b id="rT"></b><span id="rC"></span></span></div>
+      </div>
+      <div class="endp" id="end" hidden aria-live="polite">
+        <div class="et"><h2 id="endTitle"></h2><span class="etot"><b id="endTot">0</b> / 25,000</span></div>
+        <ol class="rl" id="rl"></ol>
+        <p class="erec" id="erec"></p>
+        <div class="eb"><button class="play" id="next">Play again</button><button class="sec" id="menu">Modes</button></div>
       </div>
     </div>
   </section>
   <div class="hud">
     <span class="pill"><b>Round</b> <span id="hR">1/5</span></span>
-    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
+    <span class="pill" id="hSp"><b>Score</b> <span id="hS">0</span></span>
+    <span class="pill md" id="hM"></span>
     <span class="sp2"></span>
     <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
   </div>
   <div class="zo" id="zoom" hidden><div class="zs" id="zs"><img id="zimg" alt="The photo, enlarged. Tap to zoom in or out."></div><button class="zx" id="zx">Close</button></div>
   <div class="ov" id="intro"><div class="card">
     <h2>Where on Earth?</h2>
-    <p>Real photos from Wikimedia Commons, five rounds. Tap the map to drop a pin where you think the photo was taken, then press Guess. Closer pins score more, up to 5,000.</p>
+    <p class="goal">Look at the photo, drop a pin where you think it was taken. Closer pins score more.</p>
+    <p class="ctl">Drag to move the map, pinch or scroll to zoom. One hint per round shows the continent.</p>
+    <div class="chips" id="chips" role="group" aria-label="Mode"></div>
+    <p class="mdesc" id="mdesc"></p>
     <button class="play" id="go">Start</button>
-    <p style="margin:14px 0 0;font-size:14px;opacity:.7" id="introBest"></p>
-  </div></div>
-  <div class="ov" id="end" hidden><div class="card">
-    <h2 id="endTitle"></h2>
-    <p id="endTxt"></p>
-    <button class="play" id="next">Play again</button>
+    <p class="rech">MY RECORDS</p>
+    <div class="recs" id="recs" style="margin-top:8px"></div>
   </div></div>
   <div class="ov" id="err" hidden><div class="card">
     <h2>No photo</h2>
     <p id="errTxt"></p>
-    <button class="play" id="retry">Retry</button>
+    <div class="eb2"><button class="play" id="retry">Retry</button><button class="sec" id="errMenu">Modes</button></div>
   </div></div>
 </main>
 <script>
 {
 const $=id=>document.getElementById(id);
 const cv=$('cv'),stage=$('stage'),mapEl=$('map'),cx=cv.getContext('2d');
-const KEY='tg-pindrop';let save={best:0};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)save=Object.assign(save,s)}catch(e){}
+const KEY='tg-pindrop';let save={best:0};try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')save=Object.assign(save,s)}catch(e){}
+if(!(save.best>=0))save.best=0;if(!Array.isArray(save.ctry))save.ctry=[];if(!Array.isArray(save.seen))save.seen=[];if(typeof save.bestKm!=='number')save.bestKm=null;
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
 const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
 const API='https://commons.wikimedia.org/w/api.php',ROUNDS=5,fmt=n=>Math.round(n).toLocaleString('en-US');
-/* ---------- places: only used to find photos nearby; the answer is each file's own coordinates ---------- */
-const PLACES='Paris, France|48.857|2.352;Lisbon, Portugal|38.722|-9.139;Edinburgh, Scotland|55.953|-3.189;Reykjavik, Iceland|64.147|-21.94;Tromso, Norway|69.65|18.956;Prague, Czechia|50.075|14.437;Budapest, Hungary|47.498|19.04;Athens, Greece|37.984|23.728;Istanbul, Turkey|41.008|28.978;Moscow, Russia|55.756|37.617;Dolomites, Italy|46.54|12.14;Zermatt, Switzerland|46.02|7.749;Krakow, Poland|50.065|19.945;Tallinn, Estonia|59.437|24.754;Dubrovnik, Croatia|42.65|18.094;Mount Etna, Sicily|37.751|14.994;Granada, Spain|37.177|-3.598;Brasov, Romania|45.649|25.606;Glencoe, Scottish Highlands|56.68|-5.1;Lofoten, Norway|68.2|13.6;Marrakesh, Morocco|31.63|-7.99;Cairo, Egypt|30.044|31.236;Cape Town, South Africa|-33.925|18.424;Maasai Mara, Kenya|-1.4|35.0;Serengeti, Tanzania|-2.333|34.833;Lagos, Nigeria|6.524|3.379;Addis Ababa, Ethiopia|9.03|38.74;Zanzibar, Tanzania|-6.165|39.199;Sossusvlei, Namibia|-24.73|15.29;Victoria Falls, Zambia|-17.925|25.857;Dakar, Senegal|14.716|-17.467;Antananarivo, Madagascar|-18.879|47.508;Merzouga, Sahara|31.1|-4.01;Moshi, Kilimanjaro|-3.35|37.34;Petra, Jordan|30.329|35.444;Dubai, UAE|25.205|55.271;Jerusalem|31.768|35.214;Tbilisi, Georgia|41.715|44.827;Samarkand, Uzbekistan|39.654|66.976;Delhi, India|28.614|77.209;Varanasi, India|25.317|83.013;Kochi, India|9.931|76.267;Leh, Ladakh|34.153|77.577;Kathmandu, Nepal|27.717|85.324;Colombo, Sri Lanka|6.927|79.861;Bangkok, Thailand|13.756|100.502;Chiang Mai, Thailand|18.788|98.985;Hanoi, Vietnam|21.028|105.854;Ha Long Bay, Vietnam|20.91|107.18;Angkor, Cambodia|13.412|103.867;Ubud, Bali|-8.507|115.263;Jakarta, Indonesia|-6.2|106.845;Manila, Philippines|14.6|120.984;Singapore|1.352|103.82;Hong Kong|22.319|114.169;Shanghai, China|31.23|121.474;Guilin, China|25.274|110.29;Chengdu, China|30.573|104.066;Lhasa, Tibet|29.65|91.1;Beijing, China|39.904|116.407;Seoul, South Korea|37.567|126.978;Kyoto, Japan|35.012|135.768;Tokyo, Japan|35.689|139.692;Sapporo, Japan|43.062|141.354;Ulaanbaatar, Mongolia|47.919|106.917;Lake Baikal, Russia|52.29|104.3;Sydney, Australia|-33.869|151.209;Uluru, Australia|-25.344|131.036;Melbourne, Australia|-37.814|144.963;Queenstown, New Zealand|-45.031|168.663;Auckland, New Zealand|-36.848|174.763;Suva, Fiji|-18.142|178.442;Honolulu, Hawaii|21.307|-157.858;Tahiti, French Polynesia|-17.535|-149.57;Perth, Australia|-31.953|115.857;Cairns, Australia|-16.92|145.771;New York, USA|40.713|-74.006;Chicago, USA|41.878|-87.63;Grand Canyon, USA|36.107|-112.113;Yellowstone, USA|44.428|-110.589;San Francisco, USA|37.775|-122.419;Seattle, USA|47.606|-122.332;Anchorage, Alaska|61.218|-149.9;Banff, Canada|51.178|-115.57;Toronto, Canada|43.653|-79.383;Montreal, Canada|45.502|-73.567;Mexico City|19.433|-99.133;Merida, Yucatan|20.967|-89.624;Havana, Cuba|23.133|-82.383;Antigua, Guatemala|14.561|-90.734;Panama City|8.983|-79.517;Bogota, Colombia|4.711|-74.072;Cusco, Peru|-13.532|-71.967;Lima, Peru|-12.046|-77.043;Manaus, Brazil|-3.119|-60.022;Rio de Janeiro, Brazil|-22.907|-43.173;Buenos Aires, Argentina|-34.604|-58.382;El Chalten, Patagonia|-49.331|-72.886;Santiago, Chile|-33.449|-70.669;San Pedro de Atacama, Chile|-22.91|-68.2;Salar de Uyuni, Bolivia|-20.46|-66.82;Quito, Ecuador|-0.18|-78.468;Nuuk, Greenland|64.175|-51.739;New Orleans, USA|29.951|-90.072;Austin, Texas|30.267|-97.743;St Johns, Newfoundland|47.561|-52.713'.split(';').map(s=>{const a=s.split('|');return{n:a[0],lat:+a[1],lon:+a[2]}});
-/* ---------- land outline: 0.25 degree grid, deltas in a 64 letter alphabet (Natural Earth 110m, public domain) ---------- */
-const LAND='0de0iwdkPgbeefxhmdkh|02b0iuYhbebdjfnhnihi|0ez0ioliiihkTiQiXgafhepfjepaofmh|06j0i6lhlfaibgcfgelh|0620i6mhTfjfkh|0900i0kglgiiOgcfefifrh|0ce0hwhiejXhagieXhdfgfkeoghegbiekgihln|0di0h5egdgdgaiehfihhiiZhZkfikjmimmhhgkjlgibjbgcjKkdiFghhmhnjchZfaigjlhgimhoh0j0iujmjzcveqgyhifmeqg~16rcbegeIhfehdifsfqdjf6d0dndhecfififtdoblgiikggejfkghilgqfkgiike2dmejhkfljlgiekflgiijetgpgkjyf0djfkclhhhkhkgmikfheoeofqdkhmdkgjghejfrenhkhgimilhmikgmeshohjkghfiZihikgghcjjikglfkdkejcwfjdievcwgjfidjjkhyfmisekhsZmiokngpfmenfojlgjhphkgmdkgohnfnhofpgnfhcjhgijjkh2fqhjhfhjioivhlhieqkqgiini3htjjhfhZnbgeiahZkdjgjllngiiLidificjlhjioj1jiirhkirfwig1~01oggLkenhlemimesgsi~16ojrfxhqh2egeEfcfWfgejdgeQczglhuejeffVdJfVcfclhtfjingvcmgfeffhflfjhqesgudmhmflhrfrh3gpelhpenkkflhqiqfxhjebebfefdbyilhhhmgvfkhmfjdjilhlfjivhlekhlgnilfpfvenegegfbZgfgekdgffcifrahflekfxbihfhci|0ch0fzljmheicgeffhchVeXcabvliehekeihkk|0di0fojifiahfecieelejhje|0rt0fjaghcihkgfj|1060ejjimeihgkfigjefdjdfedfdedgejg|1380ekhhjfhhgiamhidgdicnbjdfdfcgfeidlcpcmagejehi|13e0e1jkgdihhjjijgieihemdgfhgicldiffffidfebegfjehbecbbfdhgiijhhk|12k0chfhbdbbfeigiion|13t0bxiifiegegfeifiggf|13x0bvehffkfiegidh|0000bugehgfi|12n0bufgffgfii|12k0bohjeggchh|0pk0bihlhigifheeghgjgifggkW8aiaedXgdhdiggehdheebgdibnembheffigidgeiejm|0zy0bjijifjjgihjhihhhjfiijpmghiiikhfiihghknnijflijevejdiarfnehbgdibjbegeegcjVddeebeecfiffdeichieheiefddjdhfkdegebbhfUcZgWjdgYjekagcfbhdifgcibgZdgdjfgcbRfefddbiifcjjgedbhageidgjidocjgndmfmagcjdijhffeheihhdjdifgfiggfjflklhgeichfgfhejfigjfgedfiglikhhgihleiidkfggiekghrnjhhhkijejXfbhcgfiahfhigihhhhhigk|1200b6ihdgeejh|0xf0b5egbdkfjjgh|11v0b3cggeihih|11z0b2fhddfdigjl|0xu0b5cgickfgfkfkfhhXkej|0x40awhhjghiYheghejghe|0xo0awfjahbfgfjfihjgke|11s0axghdecegfihlj|11i0ategeegfkj|0w20arohheniiimhlibiceUfcfbgZeffcfjdlgligh|0yz0apejfdhehfhhgi|11c0arehfeeefdhfghllgh|10w0amegfhciegaehflghehggiigkdfejggifj|0y50aeehefffkghh|0yi0achjdfageghdkglh|1110aiehfccddfhfljjjhi|0yx0a5hmkijclejgnjkgulllhinihichhjjijkiggijhfgkighdhffZfabecbfaihjdhZfddcffiagicjffcedYcdgaceifgfddekfjggfageddgeelfjemihi|0xx09udkdhcfWhfjkkienegiegficiklfhklgieieeidchffgfedgddhhqdheficfcegfdiejVkdjhlgkgkdhh|0yb09vgkdggiiiehfdfbgdiegiihhh|0vr0ancgcdbdcabYccdaddedZZfephttkgjiikjifjjhjlihiiflgm|0x409tkjbhfjgjcjgkfmffbhfedgeebifeagfaefedgcgdjdjhjggcnfmYnbidigiigimifieggiehdkjkgi|0y2092glfkeceiijfibdfdhfdefhegdigfhdldhijfhejggdjihj|0t109bchedgaiaiikngkeh|0d808wcghfgejggj|0xs08vcledhehdigfjjcgk|0x608zbknXidhjbl|0xk08oiiigghfidhga|0xy08nhldfhkeggefffejggfddkghh|0xi08kfjcbkghi|0xh07yjhhfgjhjfjehfkhjkglifiihfidefefhdedgeggehffffheegbhhhahcig|0cq07zfhaggfhfjgjh|0bg081fgcegfigmhghdh|0by07tjghfjgjhhiigghigiiehefdgehfffhejffgfefbgehefhemhifefgedfhfjh|0w907xdidfgdhelfighheifi|02q07wfgfggdheihiidi|02o07pehfeighh|02h07neggfhfhi|02b07kfgffiggh|0b507hihkgnlkhfhjgjighdgVhjdefdgfffeegbebfefifcgdiegghcgldmenhjh|0be07dfgfeefhdhgikgi|0xh07hejedfdjcjdihdp|0bd072bggfigjggh|0bg072figeeeji|0yz067gieiefehfidfgejeigifjg|0nu061eighciefffpd|0mn061iimgigghagbfhe|0lq05rfjghfjbebegdlhnf|0l105fijglegehffgbfeigif|0zo05vekhieibiZhakdfgdZgcibgkjdneieehddffdjfjdkeidoflhkZjioaibgchdkfjmgjckgk|0l205bfjegfdhejfgj|100053ihjehlahdkZdelcgfcidlfiYlkjh|0cx04ungeifgaeffifhi|0d504kZecfhfmhkigh|06a04mehZefedfffcfeehfqijjkiii|0dr04dekiejhfijhifkhfjjfhlfjbghcfgbjegjecfUhfejfefjdlaiekehhdj|059040kgfkjjfgabfdih|0zz04dknafdmkkgidedjgdgYhdgadchbjefeigimgkik|0j9047Ziagjcebpbjgkjejhidk|0lf03udjcegelfii|03003ocheffekflfhidi|0jo03hcloffkdjkgkmigkmlhfjehiicibgZhefeicgdhefmcjfagfekfeehdmggedecfffheffeifceeicjcog|01m03cdhbekfjhhh|0b7033eifgffhejh|0aw031cidgffjelggh|00x02xsidhbedhffgf|0aj02phiigrjhijgjhchafefWkfdahkehZjg|0ie02mfjliakRjQekeXenggeYgidmfnjmelhmeng|0bl02jbhfeidjgkhgidh|00k02mjhfdrgnkciaggkehcgYdffcfcgdfhfbhiheigQ0ngj|09d02cehbfcgbejfjenijj|140025cgfflegj|005024bhgdkgmhbh|09y02agkldljfjkikdjdgbshligidijjfiZiahcfanbjagdigibhbjckekgkmhknlfoinjpjrgfkikikmkjfjceZdemeleidgdddbdlcecfaifrhkfokihnhgjhlkhiimekcjestfjpkmhjhhkjgiigkajaibjZhYfVgdjbiWpjfmbpcmgjidjinlinfkcgjjhbjTkcjdgfcndVghiUkdjgjhiigfehhghUidhmghgbhdgfhhgfjdjgfefijghclhdefgcfihjdfjhgkhghmejbheiehehfhcjckfjhjjmimflfifhefgeegcXgefedcfgchadVhfghkchdfdedhdfegchdjcidjglgiemgninjjhjhilhhhqeleiZnemghhgidigighflefhhfndikhkgkfkgmjhhghgifjgkfhglhillghighhmeifkgljigjehfhciejggfjgnbiigidgiififjhjifhefefdlegfheijigjigiofiijhjegfpgdhhikhjhgkigliijgiigjjlhhfjgkhkhlkghigjpihgjdjhhohgkjdrkijgikfoimfmklkjhkhhhinenZoaofgfjgofofiflcmfkdhfjcgZheibhbkdkfihjemeibnalekclbidfegcfegdegiljgjiigiclaiYhcfgjgjgiehchcefhgkjhifhichdjfmcgdifjkjjhfkbiekcieiikiibgbjfjegcfWbfehdeegZhckdafkciZkiiYdeflegiTidfYhfnOfaicfbickHfZgabegeYcWaechfSHacheecidjeidfefidehffcigibgeldffigfeheigjcffhdfdhffcddfehfddegfidiiichgefgfgffcfghdeffgfcefeghghdegfgeffhgYYhghgfffffhegYddgceccadZiPabdafeeceedfehggfhfgedbWWdfffhdbdfeefcccZgeefegeffhhlmmghhghjlkjogiigjkeifdYbgbbdceeeighfgeddefbXebdeefgfYefdccdbgfbbgddehcgdfdhchZgbdahfmiikhfeZVaYfecheaegdbdgeadfdbcedVfcfYcVeagUcbhhjRjgehclfffaiejajjiciYjfiaieicidfVkZhfgtalgiepchdidbiffehdefifechdggehedfbhadgedemZmhjejgjffeefjfZhfhdfagafffbdudjggiogddbfZcbfidnglfhekesdkhmemgjihfnhghmgkgzimf8lodmhtdjijfgejgnkldhjlghflgwjpglibinhufkilecfieogojkgnhsggdjgnhfkjdjgicXcgbldlhkimkcioh|07b01wehpfmikekhjkifdckfoiknukgiZgjiehSechYhPheeafdgbdzfZfRgeeqfZgZfnbqekh|08e01ucjadiglfjh|0bj01wghSgbeheigpgnj|0ae01vjjkdqenkfjofkeukhinfkiqijikjZipjnhljnheiZlbeacbhfislikfjRcqmghVfYdbehfVcghUhdfidwfffhelcfeffaeYeifcecgdeeiZgCddfkeagfcjckfrfdi|08v01tkgngihcimifjaicgdeWdgfogcele|0zy01vSgfgkelgmhgh|09n01xcjbgecgeifkewiajbh|06m022WiefWeoYceufwhojRkbjgh|10r01obhagYehfyi|09m01odibfbfiemflj|10401mdjRgahYdidlfrhui|09201hjigiejagbghdZhgdkgmemhgf|07z01jiinfhieiShWhaggfoeOhafmcjfshnjngackfkghi|0qe025RgfeYfgekfgeoccgqcff2btfnfofiiehFkUkUogjoj|09h01glhogjhfinirgnfuglihhdhahbgMgPfebcfYfcfheoh|07301dgjdiOibgvarf|0vw01ghikfrgpikifiOkqikfijifmfthhixggdvhmiiieiljmikcmhnfoijemheclf~16oijjrjwfohjhgjlhlfvhngnjlfddifthofrimigwbibgjijjhhhifhYfSjUmehbeVjeediagfibkgilhfldhejhiZifkahfkakfdcRibjegemfuXocjbbgejVldbWhWnjiRigdafbiUgThExmhiikhielgllhjckglemamfjSrbjegdebjfhfgehfigicjbigijjkkhjgkejdgdicgfehdecjfedefehefidgdceaheibhifgejdeeYkdjcgeiijkggijhkekhighiahfjcieikjhjmngjdhhiiifmegWvVnbgeiefeiaicgflegfdgebfZkdkfjmpkjjjhngnYmYnedhddedfcadecghdcggldpgjigjnijigmlijgohhildgYafeedfdfegdfefffecbfjgehZgdhdfegcedeXfcYlcfhbfcdchedgdceafecgghfjefghdfghYhgjeiajclZlgiYifjhpekgnegfjhhchfjehccdXcafZcadTgYaidfbcieefccdffdcdNiQdebefZjbfcdcfaWehefehegjpmkfjjlgdhehghhgkgihgghjfmhpWhhfihjhjjhlijjhhghbnegfhglegdifiegehgiehegZifkVjdjdgdiahdiagfegedahggaaYfdddegecfbebceebZWeghadnfgdddbfgiklqnpfhgjlkikfhgkilkijoomoogiehjiijigpfndjgneglemYwYqTqZoehfiegfjekfielgijhfnjmhhhiguhidlejYjVpgjijhkgffmhhghUnhihgeoficjbnZmdiaifhefehbfcgZjdhegffegfeghfcfdhggdYTddfddTfZefbVdcgbjTlagbdahdeaedgffcWVdbjYffiZfdefeegfZidgcbddWgRmdfYfchZjegceWYceeefbdceffdcefgedfcgfedfehfjbgehegdfahedcgcjdgfhdkdhbhejfibjfjfpZfbibidndkZjgjijfmhkekfnetfigkfpgkfjggijfeigiihfkeigiighiiglilgliijpjkikdfdieiejgmghinhhilgqjkdkgjghihfmhjeibkYgdhfeeiedhdfdiahddbggidgcecgdcdeideekcmgidohkdlfngskoglehefdNWjfjdeemfffahdhcgdigiihkgficgbjdfhecfkeffafgechblhheheffleifjhkkhfhbgbjfecfbhjiehdgeeghgiiifhkjgicfiidhijdgdfdadcfdeffehceeUbddhgeegfdffifegfhgdfchgkhikiijljjghhfhmikjfieecffjjhfifhdjfghdgfecZbdgceabfcbfWkYfaigkcjbhcnhieifidhdjYgbjfgdccgfhdfehhaegfegdifhcfbgeeemdvhpgiehYZaaegdlfnheckipcidoekalekggfkgghjefceegciekfkegifhgijgfiefejhkkhghmemjuckghhkghflefaidkfjjjgiaeheffdqfpgkeceZgSjedcfhcedidkesbfebeZhcjgiSndmjikjckchfnekbfdjchfcZWddZlahbeebfXkeqcocxTyYpemgmdngofsjbhkjlemjrhvkjihjbiahOddgmjhmojhedejepjkfddpckgkiiddeidderhiibhgijhnfhe2bjgcilhjengmeljkdceifsh0mjecdbfheecncjdjfqhhicjjihifmliejYmlghflfhejeeeidbgfdkcadoefdigiiekkgfemepgnicdgbngyfdelekfoerghfqfkhpenghfkepenibgph|09l01eWgffogjggh|07r01dZhafjfmfmheh|0mr01dXhZfjfdfpfhimh|07t01abgagkfnh|09d01cahdfeeffoglhfi|08w01bhhagZfXfkfbfgfogriji|0vo01bKhnbjgtifi|0m1015tjWiejcgekcgXdkfafYddcrfihmghfmglh|0mu012oiaiUgUggfagbetfmhkeqh|0pp012XhfgbhcfifXgufhhmemhfh|0v4018XhVfZeddbgqdpfoipkfj|0ac015liahZjZgXgcegfjeZhcedemdkgefpgliuiji|0ce00szgohfiJjpgQkZjVhUhmgdhjiWifiahhhmgghWiVfVhSfgenfedigribdZgjenfifaeeeuhneJgZfYdfeyfmelhkhjete~16vh|0h000q5jYi~14ngihvfsinfkhbi+dshiiOkTgpgYmgkljagZhojhjbgmkXgkifhVhligiYfehlhliijZhYchjciwgKnQichakYjSicjgiejajhjcobgadYgcddcZbeegcadiddekcmeiehdVjbfgdierhWccgdfkdWXbfgeVeDgUczePfXfge+cifVfjeudmgeeqf4flhqe4jWeheteugmfuf~16kh',AL='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-';
-const landPath=new Path2D();
-for(const r of LAND.split('|')){let x=parseInt(r.slice(0,3),36),y=parseInt(r.slice(3,6),36),i=6;landPath.moveTo(x/4-180,y/4-90);
-  while(i<r.length){const d=[0,0];for(let k=0;k<2;k++){const c=r[i++];if(c==='~'){d[k]=parseInt(r.slice(i,i+3),36)-1500;i+=3}else d[k]=AL.indexOf(c)-32}x+=d[0];y+=d[1];landPath.lineTo(x/4-180,y/4-90)}
-  landPath.closePath()}
+const fmtKm=d=>(d<10?d.toFixed(1):fmt(d))+' km';
+/* ---------- map data: Natural Earth 1:110m countries and populated places (public domain), 0.1 degree, delta coded ---------- */
+const AL='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-';
+const COUNTRIES='FJ;Fiji;O;30;5;2rg;ty;2s00thglaiZifclejg 2rh0tvjejjfmZhbffbkd 0020tgflfhgb|TZ;Tanzania;F;30;3;1nq;qp;1nf0paih~3440hmuqbshmmjhjdmhjfljmkqkiYmVkagdjZgdhUdZhdTcbedXeadafcebdbUaaeahbeXlgjckbjefceegcjfgacakfrg|EH;W. Sahara;F;60;4;1ai;ic;1bl0hbghgigv~327gh5Wheliv~321gdjhc2fickcjSuVlUjfjYofkhlgjemgga|CA;Canada;N;17;6;lp;89;0fw0beegNWZcOcaXhaUbeYUZgblbgaPZWVZZXbacabWjWmYZZcWdWgg~31jg~323ziwlqhpcsdvhvcwdnknejbnhwpuZhosekdshwk3kuiqftlSlyi7fpeqmrbWcmctgofoiqmrfxlwevgeapewkgpmYoglWVaUchVsZthqlurXlzifquYsndnpnrZnXhVuhvhtlhlYmnlflNnShVddlXpdkUnShYkfmViToWrcofsvhkqlnuezkqknlsjrkwhrhfojqnrvqodlVbRZawcrZmZfZZXUZsVbXdRndxjqhpepjsmjkyggpjspiomuaqVmcoptsrscntlpmwjnjkonikjhsZjZkPjUpPhKeRgWhYnTkRuVpoexT0YvfplXmjrjotlxeqVhnmkUmJmXkUoZffXyYQgViZagScdZideYndockcidgfjOgQgciVnfhdkXgWgbhiihjghTlViVldgdffegfidlajaeYdXWbheffdgeegeehdghfdffdYdYcXdWcXjdgUdYiWdWeZfdfeacggkMg~326g~326gCgCgCgCgWgCg 0qo07nncuggiUlZg 0ru04sVbhckf3hymgjWfVgVi 0rp07rkdkgiicmcfdd 0o0046akSfUelbuepj 0ny03hbgNfee0gni 0n4034skejRiYebcgcth 0pi04cQfGdcafbWcLfVckc0hrj0gpkdjsjmiuguhwe0fxhqkjkZiSjTeDi 0j303auidjNjSdoc 0j6034tiUiQggeqe 0yk0arbmZpncmjdjpjkdqkdnnehlknbochZeiYeeUpagnbWeWgMgfdmcceoaqQnaodlg 0qp06xrjsjglofnkXjRdacWlSlcbThobiYjXngille 0s404wqd2lukhlzdqn4kpkppOl4mvjvpvgdnPsUcQWThfmqmulkimqdnTeHYuormhkFcLaUbjdRbSbgjDiXcnZzg0eddkbsWecccRbLdneVZXgYcbjOi~324dKdQfYcqcSgdWoXqc6dYmonpY6bxrfm 0nr04f1gziRpUiVoVfaYgblb 0fv03vxY1avguffnYkXgNkQi 0d50a0qfdroocgacdbadfbgd 0kp02z0h7knlkkQfQdJfqdUe 0fp0bjbhPcdcXdfdVedbgdrimiphkjllqk 0g904cui5gqjrkTjInTngkGlbcJakcnZpZWa 0k203ypeqgilal~326iHkRged1b~31viSeuWpd8kymxgSXpcrhjl 0kf04prkmqjnxlylfkQhmkdjOfOdVhNjHiOhabTdXhUYmfwfugteNeKhSgbc3cQgPdoZnc7aqibk3dtlsbpkoplcZWpf 0m404tVZrcsiyejjWlwkepPkXfZdHYgd 0ke04ktgoiXmRZ 0mn03pokgmbnQhVegbQgfZrgvdug 0nc02mndqfce3ftmxiwiomskSjOnOhLfVbhdodNgVdab 0ok029vesgzevcshrjoatfyf-flh9f1g2h7h1hzjfiIlHiXi2gJmPjPoMiZiChuhZiolXjQjbkSjiixggiFmGdDiRfNffbyebZnf6lTZPeocyejdScca7hohwcJf~325hOcYcUd 0t406aZjVgebkbpeojgk 0n905pnkZjTdYhScpdncqimi 0w30b5jftjrkgibgTd 0w80byjkoipgbkcgUcdd|US;United States;N;17;4;mx;e1;0fw0be8g+gqg+g+g+g+g~342g~342g0ggckgimjhnhqiqjoesjjgpdqkpjokojhjjhfhjgifgiiijghhfiqljpiodmbmejghhijhjgrbretbgffdeelfqgpgjchfrZkewgyghdjgkekcjYoZjinekjgunmhjWlVjWjbmeigmjlkgfdjifjahbgYicgahYjvejiSjZggedjjhenZofdegddiliigkdkboffjabcfYekimZfnjgpjhhjiqZoWjZmbgbkfjVnalcmeninjolnglkrgngkdmdhbffccdbYbYecjadaYYceWlefbbaeVhXfYhchijgkiiehcfciZgZaXhZeahXiXoWkbldkgnhlijchZdYddceZaacabZZcYgaoYdadebdbabbdccPgglYgMgJZRbheThVhebaabffdafdeWfeefaWWYSgebdZXeYbbiYgXdYkXhXhXeSdYdbhevklpjdeY 06u0jfihhhjkcjdheieegeechfhegegfhh 06o0j8fidgeeffhfjh 06g0j4ghbggf 0640izhgikfgdgeegf 05q0iuhiehdehghf 03r088ohhkahafZd 07g08wmhljXlWkbdebpd 0au05ng~345g~34pqgqjnkonqaqdmlmkplnnqrxngmblacXddXUYaXXfQgUdLWXeOcShNbUcViinahViXjVieblWrdddTmZmSnnlXoVkWjdkRldlUkZgXiWkXjPjfercpdrasflcuaieochZmaUjdeakabdjcbWkagfaidacTiXbaefaZckaobjbofnhocogndecbencagVidjZdRiSdccTauc2bogfl1gYaUcZbWcScmbygsbjbqcqfzbphvavjokkexhfiwiqf1jzhohtevj 02b07amimfojqhfhZiYeceXhef|KZ;Kazakhstan;A;27;6;1x3;bd;22a0bcYnYgfqblMdZyaiNkpxZjhmZebcSfPgchScaifmPdahekaiTnbndgdcTfeYbghWUZPgUiXXXcRZefGmh~345bgZZZdUicjfejcecUdcXadgdqhgZpeohiXeZWhYeUkXibehbaaYgYZlYeenVrmhZ1Vvg2nskrcwfsmjdugjbQZpcedqdZZkd~346cle5cpcyijrqdtkflqg5Wcjto25mbtmvdlilmnikktf|UZ;Uzbekistan;A;30;2;1vs;df;1tk0djf~3236aihvnpkppsexgsnfqlgiothjkjglZtZmejhXnokndslToYfcgfdibSjdmbmYfdloiinarZdaggaTcWbZbVZbWceWhcefYSaYmXkil|PG;Papua New Guinea;O;25;4;2hz;ql;2h60pqxnzmnlllimwmjlXhinpmmrmggknidirkfjZhedXfWeYabaaYTbYjajhoYjbfVfgA 2ke0q1kjhldjeaeccdabZdiemjjiki 2k10qmbjaibgYdadhdpilfibhghlmgjcldfamfiigmdmbh 2l00qhjjkmljfjdhccbaeYif|ID;Indonesia;A;17;6;26b;pa;2h60pqg~341g~340XYWeejTgkYnddVbYNXYgRWdlchecgcYbrdngfdRgcaXecbueldwkhkjwrmoVrapgpknj 2cq0rhhigjZnYjfehdka 2fa0qxfYidicijgl 2ar0nvapnpflrpUhdngpXnfqcvfdVkcaZfbdUkcbZgYffTbdbYfXhXmZhnnlnemhmblfpjoelSkckVrg 2dy0psrjjoYbYgagZgia 2d90q2Zeecqfik 2dj0oehmmhhkfobffnkldhcadTiY 2c50orsgqZhiYqZiWeQgXienppmcycglbecmXkqtejpsgmajcdlYWkedhcZahWZjhsguaicdjXeWcgdZkZhZlQicpZoj 2bf0rvTZpeljkjfi 2bp0rdngpcflRjSfgcoe 2av0rcmfikViZhagkblfjd 2850qshkzhjcykknvismVkVbXhVfXeUcZfciOcebXgnWshoj 2700pbhnklnhlnesfwVgYXTYcaYYbZYSYXdYcYXZbYYaWVfbmhwippnnmkprrgonmonlcomk|AR;Argentina;S;20;3;w6;yb;0uy13mkllotmuiblXhacagWg 0y00xedoeqgqejfmfltpennkflXtRlMiVfimeoilajViXccjhqnjlcjmXjYmfqdlXgYmdnqnqicpUmasXkckjrnlbgXeIfcagZZgddfVocjZfblYjTfalefcbejccceVkeeTiWjXmddWgXnZgYmWgXdecPmVfXjXnWnadcidgPrbjWfdoXtjmnkYsghizxohsoqkikWvqjrhofpYiXlelmgoXmZkVq|CL;Chile;S;17;5;tx;zm;0uy13mg3qgmgdkYjbgafYdWfTaWbSUpiuntklbjZqc 0uo0twlnhnmkcqmrkunehjdqVlgxejjkZmZqdphparkxjigpaqgoZngpjqajdpeqitciirkkdklihkbihmdtbohldnYkhrjjnggnkm4hpiXgciXkepchUcVZUbcZjabafPkWrYRdpYjPsklLZddtaejSjNladWfVkfmQnQlRdRjYfUmTiNjLjKfQeRle|CD;DR Congo;F;20;4;1kj;pj;1m50q9ipflimmmlscfTidhdnjkesfqiinkjehrYfcbdcYeebajYfcbafbhgdcfcgZhcgehgUdcfahaecgaUghcbgfiahelejbeciahcaeddadZDgchdgchfdifhbhekejhjclghjkimZmcicgYkWlbmbhdhdhcgahYiZjbhagZkbmdojmkohnijahflhrbkijgidkfnhmhkfmokhjelhlejkongskhdkciclelfoekgndjgmehfljl|SO;Somalia;F;40;2;1qk;o0;1pk0phaYg~323pVidnfpZtg8CnYkZgbgWgckgkemfkdkggjflgmejerbratXvXrVtWpRpWoVsel|KE;Kenya;F;17;5;1oj;ov;1ow0qbSWfa~324MefgVjclZjZcUfbbamanZliglkkngsojgjgihnhjcpbkkngXrg~345moZkdkdhendkem|SD;Sudan;F;25;2;1m5;kh;1ku0mqYbddfdicgcaafcgdcdgaedcghcjcfcjdeejakYphf~320hcrggM~348g~347g~348gjqeihqkskilkbmZhdjfnbvhkfocqalbofkcjdqgpgYeggbfdbcfZhYbggiagijhmbmbnahYacifjbigiWgeeZgdhdfbbedZhdldpdidh|TD;Chad;F;30;6;1j6;kt;1km0jkh~348XfcodmiidjhkdkfkkgijgmkjgjZhbkZrXlWfdhhkbjckTkeeefejYhhddZfcbebbibkhjfmgaXhZfacZhcafgabclTsXhTkLiccdgdcdeQqb~347z|HT;Haiti;N;40;2;ty;jn;0u30jjhlfkeiijgjZechZfciadhcqinhkdbcgcafidmg|DO;Dominican Rep.;N;45;5;ud;jp;0u30k0gdediehcfbheogmjigijmgfjlglkckbecgcgficgeedhcnde|RU;Russia;E;17;2;1qf;8u;2rn059tcgnVg 1rn0c4bmXiWqppfnrsakeicgZadfaedcWeahffSbReYefiTXUcYbneoYbcucgdXihcldpfideakbgdRdagabYiUcgeccYffdjeabVhdfeicgdaecifohkddeZeheceaaidfbWebheeWddafcbdkddXnaferbWb1TpakbRZkaXZnXVVpYQZiZofxcqdxm7i~346sokgnVlQj~31vYZiwnhlgqtjojhbabnd4modaZ3WphpjmZYalaZa8kllUhgmnjweia1b~343XohWmshndzfvcrmsaVamd9juj~344rnbWbfdUfkcaYgdyXnXne7iimWonjjneurmbnNurhkdrdjbpbabkZVfeboWTYyZeZlflmcqrhbZxc1gymXXfWye4g1fYasarg0b6eje7foi2bzgibqc4cxjSj3hilqe9g2lokelVjGlYjsivipelnldwe~340iil~34ahhZ1hwgwmlmaksowkqWwkxdzkndxhYXuc~35mmpm6o~348e0hokfosjueyfyizfypsdYZlc-j1f9lukg~348TlTfplmoljhkdjOeEnXhRoRmckSZGobcXlSednUqhkrifuWhcokkPmcrRidrSpcZcRaKlSpagcwdyUxWyYoRUhapGrYTGkHwonKiRhgZReTlCf~327jAz~3214whlmqimbrhurhpYqfscwRucnTsSramSmagabSnfkeegblgiUdXpdsinWjVkclXQjXkRgcXUZPccXcZdcZWYcRdShUhYlljglbkXqglSmUcUhbdafRnThXjTeXgabWbWfThXiSceYUeXfVcVqkmXnRdWgZbWgXdRlNoWichaaThccZebabeRjTaalKHTYkdHqWghbTcWjdVOeXkHkbi~322kcjnnWjijXkwndlSgdjUaQhVkUcKZRgLrfnVaZriiboonogmmfl 24202i1d0m3pdpLhEePcYZTe 26k02z6mdk~31jkzTof 2gk03v7g~344lYo~323gQiMZla 2j60435iVkQfNcjd 2gv04mpctfukhjRgLf 1qg02m0evgijmdpfviciThXhfhUiVemc 1kb09xOgUfibudqilhfj 1sv04j4Xdb3b~341Z~341fxc0fnkZj~324lCkBqRqQpipzoahAedcOdfbqefa0Y 2hp0a3kqfpkrrxRdauprgnYaaneYhWfViZhSaXhSpbccle 01f06cfmnjdY7i0pWlQhfpciXgYdTdebWfUhbdicUillakg~3204o 00d05bThgZhfpgujfi 1na0c8jenijgiihhljqfekViTlaeicWdheqc|BS;Bahamas;N;40;1;sl;ho;0s20hklfnhgiVi 0se0hiokenefhbbc 0sa0i0jgkpgldheacd|FK;Falkland Is.;S;45;6;xp;13c;0x013fsapimcoldjSjcdXk|NO;Norway;E;30;5;1gp;7y;1i702vkdvftk~340nHkboXiboUgLapdRdMXYY8dlj 1mn05oPkYhkZTcRkbnWlWdThUaajagfnNedmXgZnWrRujkdkWfZqhtmldsYnblaaMsSiTbcVdJpa7XzWzS4NwY8U2bwhvYzgye-nTj 1lm02rRmDhDeeeSfVc-duiqd5j 1kv03dKlOdneac1ekk|GL;Greenland;N;17;4;133;4d;110022~342a~343gtd~343f~35ch~34voNk~322g~31mhli~343f-jzdokVl6d~34gc+imk~31znbjAh3hUnYmgssmRhPjzlipVgtpKhskcjSiSgtngkMcbjuitmjoPiYcUbjmUm7guhFoFoCkVgWkSqKnahSiSiXngnbmQokobobqShRXMgXbZWPUbZeXSXkZZcqUvdkciYVjaiXhUdfZkbqg0iPaXdWhYdrXacYaUVTcgcFaLfFhIgUdPa6d0f~31yeJchc~346b~345bkcFdoc~343Zvfbb4e-e-grj6b4juh1jIb|TF;;X;40;7;1x7;12p;1x512injpihidkQhgaic|TL;Timor-Leste;A;40;2;2cz;rg;2cq0rhheodngkfjhdjVkYjgd|ZA;South Africa;F;17;2;1kl;x9;1ij0wylbkjikkhnhlgpbg~323jhmqfmijnflcldiblekhljognehdhbmfjcjapYuZkglikflhluinfrgjbfdgfjekgjmmmfibngeofodlZlehcldlbnUrZmZkVkbhfiafbiVeahcgVkYhakbgcddfbcgheehacZjegZaWbY 1m20x2bccjajbnnnkfidlficjc|LS;Lesotho;F;40;1;1lu;x7;1m20x2jjdkekbhejchZZlZmdkd|MX;Mexico;N;20;6;ll;id;0hh0fzrftffivl3n0goggbxgkkljmljlilmjojmYognklnkmmminjkojnjkfcpenfufliljlionnimklriklpdnfoememcjagYidndreogmgjiglalenihelendeegegdmefeghiWgXgglbgkkkihiihfjUgbohifjgjUVbdYdahYjbhZeZeXbYfVbXcedafWdccVabaebjffdidgddbfcdbXWWZbZXcfehabdabeZagaacbfdbZcYhcYcdhadfkhlhnkknnijhgikhgimjjjjmljqjkjlgllgklkkgibkfgdaaaYbbehYebbdZbfiedZeaahfkhkcgbZZadcacacY|UY;Uruguay;S;30;1;yg;y6;0y00xemfqokgqmolmnbljmcmVmYebhXbZhaahaidgWiW|BR;Brazil;S;17;5;108;sd;0z60yedalbaZYbWacgWYahtTrWncpagYbabiibhagacedicgfcfXedZdciWegSdbjegaiciYeaadfciaMgdUiggbeegaadagcdZeccVfVXhZfchZThakYkdjbgZgahcfgRYmXgcaagibaacXjegcmdfbichcsZoehfpglFgbeacdgZleihhcafgazgkdijimiemmofhdoekehcndgeXffagZcdignhoijenerdkcfdlgiifkjijkdkeojmhkmllghejgkekelgjglhheeehdkhlfmikijdihiilgjckZlWkgilmylihnYojjyhgqoasjxnllemsdzlvgvotrnjpgkkjsimcxbmSuZsZodhdnhzdvfndketWtfqXlemVgRkYkVjVoXqfnhmeqelZlVyXoZkcq|BO;Bolivia;S;30;1;w2;tn;0up0s2nglgjdocmctffnhkfnrprhkknikjmgmjgmiiglegjs0gemhkmjimeoekgmdigdXbXfOjbpgmcrfeUgcoaZTdYpZicSaVkWacfZbZmVcYicfdkbgXgZid|PE;Peru;S;20;4;tr;sm;0ul0q7XgfhYiUnfkekhlajgkdikpmmelmgkmpgoagvkhmfowejgngpclhjekkoardlbiWbfcNWOVYZcYhdYTWOXMcbcZZZZcjcbWjZoahkdjhjkfkiklmbhanXscrWjZeZjfnkjlkjmqohlekhmgokZqjh|CO;Colombia;S;30;2;to;o2;0vf0oneieaedcjNggmmhfkefbignkjimglb7bbdfnWYcagcfbiYfaWcddbZcdhcdbddhYfdcegWafdkffbjdlfkakbcdiaeXieeXcbhbkhiddahemhnZkfgciYmbmgheohobkdkckgjjejZielcjdjfodllhhljigkfkhiihijtfmhnpkfngmfkielekfninjjgiblkiij|PA;Panama;N;40;4;ro;ml;0si0mlfijmejcfflddeaieefedbdbhejcjegfilmdhfhbheafidfeccfdfcgfiffhehefeifeegckfjkgikghgjilfkemejdmgfhmhkikj|CR;Costa Rica;N;25;3;qn;m7;0r30mcchgkiiehhififibeedhfgddecedffddehjeieecffegdhcefiehfniifjhiijhiejlkk|NI;Nicaragua;N;40;1;qd;lh;0qr0lzeidfeedfehZefhcdccedbcbcheiihfjghdigfbjgigiejiheifjdheiehgihihifigkehfkgfhfihkejfkflhiglfhfkgjeihj|HN;Honduras;N;45;2;pv;kw;0qx0kucgfhciegehefeffgeifidjehfideeiegdghlegfjdgeddfhcefefcigedfdedfjdfegelelchgiejghhhglglgjfhfjgjhigiflhhhjijikh|SV;El Salvador;N;50;1;pb;l7;0p60l0jhjijhgikeihihfkfjafdfbebgdegekeiffe|GT;Guatemala;N;30;3;ov;ku;0oe0kzgdhdfelYsghdeffececclggbpgqgfogrjgjihejibkbigihidjeghiehcigibeagbe|BZ;Belize;N;50;1;pd;k8;0p90k2feigihjaigghihgielhhfkhheleifhejdggV|VE;Venezuela;S;25;1;w2;n0;0x50nkhjckVjZidiYeZfegkjgnhmphgiZjfkciYifjYhaadWedcelbgeddeZhZicibceahZgchZXafThedeffehcgcdefbbfjbhYjdkdibnefjbhjkgmblkokgjYcdgYscfckcjnnhnlgjphrflkohmdgesfsgYjjlogolholgkiYmgkjkehZihldi|GY;Guyana;S;40;3;xn;nl;0yb0ohdgbgcicidgfibgabfcdaiYjcdcdehceebgZYjefbneifdcgcoankmnglkgmlkjepajgiflkojghl|SR;Suriname;S;40;1;yh;nv;0yv0odaebhcffjiifibfZXfbdgcYhbgemdiXsiheogqibphnkmekfl|FR;France;E;17;7;1eq;c1;0zn0nubqcndkbgeeefdjceichbiccafZlXkiniro 1fq0b9ljuibnfndibfhiYmgklfjkgjjkcjjnlifkXmNdRjfmUiVbciOccclaiMWVYbRcfZtexjdUpl3YjYpeijkglknllfplih 1gf0d6nciococedZ|EC;Ecuador;S;30;1;sa;pd;0t20p2indnVqUkZpfmalcbcechfdjdfclZebclabiefXjeiakZfcmemcqmigjkohjflj|PR;Puerto Rico;N;30;4;vj;jy;0vl0jvlhiieiYgahgbhf|JM;Jamaica;N;40;1;sj;jz;0sg0jvnhliijZgdiaebdhdkg|CU;Cuba;N;27;3;sc;j3;0r50ikphogpjkkqfjipmmljgmifjognkfiZiagZfRhnbcdagcdeaagXedeTecekeWfZlcgejchbfmdickeleof|ZW;Zimbabwe;F;25;1;1mb;u9;1mo0v7bfchbecgabYfdagccfVVdadedYrhjijfmapYjfhcmcofgkpgkijikhljgtfnfnijfmehdn|BW;Botswana;F;40;6;1kq;v5;1m60v5SnXodmdkahflfjZiYgbdcfbielbjbkZhedhaaWdfgCqgg~325ofvdkkmcjgmeigjojijmrrkhgkjmoh|NA;Namibia;F;30;4;1ir;uq;1jj0vwg~345XlbgZfcfeccdblZYcZeWdZdRgUfaccbYaUeZYXfYlemenhmkhg~349fnl4hycoenhkighaidgakccRjYhg~343Wg|SN;Senegal;F;27;2;19w;kt;19d0l8cYbdkelZibkclhlelgljnjmnmnhmimjjhjgkegbffhehZdbgOgdhdgahfYphieigkekikgleedcidgcddgej|ML;Mali;F;30;1;1dg;jt;1at0lkgcfdddeafakehakgmjmekghe~349giZefb~31xb~31wwg~3412~3422jlmikihmrfg3anfmXiThcjahZgeeahXkekYkfjcibedjfnYogjdkhmcidhfcdhegejZgdefhddgdffehgdidccfdeeegdhdhdjcfddfgdheg|MR;Mauritania;F;30;3;1bb;jk;1990j6jd~347geRibqffH~341ggR~3464Qgl~34cl~34bihen~31zgficgaiadcgfmciaZaZZdbdbgbibfckgaibiXeWfbhbeb|BJ;Benin;F;40;1;1eo;m5;1er0n9YidZhJeefbdcddhbjficlfjdjdjgolgkimekhibndjemgm|NE;Niger;F;30;4;1gn;k6;1i50iniwkjgjkjekc1ftUpbtlkgmmhfkdhgjegZVegYmYdbfdiafakbhUbbibgccWcWidifldkfpYbdgdjgZUdgcaZfchbmfkdtfpehamZgJuc9M~342Nwlll|NG;Nigeria;F;17;3;1g3;me;1er0n9gQgaiajdlZfeiceagchXjchbjeqeqkkklglesllfmcmhjelhojoaignrigkkfifjYodmfmeienakfldkfkakabchaldhcpdnWkcfcjYfbacZZZZg|CM;Cameroon;F;30;1;1hh;nq;1i10lfknhmfnmpagdhcfellllihkjnfjbqdignhlfjllgjkmljgkhjfmYdYeUffgahafbgPgiYcabeebefgdjZkXjfmbkfmlmchcjchbmciZiehajaoYhdheccgd|TG;Togo;F;50;3;1eb;mk;1e90lyfljjjkhliif3jnYidceafbiXecfYgZcbgd|GH;Ghana;F;27;5;1dq;mv;1e00lygjklgnhoikephlimjkQmajXjXdhccXiVkYeSeYhaxgkhke|CI;Côte d\'Ivoire;F;25;4;1cg;mx;1bs0m6hfjingidigjfhkjfkekiiklijdlgnjiucoerkpfkcgZeagUiZjWkefhYhffcccdfddicfbhdhghcfehekfdYechd|GN;Guinea;F;30;6;1b8;m2;1a70lilgnjifhflhiggjigjfhgjjkhjdjfjfigiihjkkejgjifhhgjjjehfjikjochfihifkfgdgekdgeehcbaehegdhgcedhdecddYgdheheifjbkbaccefdefbfedfkbjgjeigiffdhf|GW;Guinea-Bissau;F;50;3;19z;lm;19d0lkmfjgjfyggkfhhjehegdidgclabcgedgede|LR;Liberia;F;40;2;1bd;n8;1bo0mvfjhlekjjjhkkhkfhfodgWcXYXbaZidhdkblbigiflmfkiijgic|SL;Sierra Leone;F;40;1;1aq;mm;1ac0mjlchdieifjfogjjikfjijgkjfblclfjejdfZcbbec|BF;Burkina Faso;F;30;2;1dm;lh;1ci0m4fajcgdoYhZjdlikehdocicpcmfiingflhkmngksjgndjbhekdhXgcfcicfPgfmioZdbgdjbeec|CF;C. African Rep.;F;40;5;1jt;n2;1lm0nkchafZfchejdgceVlbffhdmZeYfacYdajclgnZfZfalbpfdgcbdcagdbbhdfbgZjelWofidihiitckcldfcjfqhpbnVlcnfhkmmgkekhjjjollkgjnlkljmnj|CG;Congo;F;40;2;1if;oz;1j50o1fmdlenfogmfkfjfjalblcqgoekakancefdbgdkdfccdickYWoacajdnfhbllphjbhZfZbalUdeZhdbhbshoiojhalXmbnh|GA;Gabon;F;30;6;1ha;p4;1h50odlgmhmfhgfljlnfjibslmhnfndlXfbbflZhdjkmYmWWZXaWgdidjYiZjfvg|GQ;Eq. Guinea;F;40;4;1gi;od;1go0odxggsRgdhee|ZM;Zambia;F;30;5;1lc;t3;1mj0rbljkimhmjkljoejeoiodkdpljCohnYhakfkdhXoamdhdeVfeggfceZfYiaaZYgA1gfdicebhbfdkhgjlfmhklohmdiloijkklohfVdiZceehWiUdcjZjfte|MW;Malawi;F;40;1;1nc;sq;1n40rkpiijkljtdojtjgkjknhtbidnaafZibgccedhabbdjXjceYiYiddY|MZ;Mozambique;F;30;4;1oi;sv;1nm0s7nfsjjfngjdmgrcoailfqiogwildncnamWkVlVrchZocifnloilgjigfqfkiifkbkYjUmcjhkihflZgfcebgdhVeZbSqUjZifhaedhZhZgTbdcfdeceXggcfZ+YmljfkigkelhnmmjZlefTcZcddgdT|SZ;Eswatini;F;40;3;1mr;wd;1mx0wfelahaagdichdjglhil|AO;Angola;F;30;3;1j0;se;1hm0qccififlehdYkcje 1hf0qpkfjgkf9gjnjmijkmmfkeliidibmfhelgfksggmikfmhmjkgsifkgnfkghjflilekhjLgg~340nommOkIfZb~31zhfgacZfaibifaiXjXhbjXicmajbhZgadddaeagejcdWeZba|BI;Burundi;F;40;2;1mb;px;1mh0pogkiihkdicldkbggUdbmhja|IL;Israel;A;30;3;1no;gf;1nx0fxejdfemiheifilfgkbwfdbSjdffjbiZhdkgheiggk|LB;Lebanon;A;40;4;1o0;fj;1ny0fregficgkYlZkgikbk|MG;Madagascar;F;27;6;1qz;u6;1rr0shjkjnhsjkflejdaejiofkdifpcrbuazcucrYjXkadYdebfXcYgZhYlfgclZhZdceZgXjbhZlgmekekgmaoajbfckhlZhajb|PS;Palestine;A;45;3;1nt;g4;1nu0g9bhheieefiajhgm|GM;Gambia;F;50;1;19u;l8;19d0l8rgidjgkjjgkeijbicgceciegeiXf|TN;Tunisia;F;30;4;1gi;fn;1gn0glcOZcgeYafYmajYeXibrcnhglochiblgljifpZlilmgilkifnbjdjakhkfl|DZ;Algeria;F;25;5;1es;he;1bl0hegegfgVwYqfpdjbschZlflcteicdedWfacZqbremcqdxewfliqcqgkingelipdoamhoomginkkyjphkephkemhmckmnglklleolkm~326zD0SkVhfaceaedb~326K~327K|JO;Jordan;A;40;5;1o4;gg;1nv0g0idrk0VkseiMlqqdiejYhekcjVefflQgchd|AE;United Arab Emirates;A;40;2;1t5;ih;1sc0iaifgjoeogmhnZnanZikhobgfmiibigkdkgkeiCbcW|QA;Qatar;A;40;3;1s7;i0;1s40i4fZjbjfjjgmemdg|KW;Kuwait;A;50;2;1r5;gu;1rc0goilfijnZhebXfnW|IQ;Iraq;A;30;1;1q1;ft;1ow0g2cU2WkUfYlelalerhkjlemsnjhmakennqsllofnjgglmmafZfZqNfEMRZ|OM;Oman;A;40;1;1tx;iv;1tc0ipgcjcgcleeehalgknmjnimhlmjjjigicmfjcjcnbfejflhmfibgajfleiagcjgkbiagajbgdaYP+WnM 1tn0hvecjdhhfk|VU;Vanuatu;O;40;6;2od;ta;2og0tfmmdhdc 2oc0tdedgYljiodf|KH;Cambodia;A;30;6;271;li;26i0lmdUnYtephoklZpkinfsPnkmWhXkYfca|TH;Thailand;A;27;3;263;kp;2780l1XfTiZojsXcXgiYXgfrbvdogongkpipllmilldkahfbYcehcdebbabbemfahajXkVmXcXgbfbZYebjekXcaaYbYkelVnflcmekjhmngdrhpqajimfidohnohqoofp|LA;Laos;A;40;1;26h;jm;27u0l2XcbnYcjchXYYfWZYYfejahdeWmfXjVZgfacdicpahilgfVlemokpsgkpajdjsmosnpnnjn|MM;Myanmar;A;30;2;24m;j0;25t0jcaibkZhbrcilomokmcpdiilnohlglkpapcrfYjZcahVcbdUeTcYZlVnafaejTeXYUidaeZYfYkigZldfcidgVoilYgbmYfatZnigajefcmgjmligogoWofsreiqmidookkhoegkXm|VN;Vietnam;A;20;5;27a;iz;26z0m3pcqfcaxZhUeZiWdZZZZXYUUajdmdcXUgcXaYleogqfoalkpifmkkriSpYpennrqtpmmokzfxYnUmYpUpcajZ|KP;North Korea;A;30;3;2d4;dx;2ea0d8iicfckdjgnbieicjaibiglfhkhllfichZgclbgghbefhdhfeegdejcieffjafeafceoZrbnZkjpgfbvcka|KR;South Korea;A;25;4;2dl;ew;2d20ejgflgkbngkfhepsjmgsclXiYkXhfbiYbWoe|MN;Mongolia;A;30;3;26y;c8;22e0bbqezYvbpjqgnlqgvjpZcarWrkphsiioukpetfqhqlmlpgtipdtfvZmhljsfboZqikmeqiocokpnfjYfRhZjZnRkWlVebfamkkhkZjZlUkRgQkVlbdUgRaWeTiMeUgbabXaeUaSfUedckUZYScXb|IN;India;A;17;1;202;ip;2510h5hkdigmZeTnhmaoglboYegrejhkbjaQegembbjakglXafXgWefZcgYccmnmajekmjemknhofkZgUigoblSnUsZmWngkbjXjbhdoithocpgxahcojjXjcmcjXXbScWdbbXdTeaXScNdTgUeWSmZfTUkcddVXmZ2geYbbfYZcrVshqVnWpWgZpaYbcacXlcwirepYrsfoklglZfirqmunalcpqkpltluimlnhsipghceahbmehogipkneohoghZcdofpZsZojnblnck|BD;Bangladesh;A;30;3;22x;ia;23r0iwgncehodbfbebcaXghkdmbefhdfcffYcZiaadicmdZakaokkghnqipgmhbpcgdmlliaig|BT;Bhutan;A;40;5;230;hd;23h0hakjfnYgYfZiXcgenZldnimh|NP;Nepal;A;30;2;218;h5;22h0h9flimfkXgUeZfabSeTbXbWckXmbkeojqmmijloioksi|PK;Pakistan;A;27;2;1x1;gv;1zm0f5XoViQebkkpkmolXmgnXqZqWrUfVrnkhollioKganYedYZZNiQgShkVuafccefXXccabbwlrelijdmhtchYlaoghdofjhkdgakamdcaqgjdfclbfbeclcresflemfnkjo|AF;Afghanistan;A;30;5;1wh;fi;1wh0emmgnjjhodjhjcmgifhckclifjjhfokkkekfnbmhrgijahbiUhVibkikhlblhkdjWgkmajcmgmcjdfYhfjYgbmfoTkafdjbeViQbpXfZYfgZcYlbbejZkTqkofibofldiYpehclj|TJ;Tajikistan;A;40;3;1y6;ee;1wu0epmVeZYejbohlajaudelhjkgcjWefmqftjzfipkfmifkimVgafZlchcicchYdfhdbeckfkehagdkdfYj|KG;Kyrgyzstan;A;30;5;1yp;df;1xq0d9icmfxjhameukkfxguhlknieiQldkThcnWeZiWliidjNhTdWhhaqikdohtYUbZjYcpZ|TM;Turkmenistan;A;30;3;1ub;dx;1sl0dekdsenjnnlgrgebpcoaumhokiqfkilqrnnlqltkgmdgbdfkXieobjYhelYhWcfYZgUXYfVbZfciZfZmXieZiVYdjZZgiXqjocZadbYifo|IR;Iran;A;25;4;1t9;g2;1ri0gpaagbdghZbYUbZWiZmcfaZdaUaYiddVndiklkmikfsZkfjjclmljgjnpinlvivdhepenanhkenhrlohspnghoctdnliblkognohhnXpllkmpkhpkihkSmcrNdVeVfcTbfYhWlUdWYWdaXYTbhZd|SY;Syria;A;30;2;1on;fa;1nx0fxhegcjblceccgfYicjejdgbkirdliogsclgrfbmbihocsKqMr|AM;Armenia;A;50;3;1qg;dr;1qx0e8chcagecgdeegcdZdhcecufiikieilkdjkjlh|SE;Sweden;E;20;1;1ja;6p;1h208nlboZjUabfTnWqhjcdcvSqVnZpgjazihZmgulvnhvjkPjWnimQoMpZunnqlXrVjcxbpUfaoUgdXYV|BY;Belarus;E;30;1;1lw;a2;1lu09eqjiilfqihlejmmkifinijicjYfehikjmXhdiglcfXgdeciceZgUeWfZgajbggcdbmegcdcgcqgqcjbocfcme|UA;Ukraine;E;27;5;1mx;b7;1mu0ajkgiejhrfmldihjohkkgiskoemlmgvjgjclimejXhbjfkYhajWhYjgmffeedgZediffQegcWhdmYnbecibejfidicgfifhhmhifefhedeecdegdcdcfYdahdicgdiZhdibdagZfcifdbeicjdihdbpYlfhdbXlgmdngqhsingkikejipgkhgbje|PL;Poland;E;25;3;1jf;ak;1kj0a1gkjkgkaijlgklpfjbhXojlefWcZibfaibccigfbbYggcZfejbegdZfbdcahcdbdcjedandwcscqihjqgshyglh|AT;Austria;E;30;3;1hx;bt;1iq0bnfkagiidmeiXgbjYfSdedWiehafbgcehegejfljhdphnelgjihffZjfkbnjmckgnjlflifh|HU;Hungary;E;40;4;1je;bx;1k50bklihjaibnanYiafYjdhXeZcdfedefjaeemghclikhofhekglehhkfjdjgrj|MD;Moldova;E;50;3;1lx;bu;1le0bmjemfojkhkjgjjiikjifiihehafffehghekejdhfchbfcbaccdd|RO;Romania;E;30;1;1ky;cb;1lu0cdlikeligjbidfesafYcVjbiRgYecheceeieefcibdfcaefdacoemZlZmekenhmgljjenfjekgjhjjkklmhkfl|LT;Lithuania;E;40;6;1kp;9p;1ld09khkYkdlWkWgddbfgdhdbfWeeYrdxgqfhilh|LV;Latvia;E;40;4;1l3;95;1ll091ljhkjmVkaiWbbffeWhPgVjgYlapcooogiYpekipj|EE;Estonia;E;30;3;1l7;8p;1ls08hhiZmjpcjYgXdceXihadhZdfatdtfqi|DE;Germany;E;17;2;1gp;au;1hx0a2jmdijkjlfkkmchdfeiYidiYiijhllimkcldhhnfhdebgZiXffjbddhVdeiYghZlZSebdgceeiZeVmgidjXecieogiinbecfaoimegkrifkreldrk|BG;Bulgaria;E;40;4;1l0;d7;1kb0cqikkfoivglerdokmhakdnjmXfWjglXhZcYjZgfZbdheffidkdbcfc|GR;Greece;E;27;2;1k1;e1;1lb0f7fjRhgeUeicljogogfi 1ke0djngodnkpfgblidnehZfbgUinmbhagbbeiimmlcillljglXejlahkpZgYccYeZcbbbgdkbhdjegenfkelgie|TR;Turkey;A;20;6;1nl;e3;1qg0eobicdVfbiVhbgUkYgbeVjcegldjdidbkcahXeZmRhYbVfekZiWaVgaWZblYabrXvfkZzhsasdxgxnuksephsbqfqlikfknjkjZjjrej 1l90deqdphhkpjeiUhcjYlccheifjZ|AL;Albania;E;50;1;1jl;dp;1ju0dogidifjclefgeacfchZhdfefdkbhijfijihhjfkhk|HR;Croatia;E;40;5;1ik;ca;1im0c3jhnkpijfjkjjcjceZgXfbgeideekkkjkkjkjkkpkfhWdacXdYZifbcgcafdkddgcngifjhkggekfhc|CH;Switzerland;E;40;5;1g3;c1;1go0btgifikilggkbiZfekbgeebkbgbedcbhgcoafelhjeogie|LU;Luxembourg;E;57;1;1fp;b7;1fo0b3iigkdhefha|BE;Belgium;E;40;3;1fc;aw;1fq0awenegfmXbbhZbbccgedoengqeml|NL;Netherlands;E;40;4;1fk;ag;1fx0a5ikdpejagiraeabWiZgldpRuc|PT;Portugal;E;30;1;1bp;e0;1bi0ddjekejlmghfmgjlbjgofhflchkmdmkjejdkgjcjbebhiYfabfedhZkcgciagced|ES;Spain;E;20;4;1d1;dv;1bx0epgdjcidcdjacakfhbhfgYlddbagfhagdbcidigZccuZshugriofwhkkykkerlsegmXnTifjamcokmakenZiZnTgWgakckbfdcdb|IE;Ireland;E;30;2;1bu;a9;1ca0a1inYpOmSfoVbWuYncilelmg|NC;New Caledonia;O;46;7;2nv;uv;2o20uvomllcibdZcZaaZedlglklj|SB;Solomon Is.;O;30;1;2m8;r8;2n10rxjjZgcami 2mx0roeiZXeajgko 2mp0rrcgZfeehcniji 2mc0r8jjgiYcbdccifkj 2ln0qykjehceccge|NZ;New Zealand;O;20;3;2q0;102;2r5105clbnYkfdcflYdaVchcndhYgacZgebcZXbZkgmlnjjpnqhZkjioojmhmclhepdmYfdjhl 2p5114oamblZjdibnbikikocikgldkZobkklYgYjdnaqYlbiXgadVfedlYtWme|AU;Australia;O;17;1;2f8;vp;2j110cmhhscjfoddZnegZfaYfZaYgbnhqjlf 2d10xyWlXjeldkXgahXeZhZhaldgbibkZfZgWaaegalfiegchZfabWeagbcZgdcceYbYeclkcXljjkgbbYfdedhaiehbfakZhnkZpdkcoclfihodmfidjglgrdlbjblbhcgbnXkplecbjblihZlbjclegdkhgelflenlmmmgmhealYkefdkamdlhpegbYdmemjmkoijfmjmekgiflldlckdghkdlclhjomojljnmjgljijpjndiaichajYfcgdfaiYhefdibiagdkdjlhmihhkjlhmgkjnndjklkfkiphljhjpfljnrlnlmkfimnkqkeklieirnmlkooiohlfnlofpelepglencqYkcodldpclenenhjakVgXkbkakYcaehbbiXnXdbfafWdaaeYebbcWfjbeZbnXimahakbfZYpajcoYcgaaZbcieTaZgWbOhTjVk|LK;Sri Lanka;A;30;3;20f;mw;20q0mxeqcjXicYeSkQnlln|CN;China;A;17;4;27j;fz;28f0jyYdfXlcrdmgikckdm 20b0d9fandXPzcmenO0jlbhWogoZkfinpluknocsjksiuhsmmilplmsg0iteqivmsgljrbwcvgscnbndfcccmalhriqbvcnZndvfohhdXZYcYkWeaiecnWlYskuagbpWlcgbbdobsfufvjoknqjkknkpxksnkpvgpcwdbpckdrZqUeXjjpesbgglaacmRkhlXgcdZnVlYnSjYkWjlbecoaabYjUnamWhblmmoigloirZpknghmSibmXlbnqlkqmpnogoaiimmjeoeoahZqYuXsSpSoVhalcdakSlWicrbgdZjcSdchVecchaXebcYmWhYgbibihrbgfegcYicfYcjYaeeWVihUqYgYgYbedaagVfkcbZZlYdUnXnYhceafZebjZnfYaiVfUeYcYedbaeWaYdciSZWaeVnhgbcbhYVUQcdYZcedeahcaecheXjdeeqbneqikZtfjcwb|TW;Taiwan;A;45;1;2bl;if;2bu0i8awbobYfYmXoYlj|IT;Italy;E;20;6;1h3;cl;1gw0bzmhifqeijujflikYfYjhlfjjlplloroogjjdipjnjplhiekabYfbmokflbhbochgdiaiecbdbcedcaebcZfYcXZZbdWbfYcbibkbhhcbedZkddcgdlilglciilgicnhle 1i40efnfdohjelYcbfSbibrh 1gf0dnldmnftbgcjcdgUea|DK;Denmark;E;30;4;1gi;9g;1gr09qaiYecbgWididpfkeodflejhjlhekdfYn 1hg09fjlaoVafc|GB;United Kingdom;E;17;6;1df;9w;1ca0a1Yeagibebpfqm 1d50a6iaZaUeddkcddalgWbbjWoYogsgVqqfrgeoXpqhhhpsnhmsjksifmbjjlYlSgPjbealXfZjaevWpeQedcrdabiZ|IS;Iceland;E;20;1;18t;70;19z06jenrnTnDnXiTfEcqcKbyegdLemZwfvnvatjwb|AZ;Azerbaijan;A;40;1;1r4;ds;1qw0ddjhnmkgiemclllnlhjiYheoekdigldgabkbddchUngZbfcdjdbcieceeeieojlghfbb 1qt0e9aebcecigjikggi|GE;Georgia;A;40;5;1q5;dd;1p40cyheoiviulhhmfqijkmidillfhbgYdeiShWbWhhbeaacaf|PH;Philippines;A;25;3;2c1;lw;2bk0lhbYphjjep 2c20m8idhamgemoXfpcjdndjaZ 2d40mohmgmdpcWcljodkUadZjbacdkbfZmedkYmdmcjlodibngfYolhl 2ax0mfTplZnamZlWioZm 2bz0jyfkjneoakeoiomhkftlfmjiflYbcaekZaXibdhcjeddfkbaecgWkkhQjXmgmjjd 2bw0lufbmjmggkblajgb 2cv0lmjsYdgjjmbjgZdfeamhgcaYph|MY;Malaysia;A;30;2;29m;ob;25t0n7ifokhlmfjcjhmmkmgnflhjhmkjjpgjZhXYUYfbaafXcbhZ 2ar0nvXeVgcrckbuYiXdbhalafZiZbfZnjoeiYkesenYlallidkghZhcnZlYkgllhkmjpjfkZgil|BN;Brunei;A;40;4;29u;ns;2a30nifkfncgejbbkc|SI;Slovenia;E;50;2;1i5;c7;1hu0c3ohldpgieihijYjfkchgicgdfehZgifec|FI;Finland;E;30;4;1ll;7f;1ly05tenwnXorrZppncmvnclXmLtOhOjQjaaWdiWcXkapa3VnefcSbdcfRRZSbmdsmtfqjqblZvctk|SK;Slovakia;E;40;2;1ja;bh;1ka0bddjekehVddgdjchffbicgfiYhcfbefchfhekgkfgfighdigiejgghkelkmelhne|CZ;Czechia;E;40;1;1ia;b5;1i60atljnhgjliidnhgkoglldgeiegfjegghchcgfibebhZdcgakZdacbefbedoejeoeiejh|ER;Eritrea;F;40;3;1on;km;1o40l0fclRhZjdnflamsjplluplmmmjjljdicgcccacdddXcZgeeaiabdo|JP;Japan;A;17;5;2gg;ez;2hf0e4XqgrcoilbnTkOhSrZdgYOiVlUgqoZwalbciXadcZqdlaqbnZ0driqOnlvWlcnUeUkarelu 2i60csncirSjXqQZbrVgeWlZrfjSjYrroj 2es0fplamikbnjijamcdbidmad|PY;Paraguay;S;30;6;xb;v1;0xu0umjlguqikenjijhphkkgjekigmfmelepXoYhVfWdqRecWcUYYfNPkVgalXydphpl|YE;Yemen;A;30;5;1qr;kr;1sg0jqoxjmZjelgjWkQlXnbhdfbkZiYhdgejdgfjbgdhZgdahaedeZdciffchegckcfcjbkjjfrgihqhjfjklenVpc|SA;Saudi Arabia;A;17;6;1qf;ie;1nq0gurikdicofidjeWW0biesjvn80zhphilnfkpliiknkgkfkhjjjijhijijgikgikq+lielnZ0CqDkXkZrbidcdhWfefVgdhcddlhkckebddgcbdaXdYZZcfZWfZhaaVbcbedagedbdecYaYbZbgibgc|AQ;Antarctica;X;40;4;1nz;1b6;10h1aolgvevitlkmhkhlQjQjNiLiIgTcic1dpdmclcmd 0vl1bb3g1hoclcqkdldlLfKgUdgf 0th18tnfrgjbhcgYlbpfmkijklkkilikekdkUhViTglcUhViYdgc 0ll18zmetiugrirfmlYfUhUfShWe 0fy19hicsitiseajXjSf 0en19fndqjwkafTf 04j1aumcziqjnjjlNhTdacfg 2s01cjg~34l~0b4gg~31nhgoaykifqdighguktcig9eqilhvk8i3j~346j9d~34bi4j6d8dic~321f~327eYcFeibkcjdebQeYcRd4h3evjxdxdocccTeSdLfOfNfZcTdYcdVlhpjxfwfokwftetdrdvfgcccjdtemjveseugtfudreseohngufuitguethvhugugvgugqdsetisfrcmjkkmjqdskuhrjvfsevhuhuilcZcbdUfacedcYoitgtgshqjkkugtftetfqitfpZokritfoktgshsjockcqkufqinktfqerdsfuetfpemdjbecdcdddcdcgchckdkbicecfckcmdmcndodkcmdmdqgmdneofndmdofmickWjciYeYhZiZjbjfkgkljZiXhajakakekkkljoiojkkikjkljjkhpjkhkjkflakajTicjZkRjTiUiSiYkQhOfQhQgjkvirjmjVjPfSjfkgksjiksk2hyjujyj5i4ixjzkqklksdwdyd1dxd5g5h0jmcud6fzeze1f2ewdYdccgdNgLiNgdchYleuexesdsdpcuetfnfwfufteserdudpdpdjcVekcncqfrdqdoclbnesglksggclcrhjkshtesfrglkrdqerfrfrdrfodmdoiqfnlmjsekcqetgkkocrfsgrgrhrhkjnjrergsgrgqerfodqfqfodlamdqikjpiqgnjnjrdjcperdpfseoeodoephpdndpgpehcpdofqepfphqhoihlojmjshnjojqgoepcpiqhpiqgqgorgiflWiYkhksgekbjblojshremcjcmdmdidmbmfrfqfqflcjcncqeoemcmfneqhpfqfrhndlZkjklpipgqfqhpgnfohoipergpfqhndldndsZnhnjnjtmqhpgreqfpdmdsgneoiljnjrgnisjshrfodmdpfphrhpfpgphphpereqgrgqfpfibhcmjikjkkkpirftgpftgqgtgrhnjekmjrirjtiuhqirgndpinjpjshshlkriokrhrgrhsgsgririqinjfkbjbldjblThakTibkajYkckejflgkmkijkkzhklOhRiNhXlelckbjtklkpksjujvj3jll9iihnj8e3j|NCY;N. Cyprus;A;60;3;1nd;f8;1n30f9hghdogpdZlhhfgeheggfffegdh|CY;Cyprus;A;45;1;1n7;fb;1n30f9igjfighhghigifhgghWkbfec|MA;Morocco;F;27;2;1c0;g7;1de0f8knhmjqjiekTibkbhfnUkdlXjWhQogrfggmagdibgcfYhdodhbsSrduckekKhgbkdjbgdjZmZjfjagbkZmdnWgfldpfoZldoYeTkYhamaqbocnWjZngmlqfqi|EG;Egypt;F;17;4;1m6;hq;1o90iw~320g~321g~320gg~323g~325dYjZeckbtgqjqjkhodkdpfnijlicojogleluhjdkeoeldidcbcZRfhkrmqowkljmprehgnsp|LY;Libya;F;30;1;1j0;hm;1ky0iwg0Vgfk~320N~321NWlYkbbQbcaYbbicbgbaZkcfaiafciXfcdXlehbfcmcjdldhZsjkfoitklppiukrllelbdYjcobmfuijkkgjiqhjjclikdnjog~343|ET;Ethiopia;F;20;4;1ov;ms;1ra0msE+TgXnZhejZgccXldkZfefdgdgUYZgccgbbeaVceecbbafjalgidgXjWkdhclYmbkWhYsijYmlmeiingpkjjkjkmkkckdlgihjlhjfiiejjmklkj~340s|DJ;Djibouti;F;40;1;1pt;lo;1ps0ljkgjeijgkajkidmeedhbffdgejb|SML;Somaliland;F;45;3;1qz;me;1rl0lugkgqglcnZoXgAUcdcbdaidjakiikkllgqdqfpdlfke|UG;Uganda;F;30;6;1n5;og;1nf0paMgVgchajefgZichYibkbkejccfgUkdnioengmclmhlksdnbndk|RW;Rwanda;F;30;5;1md;pj;1mg0pbkmgmdhafdmafhbifgajdih|BA;Bosnia;E;45;1;1j1;cr;1j60d6Xccccdcddcccicjiielgphngkikgdllkfkdhehdi|MK;North Macedonia;E;50;5;1k0;dg;1k80d9ljhnegeibgciZhcdfchchhhdmfigjf|RS;Serbia;E;40;3;1js;cq;1j80c9odmhmkhjmihkljkeiheiiidihklkcjejhhfibgdhffifhdegeefgeefgeeehfjehgfdecffedfjfhcbcjbcgkddd|ME;Montenegro;E;50;4;1jb;d4;1jl0d6dhfeclhjefddcehfhajeifjhhikhjigh|XK;Kosovo;E;50;2;1jt;d6;1jq0ddfdefedieifhdifiihgiihgiiigfjehhhegahfj|TT;Trinidad and Tobago;N;45;5;x3;ly;0wv0m0mfiggoXhffid|SS;S. Sudan;F;30;1;1mg;n0;1mk0o1YZdcbibfdicfaYecZddacbZbgdbcZcjfjejXjbnfijlljhjfngiiqggelehdkeommflZlafaedmggelgfohnlkhjgliggoejbgdmmhllikkimrZnamakZgYiZe';
+const CITIES='Tokyo,139.7,35.7,0|New York,-74,40.8,0|Mexico City,-99.1,19.4,0|Mumbai,72.9,19,0|São Paulo,-46.6,-23.6,0|Shanghai,121.4,31.2,0|Kolkata,88.3,22.5,0|Los Angeles,-118.2,34,0|Cairo,31.2,30.1,0|Rio de Janeiro,-43.2,-22.9,0|Beijing,116.4,39.9,0|Moscow,37.6,55.8,0|Istanbul,29,41.1,0|Paris,2.3,48.9,0|Lagos,3.4,6.4,0|Jakarta,106.8,-6.2,0|London,-0.1,51.5,0|Bogota,-74.1,4.6,0|Hong Kong,114.2,22.3,0|Santiago,-70.7,-33.4,0|Singapore,103.9,1.3,0|Sydney,151.2,-33.9,0|Riyadh,46.8,24.6,0|Washington,-77,38.9,0|Rome,12.5,41.9,0|Cape Town,18.4,-33.9,0|Nairobi,36.8,-1.3,0|Buenos Aires,-58.4,-34.6,0|Ōsaka,135.5,34.8,0|Manila,121,14.6,0|Seoul,127,37.6,0|Chicago,-87.8,41.8,0|Lima,-77.1,-12,0|Tehran,51.4,35.7,0|Kinshasa,15.3,-4.3,0|Taipei,121.6,25,0|Bengaluru,77.6,13,0|Bangkok,100.5,13.8,0|Miami,-80.2,25.8,0|Madrid,-3.7,40.4,0|Toronto,-79.4,43.7,0|Baghdad,44.4,33.3,0|Atlanta,-84.4,33.8,0|Houston,-95.3,29.8,0|Melbourne,145,-37.8,0|Chengdu,104.1,30.7,0|Monterrey,-100.3,25.7,0|Ürümqi,87.6,43.8,0|San Francisco,-122.4,37.8,0|Johannesburg,28,-26.2,0|Berlin,13.4,52.5,0|Kabul,69.2,34.5,0|Athens,23.7,38,0|Casablanca,-7.6,33.6,0|Addis Ababa,38.7,9,0|Caracas,-66.9,10.5,0|Kyiv,30.5,50.4,0|Dakar,-17.5,14.7,0|Vienna,16.4,48.2,0|Vancouver,-123.1,49.3,0|Denver,-105,39.7,0|Tashkent,69.3,41.3,0|Dubai,55.3,25.2,0|Auckland,174.8,-36.8,0|Stockholm,18.1,59.4,0|Geneva,6.1,46.2,0|Amsterdam,4.9,52.4,0|New Delhi,77.2,28.6,0|Dhaka,90.4,23.7,1|Luanda,13.2,-8.8,1|Khartoum,32.5,15.6,1|Hanoi,105.8,21,1|Yangon,96.2,16.8,1|Abidjan,-4,5.3,1|Brasília,-47.9,-15.8,1|Ankara,32.9,39.9,1|Algiers,3,36.8,1|Pyongyang,125.8,39,1|Tel Aviv,34.8,32.1,1|Dar es Salaam,39.3,-6.8,1|Lisbon,-9.1,38.7,1|Damascus,36.3,33.5,1|Tripoli,13.2,32.9,1|Havana,-82.4,23.1,1|Santo Domingo,-69.9,18.5,1|Accra,-0.2,5.6,1|Kuwait City,48,29.4,1|Sanaa,44.2,15.4,1|Bucharest,26.1,44.4,1|Brussels,4.3,50.8,1|Warsaw,21,52.3,1|Budapest,19.1,47.5,1|Kuala Lumpur,101.7,3.2,1|Prague,14.5,50.1,1|Helsinki,24.9,60.2,1|København,12.6,55.7,1|Dublin,-6.3,53.3,1|Monrovia,-10.8,6.3,1|Oslo,10.7,59.9,1|Tunis,10.2,36.8,1|Baku,49.9,40.4,1|Port-au-Prince,-72.3,18.5,1|Asunción,-57.6,-25.3,1|Beirut,35.5,33.9,1|Minsk,27.6,53.9,1|Rabat,-6.8,34,1|Quito,-78.5,-0.2,1|Antananarivo,47.5,-18.9,1|Yaoundé,11.5,3.9,1|La Paz,-68.2,-16.5,1|Abuja,7.5,9.1,1|Harare,31,-17.8,1|Montevideo,-56.2,-34.9,1|Bamako,-8,12.7,1|Conakry,-13.7,9.5,1|Phnom Penh,104.9,11.6,1|Lomé,1.2,6.1,1|Maputo,32.6,-26,1|San Salvador,-89.2,13.7,1|Kampala,32.6,0.3,1|Brazzaville,15.3,-4.3,1|Pretoria,28.2,-25.7,1|Lusaka,28.3,-15.4,1|San José,-84.1,9.9,1|Panama City,-79.5,9,1|Sofia,23.3,42.7,1|Ouagadougou,-1.5,12.4,1|Ottawa,-75.7,45.4,1|Yerevan,44.5,40.2,1|Mogadishu,45.4,2.1,1|Tbilisi,44.8,41.7,1|Belgrade,20.5,44.8,1|Dushanbe,68.8,38.6,1|Amman,35.9,32,1|Jerusalem,35.2,31.8,1|Guatemala City,-90.5,14.6,1|N\'Djamena,15,12.1,1|Tegucigalpa,-87.2,14.1,1|Kingston,-76.8,18,1|Naypyidaw,96.1,19.8,1|Managua,-86.3,12.2,1|Niamey,2.1,13.5,1|Tirana,19.8,41.3,1|Kathmandu,85.3,27.7,1|Ulaanbaatar,106.9,47.9,1|Valparaíso,-71.6,-33,1|Bishkek,74.6,42.9,1|Bangui,18.6,4.4,1|Freetown,-13.2,8.5,1|Islamabad,73.2,33.7,1|Cotonou,2.5,6.4,1|Vientiane,102.6,18,1|Riga,24.1,57,1|Nouakchott,-16,18.1,1|Muscat,58.6,23.6,1|Ashgabat,58.4,37.9,1|Zagreb,16,45.8,1|Sarajevo,18.4,43.9,1|Chișinău,28.9,47,1|Lilongwe,33.8,-14,1|Asmara,38.9,15.3,1|Abu Dhabi,54.4,24.5,1|Libreville,9.5,0.4,1|Vilnius,25.3,54.7,1|Hargeisa,44.1,9.6,1|Bloemfontein,26.2,-29.1,1|Bissau,-15.6,11.9,1|Tallinn,24.7,59.4,1|Wellington,174.8,-41.3,1|Valletta,14.5,35.9,1|Maseru,27.5,-29.3,1|Nur-Sultan,71.4,51.2,1|Canberra,149.1,-35.3,1|Bandar Seri Begawan,114.9,4.9,1|Port Moresby,147.2,-9.5,1|Windhoek,17.1,-22.6,1|Georgetown,-58.2,6.8,1|Paramaribo,-55.2,5.8,1|Dili,125.6,-8.6,1|Nassau,-77.4,25.1,1|Sucre,-65.3,-19,1|Nicosia,33.4,35.2,1|Colombo,79.9,6.9,1|Gaborone,25.9,-24.6,1|Yamoussoukro,-5.3,6.8,1|Suva,178.4,-18.1,1|Reykjavík,-22,64.2,1|Malabo,8.8,3.8,1|Praia,-23.5,14.9,1|Malé,73.5,4.2,1|Thimphu,89.6,27.5,1|São Tomé,6.7,0.3,1|Honiara,159.9,-9.4,1|Apia,-171.7,-13.8,1|Port Vila,168.3,-17.7,1|Nuku\'alofa,-175.2,-21.1,1|Victoria,55.4,-4.6,1|Belmopan,-88.8,17.3,1|Kyoto,135.7,35,2|Doha,51.5,25.3,2|Djibouti,43.1,11.6,2|Kigali,30.1,-2,2|Port Louis,57.5,-20.2,2|Manama,50.6,26.2,2|Skopje,21.4,42,2|Pristina,21.2,42.7,2|Bratislava,17.1,48.2,2|Bujumbura,29.4,-3.4,2|Ljubljana,14.5,46.1,2|Port-of-Spain,-61.5,10.7,2|Bern,7.5,46.9,2|Bridgetown,-59.6,13.1,2|Podgorica,19.3,42.5,2|Mbabane,31.1,-26.3,2|Kingstown,-61.2,13.1,2|Banjul,-16.6,13.5,2|Castries,-61,14,2|Saint John\'s,-61.9,17.1,2|Saint George\'s,-61.7,12.1,2|Roseau,-61.4,15.3,2|Basseterre,-62.7,17.3,2|Moroni,43.2,-11.7,2|Luxembourg,6.1,49.6,2|Andorra,1.5,42.5,2|Monaco,7.4,43.7,2|Tarawa,173,1.3,2|Majuro,171.4,7.1,2|Melekeok,134.6,7.5,2|Funafuti,179.2,-8.5,2|Palikir,158.1,6.9,2|Vaduz,9.5,47.1,2|San Marino,12.4,43.9,2|Vatican City,12.5,41.9,2';
+const CT=COUNTRIES.split('|').map(r=>{const [iso,name,co,ml,col,lx,ly,rs]=r.split(';'),p=new Path2D(),rings=[],bb=[999,999,-999,-999];
+  for(const s of rs.split(' ')){let x=parseInt(s.slice(0,3),36),y=parseInt(s.slice(3,6),36),i=6;const pts=[x/10-180,y/10-90];
+    while(i<s.length){const d=[0,0];for(let k=0;k<2;k++){const c=s[i++];if(c==='~'){d[k]=parseInt(s.slice(i,i+3),36)-4000;i+=3}else d[k]=AL.indexOf(c)-32}x+=d[0];y+=d[1];pts.push(x/10-180,y/10-90)}
+    p.moveTo(pts[0],pts[1]);for(let k=2;k<pts.length;k+=2)p.lineTo(pts[k],pts[k+1]);p.closePath();
+    for(let k=0;k<pts.length;k+=2){bb[0]=Math.min(bb[0],pts[k]);bb[2]=Math.max(bb[2],pts[k]);bb[1]=Math.min(bb[1],pts[k+1]);bb[3]=Math.max(bb[3],pts[k+1])}
+    rings.push(pts)}
+  return{iso,name,co,ml:+ml/10,col:+col%7,lx:parseInt(lx,36)/10-180,ly:90-parseInt(ly,36)/10,p,rings,bb}});
+const byIso={};for(const c of CT)byIso[c.iso]=c;
+const LAND=new Path2D(),GROUPS=Array.from({length:7},()=>new Path2D());for(const c of CT){LAND.addPath(c.p);GROUPS[c.col].addPath(c.p)}
+const LORDER=CT.filter(c=>c.name&&c.co!=='X').sort((a,b)=>a.ml-b.ml||(b.bb[2]-b.bb[0])*(b.bb[3]-b.bb[1])-(a.bb[2]-a.bb[0])*(a.bb[3]-a.bb[1]));
+const CITY=CITIES.split('|').map(s=>{const a=s.split(',');return{n:a[0],lon:+a[1],lat:+a[2],r:+a[3]}});
+function inRing(x,y,r){let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const xi=r[i],yi=r[i+1],xj=r[j],yj=r[j+1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function countryAt(lon,lat){const y=-lat;for(const c of CT){if(lon<c.bb[0]||lon>c.bb[2]||y<c.bb[1]||y>c.bb[3])continue;let n=false;for(const r of c.rings)if(inRing(lon,y,r))n=!n;if(n)return c}return null}
+/* ---------- photo pool: verified Wikimedia Commons files, file|lat|lon|country|tier|continent|place ---------- */
+const POOL=`Tour Eiffel Wikimedia Commons (cropped).jpg|48.8582|2.2945|FR|1|E|Eiffel Tower
+Colosseo 2020.jpg|41.8903|12.4922|IT|1|E|Colosseum
+Italy - Pisa - Leaning Tower.jpg|43.7231|10.3964|IT|1|E|Leaning Tower of Pisa
+Tower Bridge at Dawn.jpg|51.5056|-0.0753|GB|1|E|Tower Bridge
+Fachada de la Sagrada Familia - 2026 - a.jpg|41.4037|2.1743|ES|1|E|Sagrada Família
+1029 Acropolis of Athens in Greece at night Photo by Giles Laurent.jpg|37.9717|23.7261|GR|1|E|Acropolis of Athens
+Saint Basil's Cathedral in Moscow.jpg|55.7525|37.6231|RU|1|E|Saint Basil's Cathedral
+Brandenburger Tor abends.jpg|52.5163|13.3777|DE|1|E|Brandenburg Gate
+Stonehenge2007 07 30.jpg|51.1789|-1.8261|GB|1|E|Stonehenge
+Mont-Saint-Michel vu du ciel.jpg|48.636|-1.511|FR|1|E|Mont-Saint-Michel
+Basilica di San Pietro in Vaticano September 2015-1a.jpg|41.9022|12.4533|IT|1|E|St. Peter's Basilica
+Trevi Fountain - Roma.jpg|41.9008|12.4831|IT|1|E|Trevi Fountain
+Prague 07-2016 view from Lesser Town Tower of Charles Bridge img3.jpg|50.0864|14.4119|CZ|1|E|Charles Bridge
+View of the Grand Canal from Rialto to Ca'Foscari.jpg|45.4422|12.3264|IT|1|E|Grand Canal (Venice)
+Kölner Dom - Westfassade 2022 ohne Gerüst-0968 b.jpg|50.9414|6.9583|DE|1|E|Cologne Cathedral
+Granada - View from Mirador de San Nicolás - 02.jpg|37.1775|-3.59|ES|1|E|Alhambra
+Matterhorn from Domhütte - 2.jpg|45.9764|7.6586|CH|1|E|Matterhorn
+Arc de Triomphe - Août 2026.jpg|48.8738|2.295|FR|1|E|Arc de Triomphe
+Hagia Sophia (228968325).jpeg|41.0083|28.98|TR|2|E|Hagia Sophia
+Istanbul (34223582516) (cropped).jpg|41.0053|28.9769|TR|2|E|Blue Mosque, Istanbul
+Hallstatt - Zentrum .JPG|47.562|13.649|AT|2|E|Hallstatt
+Cliffs-Of-Moher-OBriens-From-South.JPG|52.9718|-9.4263|IE|2|E|Cliffs of Moher
+Edinburgh Castle from Esplanade 20211019.jpg|55.9486|-3.2008|GB|2|E|Edinburgh Castle
+The Nyhavn Canal 3.jpg|55.6797|12.5906|DK|2|E|Nyhavn
+Manarola NW Cinque Terre Sep23 A7C 07233.jpg|44.1|9.75|IT|2|E|Manarola
+View in Plitvice Lakes National Park.jpg|44.8806|15.6161|HR|2|E|Plitvice Lakes National Park
+Torre Belém April 2009-4a.jpg|38.6917|-9.2161|PT|2|E|Belém Tower
+Hungarian Parliament Building from across the Danube, 2025-01-11.jpg|47.5069|19.0456|HU|2|E|Hungarian Parliament Building
+Karlův most Praha, Staré Město 20170810 007.jpg|50.09|14.4|CZ|2|E|Prague Castle
+The Atomium during civil twilight (DSCF1135).jpg|50.8947|4.3411|BE|2|E|Atomium
+Gullfoss from the Air (cropped).jpg|64.3261|-20.1211|IS|2|E|Gullfoss
+KinderdijkMolens02.jpg|51.8833|4.6333|NL|2|E|Kinderdijk
+Rialto 2025 4.jpg|45.438|12.336|IT|2|E|Rialto Bridge
+Eilean Donan Castle, Scotland - Jan 2011.jpg|57.274|-5.5161|GB|2|E|Eilean Donan
+Meteora's monastery 2.jpg|39.7142|21.6311|GR|2|E|Meteora
+Idyllic landscape with a waterfall (Unsplash).jpg|63.6158|-19.9928|IS|2|E|Seljalandsfoss
+Lake Bled from the Mountain.jpg|46.3644|14.0947|SI|2|E|Lake Bled
+Pont du Gard BLS.jpg|43.9472|4.5356|FR|2|E|Pont du Gard
+Aerial image of Château de Chambord (view from the southeast).jpg|47.6161|1.5172|FR|2|E|Château de Chambord
+Geirangerfjord .jpg|62.121|7.129|NO|2|E|Geirangerfjord
+Lyse Fjord et Preikestolen.jpg|58.9867|6.1875|NO|2|E|Preikestolen
+Causeway-code poet-4.jpg|55.2408|-6.5117|GB|2|E|Giant's Causeway
+Castelul Bran2.jpg|45.515|25.3672|RO|2|E|Bran Castle
+Sintra - Palacio da Pena (20332995770).jpg|38.7878|-9.3906|PT|2|E|Pena Palace
+Grand-Place, Brussels - panorama, June 2018.jpg|50.8467|4.3525|BE|2|E|Grand-Place
+The walls of the fortress and View of the old city. panorama.jpg|42.6403|18.1083|HR|2|E|Dubrovnik
+15-10-27-Vista des de l'estàtua de Colom a Barcelona-WMA 2791.jpg|41.3814|2.1731|ES|3|E|La Rambla, Barcelona
+Mostar Old Town Panorama 2007.jpg|43.3373|17.815|BA|3|E|Stari Most
+Wawel (4).jpg|50.0539|19.9347|PL|3|E|Wawel Castle
+01 Chateau Peles.jpg|45.3598|25.5426|RO|3|E|Peleș Castle
+Durdle Door Overview.jpg|50.6211|-2.277|GB|3|E|Durdle Door
+Jökulsárlón lagoon in southeastern Iceland.jpg|64.0703|-16.2117|IS|3|E|Jökulsárlón
+Bryggen, Bergen, Noruega, 2019-09-08, DD 115-117 PAN.jpg|60.3972|5.3231|NO|3|E|Bryggen
+Madrid Plaza Mayor (48733706273).jpg|40.4154|-3.7074|ES|3|E|Plaza Mayor, Madrid
+Lisbon alfalma.jpg|38.7122|-9.13|PT|3|E|Alfama
+20090719 Crkva Gospa od Zdravlja Kotor Bay Montenegro.jpg|42.43|18.77|ME|3|E|Kotor
+Rothenburg BW 4.JPG|49.3833|10.1833|DE|3|E|Rothenburg ob der Tauber
+Prague 07-2016 View from Old Town Hall Tower img3.jpg|50.0875|14.4214|CZ|3|E|Old Town Square
+High Street, Edinburgh.JPG|55.9506|-3.1856|GB|3|E|Royal Mile
+Pałac Kultury i Nauki 24-05-2026.jpg|52.2317|21.0064|PL|3|E|Palace of Culture and Science
+Old Town of Tallinn, Tallinn, Estonia - panoramio (58).jpg|59.4372|24.7453|EE|3|E|Tallinn Old Town
+View of Église Saint-Martin (43833049001).jpg|48.0817|7.3556|FR|3|E|Colmar
+Burano Venice 17.jpg|45.486|12.417|IT|3|E|Burano
+Rathen und Elbsandsteingebirge asv2022-08 img04.jpg|50.9622|14.0714|DE|3|E|Bastei
+Kirkjufell in Iceland.jpg|64.941|-23.3057|IS|3|E|Kirkjufell
+Taj Mahal (Edited).jpeg|27.175|78.0419|IN|1|A|Taj Mahal
+The Great Wall of China at Jinshanling-edit.jpg|40.4314|116.5644|CN|1|A|Great Wall of China
+Angkor Wat.jpg|13.4125|103.8667|KH|1|A|Angkor Wat
+Burj Khalifa (worlds tallest building) and the Dubai skyline (25781049892).jpg|25.1972|55.2742|AE|1|A|Burj Khalifa
+View of Mount Fuji from Ōwakudani 20211202.jpg|35.3608|138.7275|JP|1|A|Mount Fuji
+The Forbidden City - View from Coal Hill.jpg|39.9158|116.3908|CN|1|A|Forbidden City
+เจดีย์ประธานทรงปรางค์วัดอรุณ2.jpg|13.7436|100.4889|TH|1|A|Wat Arun
+0005574 - Wat Phra Kaew 006.jpg|13.7501|100.492|TH|1|A|Grand Palace
+Al Deir Petra.JPG|30.3289|35.4403|JO|1|A|Petra
+Shwedagon Pagoda 2017.jpg|16.7984|96.1497|MM|1|A|Shwedagon Pagoda
+Torii path with lantern at Fushimi Inari Taisha Shrine, Kyoto, Japan.jpg|34.9672|135.7728|JP|1|A|Fushimi Inari-taisha
+The Golden Temple of Amrithsar 7.jpg|31.62|74.8764|IN|1|A|Golden Temple
+Golden Pavilion Kinkaku-ji water mirror 2024.jpg|35.0395|135.7285|JP|1|A|Kinkaku-ji
+Potala.jpg|29.6578|91.1169|CN|1|A|Potala Palace
+Ha Long Bay in 2019.jpg|20.9|107.2|VN|1|A|Hạ Long Bay
+Mumbai 03-2016 30 Gateway of India.jpg|18.922|72.8347|IN|1|A|Gateway of India
+Tokyo Tower 2023.jpg|35.6586|139.7456|JP|1|A|Tokyo Tower
+พระพุทธไสยาสวัดพระเชตุพน.jpg|13.7464|100.4936|TH|2|A|Wat Pho
+Wat Rong Khun - Chiang Rai.jpg|19.8247|99.7633|TH|2|A|Wat Rong Khun
+Wat Phra That Doi Suthep - Chiang Mai.jpg|18.805|98.9216|TH|2|A|Wat Phra That Doi Suthep
+Shibuya Crossing, Aerial.jpg|35.6595|139.7006|JP|2|A|Shibuya Crossing
+海上なる厳島神社の鳥居.jpg|34.2958|132.3201|JP|2|A|Itsukushima Shrine
+Pradaksina.jpg|-7.608|110.204|ID|2|A|Borobudur
+Banaue-terrace.JPG|16.9|121.05|PH|2|A|Banaue Rice Terraces
+Bagan, Burma.jpg|21.1725|94.86|MM|2|A|Bagan
+The Bund 2.jpg|31.238|121.4861|CN|2|A|The Bund
+Leshan Buddha Statue View.JPG|29.5469|103.7692|CN|2|A|Leshan Giant Buddha
+51714-Terracota-Army.jpg|34.385|109.2731|CN|2|A|Terracotta Army
+광화문 월대.jpg|37.5799|126.9768|KR|2|A|Gyeongbokgung
+RegistanSquare Samarkand.jpg|39.6547|66.9756|UZ|2|A|Registan
+Mt. Everest from Gokyo Ri November 5, 2012.jpg|27.9883|86.9253|NP|2|A|Mount Everest
+Boudhanath Stupa – A Sacred Buddhist Monument of Kathmandu, Nepal.jpg|27.7214|85.3619|NP|2|A|Boudha Stupa
+Sigiriya (141688197).jpeg|7.9569|80.7597|LK|2|A|Sigiriya
+East facade Hawa Mahal Jaipur from ground level (July 2022) - img 01.jpg|26.9239|75.8267|IN|2|A|Hawa Mahal
+Pamukkale, Denizli 2026 68.jpg|37.9239|29.1233|TR|2|A|Pamukkale
+Bromo-Semeru-Batok-Widodaren.jpg|-7.9417|112.95|ID|2|A|Mount Bromo
+Himeji castle in may 2015.jpg|34.8394|134.6939|JP|2|A|Himeji Castle
+Temple of Heaven 20160323 01.jpg|39.8822|116.4066|CN|2|A|Temple of Heaven
+TanahLot 2014.JPG|-8.6211|115.0872|ID|2|A|Tanah Lot
+Mount Ararat and the Yerevan skyline in spring (50mm).jpg|39.7019|44.2983|TR|2|A|Mount Ararat
+Wat srichum 03.jpg|17.0211|99.7036|TH|3|A|Sukhothai Historical Park
+Isla Tapu, Phuket, Tailandia, 2013-08-20, DD 36.JPG|8.2744|98.5008|TH|3|A|Khao Phing Kan
+2016 Bangkok, Dystrykt Phra Nakhon, Ulica Khaosan (08).jpg|13.7589|100.4972|TH|3|A|Khaosan Road
+เจดีย์หลวง.jpg|18.7869|98.9864|TH|3|A|Wat Chedi Luang
+010-Democracy Monument.jpg|13.7567|100.5017|TH|3|A|Democracy Monument
+Erawan Waterfall, Kanchanaburi Province, Thailand - June 2004.jpg|14.3833|99.1167|TH|3|A|Erawan National Park
+พระธาตุพนม วัดพระธาตุพนมวรมหาวิหาร.jpg|16.9434|104.726|TH|3|A|Wat Phra That Phanom
+A-mei Tea House.jpg|25.107|121.843|TW|3|A|Jiufen
+1 tianzishan wulingyuan zhangjiajie 2012.jpg|29.3499|110.4352|CN|3|A|Zhangjiajie National Forest Park
+Shirakawa-go (2017-07-22).jpg|36.2575|136.9067|JP|3|A|Shirakawa Village
+Osaka Dotonbori Ebisu Bridge.jpg|34.6687|135.5013|JP|3|A|Dōtonbori
+Jaisalmer forteresse.jpg|26.9127|70.9126|IN|3|A|Jaisalmer Fort
+Paro Taktsang, Bhutan (edited).jpg|27.4919|89.3635|BT|3|A|Paro Taktsang
+Darvasa gas crater panorama.jpg|40.2525|58.4396|TM|3|A|Darvaza gas crater
+Mountain in Wadi Rum, Jordan.jpg|29.5931|35.42|JO|3|A|Wadi Rum
+Nizwa (5).jpg|22.9333|57.5303|OM|3|A|Nizwa Fort
+Naqsh-i Jahan Square, Jan. 2018.jpg|32.6575|51.6778|IR|3|A|Naqsh-e Jahan Square
+2018-09-21 Iran, Persepolis, Tachara (from the southeast).jpg|29.935|52.89|IR|3|A|Persepolis
+Chiang Kai-shek memorial amk.jpg|25.0344|121.5217|TW|3|A|Chiang Kai-shek Memorial Hall
+Taroko Gorge4.jpg|24.1667|121.3333|TW|3|A|Taroko National Park
+Mehrangarh Fort sanhita.jpg|26.2981|73.0189|IN|3|A|Mehrangarh
+The river of Kuang si waterfalls.jpg|19.7492|101.9917|LA|3|A|Kuang Si Falls
+Wide angle of Galigopuram of Virupaksha Temple, Hampi (04) (cropped).jpg|15.3344|76.4622|IN|3|A|Hampi
+Kalon-Ensemble Buchara.jpg|39.7667|64.4231|UZ|3|A|Bukhara
+Cappadocia balloon trip, Ortahisar Castle (11893715185).jpg|38.6183|34.8672|TR|3|A|Cappadocia
+Batu Caves stairs 2022-05.jpg|3.2374|101.6839|MY|3|A|Batu Caves
+Front view of Statue of Liberty (cropped).jpg|40.6892|-74.0444|US|1|N|Statue of Liberty
+Golden Gate Bridge as seen from Battery East.jpg|37.8197|-122.4786|US|1|N|Golden Gate Bridge
+Machu Picchu, 2023 (012).jpg|-13.1633|-72.5456|PE|1|S|Machu Picchu
+Christ the Redeemer - Cristo Redentor.jpg|-22.9519|-43.2106|BR|1|S|Christ the Redeemer (statue)
+New york times square-terabass.jpg|40.7575|-73.9858|US|1|N|Times Square
+Canyon River Tree (165872763).jpeg|36.3|-112.75|US|1|N|Grand Canyon
+Chichen Itza 3.jpg|20.6831|-88.5686|MX|1|N|Chichen Itza
+3Falls Niagara.jpg|43.0799|-79.0747|CA|1|N|Niagara Falls
+Mount Rushmore detail view (100MP).jpg|43.8789|-103.4592|US|1|N|Mount Rushmore
+Hollywood sign (8485145044).jpg|34.1341|-118.3216|US|1|N|Hollywood Sign
+Aerial Foz de Iguaçu 26 Nov 2005.jpg|-25.6867|-54.4447|AR|1|S|Iguazu Falls
+Empire State Building (aerial view).jpg|40.7483|-73.9856|US|1|N|Empire State Building
+Pão de Açucar - Sugarloaf Mountain - Zuckerhut - 2022.jpg|-22.9494|-43.1567|BR|1|S|Sugarloaf Mountain
+Las Vegas Strip 09 2017 4897.jpg|36.12|-115.1725|US|1|N|Las Vegas Strip
+Monument Valley, Utah, USA (23611451292).jpg|36.9833|-110.1|US|2|N|Monument Valley
+USA Antelope-Canyon.jpg|36.862|-111.3743|US|2|N|Antelope Canyon
+Half Dome with Eastern Yosemite Valley (Zuschnitt).jpg|37.746|-119.5329|US|2|N|Half Dome
+Yellowstone National Park (WY, USA), Old Faithful Geyser -- 2022 -- 2599.jpg|44.4605|-110.8281|US|2|N|Old Faithful
+Delicate arch sunset.jpg|38.7435|-109.4993|US|2|N|Delicate Arch
+Château Frontenac 02.jpg|46.8119|-71.205|CA|2|N|Château Frontenac
+Moraine Lake 17092005.jpg|51.3225|-116.1856|CA|2|N|Moraine Lake
+Perito Moreno Glacier 2023.jpg|-50.5|-73.1333|AR|2|S|Perito Moreno Glacier
+Salar Uyuni au01.jpg|-20.1338|-67.4891|BO|2|S|Salar de Uyuni
+Tikal 3.jpg|17.2219|-89.6236|GT|2|N|Tikal
+ZA77 Teotihuacán edo de mex Herberto de la rosa.jpg|19.6925|-98.8439|MX|2|N|Teotihuacan
+Bellas Artes 01.jpg|19.4353|-99.1414|MX|2|N|Palacio de Bellas Artes
+Caminito - Entrada.jpg|-34.6393|-58.3628|AR|2|S|Caminito
+Praia de Copacabana - Rio de Janeiro, Brasil.jpg|-22.9669|-43.1806|BR|2|S|Copacabana, Rio de Janeiro
+St Louis night expblend cropped.jpg|38.6246|-90.185|US|2|N|Gateway Arch
+Lincoln Memorial east side.JPG|38.8893|-77.0501|US|2|N|Lincoln Memorial
+French Quarter, looking north with Mississippi River to the right 2011.jpg|29.9586|-90.065|US|2|N|French Quarter
+Lake Louise 17092005 (cropped).jpg|51.4253|-116.1806|CA|2|N|Lake Louise, Alberta
+Montañaarcoirisperuabanto.jpg|-13.8702|-71.303|PE|3|S|Vinicunca
+Antigua - Arco.jpg|14.5575|-90.7333|GT|3|N|Antigua Guatemala
+Centro Histórico Salvador Vista Aérea 2021-0933.jpg|-12.9667|-38.5|BR|3|S|Historic Center of Salvador
+Conjunto arquitetônico e urbanístico de Ouro Preto.JPG|-20.3853|-43.5036|BR|3|S|Ouro Preto
+Peggys Cove Harbour 01.jpg|44.4928|-63.9175|CA|3|N|Peggys Cove, Nova Scotia
+Inspiration Point Bryce Canyon November 2018 panorama.jpg|37.64|-112.17|US|3|N|Bryce Canyon National Park
+Grand Canyon Horseshoe Bend.jpg|36.8794|-111.5139|US|3|N|Horseshoe Bend (Arizona)
+Cliff Palace-Colorado-Mesa Verde NP.jpg|37.1667|-108.4728|US|3|N|Cliff Palace
+Ilulissat Icefjord.jpg|69.15|-49.55|GL|3|N|Ilulissat Icefjord
+Historic Quarter of the Seaport City of Valparaíso 04.jpg|-33.0461|-71.6197|CL|3|S|Valparaíso
+Museo Naval del Caribe.JPG|10.4|-75.5|CO|3|S|Cartagena, Colombia
+Mesa Arch Canyonlands sunrise.jpg|38.3879|-109.8637|US|3|N|Mesa Arch
+View to Hamilton from the Mountain (6577549603).jpg|43.2428|-79.9894|CA|3|N|Hamilton, Ontario
+Palace of the Governors.jpg|35.6875|-105.9386|US|3|N|Santa Fe, New Mexico
+Canyon sumidero entrada.jpg|16.8317|-93.0939|MX|3|N|Sumidero Canyon
+Great Pyramid of Giza - Pyramid of Khufu.jpg|29.9792|31.1342|EG|1|F|Great Pyramid of Giza
+Table Mountain DanieVDM.jpg|-33.9622|18.4099|ZA|1|F|Table Mountain
+Kilimanjaro from Amboseli.jpg|-3.0667|37.3592|TZ|1|F|Mount Kilimanjaro
+Sphinx with the third pyramid.jpg|29.9753|31.1376|EG|1|F|Great Sphinx of Giza
+Ramsis, Aswan Governorate, Egypt - panoramio.jpg|22.3369|31.6256|EG|1|F|Abu Simbel
+Chefchaouen-the-blue-city-of-morocco-with-palm-trees-and-the-mountain-view-in-the-backrgound.jpg|35.1714|-5.2697|MA|2|F|Chefchaouen
+Djemaa el Fna.jpg|31.6258|-7.9894|MA|2|F|Jemaa el-Fnaa
+Sossusvlei.jpg|-24.7398|15.2876|NA|2|F|Sossusvlei
+Adansonia grandidieri Pat Hooper.jpg|-20.25|44.4194|MG|2|F|Avenue of the Baobabs
+Djenne great mud mosque.jpg|13.9053|-4.5556|ML|2|F|Great Mosque of Djenné
+Temple de Louxor 68.jpg|25.7183|32.6583|EG|2|F|Karnak
+Lalibela, san giorgio, esterno 24.jpg|12.0317|39.0411|ET|2|F|Church of Saint George, Lalibela
+Boe-Kaap.jpg|-33.9208|18.4153|ZA|2|F|Bo-Kaap
+Ngorongoro-1001-2.jpg|-3.21|35.46|TZ|2|F|Ngorongoro Conservation Area
+Ksar Aït Benhaddou, Marocco (أيت بن حدو، المغرب, ⴰⵢⵜ ⵃⴰⴷⴷⵓ).jpg|31.0472|-7.1289|MA|2|F|Aït Benhaddou
+Luxor, Tal der Könige (1995, 860x605).jpg|25.7408|32.6022|EG|2|F|Valley of the Kings
+1550 bis 1070 v. Chr. ca. wurde der Tempel von Luxor erbaut. 01.jpg|25.7|32.6392|EG|2|F|Luxor Temple
+Dead Vlei 4.jpg|-24.7597|15.2919|NA|2|F|Deadvlei
+Merzouga Dunes 2011.jpg|31.1667|-3.9833|MA|3|F|Erg Chebbi
+Sidi Chebaan.jpg|36.8717|10.3472|TN|3|F|Sidi Bou Said
+20131119 162543b.jpg|-24.5639|30.8075|ZA|3|F|Blyde River Canyon
+Lamu Old Town.jpg|-2.2694|40.9022|KE|3|F|Lamu
+Fasilides Palace 01.jpg|12.6075|37.47|ET|3|F|Fasil Ghebbi
+Djingareiber cour.jpg|16.7714|-3.01|ML|3|F|Djinguereber Mosque
+Cape Coast Castle, Cape Coast, Ghana.JPG|5.1036|-1.2411|GH|3|F|Cape Coast Castle
+Volubilis Longshot II.jpg|34.0711|-5.5536|MA|3|F|Volubilis
+Leptis Magna (29) (8288918733).jpg|32.6392|14.2906|LY|3|F|Leptis Magna
+The Amphitheatre of El Jem, built around AD 238 in Thysdrus in Africa Proconsularis, the estimated capacity is 35,000, Tunisia - 52717762494.jpg|35.2964|10.7069|TN|3|F|Amphitheatre of El Jem
+Goodhope2.jpg|-34.3572|18.4975|ZA|3|F|Cape Point
+Kasbah Oudayas exterior.jpg|34.0306|-6.8356|MA|3|F|Kasbah of the Udayas
+MtKenya.jpg|-0.1508|37.3075|KE|3|F|Mount Kenya
+RetbaLakeShore.jpg|14.8383|-17.2448|SN|3|F|Lake Retba
+Lake-Nakuru-Baboon-Hill-View.JPG|-0.3667|36.0833|KE|3|F|Lake Nakuru
+Murchison Twin Falls, Uganda (16093084916).jpg|2.2783|31.6856|UG|3|F|Murchison Falls
+Sydney opera house side view.jpg|-33.8568|151.2151|AU|1|O|Sydney Opera House
+ULURU.jpg|-25.345|131.0361|AU|1|O|Uluru
+Sydney Harbour Bridge-16 October 2025.jpg|-33.8522|151.2106|AU|1|O|Sydney Harbour Bridge
+The Twelve Apostles 2011.jpg|-38.6406|143.0494|AU|2|O|The Twelve Apostles (Victoria)
+Waterhouse Lake Front.jpg|-37.8575|175.6797|NZ|2|O|Hobbiton Movie Set
+Bondi from above.jpg|-33.8911|151.2742|AU|2|O|Bondi Beach
+Aoraki Mount Cook.JPG|-43.595|170.1419|NZ|2|O|Aoraki / Mount Cook
+Flinders Station and trams.jpg|-37.8181|144.9668|AU|2|O|Flinders Street railway station
+LakeTekapoNov242024 05.jpg|-43.8833|170.5167|NZ|2|O|Lake Tekapo
+Pinnacles pano 2005-08-26.jpg|-30.6058|115.1575|AU|3|O|The Pinnacles (Western Australia)
+Wave rock (2005).jpg|-32.4439|118.8983|AU|3|O|Wave Rock
+Cathedral Cove 06.jpg|-36.8283|175.79|NZ|3|O|Whanganui A Hei (Cathedral Cove) Marine Reserve
+LakePukakiNov232024 01.jpg|-44.1167|170.1667|NZ|3|O|Lake Pukaki
+Echidna chasm WA.jpg|-17.4631|128.5642|AU|3|O|Purnululu National Park
+ChampagnePool-Wai-O-Tapu rotated MC.jpg|-38.3591|176.3689|NZ|3|O|Champagne Pool
+Three Sisters from echo point.jpg|-33.7356|150.3144|AU|3|O|Three Sisters (Australia)
+BNE-StoryBridge-fromCityCat.jpg|-27.4635|153.0358|AU|3|O|Story Bridge`.split('\n').map((s,i)=>{const a=s.split('|');return{i,f:a[0],lat:+a[1],lon:+a[2],iso:a[3],tier:+a[4],co:a[5],n:a[6]}});
+const CONT={E:'Europe',A:'Asia',F:'Africa',N:'North America',S:'South America',O:'Oceania'};
+const MODES={daily:{n:'Daily',d:'Same 5 photos for everyone today.'},world:{n:'World',d:'Photos from every continent.',b:[-180,-58,180,80]},europe:{n:'Europe',c:'E',d:'Castles, old towns and fjords.',b:[-25,34,45,71]},asia:{n:'Asia',c:'A',d:'Temples, cities and mountains. Lots of Thailand.',b:[25,-11,150,56]},americas:{n:'Americas',c:'NS',d:'From Alaska to Patagonia.',b:[-168,-56,-30,72]},africa:{n:'Africa',c:'F',d:'Deserts, kasbahs and great falls.',b:[-20,-36,55,38]}};
+const CB={E:[-25,34,60,71],A:[25,-11,150,60],F:[-20,-36,55,38],N:[-168,7,-50,75],S:[-82,-56,-34,13],O:[110,-48,180,0]};
 /* ---------- maths ---------- */
 const hav=(a,b,c,d)=>{const R=6371,r=Math.PI/180,p=(c-a)*r,l=(d-b)*r,h=Math.sin(p/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(l/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))};
-const score=d=>Math.round(5000*Math.exp(-d/1500));
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=k=>1-Math.pow(1-k,3);
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const curve=d=>d<=25?5000:Math.round(5000*Math.exp(-(d-25)/2000));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=k=>1-Math.pow(1-k,3),back=k=>1+2.7*Math.pow(k-1,3)+1.7*Math.pow(k-1,2);
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const hashStr=s=>{let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const shuffle=(a,R=Math.random)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+/* ---------- round plan: easy famous places first, subtler later ---------- */
+function plan(mode){const daily=mode==='daily',R=daily?rng(hashStr('pindrop:'+today())):Math.random,m=MODES[mode];
+  const inReg=it=>!m.c||m.c.includes(it.co),seen=new Set(daily?[]:save.seen),chosen=[],out=[];
+  for(const t of [1,1,2,2,3]){let list=POOL.filter(it=>inReg(it)&&it.tier===t);
+    if(list.length<6)list=list.concat(POOL.filter(it=>inReg(it)&&it.tier===(t===3?2:t+1)));
+    list=shuffle(list,R).filter(it=>!chosen.includes(it));
+    const used=new Set(chosen.map(c=>c.co)),far=it=>chosen.every(c=>hav(c.lat,c.lon,it.lat,it.lon)>400);
+    const key=it=>(seen.has(it.i)?4:0)+(far(it)?0:2)+(!m.c&&used.has(it.co)?1:0);
+    list.sort((a,b)=>key(a)-key(b));chosen.push(list[0]);out.push(list)}
+  return out}
 /* ---------- photos from Wikimedia Commons ---------- */
 async function api(q){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
   try{const u=API+'?'+new URLSearchParams(Object.assign({format:'json',formatversion:'2',origin:'*'},q));const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
 const loadImg=url=>new Promise((res,rej)=>{const im=new Image(),t=setTimeout(()=>rej(new Error('image timeout')),20000);im.onload=()=>{clearTimeout(t);res(im)};im.onerror=()=>{clearTimeout(t);rej(new Error('image failed'))};im.src=url});
-const OKT=t=>/\.jpe?g$/i.test(t)&&!/\b(maps?|diagram|logo|flags?|arms|plan|chart|schem\w*|locator|poster|screenshot|icon|seal|emblem|banner|stamp|signs?|manuscript|document|scan|coin|infographic|painting|sculpture|interior|exhibit\w*|plaque|inscription|specimen|portrait|selfie|collage|montage|vector|cover|book|newspaper|ticket|certificate|wiki\w*|hackathon|secretary|minister|president|meeting|conference|summit|handball|ceremony|congress|lecture|workshop|awards?|staff|group)\b/i.test(t);
 const txt=h=>{try{return (new DOMParser().parseFromString(String(h||''),'text/html').body.textContent||'').replace(/\s+/g,' ').trim()}catch(e){return ''}};
-let bag=[],used=new Set(),gen=0;
-const nextPlace=()=>{if(!bag.length)bag=shuffle(PLACES.slice());return bag.pop()};
-async function tryPlace(pl){
-  const la=clamp(pl.lat+(Math.random()-.5)*.08,-89,89),lo=pl.lon+(Math.random()-.5)*.08/Math.max(.3,Math.cos(pl.lat*Math.PI/180));
-  const g=await api({action:'query',list:'geosearch',gscoord:la+'|'+lo,gsradius:10000,gsnamespace:6,gslimit:50});
-  const hits=shuffle(((g.query&&g.query.geosearch)||[]).filter(h=>OKT(h.title)&&!used.has(h.pageid))).slice(0,20);
-  if(!hits.length)return null;
-  const d=await api({action:'query',prop:'imageinfo|coordinates',titles:hits.map(h=>h.title).join('|'),iiprop:'url|size|mime|extmetadata',iiurlwidth:1024,iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl|NonFree',coprimary:'primary'});
-  const pages=shuffle(((d.query&&d.query.pages)||[]).filter(p=>{const i=p.imageinfo&&p.imageinfo[0];if(!i)return false;const m=i.extmetadata||{},ar=i.width/i.height;
-    return i.mime==='image/jpeg'&&i.width>=800&&i.height>=500&&ar>.6&&ar<2.4&&i.thumburl&&!(m.NonFree&&m.NonFree.value)}));
-  for(const p of pages.slice(0,3)){const i=p.imageinfo[0],m=i.extmetadata||{},h=hits.find(x=>x.pageid===p.pageid)||{},c=(p.coordinates&&p.coordinates[0])||h;
-    if(typeof c.lat!=='number'||typeof c.lon!=='number')continue;
-    try{await loadImg(i.thumburl)}catch(e){continue}
-    used.add(p.pageid);
-    return{lat:c.lat,lon:c.lon,place:pl.n,seedKm:hav(pl.lat,pl.lon,c.lat,c.lon),thumb:i.thumburl,w:i.thumbwidth,h:i.thumbheight,id:p.pageid,
-      title:p.title.replace(/^File:/,'').replace(/\.jpe?g$/i,'').replace(/_/g,' '),author:txt(m.Artist&&m.Artist.value).slice(0,70)||'Unknown author',
-      lic:txt(m.LicenseShortName&&m.LicenseShortName.value),licUrl:(m.LicenseUrl&&m.LicenseUrl.value)||'',page:i.descriptionurl}}
-  return null}
-async function fetchPhoto(g){let net=0;
-  for(let n=0;n<7;n++){if(g!==gen)throw new Error('cancelled');
-    try{const ph=await tryPlace(nextPlace());if(ph)return ph}catch(e){if(++net>=2){const er=new Error('network');er.net=1;throw er}}}
+let gen=0,usedIds=new Set();
+async function fetchPhoto(list,g){let net=0;const W=innerWidth<760?960:1280;
+  for(let n=0;n<4;n++){if(g!==gen)throw new Error('cancelled');
+    const batch=list.filter(it=>!usedIds.has(it.i)).slice(0,3);if(!batch.length)break;
+    let d;try{d=await api({action:'query',prop:'imageinfo',titles:batch.map(it=>'File:'+it.f).join('|'),iiprop:'url|extmetadata',iiurlwidth:W,iiextmetadatafilter:'Artist|LicenseShortName|LicenseUrl|NonFree'})}
+    catch(e){if(++net>=2){const er=new Error('network');er.net=1;throw er}continue}
+    const q=d.query||{},nm={};for(const x of q.normalized||[])nm[x.from]=x.to;const pages={};for(const p of q.pages||[])pages[p.title]=p;
+    for(const it of batch){if(g!==gen)throw new Error('cancelled');const t='File:'+it.f,p=pages[nm[t]||t],i=p&&p.imageinfo&&p.imageinfo[0],m=(i&&i.extmetadata)||{};
+      const k=list.indexOf(it);if(k>=0)list.splice(k,1);
+      if(!i||!i.thumburl||(m.NonFree&&m.NonFree.value)||usedIds.has(it.i))continue;
+      try{await loadImg(i.thumburl)}catch(e){continue}
+      if(usedIds.has(it.i))continue;usedIds.add(it.i);
+      return Object.assign({},it,{thumb:i.thumburl,title:it.f.replace(/\.jpe?g$/i,''),author:txt(m.Artist&&m.Artist.value).slice(0,70)||'Unknown author',
+        lic:txt(m.LicenseShortName&&m.LicenseShortName.value),licUrl:(m.LicenseUrl&&m.LicenseUrl.value)||'',page:i.descriptionurl})}}
   throw new Error('none')}
-const kick=g=>fetchPhoto(g).then(ph=>({ph}),err=>({err}));
+const kick=(r,g)=>({r,p:fetchPhoto(rounds[r-1],g).then(ph=>({ph}),err=>({err}))});
 /* ---------- game state ---------- */
-let state='intro',round=0,total=0,results=[],cur=null,pre=null,pin=null,anim=null,tw=null,fitReq='world',muted=false,fx=[];
+let state='intro',mode=MODES[save.mode]?save.mode:'world',rounds=[],round=0,total=0,results=[],cur=null,pre=null,pin=null,anim=null,tw=null,fitReq='world',muted=!!save.mute,fx=[],hintUsed=false,hl=null,over=null,dirty=true,moved=false,shown=0;
 const V={cx:0,cy:10,s:1,w:0,h:0};
-function hud(){$('hR').textContent=Math.max(1,round)+'/'+ROUNDS;$('hS').textContent=fmt(total)}
-function startGame(){gen++;round=0;total=0;results=[];used=new Set();pre=null;$('intro').hidden=true;$('end').hidden=true;$('err').hidden=true;nextRound()}
+function hud(){$('hR').textContent=Math.max(1,round)+'/'+ROUNDS;$('hS').textContent=fmt(shown);$('hM').textContent=MODES[mode].n}
+function startGame(){gen++;mode=MODES[mode]?mode:'world';save.mode=mode;persist();rounds=plan(mode);round=0;total=0;shown=0;results=[];usedIds=new Set();pre=null;over=null;
+  $('intro').hidden=true;$('end').hidden=true;$('err').hidden=true;nextRound()}
 function nextRound(){round++;loadRound()}
-async function loadRound(){const g=gen;state='loading';cur=null;pin=null;anim=null;tw=null;fx=[];fitReq='world';
-  stage.classList.remove('rev');$('res').hidden=true;mapEl.classList.add('shut');$('tg').textContent='Open map';$('gs').disabled=true;$('hint').hidden=false;
-  $('pbtn').hidden=true;$('zh').hidden=true;$('load').hidden=false;$('loadTxt').textContent='Finding a photo...';$('err').hidden=true;hud();
-  const r=await (pre||kick(g));pre=null;if(g!==gen)return;
-  if(r.err){state='error';$('load').hidden=true;$('errTxt').textContent=r.err.net?'Could not reach Wikimedia Commons. Check your connection and try again.':'Could not find a photo this time. Try again.';$('err').hidden=false;tone(200,.3,'sawtooth',.04,120);return}
-  cur=r.ph;$('img').src=cur.thumb;$('zimg').src=cur.thumb;$('bg').style.backgroundImage='url("'+cur.thumb.replace(/"/g,'%22')+'")';
-  $('load').hidden=true;$('pbtn').hidden=false;$('zh').hidden=false;state='guess';
-  if(round<ROUNDS)pre=kick(gen)}
+function regionFit(){return mode==='daily'||mode==='world'?'world':'region'}
+async function loadRound(){const g=gen;state='loading';cur=null;pin=null;anim=null;tw=null;fx=[];hintUsed=false;hl=null;moved=false;fitReq=regionFit();dirty=true;
+  stage.classList.remove('rev');$('res').hidden=true;$('end').hidden=true;sheet(false);$('gs').disabled=true;$('hb').disabled=true;$('hint').hidden=false;$('hchip').hidden=true;
+  $('pbtn').hidden=true;$('zh').hidden=true;$('load').hidden=false;$('loadTxt').textContent=round===1?'Finding a photo...':'Next photo...';$('err').hidden=true;$('bg').style.opacity=.3;hud();
+  const k=pre&&pre.r===round?pre:kick(round,g);pre=null;const r=await k.p;if(g!==gen)return;
+  if(r.err){state='error';$('load').hidden=true;$('errTxt').textContent=r.err.net?'Could not reach Wikimedia Commons. Check your connection and try again.':'Could not load a photo this time. Try again.';$('err').hidden=false;sfx('err');$('retry').focus();return}
+  cur=r.ph;$('img').src=cur.thumb;$('zimg').src=cur.thumb;$('bg').style.backgroundImage='url("'+cur.thumb.replace(/"/g,'%22')+'")';$('bg').style.opacity=1;
+  $('load').hidden=true;$('pbtn').hidden=false;$('zh').hidden=false;$('hb').disabled=false;state='guess';sfx('photo');
+  if(round<ROUNDS)pre=kick(round+1,gen)}
 function link(t,u){const a=document.createElement('a');a.textContent=t;a.href=u;a.target='_blank';a.rel='noopener noreferrer';return a}
-function guess(){if(state!=='guess'||!pin)return;state='reveal';
-  const d=hav(pin.lat,pin.lon,cur.lat,cur.lon),sc=score(d);total+=sc;results.push({d,sc,place:cur.place});
-  $('rD').textContent='';$('rD').append(d<10?d.toFixed(1)+' km':fmt(d)+' km',Object.assign(document.createElement('small'),{textContent:'from the real spot'}));
+function useHint(){if(state!=='guess'||hintUsed)return;hintUsed=true;$('hb').disabled=true;audio();
+  const co=cur.co;$('hchip').textContent='Hint: somewhere in '+CONT[co];$('hchip').hidden=false;
+  const set=CT.filter(c=>c.co===co||(co==='A'&&c.iso==='RU')||(co==='E'&&c.iso==='TR')),p=new Path2D();for(const c of set)p.addPath(c.p);hl={p,t:0};
+  sheet(true);
+  fitReq={b:CB[co]};sfx('hint');dirty=true}
+function guess(){if(state!=='guess'||!pin)return;state='reveal';audio();
+  const d=hav(pin.lat,pin.lon,cur.lat,cur.lon),gc=countryAt(pin.lon,pin.lat),right=!!gc&&gc.iso===cur.iso;
+  let sc=curve(d);if(right)sc=Math.max(sc,3500);if(hintUsed)sc=Math.round(sc*.75);total+=sc;
+  const tc=byIso[cur.iso];results.push({d,sc,right,hint:hintUsed,n:cur.n,cn:tc?tc.name:'',g:{lat:pin.lat,lon:pin.lon},t:{lat:cur.lat,lon:cur.lon}});
+  if(save.bestKm===null||d<save.bestKm)save.bestKm=d;if(right&&!save.ctry.includes(cur.iso))save.ctry.push(cur.iso);
+  if(mode!=='daily'){save.seen=save.seen.filter(i=>i!==cur.i).concat(cur.i).slice(-120)}persist();
+  $('rD').textContent='';$('rD').append(RM?fmtKm(d):'0 km',Object.assign(document.createElement('small'),{textContent:'away'}));
   $('rS').textContent=RM?'+'+fmt(sc):'+0';$('rImg').src=cur.thumb;
-  $('rT').textContent=cur.title+' (near '+cur.place+')';
+  const rp=$('rP');rp.textContent='';rp.append(Object.assign(document.createElement('span'),{className:'badge no',textContent:'...'}));rp.style.visibility='hidden';
+  $('rT').textContent=cur.title;
   const c=$('rC');c.textContent='by '+cur.author+' · ';
   if(/^https:\/\//.test(cur.licUrl))c.append(link(cur.lic||'Licence',cur.licUrl));else c.append(cur.lic||'See file page');
   if(/^https:\/\/commons\.wikimedia\.org\//.test(cur.page))c.append(' · ',link('File page',cur.page));
   $('nx').textContent=round<ROUNDS?'Next round':'See results';
-  stage.classList.add('rev');mapEl.classList.remove('shut');$('res').hidden=false;
-  anim={t:0,sc,d,shown:-1,popped:false};fitReq='rev';hud();tone(420,.15,'triangle',.06,640)}
-function finish(){state='over';save.best=Math.max(save.best,total);persist();
-  const pct=total/(ROUNDS*5000);$('endTitle').textContent=pct>=.8?'Globe master!':pct>=.55?'Seasoned traveller':pct>=.3?'Getting there':'Lost at sea?';
-  $('endTxt').textContent='Total '+fmt(total)+' of '+fmt(ROUNDS*5000)+'. Best: '+fmt(save.best)+'.\n'+results.map((r,i)=>(i+1)+'. '+(r.d<10?r.d.toFixed(1):fmt(r.d))+' km, '+fmt(r.sc)).join('\n');
-  $('end').hidden=false;tone(520,.12,'triangle',.06,780);tone(780,.2,'triangle',.06,1040,.12)}
+  stage.classList.add('rev');sheet(true);$('res').hidden=false;
+  anim={t:0,sc,d,right,gc,shown:-1,km:-1,popped:false,badges:false};fitReq='rev';hud();sfx('guess');dirty=true;
+  setTimeout(()=>{if(state==='reveal')$('nx').focus({preventScroll:true})},50)}
+function badges(a){const rp=$('rP'),tc=byIso[cur.iso];rp.textContent='';
+  const b=(cls,t)=>Object.assign(document.createElement('span'),{className:'badge '+cls,textContent:t});
+  rp.append(document.createTextNode(cur.n+(tc?', '+tc.name:'')));
+  rp.append(a.right?b('ok','Right country!'):b('no',a.gc?'You picked '+a.gc.name:'You picked the sea'));
+  if(results.at(-1).hint)rp.append(b('h','Hint -25%'));rp.style.visibility=''}
+function finish(){state='over';audio();const prevBest=save.best;save.best=Math.max(save.best,total);save.games=(save.games||0)+1;
+  const nr=results.filter(r=>r.right).length,rec=[total>prevBest&&prevBest>0?'New best total!':'',nr+' of '+ROUNDS+' in the right country',mode==='daily'?'New daily photos tomorrow':''].filter(Boolean).join(' · ');
+  if(mode==='daily'){const t=today();if(!save.daily||save.daily.d!==t||total>save.daily.t){save.daily={d:t,t:total}}}
+  persist();
+  const pct=total/(ROUNDS*5000);$('endTitle').textContent=pct>=.8?'Globe master!':pct>=.6?'Seasoned traveller':pct>=.4?'Getting there':'Lost at sea?';
+  const rl=$('rl');rl.textContent='';results.forEach((r,i)=>{const li=document.createElement('li');li.style.animationDelay=(RM?0:.25+i*.12)+'s';
+    li.append(Object.assign(document.createElement('i'),{textContent:i+1}),Object.assign(document.createElement('span'),{textContent:r.n+(r.right?' ✓':'')}),Object.assign(document.createElement('em'),{textContent:fmtKm(r.d)}),Object.assign(document.createElement('b'),{textContent:fmt(r.sc)}));rl.append(li)});
+  $('erec').textContent=rec;$('endTot').textContent=RM?fmt(total):'0';
+  $('res').hidden=true;$('end').hidden=false;over={t:0,shown:-1};fitReq='over';dirty=true;sfx('end');setTimeout(()=>{if(state==='over')$('next').focus({preventScroll:true})},50)}
+function showIntro(){gen++;state='intro';pre=null;stage.classList.remove('rev');$('end').hidden=true;$('res').hidden=true;$('err').hidden=true;$('load').hidden=true;$('pbtn').hidden=true;$('zh').hidden=true;
+  pin=null;anim=null;over=null;hl=null;fitReq='world';dirty=true;renderIntro();$('intro').hidden=false;$('go').focus({preventScroll:true})}
+function renderIntro(){const ch=$('chips');ch.textContent='';
+  for(const k of Object.keys(MODES)){const b=document.createElement('button');b.textContent=MODES[k].n;b.setAttribute('aria-pressed',k===mode);
+    b.addEventListener('click',()=>{mode=k;audio();sfx('tick');renderIntro()});ch.append(b)}
+  let d=MODES[mode].d;if(mode==='daily'&&save.daily&&save.daily.d===today())d='Today you scored '+fmt(save.daily.t)+'. Same photos, try to beat it.';
+  $('mdesc').textContent=d;
+  const rc=$('recs');rc.textContent='';
+  for(const [v,l] of [[save.best?fmt(save.best):'-','best total'],[save.bestKm===null?'-':fmtKm(save.bestKm),'closest guess'],[String(save.ctry.length),'countries right']]){
+    const x=document.createElement('div');x.append(Object.assign(document.createElement('b'),{textContent:v}),Object.assign(document.createElement('small'),{textContent:l}));rc.append(x)}}
 /* ---------- map view ---------- */
 const px=lon=>(lon-V.cx)*V.s+V.w/2,py=lat=>(V.cy-lat)*V.s+V.h/2,lonAt=x=>V.cx+(x-V.w/2)/V.s,latAt=y=>V.cy-(y-V.h/2)/V.s;
-const minS=()=>Math.min(V.w/360,V.h/180);
-function clampV(){V.s=clamp(V.s,minS(),60);V.cx=clamp(V.cx,-180,180);V.cy=clamp(V.cy,-90,90)}
-function zoomAt(x,y,f){const lo=lonAt(x),la=latAt(y);V.s=clamp(V.s*f,minS(),60);V.cx=lo-(x-V.w/2)/V.s;V.cy=la+(y-V.h/2)/V.s;clampV()}
+const minS=()=>Math.min(V.w/360,V.h/170)*(state==='over'?.55:1),MAXS=48;
+function clampV(){V.s=clamp(V.s,minS(),MAXS);const hw=V.w/2/V.s,hh=V.h/2/V.s;V.cx=hw>=180?0:clamp(V.cx,-180+hw*.4,180-hw*.4);V.cy=hh>=85?0:clamp(V.cy,-85+hh*.4,85-hh*.4)}
+function zoomAt(x,y,f){const lo=lonAt(x),la=latAt(y);V.s=clamp(V.s*f,minS(),MAXS);V.cx=lo-(x-V.w/2)/V.s;V.cy=la+(y-V.h/2)/V.s;clampV();dirty=true;moved=true}
+function boundsFit(pts,padT,padB,padX,maxS){let a=180,b=-90,c=-180,d=90;for(const p of pts){a=Math.min(a,p[0]);c=Math.max(c,p[0]);d=Math.min(d,p[1]);b=Math.max(b,p[1])}
+  const dLo=Math.max(.6,c-a),dLa=Math.max(.6,b-d),s=clamp(Math.min((V.w-2*padX)/dLo,(V.h-padT-padB)/dLa,maxS),minS(),maxS);
+  return{s,cx:(a+c)/2,cy:(b+d)/2+(padB-padT)/(2*s)}}
 function doFit(){const k=fitReq;fitReq=null;let b;
-  if(k==='rev'&&pin&&cur){const padT=70,padB=$('res').offsetHeight+34,padX=50,dLo=Math.max(.4,Math.abs(pin.lon-cur.lon)),dLa=Math.max(.4,Math.abs(pin.lat-cur.lat));
-    const s=clamp(Math.min((V.w-2*padX)/dLo,(V.h-padT-padB)/dLa,40),minS(),40);
-    b={s,cx:(pin.lon+cur.lon)/2,cy:(pin.lat+cur.lat)/2+(padT-padB)/(2*s)}}
-  else b={s:minS(),cx:0,cy:8};
-  if(RM||k==='world'){Object.assign(V,b);clampV();tw=null}else tw={t:0,d:.9,a:{cx:V.cx,cy:V.cy,s:V.s},b}}
+  if(k==='rev'&&pin&&cur)b=boundsFit([[pin.lon,pin.lat],[cur.lon,cur.lat]],76,$('res').offsetHeight+44,48,24);
+  else if(k==='over'&&results.length){const pts=[];for(const r of results)pts.push([r.g.lon,r.g.lat],[r.t.lon,r.t.lat]);b=boundsFit(pts,70,$('end').offsetHeight+30,40,12)}
+  else if(k==='region'){const r=MODES[mode].b;b=boundsFit([[r[0],r[1]],[r[2],r[3]]],10,10,6,MAXS)}
+  else if(k&&k.b){const r=k.b;b=boundsFit([[r[0],r[1]],[r[2],r[3]]],46,10,6,MAXS)}
+  else b={s:minS(),cx:0,cy:12};
+  dirty=true;if(RM||k==='world'||k==='region'){Object.assign(V,b);clampV();tw=null}else tw={t:0,d:.9,a:{cx:V.cx,cy:V.cy,s:V.s},b}}
 /* ---------- input ---------- */
 const ptr=new Map();let gst={moved:false,multi:false,dist:0};
 const rel=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
-function tap(x,y){if(state!=='guess')return;const lon=lonAt(x),lat=latAt(y);if(Math.abs(lon)>180||Math.abs(lat)>90)return;
-  pin={lon,lat,t:0};$('gs').disabled=false;$('hint').hidden=true;tone(300,.12,'sine',.06,120)}
+function placePin(lon,lat){pin={lon:clamp(lon,-180,180),lat:clamp(lat,-85,85),t:0};$('gs').disabled=false;$('hint').hidden=true;dirty=true}
+function tap(x,y){if(state!=='guess')return;const lon=lonAt(x),lat=latAt(y);if(Math.abs(lon)>180||Math.abs(lat)>88)return;placePin(lon,lat);sfx('pin')}
 cv.addEventListener('pointerdown',e=>{audio();try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=rel(e);ptr.set(e.pointerId,{x:p.x,y:p.y,sx:p.x,sy:p.y});tw=null;
   if(ptr.size===1)gst={moved:false,multi:false,dist:0};else{gst.multi=true;const [a,b]=[...ptr.values()];gst.dist=Math.hypot(a.x-b.x,a.y-b.y)||1}});
 cv.addEventListener('pointermove',e=>{const q=ptr.get(e.pointerId);if(!q)return;const p=rel(e),dx=p.x-q.x,dy=p.y-q.y;
-  if(ptr.size===1){if(!gst.moved&&Math.hypot(p.x-q.sx,p.y-q.sy)>6)gst.moved=true;if(gst.moved){V.cx-=dx/V.s;V.cy+=dy/V.s;clampV()}}
+  if(ptr.size===1){if(!gst.moved&&Math.hypot(p.x-q.sx,p.y-q.sy)>8)gst.moved=true;if(gst.moved){V.cx-=dx/V.s;V.cy+=dy/V.s;clampV();dirty=true;moved=true}}
   else if(ptr.size===2){const [a,b]=[...ptr.values()],o=a===q?b:a,m0={x:(q.x+o.x)/2,y:(q.y+o.y)/2},m1={x:(p.x+o.x)/2,y:(p.y+o.y)/2},nd=Math.hypot(p.x-o.x,p.y-o.y)||1;
     V.cx-=(m1.x-m0.x)/V.s;V.cy+=(m1.y-m0.y)/V.s;zoomAt(m1.x,m1.y,nd/gst.dist);gst.dist=nd;gst.moved=true}
   q.x=p.x;q.y=p.y});
 const endPtr=e=>{const q=ptr.get(e.pointerId);if(!q)return;if(e.type==='pointerup'&&!gst.moved&&!gst.multi&&ptr.size===1)tap(q.x,q.y);ptr.delete(e.pointerId)};
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
-cv.addEventListener('wheel',e=>{e.preventDefault();const p=rel(e);tw=null;zoomAt(p.x,p.y,Math.exp(-e.deltaY*(e.deltaMode?.05:.0015)))},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();const p=rel(e);tw=null;zoomAt(p.x,p.y,Math.exp(-clamp(e.deltaY*(e.deltaMode?.05:.0018),-.5,.5)))},{passive:false});
 cv.addEventListener('keydown',e=>{const k=e.key,st=14/V.s;let h=true;
   if(k==='+'||k==='=')zoomAt(V.w/2,V.h/2,1.4);else if(k==='-')zoomAt(V.w/2,V.h/2,1/1.4);
-  else if(state==='guess'&&k.startsWith('Arrow')){if(!pin){pin={lon:V.cx,lat:V.cy,t:0};$('gs').disabled=false;$('hint').hidden=true}
-    pin.lon=clamp(pin.lon+(k==='ArrowRight'?st:k==='ArrowLeft'?-st:0),-180,180);pin.lat=clamp(pin.lat+(k==='ArrowUp'?st:k==='ArrowDown'?-st:0),-90,90)}else h=false;
+  else if(k==='Enter'&&state==='guess'&&pin)guess();
+  else if(state==='guess'&&k.startsWith('Arrow')){if(!pin)placePin(V.cx,V.cy);
+    pin.lon=clamp(pin.lon+(k==='ArrowRight'?st:k==='ArrowLeft'?-st:0),-180,180);pin.lat=clamp(pin.lat+(k==='ArrowUp'?st:k==='ArrowDown'?-st:0),-85,85);dirty=true}else h=false;
   if(h)e.preventDefault()});
-$('zi').addEventListener('click',()=>zoomAt(V.w/2,V.h/2,1.6));$('zo').addEventListener('click',()=>zoomAt(V.w/2,V.h/2,1/1.6));
-$('go').addEventListener('click',()=>{audio();startGame()});$('next').addEventListener('click',()=>{audio();startGame()});
-$('gs').addEventListener('click',guess);
-$('nx').addEventListener('click',()=>{audio();if(round<ROUNDS)nextRound();else finish()});
-$('retry').addEventListener('click',()=>{audio();loadRound()});
-$('tg').addEventListener('click',()=>{const s=mapEl.classList.toggle('shut');$('tg').textContent=s?'Open map':'Hide map'});
+const zbtn=f=>()=>{audio();tw=null;zoomAt(V.w/2,V.h/2,f);sfx('tick')};
+$('zi').addEventListener('click',zbtn(1.6));$('zo').addEventListener('click',zbtn(1/1.6));
+$('zr').addEventListener('click',()=>{audio();sfx('tick');moved=false;fitReq=state==='reveal'?'rev':state==='over'?'over':hintUsed&&state==='guess'?{b:CB[cur.co]}:regionFit();dirty=true});
+$('go').addEventListener('click',()=>{audio();sfx('start');startGame()});$('next').addEventListener('click',()=>{audio();sfx('start');startGame()});
+$('menu').addEventListener('click',()=>{audio();showIntro()});$('errMenu').addEventListener('click',()=>{audio();showIntro()});
+$('gs').addEventListener('click',guess);$('hb').addEventListener('click',useHint);
+$('nx').addEventListener('click',()=>{audio();if(state!=='reveal')return;if(round<ROUNDS)nextRound();else finish()});
+$('retry').addEventListener('click',()=>{audio();if(state!=='error')return;const g=++gen;if(!rounds[round-1]||!rounds[round-1].length)rounds=plan(mode);pre=null;loadRound()});
+function sheet(o){mapEl.classList.toggle('shut',!o);stage.classList.toggle('mo',o);$('tg').textContent=o?'Hide map':'Open map'}
+$('tg').addEventListener('click',()=>{audio();sheet(mapEl.classList.contains('shut'));sfx('tick')});
 $('pbtn').addEventListener('click',()=>{$('zs').classList.remove('big');$('zoom').hidden=false;$('zx').focus()});
 $('zimg').addEventListener('click',()=>{const z=$('zs'),b=z.classList.toggle('big');if(b){z.scrollLeft=(z.scrollWidth-z.clientWidth)/2;z.scrollTop=(z.scrollHeight-z.clientHeight)/2}});
 const closeZ=()=>{$('zoom').hidden=true;$('pbtn').focus()};$('zx').addEventListener('click',closeZ);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('zoom').hidden)closeZ()});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+const setMute=()=>{$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')};
+$('mute').addEventListener('click',()=>{muted=!muted;save.mute=muted;persist();setMute();audio();sfx('tick')});setMute();
+addEventListener('resize',()=>{dirty=true;if(!moved&&(state==='guess'||state==='loading'||state==='intro'))fitReq=hintUsed&&cur?{b:CB[cur.co]}:state==='intro'?'world':regionFit();else if(state==='over')fitReq='over'});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{dirty=true;wc.clear()});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
-function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+function sfx(k,x=0){switch(k){
+  case 'pin':tone(330,.12,'sine',.07,140);tone(900,.05,'triangle',.025,700,.08);break;
+  case 'tick':tone(700,.04,'triangle',.025);break;
+  case 'hint':tone(520,.12,'triangle',.05,660);tone(660,.16,'triangle',.05,880,.1);break;
+  case 'guess':tone(240,.3,'sine',.05,520);break;
+  case 'photo':tone(600,.08,'sine',.03,800);break;
+  case 'count':tone(900+x*700,.03,'triangle',.018);break;
+  case 'reveal':tone(500+x*500,.22,'triangle',.07,900+x*900);if(x>.6)tone(900+x*400,.25,'triangle',.06,1500,.14);break;
+  case 'start':tone(440,.1,'triangle',.05,660);tone(660,.14,'triangle',.05,990,.09);break;
+  case 'end':[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.05,f*1.01,i*.11));break;
+  case 'err':tone(200,.3,'sawtooth',.04,120);break}}
 /* ---------- drawing ---------- */
-function pinShape(x,y,col,sc,star){cx.save();cx.translate(x,y);cx.scale(sc,sc);
+const PAL_L=['#efe3c6','#d9e8c4','#f3d8c6','#e3e6c0','#e9d5e3','#cfe3da','#f2e8b4'],PAL_D=['#4a4a3a','#3e4d3c','#4e4238','#43493a','#4a3f4a','#3a4a46','#4d4a33'];
+const CONTL=[['NORTH AMERICA',-102,47],['SOUTH AMERICA',-60,-14],['EUROPE',16,53],['AFRICA',19,6],['ASIA',92,48],['OCEANIA',134,-25],['ANTARCTICA',20,-80]];
+const OCEANL=[['Pacific Ocean',-138,2],['Pacific Ocean',162,12],['Atlantic Ocean',-38,24],['Atlantic Ocean',-16,-28],['Indian Ocean',78,-22],['Arctic Ocean',-10,80],['Southern Ocean',-80,-62]];
+const wc=new Map();const tw_=(t,f)=>{const k=f+t;let w=wc.get(k);if(w===undefined){cx.font=f;w=cx.measureText(t).width;wc.set(k,w)}return w};
+function pinShape(x,y,col,sc,star,num){cx.save();cx.translate(x,y);cx.scale(sc,sc);
   cx.fillStyle='#0004';cx.beginPath();cx.ellipse(0,0,9,3.5,0,0,6.283);cx.fill();
   cx.beginPath();cx.moveTo(0,0);cx.bezierCurveTo(-5,-10,-12,-16,-12,-25);cx.arc(0,-25,12,Math.PI,0);cx.bezierCurveTo(12,-16,5,-10,0,0);
   const g=cx.createLinearGradient(-12,-37,12,0);g.addColorStop(0,col[0]);g.addColorStop(1,col[1]);cx.fillStyle=g;cx.fill();cx.lineWidth=2;cx.strokeStyle='#fff';cx.stroke();
   cx.fillStyle='#fff';cx.beginPath();
-  if(star){for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?3.6:8;cx.lineTo(Math.cos(a)*r,-25+Math.sin(a)*r)}cx.closePath()}else cx.arc(0,-25,4.5,0,6.283);
-  cx.fill();cx.restore()}
+  if(num){cx.fillStyle='#3a2a00';cx.font="14px 'Lilita One',system-ui";cx.textAlign='center';cx.textBaseline='middle';cx.fillText(num,0,-24)}
+  else{if(star){for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?3.6:8;cx.lineTo(Math.cos(a)*r,-25+Math.sin(a)*r)}cx.closePath()}else cx.arc(0,-25,4.5,0,6.283);cx.fill()}
+  cx.restore()}
+function dashLine(x,y,tx,ty,p,alpha=1){if(p<=0)return;cx.save();cx.globalAlpha=alpha;cx.strokeStyle='#fff';cx.lineWidth=3;cx.setLineDash([9,7]);cx.shadowColor='#0009';cx.shadowBlur=4;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+(tx-x)*p,y+(ty-y)*p);cx.stroke();cx.restore()}
+function labels(dk){const placed=[],z=V.s/minS(),W=V.w,H=V.h,rv=stage.classList.contains('rev');
+  placed.push([W-62,0,W,(rv?60:8)+156]);if(rv)placed.push([0,0,W,58]);
+  const pb=(lo,la)=>{const x=px(lo),y=py(la);placed.push([x-15,y-42,x+15,y+5])};
+  if(over)for(const r of results){pb(r.g.lon,r.g.lat);pb(r.t.lon,r.t.lat)}else{if(pin)pb(pin.lon,pin.lat);if(anim&&cur)pb(cur.lon,cur.lat)}
+  for(const id of ['hint','hchip']){const e=$(id);if(!e.hidden&&!rv)placed.push([0,e.offsetTop-4,e.offsetLeft+e.offsetWidth+6,e.offsetTop+e.offsetHeight+4])}
+  const fits=(x,y,w,h)=>{if(x<2||y<2||x+w>W-2||y+h>H-2)return false;for(const b of placed)if(x<b[2]&&x+w>b[0]&&y<b[3]&&y+h>b[1])return false;placed.push([x-4,y-2,x+w+4,y+h+2]);return true};
+  const ink=dk?'#e8eef6':'#2a3a4c',halo=dk?'#0b1420':'#ffffff';
+  cx.textBaseline='middle';cx.lineJoin='round';
+  const text=(t,x,y,f,col,hw,al=1)=>{cx.font=f;cx.globalAlpha=al;cx.lineWidth=hw;cx.strokeStyle=halo;cx.strokeText(t,x,y);cx.fillStyle=col;cx.fillText(t,x,y);cx.globalAlpha=1};
+  // continents at world zoom
+  const ca=clamp((2.1-z)/.7,0,1);
+  if(ca>.05){const f="15px 'Lilita One',system-ui";cx.textAlign='center';for(const [n,lo,la] of CONTL){const x=px(lo),y=py(la),w=tw_(n,f)+n.length*1.5;if(fits(x-w/2,y-9,w,18)){cx.letterSpacing='1.5px';text(n,x,y,f,dk?'#ffd982':'#7a4a12',3,ca*.9);cx.letterSpacing='0px'}}}
+  // countries
+  const cs=clamp(10+Math.log2(z)*1.6,10,16);cx.textAlign='center';
+  for(const c of LORDER){const x=px(c.lx),y=py(c.ly);if(x<-60||x>W+60||y<-20||y>H+20)continue;
+    const big=c.ml<=2,fs=Math.round(cs+(big?1.5:0)),f='800 '+fs+'px Nunito,system-ui',w=tw_(c.name,f),bw=(c.bb[2]-c.bb[0])*V.s;
+    if(!(bw>=w*(ca>.5?2.2:.9)||z>=9))continue;if(ca>.5&&c.ml>2.5)continue;
+    if(fits(x-w/2,y-fs*.6,w,fs*1.2))text(c.name,x,y,f,ink,3.5,ca>.5?.75:1)}
+  // oceans
+  if(z<5){const f="italic 600 13px Nunito,system-ui";for(const [n,lo,la] of OCEANL){const x=px(lo),y=py(la),w=tw_(n,f);if(fits(x-w/2,y-8,w,16))text(n,x,y,f,dk?'#9cc3ea':'#2f5f8e',3,.85)}}
+  // cities
+  const lim=z<3.5?-1:z<7?0:z<14?1:2;cx.textAlign='left';
+  if(lim>=0)for(const c of CITY){if(c.r>lim)continue;const x=px(c.lon),y=py(c.lat);if(x<0||x>W||y<0||y>H)continue;
+    const fs=c.r===0?13:12,f='700 '+fs+'px Nunito,system-ui',w=tw_(c.n,f);
+    if(!fits(x-4,y-fs*.6,w+12,fs*1.2))continue;
+    cx.beginPath();cx.arc(x,y,3.2,0,6.283);cx.fillStyle=dk?'#ffe3a3':'#fff';cx.fill();cx.lineWidth=1.6;cx.strokeStyle=dk?'#0b1420':'#2a3a4c';cx.stroke();
+    text(c.n,x+7,y,f,ink,3)}
+  cx.textAlign='left'}
 function draw(){const cw=cv.clientWidth,ch=cv.clientHeight;if(!cw||!ch)return;const dpr=Math.min(2,devicePixelRatio||1);
-  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
-  V.w=cw;V.h=ch;if(fitReq)doFit();clampV();
-  const dk=isDark(),bg=cx.createLinearGradient(0,0,0,ch);bg.addColorStop(0,dk?'#17365f':'#7dbbee');bg.addColorStop(1,dk?'#0e2243':'#3f87c6');
+  if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);dirty=true}
+  if(V.w!==cw||V.h!==ch){V.w=cw;V.h=ch;dirty=true}if(fitReq)doFit();clampV();
+  if(!dirty)return;dirty=false;
+  const dk=isDark(),bg=cx.createLinearGradient(0,0,0,ch);bg.addColorStop(0,dk?'#173a63':'#a5d0f0');bg.addColorStop(1,dk?'#0e2546':'#74acdc');
   cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=bg;cx.fillRect(0,0,cw,ch);
-  cx.lineWidth=1;cx.strokeStyle=dk?'#ffffff14':'#ffffff33';cx.beginPath();
-  for(let lo=-180;lo<=180;lo+=30){const x=Math.round(px(lo))+.5;cx.moveTo(x,py(90));cx.lineTo(x,py(-90))}
-  for(let la=-90;la<=90;la+=30){const y=Math.round(py(la))+.5;cx.moveTo(px(-180),y);cx.lineTo(px(180),y)}cx.stroke();
+  cx.lineWidth=1;cx.strokeStyle=dk?'#ffffff12':'#ffffff4a';cx.beginPath();
+  const gs=V.s>14?5:V.s>5?10:30;
+  for(let lo=-180;lo<=180;lo+=gs){const x=Math.round(px(lo))+.5;if(x<0||x>cw)continue;cx.moveTo(x,Math.max(0,py(85)));cx.lineTo(x,Math.min(ch,py(-85)))}
+  for(let la=-90+gs;la<90;la+=gs){const y=Math.round(py(la))+.5;if(y<0||y>ch)continue;cx.moveTo(Math.max(0,px(-180)),y);cx.lineTo(Math.min(cw,px(180)),y)}cx.stroke();
+  const eq=Math.round(py(0))+.5;cx.strokeStyle=dk?'#ffffff22':'#ffffff90';cx.setLineDash([6,6]);cx.beginPath();cx.moveTo(Math.max(0,px(-180)),eq);cx.lineTo(Math.min(cw,px(180)),eq);cx.stroke();cx.setLineDash([]);
   // land, drawn in degrees: x = lon, y = -lat
-  cx.save();cx.setTransform(dpr*V.s,0,0,dpr*V.s,dpr*(cw/2-V.cx*V.s),dpr*(ch/2+V.cy*V.s));
-  cx.lineJoin='round';cx.lineWidth=7/V.s;cx.strokeStyle=dk?'#ffffff12':'#ffffff30';cx.stroke(landPath);
-  cx.translate(0,1.6/V.s);cx.fillStyle='#0a284a40';cx.fill(landPath);cx.translate(0,-1.6/V.s);
-  const lg=cx.createLinearGradient(0,-90,0,90),P=dk?['#c9d6e4','#aebfcc','#4f7a52','#3f7a4a','#4a8050','#8b8a56','#5d7f55','#aebfcc','#c9d6e4']:['#ffffff','#e9f0f4','#bcd6a0','#86bb6c','#8fc070','#e0cf93','#a9cc92','#e9f0f4','#ffffff'];
-  [0,.17,.28,.42,.5,.64,.74,.86,1].forEach((o,i)=>lg.addColorStop(o,P[i]));
-  cx.fillStyle=lg;cx.fill(landPath);cx.lineWidth=1.1/V.s;cx.strokeStyle=dk?'#1b3a2a':'#5f8a55';cx.stroke(landPath);cx.restore();
-  // pins and line
+  cx.save();cx.setTransform(dpr*V.s,0,0,dpr*V.s,dpr*(cw/2-V.cx*V.s),dpr*(ch/2+V.cy*V.s));cx.lineJoin='round';
+  cx.lineWidth=7/V.s;cx.strokeStyle=dk?'#ffffff10':'#ffffff55';cx.stroke(LAND);
+  const P=dk?PAL_D:PAL_L;GROUPS.forEach((g,i)=>{cx.fillStyle=P[i];cx.fill(g)});
+  if(hl){cx.globalAlpha=.25+.2*Math.sin(Math.min(1,hl.t)*Math.PI);cx.fillStyle='#ffc23d';cx.fill(hl.p);cx.globalAlpha=1;cx.lineWidth=2/V.s;cx.strokeStyle='#e8a300';cx.stroke(hl.p)}
+  cx.lineWidth=1/V.s;cx.strokeStyle=dk?'#8ea3a8':'#8b8f80';cx.stroke(LAND);cx.restore();
+  labels(dk);
+  // pins and lines
+  if(over){results.forEach((r,i)=>{const t0=RM?9:over.t-.3-i*.28;if(t0<0)return;const x=px(r.g.lon),y=py(r.g.lat),tx=px(r.t.lon),ty=py(r.t.lat);
+      dashLine(x,y,tx,ty,RM?1:ease(clamp(t0/.5,0,1)),.85);pinShape(x,y,['#ff7a5c','#c8321d'],.75);const k=RM?1:clamp((t0-.35)/.35,0,1);if(k>0)pinShape(tx,ty,['#ffd96b','#e8a300'],back(k)*.95,false,String(i+1))});return}
   if(pin){const k=RM?1:Math.min(1,pin.t/.35),dy=(1-ease(k))*-60,x=px(pin.lon),y=py(pin.lat);
-    if(k<1||pin.t<.9){const rr=RM?0:Math.min(1,Math.max(0,pin.t-.2)/.6);if(rr>0&&rr<1){cx.strokeStyle='#fff';cx.globalAlpha=1-rr;cx.lineWidth=2;cx.beginPath();cx.ellipse(x,y,6+22*rr,3+10*rr,0,0,6.283);cx.stroke();cx.globalAlpha=1}}
+    if(!RM&&pin.t<.9){const rr=Math.min(1,Math.max(0,pin.t-.2)/.6);if(rr>0&&rr<1){cx.strokeStyle='#fff';cx.globalAlpha=1-rr;cx.lineWidth=2;cx.beginPath();cx.ellipse(x,y,6+22*rr,3+10*rr,0,0,6.283);cx.stroke();cx.globalAlpha=1}}
     if(anim&&cur){const p=RM?1:ease(clamp((anim.t-.35)/1,0,1)),tx=px(cur.lon),ty=py(cur.lat);
-      cx.save();cx.strokeStyle='#fff';cx.lineWidth=3;cx.setLineDash([9,7]);cx.shadowColor='#0008';cx.shadowBlur=4;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+(tx-x)*p,y+(ty-y)*p);cx.stroke();cx.restore();
+      dashLine(x,y,tx,ty,p);
       pinShape(x,y,['#ff7a5c','#c8321d'],1);
-      const tp=RM?(anim.t>0?1:0):clamp((anim.t-1.35)/.35,0,1);
-      if(tp>0){const s=1+.5*Math.sin(tp*Math.PI),r2=(anim.t-1.35)/.8;
+      const tp=RM?1:clamp((anim.t-1.35)/.35,0,1);
+      if(tp>0){const r2=(anim.t-1.35)/.8;
         if(r2<1&&!RM){cx.strokeStyle='#ffc23d';cx.globalAlpha=1-r2;cx.lineWidth=3;cx.beginPath();cx.arc(tx,ty,10+60*r2,0,6.283);cx.stroke();cx.globalAlpha=1}
-        pinShape(tx,ty,['#ffd96b','#e8a300'],s*tp,true)}
+        pinShape(tx,ty,['#ffd96b','#e8a300'],back(tp),true)}
       for(const q of fx){cx.globalAlpha=Math.max(0,1-q.t/.9);cx.fillStyle=q.c;cx.fillRect(tx+q.x-2,ty+q.y-2,4,4)}cx.globalAlpha=1}
     else pinShape(x,y+dy,['#ff7a5c','#c8321d'],1)}}
 function update(dt){
-  if(tw){tw.t+=dt;const k=Math.min(1,tw.t/tw.d),e=ease(k);V.cx=tw.a.cx+(tw.b.cx-tw.a.cx)*e;V.cy=tw.a.cy+(tw.b.cy-tw.a.cy)*e;V.s=tw.a.s+(tw.b.s-tw.a.s)*e;if(k>=1)tw=null}
-  if(pin)pin.t+=dt;
-  if(anim){anim.t+=dt;const k=RM?1:clamp((anim.t-.4)/1.3,0,1),v=Math.round(anim.sc*ease(k));if(v!==anim.shown){anim.shown=v;$('rS').textContent='+'+fmt(v)}
+  if(tw){tw.t+=dt;const k=Math.min(1,tw.t/tw.d),e=ease(k);V.cx=tw.a.cx+(tw.b.cx-tw.a.cx)*e;V.cy=tw.a.cy+(tw.b.cy-tw.a.cy)*e;V.s=tw.a.s+(tw.b.s-tw.a.s)*e;dirty=true;if(k>=1)tw=null}
+  if(pin){pin.t+=dt;if(pin.t<1)dirty=true}
+  if(hl&&hl.t<1){hl.t+=dt;dirty=true}
+  if(anim){anim.t+=dt;if(anim.t<2.6)dirty=true;const k=RM?1:clamp((anim.t-.4)/1.3,0,1),e=ease(k),v=Math.round(anim.sc*e),km=anim.d*e;
+    if(v!==anim.shown){if(!RM&&anim.shown>=0&&Math.floor(v/400)!==Math.floor(anim.shown/400))sfx('count',k);anim.shown=v;$('rS').textContent='+'+fmt(v)}
+    if(Math.round(km)!==anim.km){anim.km=Math.round(km);$('rD').firstChild.textContent=fmtKm(k>=1?anim.d:km)}
     if(!anim.popped&&(RM||anim.t>=1.35)){anim.popped=true;if(!RM)for(let i=0;i<26;i++){const a=Math.random()*6.283,sp=40+Math.random()*120;fx.push({x:0,y:-18,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-40,t:0,c:i%2?'#ffc23d':'#ffffff'})}
-      const hi=anim.sc/5000;tone(500+hi*500,.22,'triangle',.07,900+hi*900);if(hi>.6)tone(900+hi*400,.25,'triangle',.06,1500,.14)}}
-  for(const q of fx){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=240*dt}fx=fx.filter(q=>q.t<.9)}
+      sfx('reveal',anim.sc/5000)}
+    if(!anim.badges&&(RM||anim.t>=1.5)){anim.badges=true;badges(anim)}
+    if(k>=1&&shown!==total){shown=total;hud();const s=$('hSp');s.classList.remove('bump');void s.offsetWidth;s.classList.add('bump')}}
+  if(over){over.t+=dt;if(over.t<3)dirty=true;const k=RM?1:clamp((over.t-.3)/1.6,0,1),v=Math.round(total*ease(k));if(v!==over.shown){over.shown=v;$('endTot').textContent=fmt(v)}}
+  if(fx.length){dirty=true;for(const q of fx){q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=240*dt}fx=fx.filter(q=>q.t<.9)}}
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
-$('introBest').textContent=save.best?'Best total: '+fmt(save.best):'';
-hud();requestAnimationFrame(loop);
+darkMQ.addEventListener&&darkMQ.addEventListener('change',()=>{dirty=true});
+renderIntro();hud();requestAnimationFrame(loop);
 }
 </script>
 </body>
