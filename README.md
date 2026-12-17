@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, each on
 
 | Game | Path | Idea |
 |---|---|---|
+| Runway Rush | [`games/runway-rush/`](games/runway-rush/) | Voxel fashion show: dress a model for the round theme from a random closet (100+ items), strut the runway, hit your pose and win three judges with different tastes. Transparent scoring, a 6-venue career, daily challenge, outfit gallery and PNG export. |
 | Pitch Kings | [`games/pitch-kings/`](games/pitch-kings/) | 3D voxel football: 7-a-side (11 optional), passing, shooting, tackles, keepers, AI that holds shape, set pieces, replays, Quick Match, an 8-team Cup and Penalties. Keyboard, gamepad and touch. |
 | Home Blocks | [`games/home-blocks/`](games/home-blocks/) | Cosy voxel life sim: a cut-away house, residents with six needs who choose their own actions, friendships and romance, a pet and a veg garden, daily wants and a morning recap, build mode with 30+ objects, three career tracks with promotions, skills (charisma, fitness, logic), bills, goals, photo mode and large-text/colour-blind settings. Autosaves. |
 | Blast Grid | [`games/blast-grid/`](games/blast-grid/) | Bomber-style mine maze: drop dynamite that bursts in a cross and chains, blast rock for power-ups, catch every critter (slimes, rats, bats, golems) and ride the lift out. 12 caves, bosses on 6 and 12, keyboard or on-screen pad, saves best cave. |
