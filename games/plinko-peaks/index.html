@@ -177,7 +177,7 @@ function slotCol(i){const s=SLOTS[i];if(s.k==='x2')return['#a76be0','#6a3aa6'];i
 function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const oy=56,sc=Math.min(w/WW,(h-oy-8)/WH);V={sc,ox:(w-WW*sc)/2,oy,w,h};cx.setTransform(dpr,0,0,dpr,0,0);
-  const dark=isDark(),g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#070d24':'#10204a');g.addColorStop(.6,dark?'#16285a':'#27478a');g.addColorStop(1,dark?'#274a7a':'#4a78b0');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  const dark=isDark(),g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#070d24':'#10204a');g.addColorStop(.6,dark?'#16285a':'#27478a');g.addColorStop(1,dark?'#274a7a':'#4a78b0');cx.fillStyle=g;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'night',dark,{sun:0});
   for(const s of stars){cx.globalAlpha=RM?.7:.4+.5*Math.abs(Math.sin(t*1.5+s.x*30));cx.fillStyle='#fff';cx.beginPath();cx.arc(s.x*w,s.y*h,s.r,0,6.283);cx.fill()}cx.globalAlpha=1;
   cx.fillStyle='#fff8d8';cx.beginPath();cx.arc(w*.82,h*.14,22,0,6.283);cx.fill();cx.fillStyle='#10204a';cx.beginPath();cx.arc(w*.82+9,h*.14-4,20,0,6.283);cx.fill();
   // mountain range
@@ -223,5 +223,6 @@ function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);d
 chips();hud();requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>

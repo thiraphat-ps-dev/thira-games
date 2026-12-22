@@ -259,7 +259,7 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const TW=W+36,TH=H+2*PK+6,top=64,sc=Math.max(.3,Math.min((w-12)/TW,(h-top-8)/TH));L={sc,ox:(w-W*sc)/2,oy:top+(h-top-6-TH*sc)/2+(PK+3)*sc};
   cx.setTransform(dpr,0,0,dpr,0,0);const dark=isDark();
-  let g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0a1f2e':'#145a78');g.addColorStop(1,dark?'#0f3447':'#0d3f58');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  let g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0a1f2e':'#145a78');g.addColorStop(1,dark?'#0f3447':'#0d3f58');cx.fillStyle=g;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'lake',dark);
   g=cx.createRadialGradient(w/2,h/2,40,w/2,h/2,Math.max(w,h)*.7);g.addColorStop(0,'#ffffff18');g.addColorStop(1,'#0000');cx.fillStyle=g;cx.fillRect(0,0,w,h);
   cx.fillStyle='#fff';for(const s of snow){const y=((s.y+(RM?0:t*s.v))%1)*h,x=s.x*w+(RM?0:Math.sin(t+s.ph)*10);cx.globalAlpha=.35;cx.beginPath();cx.arc(x,y,s.r,0,6.283);cx.fill()}cx.globalAlpha=1;
   cx.save();cx.translate(L.ox+(shake>.3?rnd(-shake,shake):0),L.oy+(shake>.3?rnd(-shake,shake):0));cx.scale(sc,sc);
@@ -280,5 +280,6 @@ function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state!=='
 pickUI();hud();requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>

@@ -190,7 +190,7 @@ const flakes=Array.from({length:40},()=>({x:Math.random(),y:Math.random(),r:rnd(
 function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   cx.setTransform(dpr,0,0,dpr,0,0);const dark=isDark();
-  const bg=cx.createLinearGradient(0,0,0,h);bg.addColorStop(0,dark?'#0c1634':'#6fa8de');bg.addColorStop(1,dark?'#233a68':'#cfe9fb');cx.fillStyle=bg;cx.fillRect(0,0,w,h);
+  const bg=cx.createLinearGradient(0,0,0,h);bg.addColorStop(0,dark?'#0c1634':'#6fa8de');bg.addColorStop(1,dark?'#233a68':'#cfe9fb');cx.fillStyle=bg;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'morning',dark);
   cx.fillStyle=dark?'#ffffff40':'#ffffffaa';for(const f of flakes){const y=((f.y+t*f.v*(RM?0:1))%1)*h;cx.beginPath();cx.arc(f.x*w,y,f.r,0,6.283);cx.fill()}
   if(!PICS||state==='intro'||!sol.length){return}
   layout(w,h);const {cs,f,rw,ch,x:gx,y:gy}=L,bw=n*cs;
@@ -232,5 +232,6 @@ function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);d
 hud();requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>

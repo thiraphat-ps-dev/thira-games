@@ -239,7 +239,7 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   cx.setTransform(dpr,0,0,dpr,0,0);G=layout();const g=G,dark=isDark();
   const bg=cx.createLinearGradient(0,0,0,h);if(dark){bg.addColorStop(0,'#0a1330');bg.addColorStop(.6,'#1a3a64');bg.addColorStop(1,'#2b6a86')}else{bg.addColorStop(0,'#4f8ccd');bg.addColorStop(.6,'#93c6ee');bg.addColorStop(1,'#d6eefc')}
-  cx.fillStyle=bg;cx.fillRect(0,0,w,h);
+  cx.fillStyle=bg;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'morning',dark);
   if(dark){cx.fillStyle='#fff';for(let k=0;k<40;k++){cx.globalAlpha=.4+.4*Math.sin(t*2+k);cx.fillRect((k*97%100)/100*w,((k*53)%40)/100*h,1.6,1.6)}cx.globalAlpha=1}
   for(const [ax,ay,col] of [[.3,.12,'80,230,180'],[.75,.2,'120,160,255']]){const ag=cx.createRadialGradient(w*ax,h*ay,0,w*ax,h*ay,w*.5);ag.addColorStop(0,`rgba(${col},${dark?.2:.1})`);ag.addColorStop(1,`rgba(${col},0)`);cx.fillStyle=ag;cx.fillRect(0,0,w,h*.6)}
   // snowy hills and firs
@@ -265,5 +265,6 @@ loadLevel(0);state='intro';$('intro').hidden=false;
 requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>

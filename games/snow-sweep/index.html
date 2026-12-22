@@ -170,7 +170,7 @@ function trap(x,y,s,hot){const sp=[[-.26,.2,.24,-.1],[.26,.2,.2,.05],[0,.28,.42,
 function draw(t,dt){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1),dark=isDark();
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   cx.setTransform(dpr,0,0,dpr,0,0);
-  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0f1a3a':'#7cc0ee');g.addColorStop(1,dark?'#2a3a66':'#e8f6ff');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0f1a3a':'#7cc0ee');g.addColorStop(1,dark?'#2a3a66':'#e8f6ff');cx.fillStyle=g;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'morning',dark);
   cx.fillStyle=dark?'#2f3f6a':'#f4fbff';cx.beginPath();cx.moveTo(0,h*.86);cx.quadraticCurveTo(w*.3,h*.76,w*.6,h*.84);cx.quadraticCurveTo(w*.85,h*.9,w,h*.8);cx.lineTo(w,h);cx.lineTo(0,h);cx.fill();
   cx.fillStyle=dark?'#3a4c7e':'#fff';cx.beginPath();cx.moveTo(0,h*.93);cx.quadraticCurveTo(w*.5,h*.84,w,h*.94);cx.lineTo(w,h);cx.lineTo(0,h);cx.fill();
   cx.fillStyle='#fff';cx.globalAlpha=dark?.6:.8;for(const f of flakes){f.y+=RM?0:f.s*dt;if(f.y>1)f.y-=1;cx.beginPath();cx.arc(((f.x+Math.sin(t+f.p)*.02)%1)*w,f.y*h,f.r,0,6.283);cx.fill()}cx.globalAlpha=1;
@@ -206,5 +206,6 @@ function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;step(dt);dra
 newGame(size);fillIntro();hud();requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>

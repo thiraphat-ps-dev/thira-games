@@ -234,7 +234,7 @@ function draw(dt,t){
   cx.setTransform(dpr,0,0,dpr,0,0);const dark=isDark();
   layout(w,h);sprites(Math.max(G.s,Math.ceil(G.ts)),dpr);update(dt);const {s,ts}=G;
   // sky, glow behind the pile, falling snow, snow hills
-  let g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#1f3f73':'#63b6e8');g.addColorStop(1,dark?'#0f1f3d':'#2f7fc4');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  let g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#1f3f73':'#63b6e8');g.addColorStop(1,dark?'#0f1f3d':'#2f7fc4');cx.fillStyle=g;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'day',dark);
   const gy=G.oy+(B.y0+B.h/2)*G.u;g=cx.createRadialGradient(w/2,gy,s,w/2,gy,Math.max(w,h)*.55);g.addColorStop(0,dark?'#ffffff1c':'#ffffff4d');g.addColorStop(1,'#fff0');cx.fillStyle=g;cx.fillRect(0,0,w,h);
   cx.fillStyle='#fff';for(const f of flakes){if(!RM)f.y=(f.y+f.s*dt)%1;cx.globalAlpha=.3;cx.beginPath();cx.arc(((f.x+Math.sin(t*.4+f.d)*.01+1)%1)*w,f.y*h,f.r,0,7);cx.fill()}cx.globalAlpha=1;
   cx.fillStyle=dark?'#223c69':'#a9d6f3';cx.beginPath();cx.ellipse(w*.78,h+20,w*.7,120,0,0,7);cx.fill();
@@ -276,5 +276,6 @@ $('go').textContent=`Play level ${level}`;setup(level);
 requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>

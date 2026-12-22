@@ -210,7 +210,7 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const sc=Math.min(w/WW,h/(WH+40)),ox=(w-WW*sc)/2,oy=Math.max(0,h-WH*sc);V={sc,ox,oy,w,h};cx.setTransform(dpr,0,0,dpr,0,0);
   const dark=isDark(),storm=state==='storm'?Math.min(1,tStorm*2):state==='lost'?1:0;
-  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0d1532':storm?'#6f8fb3':'#8ec5f0');g.addColorStop(1,dark?'#2b3a6c':storm?'#c4d6e6':'#e4f3fc');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0d1532':storm?'#6f8fb3':'#8ec5f0');g.addColorStop(1,dark?'#2b3a6c':storm?'#c4d6e6':'#e4f3fc');cx.fillStyle=g;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'day',dark);
   // falling background snow
   cx.fillStyle='#fff';for(const s of flakes){cx.globalAlpha=.5;const yy=((s.y*h+(RM?0:t*30*s.s))%h);cx.beginPath();cx.arc((s.x*w+(RM?0:Math.sin(t+s.y*9)*8)),yy,s.r,0,6.283);cx.fill()}cx.globalAlpha=1;
   if(L&&L.wind){const wd=Math.sign(L.wind);cx.strokeStyle='#ffffff70';cx.lineWidth=2;cx.lineCap='round';for(let i=0;i<7;i++){const ph=((RM?.5:t*.5*Math.abs(L.wind)/100)+i*.37)%1,yy=h*(.2+((i*.29)%1)*.6),xx=wd>0?ph*(w+160)-80:w+80-ph*(w+160);cx.globalAlpha=Math.sin(ph*Math.PI)*.8;cx.beginPath();cx.moveTo(xx,yy);cx.lineTo(xx-wd*60,yy);cx.stroke()}cx.globalAlpha=1;
@@ -260,5 +260,6 @@ if(lvl>1)$('go').textContent='Play level '+lvl;
 L=makeLevel(lvl);hud();requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>

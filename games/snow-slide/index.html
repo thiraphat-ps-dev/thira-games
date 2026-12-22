@@ -177,7 +177,7 @@ function puff(r,c,v){const n=RM?0:10+v;for(let i=0;i<n;i++){const a=rnd(0,6.283)
 function draw(t,dt){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   cx.setTransform(dpr,0,0,dpr,0,0);const dark=isDark();
-  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0b1230':'#2f5fa3');g.addColorStop(1,dark?'#25325e':'#8cc3ec');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0b1230':'#2f5fa3');g.addColorStop(1,dark?'#25325e':'#8cc3ec');cx.fillStyle=g;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'dusk',dark);
   cx.fillStyle=dark?'#c9dcf0':'#f4f9ff';cx.beginPath();cx.moveTo(0,h);cx.lineTo(0,h-34);cx.quadraticCurveTo(w*.25,h-70,w*.5,h-42);cx.quadraticCurveTo(w*.78,h-18,w,h-56);cx.lineTo(w,h);cx.fill();
   cx.fillStyle='#fff';for(const f of flakes){if(!RM)f.y=(f.y+f.v*dt)%1;cx.globalAlpha=.55;cx.beginPath();cx.arc(((f.x+Math.sin(t*.6+f.p)*.02)%1)*w,f.y*h,f.r,0,6.283);cx.fill()}cx.globalAlpha=1;
   const bs=Math.max(240,Math.min(w-24,h-230,640)),cs=bs/N;L={x:(w-bs)/2,y:Math.max(62,62+(h-62-70-bs)/2),bs,cs};
@@ -203,5 +203,6 @@ function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(now/100
 board=emptyBoard();pops=emptyBoard();fx=[];undoLeft=3;score=0;snap=null;hud();requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>

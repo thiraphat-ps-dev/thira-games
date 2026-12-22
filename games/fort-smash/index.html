@@ -289,7 +289,7 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   const sc=Math.min(w/620,h/400),x0=310-w/sc/2,by=h-Math.max(0,h-400*sc-90)*.42;V={sc,x0,w,h,by};const dark=isDark();
   cx.setTransform(dpr,0,0,dpr,0,0);
-  const sg=cx.createLinearGradient(0,0,0,h);sg.addColorStop(0,dark?'#0b1230':'#5f8fd8');sg.addColorStop(.6,dark?'#25325e':'#b9d8f5');sg.addColorStop(1,dark?'#3a4a80':'#eaf4ff');cx.fillStyle=sg;cx.fillRect(0,0,w,h);
+  const sg=cx.createLinearGradient(0,0,0,h);sg.addColorStop(0,dark?'#0b1230':'#5f8fd8');sg.addColorStop(.6,dark?'#25325e':'#b9d8f5');sg.addColorStop(1,dark?'#3a4a80':'#eaf4ff');cx.fillStyle=sg;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'day',dark);
   cx.fillStyle='#fff';cx.globalAlpha=dark?.8:.5;for(const s of snow){const sy=((s.y+(RM?0:t*s.v))%1)*h;cx.beginPath();cx.arc(s.x*w+(RM?0:Math.sin(t+s.y*9)*6),sy,s.r,0,6.283);cx.fill()}cx.globalAlpha=1;
   let sx=0,sy=0;if(shake>0&&!RM){sx=rnd(-shake,shake)*.6;sy=rnd(-shake,shake)*.6;shake=Math.max(0,shake-.5)}
   cx.setTransform(dpr*sc,0,0,dpr*sc,(-x0*sc+sx)*dpr,(by-400*sc+sy)*dpr);
@@ -318,5 +318,6 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;acc+=dt;let n
 requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>

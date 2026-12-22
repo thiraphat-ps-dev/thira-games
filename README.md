@@ -1,6 +1,6 @@
 # Thira Games
 
-Games from the ads, actually playable. Small hyper-casual browser games, each one a single HTML file with no build step and no dependencies (only Google Fonts).
+Games from the ads, actually playable. Small hyper-casual browser games, one HTML file each with no build step (Google Fonts, and Three.js from a CDN for the 3D ones). The older canvas games share two small scripts in [`shared/`](shared/): `fx.js`, a WebGL finishing pass (glow, local contrast, soft light), and `scene.js`, painted backdrops. A game still runs without them; add `?fx=0` to a URL to compare.
 
 **Play:** https://thiraphat-ps-dev.github.io/thira-games/
 

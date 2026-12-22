@@ -183,7 +183,7 @@ function key(k,st,prs){
 function draw(){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   cx.setTransform(dpr,0,0,dpr,0,0);L=layout(w,h);const dark=isDark();
-  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#091030':'#1f4a86');g.addColorStop(1,dark?'#1c3066':'#4a86c4');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#091030':'#1f4a86');g.addColorStop(1,dark?'#1c3066':'#4a86c4');cx.fillStyle=g;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'night',dark,{veil:.42});
   // soft aurora ribbons
   for(let k=0;k<3;k++){const gg=cx.createLinearGradient(0,h*.1,0,h*.5);gg.addColorStop(0,'rgba(120,240,220,0)');gg.addColorStop(.5,k===1?'rgba(150,170,255,.16)':'rgba(110,235,215,.14)');gg.addColorStop(1,'rgba(120,240,220,0)');cx.fillStyle=gg;cx.beginPath();cx.moveTo(0,h*.12);
     for(let x=0;x<=w;x+=20)cx.lineTo(x,h*(.18+.07*k)+Math.sin(x*.012+k*2+(RM?0:T*.4))*h*.045);for(let x=w;x>=0;x-=20)cx.lineTo(x,h*(.38+.07*k)+Math.sin(x*.01+k+(RM?0:T*.3))*h*.05);cx.fill()}
@@ -204,5 +204,6 @@ function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);d
 hud();L=layout(stage.clientWidth,stage.clientHeight);requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>

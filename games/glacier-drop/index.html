@@ -175,7 +175,7 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   L={cell:cs,bx:Math.round((w-cs*COLS)/2),by:top+Math.round((avail-cs*ROWS)/2),w,h};const bx=L.bx,by=L.by;
   cx.setTransform(dpr,0,0,dpr,0,0);
   const g=cx.createLinearGradient(0,0,0,h);if(dark){g.addColorStop(0,'#08122c');g.addColorStop(.6,'#14305a');g.addColorStop(1,'#1d4a6e')}else{g.addColorStop(0,'#8ec6f2');g.addColorStop(1,'#e6f4ff')}
-  cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  cx.fillStyle=g;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'morning',dark);
   // aurora
   const tt=RM?0:t;cx.globalCompositeOperation=dark?'lighter':'source-over';
   for(let i=0;i<3;i++){const ax=w*(.2+.3*i)+Math.sin(tt*.3+i*2)*w*.08,ag=cx.createRadialGradient(ax,h*.25,0,ax,h*.25,w*.55);const ac=['120,255,210','130,170,255','200,150,255'][i];ag.addColorStop(0,`rgba(${ac},${dark?.22:.3})`);ag.addColorStop(1,`rgba(${ac},0)`);cx.fillStyle=ag;cx.fillRect(0,0,w,h)}
@@ -215,5 +215,6 @@ function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);t
 hud();requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>

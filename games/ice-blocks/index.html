@@ -162,7 +162,7 @@ function draw(dt,t){
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
   if(state==='over'&&overT>0){overT-=dt;if(overT<=0)$('end').hidden=false}
   // backdrop
-  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#101c40':'#2b4f96');g.addColorStop(1,dark?'#1b2f66':'#5b8fd6');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#101c40':'#2b4f96');g.addColorStop(1,dark?'#1b2f66':'#5b8fd6');cx.fillStyle=g;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'dusk',dark);
   cx.fillStyle='#fff';for(const f of flakes){f.y=(f.y+f.s*dt)%1;cx.globalAlpha=.25;cx.beginPath();cx.arc(((f.x+Math.sin(t*.5+f.d)*.012)%1)*w,f.y*h,f.r,0,7);cx.fill()}cx.globalAlpha=1;
   cx.save();if(shake>0&&!RM)cx.translate((Math.random()-.5)*shake*24,(Math.random()-.5)*shake*24);
   // board
@@ -180,7 +180,7 @@ function draw(dt,t){
     if(k<1){cx.save();cx.translate(bx+(f.x+.5)*c,by+(f.y+.5)*c);cx.scale(1+k*.25,1+k*.25);cx.globalAlpha=1-k;cx.fillStyle='#fff';rr(-c*.45,-c*.45,c*.9,c*.9,c*.16);cx.fill();cx.restore();cx.globalAlpha=1}}
   flash=flash.filter(f=>f.t<.22);
   // tray
-  for(let i=0;i<3;i++){const p=tray[i],x=slotX(i);cx.fillStyle='#ffffff14';rr(x-G.S/6+5,G.ty-G.sh,G.S/3-10,G.sh*2,14);cx.fill();
+  for(let i=0;i<3;i++){const p=tray[i],x=slotX(i);cx.fillStyle=dark?'#0d1838e0':'#152a5ce0';rr(x-G.S/6+5,G.ty-G.sh,G.S/3-10,G.sh*2,14);cx.fill();
     if(!p||(drag&&drag.ti===i&&drag.moved))continue;const pop=trayPop[i]>.2?0:1-trayPop[i]/.2,up=sel===i?6:0,k=tcOf(p),ok=state!=='play'||anyFit(p);
     if(pop<=0)continue;cx.save();cx.translate(x,G.ty-up);cx.scale(pop,pop);
     if(sel===i){cx.strokeStyle='#ffc23d';cx.lineWidth=3;rr(-G.S/6+5,-G.sh+up,G.S/3-10,G.sh*2,14);cx.stroke()}
@@ -197,5 +197,6 @@ hud();
 requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>

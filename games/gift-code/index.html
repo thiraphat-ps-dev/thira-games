@@ -205,7 +205,7 @@ function pegs(row,ry,age){const n=LY.n,pc=n===4?2:3,sp=Math.min(LY.rh*.36,15),to
 function draw(t,dt){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
   if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
   layout();const{sc,rh}=LY,dark=isDark();cx.setTransform(dpr,0,0,dpr,0,0);
-  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0a1230':'#1a3a78');g.addColorStop(1,dark?'#16355a':'#2a7a8e');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,dark?'#0a1230':'#1a3a78');g.addColorStop(1,dark?'#16355a':'#2a7a8e');cx.fillStyle=g;cx.fillRect(0,0,w,h);window.tgScene&&tgScene(cx,w,h,'teal',dark);
   cx.fillStyle='#ffffff';for(const f of snow){const fy=RM?f.y:(f.y+t*f.v)%720;cx.globalAlpha=.45;cx.beginPath();cx.arc((f.x+Math.sin(t*.6+f.y)*8)*sc+LY.ox,fy/720*h,f.s,0,TAU);cx.fill()}cx.globalAlpha=1;
   cx.save();cx.translate(LY.ox,0);cx.scale(sc,sc);
   if(!S){cx.restore();return}
@@ -254,5 +254,6 @@ function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);d
 loadCase(save.cur>CASES?1:save.cur);hud();requestAnimationFrame(loop);
 }
 </script>
+<script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>
 </body>
 </html>
