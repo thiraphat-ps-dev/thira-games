@@ -14,11 +14,7 @@ export interface HeroDef {
   hp: number;
   mp: number;
   speed: number;
-  /** Seconds between basic attacks. */
-  rate: number;
   color: string;
-  weapon: string;
-  attack: string;
   skills: [SkillDef, SkillDef];
 }
 
@@ -27,14 +23,11 @@ export const HEROES: Record<HeroId, HeroDef> = {
     id: 'warden',
     name: 'Bram',
     title: 'Warden',
-    blurb: 'Tough hammer fighter. Swings knock enemy shots out of the air.',
+    blurb: 'Tough front-line fighter. Swings knock enemy shots out of the air.',
     hp: 140,
     mp: 70,
     speed: 5.1,
-    rate: 0.42,
     color: '#46a3a4',
-    weapon: 'Maul',
-    attack: 'Three-hit hammer combo that also clears shots',
     skills: [
       { name: 'Quake', text: 'Slam the ground: wide damage and a stun.', cost: 22, cooldown: 5 },
       { name: 'Whirl', text: 'Spin for 1.6 s, hitting all around and clearing shots.', cost: 28, cooldown: 9 },
@@ -44,14 +37,11 @@ export const HEROES: Record<HeroId, HeroDef> = {
     id: 'thornshot',
     name: 'Wren',
     title: 'Thornshot',
-    blurb: 'Fast fox-hooded archer. Fragile, long reach, high crits.',
+    blurb: 'Fast fox-hooded hunter. Fragile, long reach, high crits.',
     hp: 95,
     mp: 80,
     speed: 5.9,
-    rate: 0.3,
     color: '#e8833a',
-    weapon: 'Bow',
-    attack: 'Quick arrows at long range',
     skills: [
       { name: 'Volley', text: 'Fan of piercing arrows.', cost: 20, cooldown: 4 },
       { name: 'Bramble', text: 'Thorns burst at the target and slow whatever stands there.', cost: 30, cooldown: 9 },
@@ -61,14 +51,11 @@ export const HEROES: Record<HeroId, HeroDef> = {
     id: 'emberwright',
     name: 'Tallow',
     title: 'Emberwright',
-    blurb: 'Candle-hat mage. Every bolt bursts and leaves things burning.',
+    blurb: 'Candle-hat mage. Whatever Tallow hits keeps burning.',
     hp: 85,
     mp: 120,
     speed: 5.3,
-    rate: 0.44,
     color: '#b56bd0',
-    weapon: 'Staff',
-    attack: 'Fire bolts that burst on impact',
     skills: [
       { name: 'Flare Ring', text: 'Throw a ring of fire bolts in every direction.', cost: 24, cooldown: 5 },
       { name: 'Falling Star', text: 'Call down a star on the target. Huge burst and burn.', cost: 38, cooldown: 10 },
@@ -213,7 +200,7 @@ export const TALENTS: Record<TalentId, TalentDef> = {
   swift: { name: 'Swift', icon: 'boot', text: (r) => `+${r * 6}% move speed, dodge recovers ${r * 12}% faster` },
   focus: { name: 'Focus', icon: 'star', text: (r) => `Skills recover ${r * 9}% faster and hit ${r * 10}% harder` },
   spring: { name: 'Wellspring', icon: 'drop', text: (r) => `+${r * 40}% mana recovery` },
-  multi: { name: 'Split Shot', icon: 'fan', text: (r) => `+${r} projectile, or +${r * 15}% swing reach` },
+  multi: { name: 'Split Shot', icon: 'fan', text: (r) => `+${r} projectile, or +${r * 15}% reach up close` },
   chill: { name: 'Chill', icon: 'flake', text: (r) => `${r * 15}% chance on hit to slow by half` },
   kindle: { name: 'Kindle', icon: 'flame', text: (r) => `${r * 15}% chance on hit to set alight` },
   arc: { name: 'Arc', icon: 'bolt', text: (r) => `${r * 10}% chance on hit to leap to 3 enemies` },

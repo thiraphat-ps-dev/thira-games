@@ -1,7 +1,8 @@
 import { FLOORS_PER_BIOME, HEROES, HERO_IDS, TALENTS, TALENT_IDS, type TalentId } from './content';
-import { SLOTS, starterWeapon, type Item, type Slot } from './items';
+import { fixKind, SLOTS, starterWeapon, type Item, type Slot } from './items';
 import type { HeroId } from './models';
 import { cleanPath, type NodeId } from './paths';
+import { kindsOf, type WeaponKind } from './weapons';
 
 export interface HeroSave {
   id: HeroId;
@@ -15,6 +16,8 @@ export interface HeroSave {
   path: NodeId[];
   equip: Partial<Record<Slot, Item>>;
   bag: Item[];
+  /** Weapon kinds found so far; chests offer the missing ones first. */
+  kinds: WeaponKind[];
   /** Deepest floor reached; every third one is a starting point. */
   best: number;
 }
@@ -45,6 +48,7 @@ const freshHero = (id: HeroId): HeroSave => ({
   path: [],
   equip: { weapon: starterWeapon(id) },
   bag: [],
+  kinds: [kindsOf(id)[0]],
   best: 1,
 });
 
@@ -68,6 +72,8 @@ export function loadSave(): Save {
       h.talents = Object.fromEntries(Object.entries(h.talents).filter(([k]) => k in TALENTS));
       h.path = cleanPath(id, h.level, h.path);
       for (const s of SLOTS) if (h.equip[s] && h.equip[s]!.slot !== s) delete h.equip[s];
+      for (const it of [...Object.values(h.equip), ...h.bag]) fixKind(it);
+      h.kinds = kindsOf(id).filter((k) => h.kinds.includes(k));
       base.heroes[id] = h;
     }
     Object.assign(base.settings, raw.settings);

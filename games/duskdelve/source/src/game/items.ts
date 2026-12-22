@@ -1,6 +1,6 @@
 import type { Rng } from '../engine/rng';
-import { HEROES } from './content';
 import type { HeroId } from './models';
+import { kindsOf, WEAPONS, type WeaponKind } from './weapons';
 
 export type Slot = 'weapon' | 'helm' | 'armor' | 'charm';
 export const SLOTS: Slot[] = ['weapon', 'helm', 'armor', 'charm'];
@@ -17,6 +17,8 @@ export interface Item {
   level: number;
   /** Weapons only: base damage per hit. */
   power: number;
+  /** Weapons only: how it attacks. */
+  kind?: WeaponKind;
   stats: Partial<Record<Stat, number>>;
   unique?: Unique;
 }
@@ -86,14 +88,14 @@ export function rollRarity(rng: Rng, luck: number): number {
   ] as const);
 }
 
-export function rollItem(rng: Rng, hero: HeroId, level: number, rarity: number, slot: Slot = rng.pick(SLOTS)): Item {
+export function rollItem(rng: Rng, hero: HeroId, level: number, rarity: number, slot: Slot = rng.pick(SLOTS), kind: WeaponKind = rng.pick(kindsOf(hero))): Item {
   const tier = RARITIES[rarity];
   const stats: Item['stats'] = {};
   for (const s of rng.shuffle([...POOLS[slot]]).slice(0, tier.affixes)) {
     const def = STATS[s];
     stats[s] = Math.max(1, Math.round((def.base + def.grow * (level - 1)) * tier.mult * rng.range(0.8, 1.2)));
   }
-  const noun = slot === 'weapon' ? HEROES[hero].weapon : rng.pick(NOUN[slot]);
+  const noun = slot === 'weapon' ? WEAPONS[kind].noun : rng.pick(NOUN[slot]);
   let name = `${rng.pick(PREFIX[rarity])} ${noun}`;
   if (rarity >= 3) name += ` of ${rng.pick(SUFFIX)}`;
   const item: Item = {
@@ -106,6 +108,7 @@ export function rollItem(rng: Rng, hero: HeroId, level: number, rarity: number, 
     power: slot === 'weapon' ? weaponPower(level, tier.mult * rng.range(0.94, 1.08)) : 0,
     stats,
   };
+  if (slot === 'weapon') item.kind = kind;
   if (rarity === 4) item.unique = rng.pick(Object.keys(UNIQUES) as Unique[]);
   return item;
 }
@@ -113,11 +116,21 @@ export function rollItem(rng: Rng, hero: HeroId, level: number, rarity: number, 
 export const weaponPower = (level: number, mult: number): number => Math.round(10 * (1 + 0.2 * (level - 1)) * mult * 10) / 10;
 
 export function starterWeapon(hero: HeroId): Item {
-  return { id: newId(), slot: 'weapon', hero, name: `Apprentice ${HEROES[hero].weapon}`, rarity: 0, level: 1, power: 10, stats: {} };
+  const [kind] = kindsOf(hero);
+  return { id: newId(), slot: 'weapon', hero, name: `Apprentice ${WEAPONS[kind].noun}`, rarity: 0, level: 1, power: 10, kind, stats: {} };
 }
 
 export const itemValue = (it: Item): number => Math.round((8 + it.level * 4) * (1 + it.rarity * 1.1));
 export const itemPrice = (it: Item): number => itemValue(it) * 4;
+
+/** Weapons saved before there were kinds become the hero's first one. */
+export function fixKind(it: Item) {
+  if (it.slot !== 'weapon') delete it.kind;
+  else if (!it.kind || WEAPONS[it.kind]?.hero !== it.hero) it.kind = kindsOf(it.hero)[0];
+}
+
+/** Worse than what is worn. A weapon that attacks differently is a choice, never junk. */
+export const isJunk = (it: Item, worn: Item | undefined): boolean => itemScore(it) <= itemScore(worn) && (it.slot !== 'weapon' || !worn || it.kind === worn.kind);
 
 /** Rough worth, only used for the "better than equipped" arrow. */
 export function itemScore(it: Item | undefined): number {

@@ -2,10 +2,11 @@ import './style.css';
 import { audio } from '../engine/audio';
 import { biomeAt, FINAL_DEPTH, FOES, HEROES, HERO_IDS, MAX_RANK, TALENTS, TALENT_IDS, xpForLevel, type TalentId } from '../game/content';
 import { CELL } from '../game/dungeon';
-import { itemScore, itemValue, RARITIES, SLOTS, STATS, UNIQUES, type Item, type Slot, type Stat } from '../game/items';
+import { isJunk, itemScore, itemValue, RARITIES, SLOTS, STATS, UNIQUES, type Item, type Slot, type Stat } from '../game/items';
 import type { HeroId } from '../game/models';
+import { kindsOf, WEAPONS } from '../game/weapons';
 import { canLearn, pathPoints, PATHS, type NodeId } from '../game/paths';
-import { BAG_SIZE, resetHero, respec, startFloors, type Save } from '../game/save';
+import { BAG_SIZE, resetHero, respec, startFloors, type HeroSave, type Save } from '../game/save';
 import { deriveStats } from '../game/stats';
 import type { World } from '../game/world';
 import { icon } from './icons';
@@ -19,11 +20,13 @@ export interface UiActions {
   gearChanged(): void;
 }
 
-const SKILL_ICONS: Record<HeroId, [string, string, string]> = {
-  warden: ['hammer', 'quake', 'spin'],
-  thornshot: ['bow', 'fan', 'bramble'],
-  emberwright: ['staff', 'ring', 'meteor'],
+const SKILL_ICONS: Record<HeroId, [string, string]> = {
+  warden: ['quake', 'spin'],
+  thornshot: ['fan', 'bramble'],
+  emberwright: ['ring', 'meteor'],
 };
+const heldBy = (h: HeroSave) => WEAPONS[h.equip.weapon?.kind ?? kindsOf(h.id)[0]];
+const itemIcon = (it: Item) => icon(it.kind ? WEAPONS[it.kind].icon : it.slot);
 const SLOT_NAME: Record<Slot, string> = { weapon: 'Weapon', helm: 'Head', armor: 'Body', charm: 'Charm' };
 
 type Refs = Record<string, HTMLElement>;
@@ -90,7 +93,7 @@ export class Ui {
     if (!show) return;
     const id = this.save.last;
     this.root.style.setProperty('--hero', HEROES[id].color);
-    const icons = [...SKILL_ICONS[id], 'dodge', 'potion'];
+    const icons = [heldBy(this.save.heroes[id]).icon, ...SKILL_ICONS[id], 'dodge', 'potion'];
     ['attack', 'skill1', 'skill2', 'dodge', 'potion'].forEach((k, i) => (this.r[k].firstElementChild!.innerHTML = icon(icons[i])));
   }
 
@@ -269,15 +272,16 @@ export class Ui {
     const h = this.hero;
     const def = HEROES[id];
     const icons = SKILL_ICONS[id];
+    const held = heldBy(this.save.heroes[id]);
     const floors = startFloors(h);
     this.open(
       'camp',
       `<div class="camp" style="position:absolute"><a class="brand" href="../../">Thira <b>Games</b></a><div class="logo"><h1>Duskdelve</h1><p>Take the lantern. Go down.</p></div><span></span>
       <section class="pick box" style="--c:${def.color}"><div class="tabs">${HERO_IDS.map(
-        (k) => `<button class="tab" data-hero="${k}" aria-pressed="${k === id}" style="--c:${HEROES[k].color}">${icon(SKILL_ICONS[k][0])}<span>${HEROES[k].name}<small>${HEROES[k].title} · Lv ${this.save.heroes[k].level}</small></span></button>`,
+        (k) => `<button class="tab" data-hero="${k}" aria-pressed="${k === id}" style="--c:${HEROES[k].color}">${icon(heldBy(this.save.heroes[k]).icon)}<span>${HEROES[k].name}<small>${HEROES[k].title} · Lv ${this.save.heroes[k].level}</small></span></button>`,
       ).join('')}</div>
       <div class="info"><div class="head"><h2>${def.name}, ${def.title}</h2><span class="dim">Deepest: floor ${h.best}</span></div><p class="dim">${def.blurb}</p>
-      <div class="moves"><div>${icon(icons[0])}<span>${def.attack}</span></div>${def.skills.map((s, i) => `<div>${icon(icons[i + 1])}<span>${s.name}: <span class="dim">${s.text}</span></span></div>`).join('')}</div>
+      <div class="moves"><div>${icon(held.icon)}<span>${held.noun}: <span class="dim">${held.text}</span></span></div>${def.skills.map((s, i) => `<div>${icon(icons[i])}<span>${s.name}: <span class="dim">${s.text}</span></span></div>`).join('')}</div>
       <div class="acts"><button class="btn main" data-go>Descend</button>${floors.length > 1 ? `<select aria-label="Start floor">${floors.map((f) => `<option value="${f}" ${f === floors[floors.length - 1] ? 'selected' : ''}>Floor ${f} · ${biomeAt(f).name}</option>`).join('')}</select>` : ''}
       <button class="btn" data-paths>Skills${pathPoints(h.level, h.path) ? ` <span class="pts">${pathPoints(h.level, h.path)}</span>` : ''}</button><button class="btn" data-bag>Gear</button><button class="btn" data-set>Options</button></div></div></section></div>`,
     );
@@ -368,7 +372,7 @@ export class Ui {
     if (it.slot === 'weapon') line('Power', it.power, worn?.power ?? 0, false);
     const keys = new Set([...Object.keys(it.stats), ...Object.keys(worn?.stats ?? {})] as Stat[]);
     for (const k of keys) line(STATS[k].label, it.stats[k] ?? 0, worn?.stats[k] ?? 0, STATS[k].pct);
-    return `<div><div class="name" style="color:${tier.color}">${it.name}</div><div class="dim">${tier.name} ${SLOT_NAME[it.slot].toLowerCase()} · level ${it.level}</div></div><div>${lines.join('<br>')}</div>${it.unique ? `<div class="uni">${UNIQUES[it.unique]}</div>` : ''}`;
+    return `<div><div class="name" style="color:${tier.color}">${it.name}</div><div class="dim">${tier.name} ${it.kind ? WEAPONS[it.kind].noun.toLowerCase() : SLOT_NAME[it.slot].toLowerCase()} · level ${it.level}</div>${it.kind ? `<div class="how">${WEAPONS[it.kind].text}</div>` : ''}</div><div>${lines.join('<br>')}</div>${it.unique ? `<div class="uni">${UNIQUES[it.unique]}</div>` : ''}`;
   }
 
   openBag(fromCamp = this.panel === 'camp') {
@@ -382,18 +386,18 @@ export class Ui {
       `<div class="veil" style="position:absolute"><div class="card box" style="--w:860px"><div class="title"><h2>${HEROES[h.id].name}’s gear</h2><span class="gold">${icon('coin')}${h.gold}</span><button class="btn" data-x>Close</button></div>
       <div class="bag"><div class="slots">${SLOTS.map((k) => {
         const it = h.equip[k];
-        return `<button class="slot" data-slot="${k}" aria-pressed="${!!it && sel?.item === it}" ${it ? '' : 'disabled'} style="${it ? color(it) : ''}">${icon(k)}<span>${it ? it.name : 'Empty'}<small>${SLOT_NAME[k]}</small></span></button>`;
+        return `<button class="slot" data-slot="${k}" aria-pressed="${!!it && sel?.item === it}" ${it ? '' : 'disabled'} style="${it ? color(it) : ''}">${it ? itemIcon(it) : icon(k)}<span>${it ? it.name : 'Empty'}<small>${SLOT_NAME[k]}</small></span></button>`;
       }).join('')}
       <div class="stats"><span class="dim">Damage</span><span>${s.damage.toFixed(1)}</span><span class="dim">Health</span><span>${s.maxHp}</span><span class="dim">Mana</span><span>${s.maxMp}</span><span class="dim">Critical</span><span>${pct(s.crit)} · x${s.critMult.toFixed(2)}</span><span class="dim">Attack speed</span><span>${pct(s.aspd)}</span><span class="dim">Armor</span><span>${s.armor}</span></div></div>
       <div style="display:grid;gap:12px;align-content:start"><div class="grid">${Array.from({ length: BAG_SIZE }, (_, i) => {
         const it = h.bag[i];
         if (!it) return '<span class="cell"></span>';
         const up = itemScore(it) > itemScore(h.equip[it.slot]);
-        return `<button class="cell has" data-i="${i}" aria-pressed="${sel?.item === it}" aria-label="${it.name}" style="${color(it)}">${icon(it.slot)}${up ? '<span class="up">▲</span>' : ''}</button>`;
+        return `<button class="cell has" data-i="${i}" aria-pressed="${sel?.item === it}" aria-label="${it.name}" style="${color(it)}">${itemIcon(it)}${up ? '<span class="up">▲</span>' : ''}</button>`;
       }).join('')}</div>
       <div class="detail">${sel ? this.itemText(sel.item, sel.from === 'bag') : '<span class="dim">Pick an item to see it. A green arrow means it looks better than what you wear.</span>'}</div>
       <div class="acts">${sel?.from === 'bag' ? `<button class="btn main" data-wear>Equip</button><button class="btn" data-sell>Sell for ${itemValue(sel.item)}</button>` : ''}
-      <button class="btn" data-junk ${h.bag.some((b) => itemScore(b) <= itemScore(h.equip[b.slot])) ? '' : 'disabled'}>Sell all worse items</button>${fromCamp ? '<button class="btn" data-respec>Reset talents and skills</button>' : ''}</div></div></div></div></div>`,
+      <button class="btn" data-junk ${h.bag.some((b) => isJunk(b, h.equip[b.slot])) ? '' : 'disabled'}>Sell all worse items</button>${fromCamp ? '<button class="btn" data-respec>Reset talents and skills</button>' : ''}</div></div></div></div></div>`,
     );
     const again = () => this.openBag(fromCamp);
     const changed = () => {
@@ -431,7 +435,7 @@ export class Ui {
     });
     this.on('[data-junk]', () => {
       h.bag = h.bag.filter((b) => {
-        const keep = itemScore(b) > itemScore(h.equip[b.slot]);
+        const keep = !isJunk(b, h.equip[b.slot]);
         if (!keep) h.gold += itemValue(b);
         return keep;
       });

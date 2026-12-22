@@ -30,6 +30,8 @@ function pool(g: THREE.BufferGeometry, n: number, shadow = false): THREE.Instanc
 export interface ShotView {
   x: number; y: number; z: number; vx: number; vz: number;
   size: number; color: number; bolt: boolean;
+  /** Drawn as its own model instead of a glow. */
+  mesh?: THREE.Object3D;
 }
 
 interface Mark {
@@ -160,6 +162,7 @@ export class Fx {
     let orbs = 0;
     let bolts = 0;
     for (const s of shots) {
+      if (s.mesh) continue;
       const mesh = s.bolt ? this.boltMesh : this.orbMesh;
       const i = s.bolt ? bolts : orbs;
       if (i >= MAX_SHOTS) continue;

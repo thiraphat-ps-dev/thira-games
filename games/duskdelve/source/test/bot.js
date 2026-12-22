@@ -1,11 +1,18 @@
 // Dev-only: paste into the console of the dev build. Plays the game at many
 // times real speed through the same input object a player uses.
-window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false, order = null, maxTime = 600, stop } = {}) {
+import { WEAPONS } from '../src/game/weapons.ts';
+
+window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false, order = null, weapon = null, maxTime = 600, stop } = {}) {
   const { world: w, ui, input, save, tick } = window.game;
   save.last = hero;
   ui.close();
   ui.hud(true);
   w.start(save.heroes[hero], depth);
+  if (weapon) {
+    w.save.equip.weapon.kind = weapon;
+    w.setHeroModel();
+    ui.hud(true);
+  }
   const log = { floors: [], stuck: null, minHp: 1, potions: 0 };
   const D = w.dungeon.constructor;
   void D;
@@ -65,7 +72,7 @@ window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false,
     }
     if (foe) {
       const d = Math.hypot(foe.x - w.hero.x, foe.z - w.hero.z) - foe.r;
-      const want = hero === 'warden' ? 1.4 : 5;
+      const want = WEAPONS[w.save.equip.weapon.kind].range;
       if (d < want + 1.5) input.press('attack');
       else input.held.delete('attack');
       pathT -= dt;
@@ -104,6 +111,8 @@ window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false,
     if (w.depth !== before) {
       log.floors.push({ depth: before, secs: Math.round(floorT), lvl: w.save.level, gold: w.save.gold, bag: w.save.bag.length });
       for (const it of [...w.save.bag]) {
+        // Same loot, but always as the kind under test.
+        if (weapon && it.kind) it.kind = weapon;
         const cur = w.save.equip[it.slot];
         const score = (i) => (i ? i.power * 6 + i.rarity * 20 + i.level * 4 : 0);
         if (score(it) > score(cur)) w.save.equip[it.slot] = it;

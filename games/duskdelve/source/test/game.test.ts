@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/engine/rng';
 import { Dungeon, SIZE, T_FLOOR } from '../src/game/dungeon';
-import { RARITIES, rollItem, SLOTS } from '../src/game/items';
+import { fixKind, isJunk, RARITIES, rollItem, SLOTS, type Item } from '../src/game/items';
 import { canLearn, cleanPath, pathPoints, PATHS } from '../src/game/paths';
 import { freshSave, respec, startFloors } from '../src/game/save';
+import { kindsOf, procRate, WEAPONS } from '../src/game/weapons';
 import { damageTaken, deriveStats } from '../src/game/stats';
 
 /** Every tile reachable on foot from the start room. */
@@ -100,5 +101,35 @@ describe('paths', () => {
     h.path = ['plate', 'return'];
     respec(h);
     expect(pathPoints(h.level, h.path)).toBe(2);
+  });
+});
+
+describe('weapons', () => {
+  it('gives every hero three kinds and rolls only their own', () => {
+    const rng = new Rng(8);
+    for (const hero of ['warden', 'thornshot', 'emberwright'] as const) {
+      expect(kindsOf(hero)).toHaveLength(3);
+      const seen = new Set(Array.from({ length: 60 }, () => rollItem(rng, hero, 3, 2, 'weapon').kind));
+      expect([...seen].sort()).toEqual([...kindsOf(hero)].sort());
+    }
+    expect(rollItem(rng, 'warden', 1, 0, 'helm').kind).toBeUndefined();
+    expect(rollItem(rng, 'warden', 1, 0, 'weapon', 'pike')).toMatchObject({ kind: 'pike', name: expect.stringContaining('Pike') });
+  });
+  it('repairs weapons from older saves', () => {
+    const old = { slot: 'weapon', hero: 'thornshot' } as Item;
+    fixKind(old);
+    expect(old.kind).toBe('bow');
+    old.kind = 'maul';
+    fixKind(old);
+    expect(old.kind).toBe('bow');
+  });
+  it('never counts a different kind of weapon as junk', () => {
+    const rng = new Rng(2);
+    const worn = rollItem(rng, 'warden', 9, 3, 'weapon', 'maul');
+    expect(isJunk(rollItem(rng, 'warden', 1, 0, 'weapon', 'maul'), worn)).toBe(true);
+    expect(isJunk(rollItem(rng, 'warden', 1, 0, 'weapon', 'pike'), worn)).toBe(false);
+  });
+  it('keeps chance-on-hit effects per second equal across kinds, except where capped', () => {
+    for (const k of ['hatchets', 'wand', 'censer'] as const) expect(procRate(k) / WEAPONS[k].rate).toBeCloseTo(1 / WEAPONS[kindsOf(WEAPONS[k].hero)[0]].rate);
   });
 });

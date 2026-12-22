@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLOW, Vox, voxelMaterial } from '../engine/voxel';
+import { kindsOf, type WeaponKind } from './weapons';
 
 export const VOXEL = 0.09;
 
@@ -15,6 +16,7 @@ export interface Rig {
   armR?: THREE.Group;
   legs: THREE.Mesh[];
   weapon?: THREE.Mesh;
+  off?: THREE.Mesh;
   mat: THREE.MeshLambertMaterial;
   scale: number;
 }
@@ -52,6 +54,7 @@ interface Build {
   armR?: Part;
   legs?: Part[];
   weapon?: Part;
+  off?: Part;
 }
 
 function assemble(b: Build): Rig {
@@ -75,6 +78,7 @@ function assemble(b: Build): Rig {
       else rig.armR = g;
     }
     if (b.weapon) rig.armR!.add((rig.weapon = mesh(b.weapon, mat)));
+    if (b.off) rig.armL!.add((rig.off = mesh(b.off, mat)));
   }
   for (const l of b.legs ?? []) {
     const m = mesh(l, mat);
@@ -100,9 +104,147 @@ const armPart = (key: string, x: number, y: number, sleeve: number, hand: number
   at: [x, y, 0],
 });
 
+/** Weapon models. */
+const WEAPON_PARTS: Record<WeaponKind, (gem: number) => Part> = {
+  maul: (gem) => ({
+    key: `warden-hammer-${gem}`,
+    pivot: [3.5, 3, 2.5],
+    at: [0, -4, 1],
+    vox: () =>
+      new Vox(7, 16, 5)
+        .box(3, 0, 2, 3, 11, 2, 0x7a5233)
+        .box(0, 10, 0, 6, 14, 4, 0x8d9aa8)
+        .box(0, 10, 0, 0, 14, 4, gem)
+        .box(6, 10, 0, 6, 14, 4, gem)
+        .box(3, 11, 4, 3, 13, 4, gem + GLOW)
+        .box(3, 11, 0, 3, 13, 0, gem + GLOW)
+        .box(3, 15, 2, 3, 15, 2, 0xe0a53c),
+  }),
+  bow: (gem) => ({
+    key: `thorn-bow-${gem}`,
+    pivot: [1.5, 8, 1],
+    at: [0, -4, 1.5],
+    vox: () => {
+      const v = new Vox(3, 17, 6);
+      for (let y = 0; y < 17; y++) {
+        const bend = Math.round(4 - ((y - 8) * (y - 8)) / 16);
+        v.box(1, y, Math.max(0, bend), 1, y, Math.max(1, bend + 1), y % 8 === 0 ? gem : 0x8c5a2e);
+        v.set(1, y, 0, 0xe8e2d0);
+      }
+      return v.box(0, 7, 4, 2, 9, 5, 0x4d3020).set(1, 0, 0, gem + GLOW).set(1, 16, 0, gem + GLOW);
+    },
+  }),
+  staff: (gem) => ({
+    key: `ember-staff-${gem}`,
+    pivot: [2.5, 6, 2.5],
+    at: [0, -4, 1],
+    vox: () =>
+      new Vox(5, 19, 5)
+        .box(2, 0, 2, 2, 13, 2, 0x6a4a33)
+        .box(1, 13, 1, 3, 13, 3, 0xf0b54a)
+        .box(0, 14, 2, 0, 17, 2, 0xf0b54a)
+        .box(4, 14, 2, 4, 17, 2, 0xf0b54a)
+        .box(1, 14, 1, 3, 16, 3, 0xff8a2a + GLOW)
+        .box(2, 17, 2, 2, 18, 2, gem + GLOW),
+  }),
+  hatchets: (gem) => ({
+    key: `hatchet-${gem}`,
+    pivot: [1.5, 2, 1.5],
+    at: [0, -4, 1],
+    vox: () =>
+      new Vox(3, 11, 8)
+        .box(1, 0, 1, 1, 10, 1, 0x7a5233)
+        .box(1, 0, 1, 1, 2, 1, 0xc4552d)
+        .box(0, 6, 1, 2, 9, 3, 0x8d9aa8)
+        .box(1, 5, 4, 1, 10, 5, 0xb8c4d0)
+        .box(1, 5, 6, 1, 10, 6, gem + GLOW),
+  }),
+  pike: (gem) => ({
+    key: `pike-${gem}`,
+    pivot: [2.5, 9, 2.5],
+    at: [0, -4, 1],
+    vox: () =>
+      new Vox(5, 28, 5)
+        .box(2, 0, 2, 2, 20, 2, 0x7a5233)
+        .box(1, 18, 1, 3, 19, 3, 0xc4552d)
+        .box(1, 20, 2, 3, 24, 2, 0xb8c4d0)
+        .box(2, 20, 1, 2, 24, 3, 0xb8c4d0)
+        .box(2, 21, 2, 2, 27, 2, gem + GLOW)
+        .box(2, 0, 2, 2, 0, 2, 0xe0a53c),
+  }),
+  crossbow: (gem) => ({
+    key: `crossbow-${gem}`,
+    pivot: [6.5, 1, 4],
+    at: [0, -4, 1.5],
+    vox: () =>
+      new Vox(13, 4, 14)
+        .box(5, 0, 0, 7, 1, 11, 0x6a4a33)
+        .box(6, 0, 1, 6, 0, 3, 0x4d3020)
+        .box(3, 1, 11, 9, 2, 12, 0x8d9aa8)
+        .box(1, 1, 10, 3, 2, 11, 0x8d9aa8)
+        .box(9, 1, 10, 11, 2, 11, 0x8d9aa8)
+        .box(0, 1, 9, 1, 2, 9, gem)
+        .box(11, 1, 9, 12, 2, 9, gem)
+        .box(1, 2, 8, 11, 2, 8, 0xe8e2d0)
+        .box(6, 2, 4, 6, 2, 13, gem + GLOW),
+  }),
+  ringblade: (gem) => ({
+    key: `ringblade-${gem}`,
+    pivot: [6.5, 0.5, 6.5],
+    at: [0, -5, 4],
+    vox: () => {
+      const v = new Vox(13, 1, 13);
+      for (let x = 0; x < 13; x++)
+        for (let z = 0; z < 13; z++) {
+          const d = Math.hypot(x - 6, z - 6);
+          if (d > 3.4 && d < 6.4) v.set(x, 0, z, d > 5.4 ? gem + GLOW : d > 4.4 ? 0xb8c4d0 : 0x6d7a88);
+        }
+      return v.box(5, 0, 1, 7, 0, 2, 0x6a4a33);
+    },
+  }),
+  wand: (gem) => ({
+    key: `wand-${gem}`,
+    pivot: [2.5, 2, 2.5],
+    at: [0, -4, 1],
+    vox: () =>
+      new Vox(5, 13, 5)
+        .box(2, 0, 2, 2, 8, 2, 0x4a2f22)
+        .box(2, 0, 2, 2, 1, 2, 0xf0b54a)
+        .box(1, 8, 2, 3, 8, 2, 0xf0b54a)
+        .box(2, 9, 1, 2, 11, 3, gem + GLOW)
+        .box(1, 10, 2, 3, 10, 2, gem + GLOW)
+        .box(2, 12, 2, 2, 12, 2, 0xffe08a + GLOW),
+  }),
+  censer: (gem) => ({
+    key: `censer-${gem}`,
+    pivot: [3.5, 9, 1.5],
+    at: [0, -4, 1],
+    vox: () =>
+      new Vox(7, 12, 10)
+        .box(3, 9, 0, 3, 9, 7, 0x6a4a33)
+        .box(3, 7, 6, 3, 8, 6, 0xe8c070)
+        .box(1, 1, 4, 5, 5, 8, 0xe0a53c)
+        .box(2, 0, 5, 4, 6, 7, 0xe0a53c)
+        .box(2, 2, 9, 4, 4, 9, 0xff7a22 + GLOW)
+        .box(0, 2, 5, 0, 4, 7, 0xff7a22 + GLOW)
+        .box(6, 2, 5, 6, 4, 7, 0xff7a22 + GLOW)
+        .box(1, 6, 6, 5, 6, 6, gem),
+  }),
+};
+
+/** The model on its own, standing on the ground: for loot and thrown blades. */
+export function weaponMesh(kind: WeaponKind, gem: number, mat: THREE.Material): THREE.Mesh {
+  const p = WEAPON_PARTS[kind](gem);
+  const m = mesh(p, mat);
+  m.position.set(0, p.pivot[1] * VOXEL, 0);
+  return m;
+}
+
 export type HeroId = 'warden' | 'thornshot' | 'emberwright';
 
-export function heroRig(id: HeroId, gem = 0xd8dee6): Rig {
+export function heroRig(id: HeroId, gem = 0xd8dee6, kind: WeaponKind = kindsOf(id)[0]): Rig {
+  const weapon = WEAPON_PARTS[kind](gem);
+  const arms = { weapon, off: kind === 'hatchets' ? weapon : undefined };
   if (id === 'warden') {
     const teal = 0x2f7f86;
     const dark = 0x1c4a57;
@@ -148,20 +290,7 @@ export function heroRig(id: HeroId, gem = 0xd8dee6): Rig {
         vox: () => new Vox(4, 7, 4).box(0, 0, 0, 3, 5, 3, dark).box(0, 3, 0, 3, 6, 3, brass).box(0, 0, 0, 3, 1, 3, 0x6b4630).round(),
       },
       legs: pairLegs('warden', 2.4, 3, dark, 0x4a3022),
-      weapon: {
-        key: `warden-hammer-${gem}`,
-        pivot: [3.5, 3, 2.5],
-        at: [0, -4, 1],
-        vox: () =>
-          new Vox(7, 16, 5)
-            .box(3, 0, 2, 3, 11, 2, 0x7a5233)
-            .box(0, 10, 0, 6, 14, 4, 0x8d9aa8)
-            .box(0, 10, 0, 0, 14, 4, gem)
-            .box(6, 10, 0, 6, 14, 4, gem)
-            .box(3, 11, 4, 3, 13, 4, gem + GLOW)
-            .box(3, 11, 0, 3, 13, 0, gem + GLOW)
-            .box(3, 15, 2, 3, 15, 2, brass),
-      },
+      ...arms,
     });
   }
   if (id === 'thornshot') {
@@ -209,20 +338,7 @@ export function heroRig(id: HeroId, gem = 0xd8dee6): Rig {
       },
       arm: armPart('thorn', 5.2, 9, cloak, 0xe9b48a),
       legs: pairLegs('thorn', 2, 3, 0x5a4632, 0x35271d),
-      weapon: {
-        key: `thorn-bow-${gem}`,
-        pivot: [1.5, 8, 1],
-        at: [0, -4, 1.5],
-        vox: () => {
-          const v = new Vox(3, 17, 6);
-          for (let y = 0; y < 17; y++) {
-            const bend = Math.round(4 - ((y - 8) * (y - 8)) / 16);
-            v.box(1, y, Math.max(0, bend), 1, y, Math.max(1, bend + 1), y % 8 === 0 ? gem : 0x8c5a2e);
-            v.set(1, y, 0, 0xe8e2d0);
-          }
-          return v.box(0, 7, 4, 2, 9, 5, 0x4d3020).set(1, 0, 0, gem + GLOW).set(1, 16, 0, gem + GLOW);
-        },
-      },
+      ...arms,
     });
   }
   const robe = 0x7b3f8f;
@@ -269,19 +385,7 @@ export function heroRig(id: HeroId, gem = 0xd8dee6): Rig {
     },
     arm: armPart('ember', 5.2, 9, robe, 0xc98d66),
     legs: pairLegs('ember', 2, 2, 0x3a2348, 0x2a1a30),
-    weapon: {
-      key: `ember-staff-${gem}`,
-      pivot: [2.5, 6, 2.5],
-      at: [0, -4, 1],
-      vox: () =>
-        new Vox(5, 19, 5)
-          .box(2, 0, 2, 2, 13, 2, 0x6a4a33)
-          .box(1, 13, 1, 3, 13, 3, trim)
-          .box(0, 14, 2, 0, 17, 2, trim)
-          .box(4, 14, 2, 4, 17, 2, trim)
-          .box(1, 14, 1, 3, 16, 3, 0xff8a2a + GLOW)
-          .box(2, 17, 2, 2, 18, 2, gem + GLOW),
-    },
+    ...arms,
   });
 }
 
@@ -679,7 +783,9 @@ export interface Pose {
   run: number;
   /** 0..1 through an attack, or -1. */
   attack: number;
-  style: 'swing' | 'slam' | 'shoot' | 'cast' | 'spin' | 'bite';
+  style: 'swing' | 'slam' | 'shoot' | 'cast' | 'spin' | 'bite' | 'chop' | 'thrust' | 'throw' | 'breathe';
+  /** Chops alternate hands. */
+  flip?: boolean;
   /** 0..1 through a dodge roll, or -1. */
   roll: number;
 }
@@ -693,6 +799,8 @@ export function animate(r: Rig, p: Pose) {
   body.rotation.set(0, 0, 0);
   body.scale.set(1, 1, 1);
   body.position.set(0, 0, 0);
+  r.weapon?.rotation.set(0, 0, 0);
+  r.off?.rotation.set(0, 0, 0);
   if (r.kind === 'biped') {
     body.position.y = bounce * 0.07 * p.run + breathe * 0.012;
     body.rotation.x = 0.13 * p.run;
@@ -701,6 +809,7 @@ export function animate(r: Rig, p: Pose) {
     if (head) head.rotation.set(-0.1 * p.run + breathe * 0.02, 0, 0);
     armL?.rotation.set(-step * 0.7 * p.run, 0, 0.1);
     armR?.rotation.set(step * 0.5 * p.run - 0.25, 0, -0.1);
+    if (armR) armR.position.z = 0;
   } else if (r.kind === 'hopper') {
     const hop = Math.abs(Math.sin(p.t * 8));
     body.position.y = hop * 0.28 * p.run;
@@ -738,6 +847,30 @@ export function animate(r: Rig, p: Pose) {
         armL.rotation.set(-1.45, -0.5, 0);
         body.rotation.y = 0.2;
         body.position.z = -0.12 * (1 - out);
+        // Undo the arm's tilt, so the weapon points where it shoots.
+        r.weapon?.rotation.set(1.55, 0, 0);
+      } else if (p.style === 'chop') {
+        const [arm, held, other] = p.flip && r.off ? [armL, r.off, armR] : [armR, r.weapon, armL];
+        arm.rotation.set(-2.7 + out * 2.2, 0, 0);
+        held?.rotation.set(0.5 + out * 1.1, 0, 0);
+        other.rotation.set(-0.7, 0, 0);
+        body.rotation.y = (p.flip ? -1 : 1) * (0.45 - out * 0.8);
+        body.rotation.x = 0.15;
+      } else if (p.style === 'thrust') {
+        const push = k < 0.25 ? -0.5 : Math.sin(Math.min(1, (k - 0.25) / 0.75) * Math.PI * 0.85 + 0.35);
+        armR.rotation.set(-1.35, 0, 0);
+        armL.rotation.set(-1.1, 0.5, 0);
+        armR.position.z = push * 0.45;
+        body.position.z = push * 0.16;
+        r.weapon?.rotation.set(1.35 + 1.5, 0, 0);
+      } else if (p.style === 'throw') {
+        armR.rotation.set(-1.4, 1.5 - out * 2.4, 0);
+        body.rotation.y = 0.7 - out * 1.1;
+      } else if (p.style === 'breathe') {
+        armR.rotation.set(-1.5, Math.sin(p.t * 9) * 0.18, 0);
+        armL.rotation.set(-1.2, -0.4, 0);
+        r.weapon?.rotation.set(1.5, 0, 0);
+        body.rotation.x = -0.08;
       } else if (p.style === 'cast') {
         armR.rotation.set(-1.9 * Math.sin(Math.PI * Math.min(1, k * 1.3 + 0.2)), 0, 0);
         armL.rotation.set(-0.8, 0, 0.4);

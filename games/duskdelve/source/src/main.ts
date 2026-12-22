@@ -36,9 +36,10 @@ const ui = new Ui(save, {
   save: store,
   gearChanged() {
     store();
-    if (world.camp) return;
+    if (world.camp) return world.redress(save.heroes[save.last]);
     world.refreshStats();
     world.setHeroModel();
+    ui.hud(true);
   },
 });
 
@@ -73,7 +74,7 @@ const world: World = new World(
 );
 
 function goCamp() {
-  world.enterCamp(save.last);
+  world.enterCamp(save.last, save.heroes);
   ui.openCamp();
 }
 
