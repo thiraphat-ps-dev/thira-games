@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, one HTM
 
 | Game | Path | Idea |
 |---|---|---|
+| Duskdelve | [`games/duskdelve/`](games/duskdelve/) | 3D pixel dungeon crawler: a hammer warden, a fox-hooded archer or a candle-hat mage goes down through generated floors in three biomes. Dodge rolls, two skills each, five loot rarities, 18 talents, shops and three bosses, then endless deeper floors. Progress is saved. Keyboard and mouse or touch. Built from TypeScript in [`source/`](games/duskdelve/source/). |
 | Harbour Light | [`games/harbour-light/`](games/harbour-light/) | Keep a lighthouse through ten nights: ships steer toward your beam, so lead them between rocks hidden in the dark and into the harbour. Castaways, ghost ships, wreckers' false lights, fog and thunderstorms, flares, nine dawn upgrades, then endless watches. Shader sea, volumetric beam with real rock shadows, bloom, synthesised sound. Mouse, touch or arrow keys. 3D (Three.js). |
 | Runway Rush | [`games/runway-rush/`](games/runway-rush/) | Voxel fashion show: dress a model for the round theme from a random closet (100+ items), strut the runway, hit your pose and win three judges with different tastes. Transparent scoring, a 6-venue career, daily challenge, outfit gallery and PNG export. |
 | Pitch Kings | [`games/pitch-kings/`](games/pitch-kings/) | 3D voxel football: 7-a-side (11 optional), passing, shooting, tackles, keepers, AI that holds shape, set pieces, replays, Quick Match, an 8-team Cup and Penalties. Keyboard, gamepad and touch. |

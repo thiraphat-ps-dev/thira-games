@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { Rng } from '../src/engine/rng';
+import { Dungeon, SIZE, T_FLOOR } from '../src/game/dungeon';
+import { RARITIES, rollItem, SLOTS } from '../src/game/items';
+import { freshSave, respec, startFloors } from '../src/game/save';
+import { damageTaken, deriveStats } from '../src/game/stats';
+
+/** Every tile reachable on foot from the start room. */
+function reach(d: Dungeon): Set<number> {
+  const s = d.rooms[0];
+  const seen = new Set([s.x + s.z * SIZE]);
+  for (const c of seen) {
+    const x = c % SIZE;
+    const z = (c - x) / SIZE;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (d.at(x + dx, z + dz) === T_FLOOR) seen.add(x + dx + (z + dz) * SIZE);
+  }
+  return seen;
+}
+
+describe('dungeon', () => {
+  it('always connects every room and offers an exit, a shop and a treasure', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const d = new Dungeon((seed % 9) + 1, seed);
+      const ok = reach(d);
+      for (const r of d.rooms) expect(ok.has(r.x + r.z * SIZE), `seed ${seed} room ${r.id}`).toBe(true);
+      const types = d.rooms.map((r) => r.type);
+      expect(types).toContain(d.depth % 3 === 0 ? 'boss' : 'exit');
+      expect(types).toContain('shop');
+      expect(types).toContain('treasure');
+    }
+  });
+  it('builds the same floor from the same seed', () => {
+    expect(new Dungeon(2, 99).tiles).toEqual(new Dungeon(2, 99).tiles);
+  });
+  it('blocks a closed gate and frees an open one', () => {
+    const d = new Dungeon(1, 5);
+    const g = d.rooms[1].gates[0];
+    expect(d.solid(g.x, g.z)).toBe(false);
+    d.setGate(g, true);
+    expect(d.solid(g.x, g.z)).toBe(true);
+    d.setGate(g, false);
+    expect(d.solid(g.x, g.z)).toBe(false);
+  });
+});
+
+describe('items and stats', () => {
+  it('gives each rarity its number of affixes, and relics a unique effect', () => {
+    const rng = new Rng(3);
+    for (const slot of SLOTS)
+      RARITIES.forEach((t, r) => {
+        const it = rollItem(rng, 'warden', 4, r, slot);
+        expect(Object.keys(it.stats)).toHaveLength(t.affixes);
+        expect(!!it.unique).toBe(r === 4);
+        expect(it.power > 0).toBe(slot === 'weapon');
+      });
+  });
+  it('applies talents, and refunds them on reset', () => {
+    const h = freshSave().heroes.thornshot;
+    const before = deriveStats(h);
+    h.talents = { might: 2, vigor: 1 };
+    const after = deriveStats(h);
+    expect(after.damage).toBeCloseTo(before.damage * 1.24);
+    expect(after.maxHp).toBe(before.maxHp + 22);
+    respec(h);
+    expect(h.picks).toBe(3);
+    expect(deriveStats(h).damage).toBeCloseTo(before.damage);
+  });
+  it('opens a start floor per biome reached', () => {
+    const h = freshSave().heroes.warden;
+    h.best = 6;
+    expect(startFloors(h)).toEqual([1, 4]);
+  });
+  it('never lets armor cancel a hit', () => {
+    expect(damageTaken(10, 0)).toBe(10);
+    expect(damageTaken(10, 80)).toBe(5);
+    expect(damageTaken(1, 9999)).toBe(1);
+  });
+});

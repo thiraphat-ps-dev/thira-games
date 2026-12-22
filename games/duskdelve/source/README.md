@@ -1,0 +1,51 @@
+# Duskdelve
+
+A 3D pixel dungeon crawler that runs in the browser. Pick a hero, take the lantern, go down.
+
+Part of [Thira Games](https://thiraphat-ps-dev.github.io/thira-games/). In that repository this folder is the source, and `../index.html` is the build: after a change, run `npm run build` and copy `dist/index.html` over it.
+
+- **Three heroes**: Bram the Warden (hammer), Wren the Thornshot (bow), Tallow the Emberwright (staff). Each has a basic attack, two skills and a dodge roll.
+- **Three biomes, nine floors**, then endless deeper ones. Every floor is generated: fights, an elite room, a treasure room, a shop, and a boss on every third floor.
+- **Loot and builds**: five rarities, four gear slots, relic effects, and 18 talents with three ranks.
+- **Keeps progress**: level, gear, gold and talents stay after a defeat (stored in the browser).
+- **No asset files**: models are voxels built in code, textures are painted at load, sound and music are synthesised.
+
+## Controls
+
+| Action | Keyboard and mouse | Touch |
+|---|---|---|
+| Move | WASD or arrows | Left side of the screen |
+| Attack | Left click, or J (aims by itself) | Big button (aims by itself) |
+| Skills | Q or right click, E | Buttons |
+| Dodge | Space or Shift | Button |
+| Potion | R | Button |
+| Buy, go deeper | F | Tap the prompt |
+| Bag / Pause | I or Tab / Esc | Top right |
+
+## Develop
+
+```bash
+npm install
+npm run dev      # http://localhost:5187
+npm test
+npm run build    # dist/index.html, one self-contained file
+```
+
+| Path | What is in it |
+|---|---|
+| `src/engine/` | Pixel renderer, voxel mesher, input, audio, random numbers |
+| `src/game/content.ts` | Heroes, enemies, biomes, talents: most balance changes go here |
+| `src/game/models.ts` | Voxel models and the procedural animation |
+| `src/game/dungeon.ts` | Floor generator and collision |
+| `src/game/world.ts` | The simulation: combat, enemies, loot, rooms |
+| `src/game/bosses.ts` | Boss patterns, written as generators |
+| `src/ui/` | HUD and panels |
+| `test/bot.js` | Bot that plays the dev build at high speed, for finding stuck floors and checking balance |
+
+### How the pixel look works
+
+The scene is drawn at about 300 rows, outlined from its depth buffer, and scaled up by a whole number. The camera only stops on low-resolution pixel boundaries, and the leftover fraction is added back while scaling, so still things do not shimmer and movement stays smooth.
+
+## License
+
+MIT. Fonts: Pixelify Sans and Silkscreen, both SIL OFL 1.1.
