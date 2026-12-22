@@ -4,6 +4,7 @@ import { biomeAt, FINAL_DEPTH, FOES, HEROES, HERO_IDS, MAX_RANK, TALENTS, TALENT
 import { CELL } from '../game/dungeon';
 import { itemScore, itemValue, RARITIES, SLOTS, STATS, UNIQUES, type Item, type Slot, type Stat } from '../game/items';
 import type { HeroId } from '../game/models';
+import { canLearn, pathPoints, PATHS, type NodeId } from '../game/paths';
 import { BAG_SIZE, resetHero, respec, startFloors, type Save } from '../game/save';
 import { deriveStats } from '../game/stats';
 import type { World } from '../game/world';
@@ -29,7 +30,7 @@ type Refs = Record<string, HTMLElement>;
 
 export class Ui {
   /** Name of the open panel; the game is paused while there is one. */
-  panel: 'camp' | 'talents' | 'bag' | 'pause' | 'dead' | 'win' | null = null;
+  panel: 'camp' | 'talents' | 'paths' | 'bag' | 'pause' | 'dead' | 'win' | null = null;
   readonly root = document.getElementById('ui')!;
   private r: Refs = {};
   private last: Record<string, string | number> = {};
@@ -54,7 +55,7 @@ export class Ui {
         <div class="bar thin xp"><i data-r="xp"></i></div>
         <div class="gold">${icon('coin')}<span data-r="gold"></span></div></div></div>
       <div class="corner hud"><div class="map box"><canvas data-r="map" width="126" height="96"></canvas><span data-r="floor"></span></div>
-        <div class="side"><button class="btn sq" data-r="pauseBtn" aria-label="Pause">${icon('pause')}</button><button class="btn sq" data-r="bagBtn" aria-label="Bag">${icon('bag')}</button></div></div>
+        <div class="side"><button class="btn sq" data-r="pauseBtn" aria-label="Pause">${icon('pause')}</button><button class="btn sq" data-r="bagBtn" aria-label="Bag">${icon('bag')}</button><button class="btn sq" data-r="pathBtn" aria-label="Path skills">${icon('star')}<b class="dot" data-r="pathDot" hidden></b></button></div></div>
       <div class="boss hud" data-r="boss" hidden><span data-r="bossName"></span><div class="bar"><i class="hp" data-r="bossHp"></i></div></div>
       <div class="skills hud">${sk('attack', 'LMB')}${sk('skill1', 'Q')}${sk('skill2', 'E')}${sk('dodge', 'Spc')}${sk('potion', 'R')}</div>
       <button class="prompt box hud" data-r="prompt" hidden tabindex="-1"></button>
@@ -65,6 +66,7 @@ export class Ui {
     this.map = (this.r.map as HTMLCanvasElement).getContext('2d')!;
     this.r.pauseBtn.onclick = () => this.openPause();
     this.r.bagBtn.onclick = () => this.openBag();
+    this.r.pathBtn.onclick = () => this.openPaths();
     this.root.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('button:not(.sk)')) audio.play('click');
     });
@@ -109,9 +111,13 @@ export class Ui {
     scale(r.lag, 'lag', h.hp / s.maxHp);
     scale(r.mp, 'mp', h.mp / s.maxMp);
     scale(r.xp, 'xp', sv.xp / xpForLevel(sv.level));
-    this.put('hpt', `${Math.ceil(h.hp)} / ${s.maxHp}`, (v) => (r.hpt.textContent = v));
+    this.put('hpt', `${Math.ceil(h.hp)} / ${s.maxHp}${h.shield > 0 ? ` +${Math.ceil(h.shield)}` : ''}`, (v) => (r.hpt.textContent = v));
     this.put('mpt', `${Math.floor(h.mp)} / ${s.maxMp}`, (v) => (r.mpt.textContent = v));
     this.put('lvl', sv.level, (v) => (r.lvl.textContent = v));
+    this.put('points', pathPoints(sv.level, sv.path), (v) => {
+      r.pathDot.hidden = v === '0';
+      r.pathDot.textContent = v;
+    });
     this.put('gold', sv.gold, (v) => (r.gold.textContent = v));
     this.put('floor', `Floor ${w.depth}`, (v) => (r.floor.textContent = v));
 
@@ -273,7 +279,7 @@ export class Ui {
       <div class="info"><div class="head"><h2>${def.name}, ${def.title}</h2><span class="dim">Deepest: floor ${h.best}</span></div><p class="dim">${def.blurb}</p>
       <div class="moves"><div>${icon(icons[0])}<span>${def.attack}</span></div>${def.skills.map((s, i) => `<div>${icon(icons[i + 1])}<span>${s.name}: <span class="dim">${s.text}</span></span></div>`).join('')}</div>
       <div class="acts"><button class="btn main" data-go>Descend</button>${floors.length > 1 ? `<select aria-label="Start floor">${floors.map((f) => `<option value="${f}" ${f === floors[floors.length - 1] ? 'selected' : ''}>Floor ${f} · ${biomeAt(f).name}</option>`).join('')}</select>` : ''}
-      <button class="btn" data-bag>Gear</button><button class="btn" data-set>Options</button></div></div></section></div>`,
+      <button class="btn" data-paths>Skills${pathPoints(h.level, h.path) ? ` <span class="pts">${pathPoints(h.level, h.path)}</span>` : ''}</button><button class="btn" data-bag>Gear</button><button class="btn" data-set>Options</button></div></div></section></div>`,
     );
     this.on('[data-hero]', (el) => {
       this.act.select(el.dataset.hero as HeroId);
@@ -282,6 +288,7 @@ export class Ui {
     });
     this.on('[data-go]', () => this.act.play(Number(this.r.layer.querySelector('select')?.value ?? 1)));
     this.on('[data-bag]', () => this.openBag(true));
+    this.on('[data-paths]', () => this.openPaths(true));
     this.on('[data-set]', () => this.openPause(true));
   }
 
@@ -315,6 +322,37 @@ export class Ui {
       this.act.gearChanged();
       if (h.picks > 0) this.openTalents();
       else this.close();
+    });
+  }
+
+  openPaths(fromCamp = this.panel === 'camp') {
+    const h = this.hero;
+    const points = pathPoints(h.level, h.path);
+    this.open(
+      'paths',
+      `<div class="veil" style="position:absolute"><div class="card box" style="--w:820px;--c:${HEROES[h.id].color}"><div class="title"><h2>${HEROES[h.id].name}’s paths</h2><span class="${points ? 'pts' : 'dim'}">${points ? `${points} to spend` : `Next point at level ${(Math.floor(h.level / 2) + 1) * 2}`}</span><button class="btn" data-x>Close</button></div>
+      <div class="paths">${PATHS[h.id]
+        .map(
+          (p) => `<section><h3>${p.name}</h3><p class="dim">${p.blurb}</p>${p.nodes
+            .map((x) => {
+              const got = h.path.includes(x.id);
+              const open = canLearn(h.id, h.path, x.id) && points > 0;
+              return `<button class="node ${got ? 'got' : open ? 'open' : ''}" data-n="${x.id}" ${open ? '' : 'aria-disabled="true"'}>${icon(x.icon)}<span><b>${x.name}${got ? ' <small>Learned</small>' : ''}</b><span>${x.text}</span></span></button>`;
+            })
+            .join('')}</section>`,
+        )
+        .join('')}</div>
+      <p class="dim">One point every two levels. Skills open from top to bottom${fromCamp ? '. Reset them for free under Gear' : ', and reset for free at camp'}.</p></div></div>`,
+    );
+    this.on('[data-x]', () => this.leave(fromCamp));
+    this.on('[data-n]', (el) => {
+      const id = el.dataset.n as NodeId;
+      if (!canLearn(h.id, h.path, id) || pathPoints(h.level, h.path) < 1) return;
+      h.path.push(id);
+      audio.play('rare');
+      this.act.gearChanged();
+      this.openPaths(fromCamp);
+      this.focus(`[data-n='${id}']`);
     });
   }
 
@@ -355,7 +393,7 @@ export class Ui {
       }).join('')}</div>
       <div class="detail">${sel ? this.itemText(sel.item, sel.from === 'bag') : '<span class="dim">Pick an item to see it. A green arrow means it looks better than what you wear.</span>'}</div>
       <div class="acts">${sel?.from === 'bag' ? `<button class="btn main" data-wear>Equip</button><button class="btn" data-sell>Sell for ${itemValue(sel.item)}</button>` : ''}
-      <button class="btn" data-junk ${h.bag.some((b) => itemScore(b) <= itemScore(h.equip[b.slot])) ? '' : 'disabled'}>Sell all worse items</button>${fromCamp ? '<button class="btn" data-respec>Reset talents</button>' : ''}</div></div></div></div></div>`,
+      <button class="btn" data-junk ${h.bag.some((b) => itemScore(b) <= itemScore(h.equip[b.slot])) ? '' : 'disabled'}>Sell all worse items</button>${fromCamp ? '<button class="btn" data-respec>Reset talents and skills</button>' : ''}</div></div></div></div></div>`,
     );
     const again = () => this.openBag(fromCamp);
     const changed = () => {
@@ -403,7 +441,7 @@ export class Ui {
     });
     this.on('[data-respec]', () => {
       respec(h);
-      this.toast(h.picks ? `${h.picks} talents to choose on the next run` : 'No talents to reset');
+      this.toast(h.picks ? `${h.picks} talents to choose on the next run` : 'Skills reset');
       changed();
     });
   }
@@ -423,7 +461,7 @@ export class Ui {
       ${!fromCamp && own.length ? `<p class="dim">${own.map(([t, n]) => `${TALENTS[t].name} ${n}`).join(' · ')}</p>` : ''}
       <div class="set"><label for="o1">Sound</label><input id="o1" type="range" min="0" max="1" step="0.05" value="${st.sfx}"><label for="o2">Music</label><input id="o2" type="range" min="0" max="1" step="0.05" value="${st.music}">
       <label for="o3">Screen shake</label><input id="o3" type="checkbox" ${st.shake ? 'checked' : ''}><label for="o4">Aim at the nearest enemy</label><input id="o4" type="checkbox" ${st.autoAim ? 'checked' : ''}></div>
-      <div class="keys"><span>WASD</span><span>Move</span><span>Mouse / J</span><span>Aim and attack (J aims by itself)</span><span>Q or right click</span><span>First skill</span><span>E</span><span>Second skill</span><span>Space</span><span>Dodge: nothing hits you mid-roll</span><span>R</span><span>Potion</span><span>F</span><span>Buy, go deeper</span><span>I / Tab</span><span>Bag</span></div>
+      <div class="keys"><span>WASD</span><span>Move</span><span>Mouse / J</span><span>Aim and attack (J aims by itself)</span><span>Q or right click</span><span>First skill</span><span>E</span><span>Second skill</span><span>Space</span><span>Dodge: nothing hits you mid-roll</span><span>R</span><span>Potion</span><span>F</span><span>Buy, go deeper</span><span>I / Tab</span><span>Bag</span><span>T</span><span>Path skills</span></div>
       <div class="acts"><button class="btn main" data-ok>${fromCamp ? 'Done' : 'Resume'}</button>${fromCamp ? `<button class="btn" data-reset>Start ${HEROES[this.save.last].name} over</button>` : '<button class="btn" data-camp>Back to camp</button>'}</div></div></div>`,
     );
     const input = (id: string) => this.r.layer.querySelector<HTMLInputElement>(id)!;

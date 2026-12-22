@@ -191,8 +191,8 @@ export const biomeAt = (depth: number): Biome => BIOMES[biomeIndex(depth)];
 export const biomeIndex = (depth: number): number => Math.floor((depth - 1) / FLOORS_PER_BIOME) % BIOMES.length;
 export const isBossFloor = (depth: number): boolean => depth % FLOORS_PER_BIOME === 0;
 
-export const foeHpScale = (depth: number): number => (1 + 0.3 * (depth - 1)) * 1.09 ** (depth - 1);
-export const foeDmgScale = (depth: number): number => 1 + 0.17 * (depth - 1);
+export const foeHpScale = (depth: number): number => (1 + 0.34 * (depth - 1)) * 1.1 ** (depth - 1);
+export const foeDmgScale = (depth: number): number => 1 + 0.23 * (depth - 1);
 
 export type TalentId =
   | 'might' | 'haste' | 'vigor' | 'keen' | 'savage' | 'swift' | 'focus' | 'spring'

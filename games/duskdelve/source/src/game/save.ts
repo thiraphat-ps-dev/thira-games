@@ -1,6 +1,7 @@
 import { FLOORS_PER_BIOME, HEROES, HERO_IDS, TALENTS, TALENT_IDS, type TalentId } from './content';
 import { SLOTS, starterWeapon, type Item, type Slot } from './items';
 import type { HeroId } from './models';
+import { cleanPath, type NodeId } from './paths';
 
 export interface HeroSave {
   id: HeroId;
@@ -10,6 +11,8 @@ export interface HeroSave {
   /** Talent choices earned but not made yet. */
   picks: number;
   talents: Partial<Record<TalentId, number>>;
+  /** Learned path skills, in the order they were learned. */
+  path: NodeId[];
   equip: Partial<Record<Slot, Item>>;
   bag: Item[];
   /** Deepest floor reached; every third one is a starting point. */
@@ -39,6 +42,7 @@ const freshHero = (id: HeroId): HeroSave => ({
   gold: 0,
   picks: 0,
   talents: {},
+  path: [],
   equip: { weapon: starterWeapon(id) },
   bag: [],
   best: 1,
@@ -62,6 +66,7 @@ export function loadSave(): Save {
     for (const id of HERO_IDS) {
       const h = { ...base.heroes[id], ...raw.heroes?.[id] } as HeroSave;
       h.talents = Object.fromEntries(Object.entries(h.talents).filter(([k]) => k in TALENTS));
+      h.path = cleanPath(id, h.level, h.path);
       for (const s of SLOTS) if (h.equip[s] && h.equip[s]!.slot !== s) delete h.equip[s];
       base.heroes[id] = h;
     }
@@ -96,4 +101,5 @@ export function startFloors(h: HeroSave): number[] {
 export function respec(h: HeroSave) {
   for (const id of TALENT_IDS) h.picks += h.talents[id] ?? 0;
   h.talents = {};
+  h.path = [];
 }

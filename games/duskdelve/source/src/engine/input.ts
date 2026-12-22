@@ -1,4 +1,4 @@
-export type Action = 'attack' | 'skill1' | 'skill2' | 'dodge' | 'potion' | 'use' | 'bag' | 'pause';
+export type Action = 'attack' | 'skill1' | 'skill2' | 'dodge' | 'potion' | 'use' | 'bag' | 'paths' | 'pause';
 
 const KEYS: Record<string, Action> = {
   KeyJ: 'attack',
@@ -13,6 +13,7 @@ const KEYS: Record<string, Action> = {
   Enter: 'use',
   KeyI: 'bag',
   Tab: 'bag',
+  KeyT: 'paths',
   Escape: 'pause',
 };
 

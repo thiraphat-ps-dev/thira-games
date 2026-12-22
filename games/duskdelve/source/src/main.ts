@@ -2,6 +2,7 @@ import { audio } from './engine/audio';
 import { Input } from './engine/input';
 import { PixelRenderer } from './engine/pixel-renderer';
 import { FINAL_DEPTH } from './game/content';
+import { pathPoints } from './game/paths';
 import { loadSave, storeSave } from './game/save';
 import { World } from './game/world';
 import { Ui } from './ui/ui';
@@ -18,6 +19,7 @@ const ui = new Ui(save, {
   play(depth) {
     ui.close();
     ui.hud(true);
+    shownPoints = 0;
     world.start(save.heroes[save.last], depth);
   },
   select(id) {
@@ -94,17 +96,30 @@ addEventListener('blur', () => {
   if (!ui.panel && !world.camp && !world.over && import.meta.env.PROD) ui.openPause();
 });
 
+let shownPoints = 0;
 function tick(dt: number) {
   if (!world.camp) {
     if (input.take('pause')) {
       if (!ui.panel) ui.openPause();
-      else if (ui.panel === 'pause' || ui.panel === 'bag') ui.close();
+      else if (ui.panel === 'pause' || ui.panel === 'bag' || ui.panel === 'paths') ui.close();
     }
     if (input.take('bag')) {
       if (!ui.panel && !world.over) ui.openBag();
       else if (ui.panel === 'bag') ui.close();
     }
-    if (!ui.panel && !world.over && !world.active && world.save.picks > 0) ui.openTalents();
+    if (input.take('paths')) {
+      if (!ui.panel && !world.over) ui.openPaths();
+      else if (ui.panel === 'paths') ui.close();
+    }
+    if (!ui.panel && !world.over && !world.active) {
+      const points = pathPoints(world.save.level, world.save.path);
+      if (world.save.picks > 0) ui.openTalents();
+      else {
+        // Show a new point once; after that the badge on the button is enough.
+        if (points > shownPoints) ui.openPaths();
+        shownPoints = points;
+      }
+    }
   }
   if (world.camp || !ui.panel) world.update(dt);
   if (!world.camp) {

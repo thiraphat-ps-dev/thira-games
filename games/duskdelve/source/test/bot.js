@@ -1,6 +1,6 @@
 // Dev-only: paste into the console of the dev build. Plays the game at many
 // times real speed through the same input object a player uses.
-window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false, maxTime = 600, stop } = {}) {
+window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false, order = null, maxTime = 600, stop } = {}) {
   const { world: w, ui, input, save, tick } = window.game;
   save.last = hero;
   ui.close();
@@ -41,6 +41,14 @@ window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false,
     t += dt;
     floorT += dt;
     if (ui.panel === 'talents') document.querySelector('[data-t]').click();
+    if (ui.panel === 'paths') ui.close();
+    if (order) {
+      const h = w.save;
+      while (h.path.length < Math.floor(h.level / 2) && order[h.path.length]) {
+        h.path.push(order[h.path.length]);
+        w.refreshStats();
+      }
+    }
     if (ui.panel === 'win') document.querySelector('[data-next]').click();
     if (ui.panel === 'dead' || w.over) {
       log.died = { depth: w.depth, t: Math.round(t), boss: w.boss?.id, bossHp: w.boss && w.boss.hp / w.boss.max };

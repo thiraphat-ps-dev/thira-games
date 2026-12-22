@@ -30,17 +30,18 @@ export function deriveStats(h: HeroSave): Stats {
     if (it.unique) uniques.add(it.unique);
   }
   const t = (id: keyof HeroSave['talents']) => h.talents[id] ?? 0;
+  const plate = h.path.includes('plate');
   const power = h.equip.weapon?.power ?? 6;
   return {
     damage: power * (1 + (sum.dmg + t('might') * 12) / 100) * (1 + 0.05 * (h.level - 1)),
-    maxHp: Math.round(def.hp + sum.hp + t('vigor') * 22 + (h.level - 1) * 7),
+    maxHp: Math.round(def.hp + sum.hp + t('vigor') * 22 + (plate ? 25 : 0) + (h.level - 1) * 7),
     maxMp: Math.round(def.mp + sum.mp + (h.level - 1) * 2),
     mpRegen: 5.5 * (1 + (sum.regen + t('spring') * 40) / 100),
     crit: Math.min(0.8, 0.06 + (h.id === 'thornshot' ? 0.09 : 0) + (sum.crit + t('keen') * 7) / 100),
     critMult: 1.6 + (sum.critDmg + t('savage') * 35) / 100,
     aspd: 1 + (sum.aspd + t('haste') * 10) / 100,
     move: def.speed * (1 + Math.min(45, sum.move + t('swift') * 6) / 100),
-    armor: (h.id === 'warden' ? 12 : 0) + sum.armor + t('bulwark') * 10,
+    armor: (h.id === 'warden' ? 12 : 0) + sum.armor + t('bulwark') * 10 + (plate ? 18 : 0),
     cooldown: 1 / (1 + (sum.cdr + t('focus') * 9) / 100),
     skill: 1 + (sum.skill + t('focus') * 10) / 100,
     dodgeCd: 1.05 * (1 - t('swift') * 0.12),

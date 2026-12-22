@@ -6,6 +6,7 @@ Part of [Thira Games](https://thiraphat-ps-dev.github.io/thira-games/). In that 
 
 - **Three heroes**: Bram the Warden (hammer), Wren the Thornshot (bow), Tallow the Emberwright (staff). Each has a basic attack, two skills and a dodge roll.
 - **Three biomes, nine floors**, then endless deeper ones. Every floor is generated: fights, an elite room, a treasure room, a shop, and a boss on every third floor.
+- **Skill paths**: two paths of five skills for each hero, with one point every two levels and free resets at camp.
 - **Loot and builds**: five rarities, four gear slots, relic effects, and 18 talents with three ranks.
 - **Keeps progress**: level, gear, gold and talents stay after a defeat (stored in the browser).
 - **No asset files**: models are voxels built in code, textures are painted at load, sound and music are synthesised.
@@ -20,7 +21,7 @@ Part of [Thira Games](https://thiraphat-ps-dev.github.io/thira-games/). In that 
 | Dodge | Space or Shift | Button |
 | Potion | R | Button |
 | Buy, go deeper | F | Tap the prompt |
-| Bag / Pause | I or Tab / Esc | Top right |
+| Bag / Path skills / Pause | I or Tab / T / Esc | Top right |
 
 ## Develop
 
@@ -35,12 +36,14 @@ npm run build    # dist/index.html, one self-contained file
 |---|---|
 | `src/engine/` | Pixel renderer, voxel mesher, input, audio, random numbers |
 | `src/game/content.ts` | Heroes, enemies, biomes, talents: most balance changes go here |
+| `src/game/paths.ts` | The two skill paths of each hero and the rules for learning them |
 | `src/game/models.ts` | Voxel models and the procedural animation |
 | `src/game/dungeon.ts` | Floor generator and collision |
 | `src/game/world.ts` | The simulation: combat, enemies, loot, rooms |
 | `src/game/bosses.ts` | Boss patterns, written as generators |
 | `src/ui/` | HUD and panels |
 | `test/bot.js` | Bot that plays the dev build at high speed, for finding stuck floors and checking balance |
+| `test/skill-check.js` | Plays one small scene per path skill, with and without it, and compares full runs per path |
 
 ### How the pixel look works
 

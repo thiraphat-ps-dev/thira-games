@@ -10,6 +10,7 @@ import { Fx, type ShotView } from './fx';
 import { itemPrice, itemScore, RARITIES, rollItem, rollRarity, type Item } from './items';
 import { LevelMesh } from './level-mesh';
 import { animate, foeRig, geo, heroRig, VOXEL, type FoeId, type HeroId, type Rig } from './models';
+import type { NodeId } from './paths';
 import { bossScript } from './bosses';
 import { BAG_SIZE, type HeroSave, type Settings } from './save';
 import { damageTaken, deriveStats, type Stats } from './stats';
@@ -23,6 +24,10 @@ export interface Shot extends ShotView {
   blast: number;
   homing: number;
   skill: boolean;
+  /** Set on hero arrows: where they left, for distance bonuses. */
+  from?: { x: number; z: number };
+  crit?: boolean;
+  slow?: boolean;
 }
 
 export interface Foe {
@@ -53,6 +58,9 @@ export interface Foe {
   burn: number;
   burnDps: number;
   burnTick: number;
+  burnColor: number;
+  /** Takes extra damage while above zero. */
+  mark: number;
   flash: number;
   run: number;
   dead: boolean;
@@ -113,6 +121,8 @@ export interface WorldEvents {
 
 const HERO_R = 0.32;
 const DODGE = 0.34;
+const FIRE = 0xff8a2a;
+const THORN = 0x6fc04c;
 
 export class World {
   readonly scene = new THREE.Scene();
@@ -135,7 +145,7 @@ export class World {
     x: 0, z: 0, face: 0.8, hp: 1, mp: 1, run: 0, t: 0,
     atkCd: 0, atkT: -1, atkLen: 0.3, combo: 0, comboT: 0, style: 'swing' as 'swing' | 'slam' | 'shoot' | 'cast',
     roll: -1, rollCd: 0, dx: 0, dz: 0, inv: 0, spin: 0, spinTick: 0,
-    cds: [0, 0], potions: 3, ward: 0, gale: 0, swings: 0, hurt: 0, aimX: 0, aimZ: 1,
+    cds: [0, 0], potions: 3, ward: 0, gale: 0, swings: 0, hurt: 0, shield: 0, shieldT: 0, grudge: 0, grudgeT: 0, vigil: true, aimX: 0, aimZ: 1,
   };
   private rig!: Rig;
   private drops: Drop[] = [];
@@ -155,6 +165,8 @@ export class World {
   private propMat = voxelMaterial();
   private campRigs: { rig: Rig; id: HeroId }[] = [];
   private embers: { a: number }[] = [];
+  private candles: { mesh: THREE.Mesh; cd: number }[] = [];
+  private patches: { x: number; z: number; r: number; t: number; tick: number; dps: number; color: number; slow: number }[] = [];
   private freeze = 0;
   private aim = new THREE.Vector3();
 
@@ -215,6 +227,8 @@ export class World {
     this.wares = [];
     this.chests = [];
     this.crates.clear();
+    this.candles = [];
+    this.patches = [];
     this.timers = [];
     this.waves = [];
     this.pending = 0;
@@ -300,6 +314,7 @@ export class World {
     this.hero.hp = Math.min(this.hero.hp, this.stats.maxHp);
     this.hero.mp = Math.min(this.hero.mp, this.stats.maxMp);
     const n = this.save.talents.embers ? this.save.talents.embers + 1 : 0;
+    if (!this.camp && this.dungeon) this.syncCandles();
     this.embers = Array.from({ length: n }, (_, i) => ({ a: (i / n) * 6.283 }));
   }
 
@@ -308,7 +323,8 @@ export class World {
     this.save.best = Math.max(this.save.best, depth);
     const h = this.hero;
     const s = this.dungeon.rooms[0];
-    Object.assign(h, { x: s.x, z: s.z, atkCd: 0, atkT: -1, roll: -1, rollCd: 0, inv: 1, spin: 0, cds: [0, 0], gale: 0 });
+    Object.assign(h, { x: s.x, z: s.z, atkCd: 0, atkT: -1, roll: -1, rollCd: 0, inv: 1, spin: 0, cds: [0, 0], gale: 0, shield: 0, grudge: 0, vigil: true });
+    this.syncCandles();
     this.view.focus.set(h.x, 0.6, h.z);
     for (const r of this.dungeon.rooms) {
       if (r.type === 'treasure') this.addChest(r.x, r.z, 2);
@@ -342,6 +358,7 @@ export class World {
       for (const f of this.foes) this.updateFoe(f, dt);
       this.foes = this.foes.filter((f) => !f.dead);
       this.updateShots(dt);
+      this.updatePatches(dt);
       this.updateDrops(dt);
       this.updateObjects(dt);
       const due = this.timers;
@@ -437,6 +454,8 @@ export class World {
     h.ward -= dt;
     h.hurt -= dt;
     h.comboT -= dt;
+    if ((h.shieldT -= dt) <= 0) h.shield = 0;
+    if ((h.grudgeT -= dt) <= 0) h.grudge = 0;
     h.cds[0] -= dt;
     h.cds[1] -= dt;
 
@@ -472,12 +491,19 @@ export class World {
         this.fx.warn(x, z, 2, 0xffa03a, 0.3, () => this.blast(x, z, 2, s.damage * 0.9 * blast, 0xffa03a, true));
       }
       if (s.uniques.has('gale')) h.gale = 2;
+      if (this.has('snare')) {
+        this.patches.push({ x: h.x, z: h.z, r: 1.7, t: 3.5, tick: 0, dps: s.damage * 0.8, color: THORN, slow: 1.2 });
+        this.fx.wave(h.x, h.z, 1.7, THORN);
+      }
     }
     if (h.roll >= 0) {
       h.roll += dt / DODGE;
       const v = 12.5 * (1 - h.roll * 0.45);
       this.dungeon.slide(h, h.dx * v * dt, h.dz * v * dt, HERO_R);
       h.face = Math.atan2(h.dx, h.dz);
+      const last = this.patches[this.patches.length - 1];
+      if (this.has('trail') && (!last || Math.hypot(last.x - h.x, last.z - h.z) > 0.9))
+        this.patches.push({ x: h.x, z: h.z, r: 0.95, t: 3, tick: 0, dps: s.damage * 0.9, color: FIRE, slow: 0 });
       if (h.roll >= 1) h.roll = -1;
     } else {
       const slowed = h.atkT >= 0 && h.spin <= 0 ? (this.save.id === 'warden' ? 0.55 : 0.72) : 1;
@@ -501,10 +527,18 @@ export class World {
         h.spinTick = 0.17;
         audio.play('swing');
         this.fx.slash(h.x, h.z, h.t * 14, 2.7, 3.6, 0x7fe6e0, false);
-        this.melee(2.7, Math.PI * 2, s.damage * 0.62 * s.skill, 2.5, true);
+        const hits = this.melee(2.7, Math.PI * 2, s.damage * 0.62 * s.skill, this.has('wall') ? -5 : 2.5, true);
+        if (hits && this.has('wall')) h.hp = Math.min(s.maxHp, h.hp + s.maxHp * 0.006 * Math.min(5, hits));
       }
+      if (this.has('wall'))
+        for (const f of this.foes) {
+          const d = Math.hypot(f.x - h.x, f.z - h.z);
+          if (d > 1.6 && d < 5.5 && !f.script) this.dungeon.slide(f, ((h.x - f.x) / d) * 4 * dt, ((h.z - f.z) / d) * 4 * dt, Math.min(f.r, 0.48), f.def.fly);
+        }
+      if (h.spin <= 0 && this.has('avalanche')) this.quake(3.6, s.damage * s.skill * 2.2, 1);
     }
     if (inp.take('potion')) this.drink();
+    this.updateCandles(dt);
 
     for (const e of this.embers) {
       e.a += dt * 2.9;
@@ -545,14 +579,15 @@ export class World {
       h.atkLen = Math.min(0.42, h.atkCd * 0.95);
       h.comboT = h.atkCd + 0.5;
       h.atkT = 0;
-      const reach = (last ? 2.75 : 2.35) * (1 + multi * 0.15);
+      const heavy = last && this.has('heavy');
+      const reach = (last ? (heavy ? 3.25 : 2.75) : 2.35) * (1 + multi * 0.15);
       audio.play('swing');
       this.dungeon.slide(h, h.aimX * 0.22, h.aimZ * 0.22, HERO_R);
       this.after(h.atkLen * (last ? 0.42 : 0.16), () => {
         if (this.over) return;
         this.fx.slash(h.x, h.z, h.face, reach, last ? 2.7 : 2.4, last ? 0xffc56a : 0xa8f0ea, step === 1);
         this.clearShots(h.x, h.z, reach + 0.3, h.face, 2.6);
-        this.melee(reach, last ? 2.7 : 2.4, s.damage * (last ? 1.9 : 1.25), last ? 8 : 4, false);
+        this.melee(reach, last ? 2.7 : 2.4, s.damage * (last ? (heavy ? 2.75 : 1.9) : 1.25), last ? 8 : 4, false);
         if (last) {
           const x = h.x + Math.sin(h.face) * 1.5;
           const z = h.z + Math.cos(h.face) * 1.5;
@@ -560,6 +595,7 @@ export class World {
           this.fx.burst(x, 0.1, z, 0xb8a98a, 10, 4, 0.14);
           this.shake(0.22);
           audio.play('slam');
+          if (this.has('fault')) this.faultLine();
         }
       });
     } else {
@@ -568,25 +604,28 @@ export class World {
       h.atkT = 0;
       const n = 1 + multi;
       const bow = this.save.id === 'thornshot';
+      const far = this.has('longdraw');
+      const big = bow && this.has('deadeye') && h.swings % 5 === 0;
       h.style = bow ? 'shoot' : 'cast';
       audio.play(bow ? 'bow' : 'cast');
       for (let i = 0; i < n; i++) {
         const a = h.face + (i - (n - 1) / 2) * 0.13;
-        if (bow) this.heroShot(a, { dmg: s.damage * (i ? 0.6 : 1), speed: 18, color: 0xffe2a0, size: 0.17, life: 0.62, bolt: true });
+        if (big && i === 0) this.heroShot(h.face, { dmg: s.damage * 2, speed: 22, color: 0xfff6c8, size: 0.36, life: 0.8, bolt: true, pierce: 99, crit: true });
+        else if (bow) this.heroShot(a, { dmg: s.damage * (i ? 0.6 : 1), speed: far ? 20 : 18, color: 0xffe2a0, size: 0.17, life: far ? 0.8 : 0.62, bolt: true, pierce: this.has('drill') ? 1 : 0 });
         else this.heroShot(a, { dmg: s.damage * (i ? 0.7 : 1.25), speed: 12.5, color: 0xff8a2a, size: 0.24, life: 0.75, blast: 1.25 });
       }
       this.fx.burst(h.x + h.aimX * 0.6, 0.8, h.z + h.aimZ * 0.6, bow ? 0xffe2a0 : 0xff8a2a, 3, 2, 0.09, 2, 1.6);
     }
   }
 
-  private heroShot(a: number, o: { dmg: number; speed: number; color: number; size: number; life: number; bolt?: boolean; blast?: number; pierce?: number; skill?: boolean }) {
+  private heroShot(a: number, o: { dmg: number; speed: number; color: number; size: number; life: number; bolt?: boolean; blast?: number; pierce?: number; skill?: boolean; crit?: boolean }) {
     const h = this.hero;
     const vx = Math.sin(a);
     const vz = Math.cos(a);
     this.shots.push({
       x: h.x + vx * 0.35, y: 0.75, z: h.z + vz * 0.35, vx: vx * o.speed, vz: vz * o.speed,
       size: o.size, color: o.color, bolt: !!o.bolt, dmg: o.dmg, life: o.life, foe: false,
-      pierce: o.pierce ?? 0, hit: new Set(), blast: o.blast ?? 0, homing: 0, skill: !!o.skill,
+      pierce: o.pierce ?? 0, hit: new Set(), blast: o.blast ?? 0, homing: 0, skill: !!o.skill, from: { x: h.x, z: h.z }, crit: o.crit,
     });
   }
 
@@ -618,52 +657,58 @@ export class World {
     if (key === 'warden0') {
       h.style = 'slam';
       this.after(0.16, () => {
-        this.fx.wave(h.x, h.z, 4, 0xffc56a, 0.45);
-        this.fx.wave(h.x, h.z, 2.8, 0xfff0c0, 0.35);
-        this.fx.burst(h.x, 0.1, h.z, 0xb8a98a, 30, 7, 0.17);
-        this.fx.light(h.x, 1, h.z, 0xffc56a, 40, 0.35);
-        this.shake(0.55);
-        audio.play('slam');
-        this.clearShots(h.x, h.z, 4, 0, Math.PI * 2);
-        for (const f of this.foes) {
-          const d = Math.hypot(f.x - h.x, f.z - h.z);
-          if (d < 4 + f.r) this.hurtFoe(f, power * 2.9, { knock: 9, fx: h.x, fz: h.z, stun: 1.2, skill: true });
+        this.quake(4, power * 2.9, 1.2);
+        if (this.has('rooted')) {
+          h.shield = s.maxHp * 0.2;
+          h.shieldT = 6;
         }
-        this.breakCrates(h.x, h.z, 4);
+        if (this.has('aftershock')) this.after(0.5, () => !this.over && this.quake(5.4, power * 1.7, 0.8));
       });
     } else if (key === 'warden1') {
-      h.spin = 1.6;
+      h.spin = this.has('avalanche') ? 2.6 : 1.6;
       h.spinTick = 0;
     } else if (key === 'thornshot0') {
       h.style = 'shoot';
       audio.play('bow');
       const n = 9 + 2 * (this.save.talents.multi ?? 0);
-      for (let k = 0; k < n; k++)
-        this.heroShot(h.face + (k - (n - 1) / 2) * 0.1, { dmg: power * 1.05, speed: 17, color: 0xb8ff8a, size: 0.19, life: 0.6, bolt: true, pierce: 9, skill: true });
+      const fan = () => {
+        const face = Math.atan2(h.aimX, h.aimZ);
+        for (let k = 0; k < n; k++)
+          this.heroShot(face + (k - (n - 1) / 2) * 0.1, { dmg: power * 1.05, speed: 17, color: 0xb8ff8a, size: 0.19, life: 0.6, bolt: true, pierce: 9, skill: true });
+      };
+      fan();
+      if (this.has('secondfan'))
+        this.after(0.24, () => {
+          if (this.over) return;
+          audio.play('bow');
+          fan();
+        });
       this.fx.light(h.x, 1, h.z, 0xb8ff8a, 22);
       this.shake(0.15);
     } else if (key === 'thornshot1') {
       h.style = 'cast';
       audio.play('cast');
-      this.fx.warn(tx, tz, 2.9, 0x6fc04c, 0.3, () => {
-        for (let k = 0; k < 9; k++)
-          this.after(k * 0.28, () => {
-            this.fx.burst(tx + (Math.random() - 0.5) * 3, 0.1, tz + (Math.random() - 0.5) * 3, 0x6fc04c, 9, 4, 0.16);
-            this.fx.wave(tx, tz, 2.9, 0x8fe06a, 0.28);
-            audio.play('hit');
-            for (const f of this.foes)
-              if (Math.hypot(f.x - tx, f.z - tz) < 2.9 + f.r) {
-                f.slow = Math.max(f.slow, 0.7);
-                this.hurtFoe(f, power * 0.62, { skill: true, quiet: true });
-              }
-            this.breakCrates(tx, tz, 2.9);
-          });
-      });
+      this.bramble(tx, tz, power);
+      if (this.has('thicket'))
+        [...this.foes]
+          .filter((f) => !f.dead && Math.hypot(f.x - tx, f.z - tz) > 1.5)
+          .sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))
+          .slice(0, 2)
+          .forEach((f) => this.bramble(f.x, f.z, power * 0.7));
     } else if (key === 'emberwright0') {
       h.style = 'cast';
       audio.play('boom');
-      for (let k = 0; k < 14; k++)
-        this.heroShot(h.face + (k / 14) * 6.283, { dmg: power * 1.35, speed: 10, color: 0xff6a1f, size: 0.27, life: 0.75, blast: 1.35, skill: true });
+      const ring = (turn: number) => {
+        for (let k = 0; k < 14; k++)
+          this.heroShot(h.face + turn + (k / 14) * 6.283, { dmg: power * 1.35, speed: 10, color: 0xff6a1f, size: 0.27, life: 0.75, blast: 1.35, skill: true });
+      };
+      ring(0);
+      if (this.has('doublering'))
+        this.after(0.3, () => {
+          if (this.over) return;
+          audio.play('boom');
+          ring(Math.PI / 14);
+        });
       this.fx.wave(h.x, h.z, 2.4, 0xff8a2a);
       this.fx.light(h.x, 1, h.z, 0xff8a2a, 18, 0.35);
       this.shake(0.25);
@@ -674,6 +719,13 @@ export class World {
         this.shake(0.8);
         this.blast(tx, tz, 3.4, power * 5.2, 0xff8a2a, true, true);
         this.fx.burst(tx, 0.3, tz, 0xffd45a, 40, 9, 0.2, 9, 2);
+        if (this.has('shower'))
+          for (let k = 0; k < 4; k++) {
+            const a = k * 1.571 + 0.785;
+            const x = tx + Math.sin(a) * 2.9;
+            const z = tz + Math.cos(a) * 2.9;
+            this.after(k * 0.13, () => this.fx.warn(x, z, 1.9, 0xffa03a, 0.35, () => this.blast(x, z, 1.9, power * 1.7, FIRE, true, true)));
+          }
       });
       for (let k = 0; k < 14; k++)
         this.after(k * 0.05, () => {
@@ -682,6 +734,129 @@ export class World {
           this.fx.burst(tx, y, tz, 0xff6a1f, 4, 2, 0.24, 1, 2);
         });
     }
+  }
+
+  private has(id: NodeId): boolean {
+    return this.save.path.includes(id);
+  }
+
+  private quake(r: number, dmg: number, stun: number) {
+    const h = this.hero;
+    this.fx.wave(h.x, h.z, r, 0xffc56a, 0.45);
+    this.fx.wave(h.x, h.z, r * 0.7, 0xfff0c0, 0.35);
+    this.fx.burst(h.x, 0.1, h.z, 0xb8a98a, 30, 7, 0.17);
+    this.fx.light(h.x, 1, h.z, 0xffc56a, 40, 0.35);
+    this.shake(0.55);
+    audio.play('slam');
+    this.clearShots(h.x, h.z, r, 0, Math.PI * 2);
+    for (const f of this.foes)
+      if (Math.hypot(f.x - h.x, f.z - h.z) < r + f.r) this.hurtFoe(f, dmg, { knock: 9, fx: h.x, fz: h.z, stun, skill: true });
+    this.breakCrates(h.x, h.z, r);
+  }
+
+  /** Rock bursts marching away from the hero; stops at walls. */
+  private faultLine() {
+    const { x, z, face } = this.hero;
+    const hit = new Set<Foe>();
+    for (let i = 0; i < 6; i++) {
+      const px = x + Math.sin(face) * (2.6 + i * 1.05);
+      const pz = z + Math.cos(face) * (2.6 + i * 1.05);
+      if (this.dungeon.solid(px, pz, true)) break;
+      this.after(i * 0.05, () => {
+        this.fx.burst(px, 0.15, pz, 0xe0a860, 9, 5, 0.2);
+        this.fx.wave(px, pz, 1, 0xffc56a, 0.25);
+        for (const f of this.foes)
+          if (!hit.has(f) && Math.hypot(f.x - px, f.z - pz) < 1 + f.r) {
+            hit.add(f);
+            this.hurtFoe(f, this.stats.damage * 1.3, { knock: 5, fx: x, fz: z });
+          }
+        this.breakCrates(px, pz, 0.8);
+      });
+    }
+  }
+
+  private bramble(x: number, z: number, power: number) {
+    const roots = this.has('deeproots');
+    const r = roots ? 3.85 : 2.9;
+    this.fx.warn(x, z, r, THORN, 0.3, () => {
+      for (let k = 0; k < 9; k++)
+        this.after(k * 0.28, () => {
+          this.fx.burst(x + (Math.random() - 0.5) * r, 0.1, z + (Math.random() - 0.5) * r, THORN, 9, 4, 0.16);
+          this.fx.wave(x, z, r, 0x8fe06a, 0.28);
+          audio.play('hit');
+          for (const f of this.foes)
+            if (Math.hypot(f.x - x, f.z - z) < r + f.r) {
+              f.slow = Math.max(f.slow, 0.7);
+              this.hurtFoe(f, power * 0.62, { skill: true, quiet: true, stun: roots && k === 0 ? 1.1 : 0 });
+              if (this.has('barbs') && !f.dead) this.ignite(f, this.stats.damage * 0.45, THORN);
+            }
+          this.breakCrates(x, z, r);
+        });
+    });
+  }
+
+  private syncCandles() {
+    const want = this.has('twinwick') ? 2 : this.has('wick') ? 1 : 0;
+    while (this.candles.length > want) this.candles.pop()!.mesh.removeFromParent();
+    while (this.candles.length < want) {
+      const mesh = new THREE.Mesh(candleGeo(), this.propMat);
+      mesh.castShadow = true;
+      mesh.position.set(this.hero.x, 1.2, this.hero.z);
+      this.extras.add(mesh);
+      this.candles.push({ mesh, cd: 0.4 * this.candles.length });
+    }
+  }
+  private updateCandles(dt: number) {
+    const h = this.hero;
+    this.candles.forEach((c, i) => {
+      const p = c.mesh.position;
+      const a = h.face + (i ? -2.2 : 2.2);
+      p.lerp(tmp.set(h.x + Math.sin(a) * 1.05, 1.15 + Math.sin(h.t * 3 + i * 2) * 0.12, h.z + Math.cos(a) * 1.05), 1 - Math.exp(-dt * 7));
+      if (Math.random() < dt * 12) this.fx.bit({ x: p.x, y: p.y + 0.55, z: p.z, vx: 0, vy: 0.8, vz: 0, size: 0.08, life: 0.4, max: 0.4, gravity: 0 }, 0xffc05a, 2);
+      c.cd -= dt;
+      if (c.cd > 0) return;
+      let best: Foe | null = null;
+      let bd = 8.5;
+      for (const f of this.foes) {
+        const d = Math.hypot(f.x - p.x, f.z - p.z);
+        if (d < bd && !f.invulnerable && this.dungeon.sees(p.x, p.z, f.x, f.z)) {
+          bd = d;
+          best = f;
+        }
+      }
+      c.cd = best ? (this.has('vigil') ? 0.45 : 0.9) : 0.15;
+      if (!best) return;
+      c.mesh.rotation.y = Math.atan2(best.x - p.x, best.z - p.z);
+      this.shots.push({
+        x: p.x, y: 0.9, z: p.z, vx: ((best.x - p.x) / bd) * 13, vz: ((best.z - p.z) / bd) * 13,
+        size: 0.16, color: 0xffd98a, bolt: false, dmg: this.stats.damage * 0.55, life: 0.9, foe: false,
+        pierce: 0, hit: new Set(), blast: 0, homing: 0, skill: false, slow: this.has('melt'),
+      });
+      audio.play('shot', 0.12);
+    });
+  }
+
+  /** Ground that hurts: thorn traps and fire trails. */
+  private updatePatches(dt: number) {
+    for (const p of this.patches) {
+      p.t -= dt;
+      p.tick -= dt;
+      if (Math.random() < dt * 22) {
+        const a = Math.random() * 6.283;
+        const d = Math.sqrt(Math.random()) * p.r;
+        this.fx.bit({ x: p.x + Math.sin(a) * d, y: 0.1, z: p.z + Math.cos(a) * d, vx: 0, vy: 1.1, vz: 0, size: 0.17, life: 0.5, max: 0.5, gravity: 0 }, p.color, 1.6);
+      }
+      if (p.tick > 0) continue;
+      p.tick = 0.4;
+      this.fx.wave(p.x, p.z, p.r, p.color, 0.4);
+      for (const f of this.foes) {
+        if (f.dead || Math.hypot(f.x - p.x, f.z - p.z) > p.r + f.r) continue;
+        if (p.slow) f.slow = Math.max(f.slow, p.slow);
+        this.hurtFoe(f, p.dps * 0.4, { quiet: true, plain: true });
+        if (!f.dead) this.ignite(f, this.stats.damage * 0.3, p.color);
+      }
+    }
+    this.patches = this.patches.filter((p) => p.t > 0);
   }
 
   drink() {
@@ -704,17 +879,20 @@ export class World {
     this.ev.damage(h.x, 1.8, h.z, `+${got}`, 'heal');
   }
 
-  private melee(reach: number, arc: number, dmg: number, knock: number, skill: boolean) {
+  private melee(reach: number, arc: number, dmg: number, knock: number, skill: boolean): number {
     const h = this.hero;
+    let hits = 0;
     for (const f of this.foes) {
       const dx = f.x - h.x;
       const dz = f.z - h.z;
       const d = Math.hypot(dx, dz);
       if (d - f.r > reach) continue;
       if (arc < 6 && d > 0.7 && Math.abs(angleDiff(Math.atan2(dx, dz), h.face)) > arc / 2 + f.r / d) continue;
+      hits++;
       this.hurtFoe(f, dmg, { knock, fx: h.x, fz: h.z, skill });
     }
     this.breakCrates(h.x + (arc < 6 ? h.aimX : 0), h.z + (arc < 6 ? h.aimZ : 0), reach * (arc < 6 ? 0.75 : 1));
+    return hits;
   }
 
   private clearShots(x: number, z: number, r: number, face: number, arc: number) {
@@ -723,11 +901,29 @@ export class World {
       const dx = s.x - x;
       const dz = s.z - z;
       if (Math.hypot(dx, dz) > r || (arc < 6 && Math.abs(angleDiff(Math.atan2(dx, dz), face)) > arc / 2)) continue;
-      s.life = 0;
+      if (this.has('grudge')) {
+        this.hero.grudge = Math.min(10, this.hero.grudge + 1);
+        this.hero.grudgeT = 4;
+      }
+      if (this.has('return')) this.sendBack(s);
+      else s.life = 0;
       this.fx.burst(s.x, s.y, s.z, s.color, 4, 3, 0.1, 3, 1.5);
       audio.play('parry', 0.06);
       this.grazed();
     }
+  }
+  /** The shot changes sides and heads for the closest enemy, or back where it came from. */
+  private sendBack(s: Shot) {
+    let a = Math.atan2(-s.vx, -s.vz);
+    let bd = 9;
+    for (const f of this.foes) {
+      const d = Math.hypot(f.x - s.x, f.z - s.z);
+      if (d < bd) {
+        bd = d;
+        a = Math.atan2(f.x - s.x, f.z - s.z);
+      }
+    }
+    Object.assign(s, { foe: false, vx: Math.sin(a) * 13, vz: Math.cos(a) * 13, homing: 0, dmg: this.stats.damage * 0.9, life: 1, color: 0x8ff0e6, skill: false, hit: new Set() });
   }
   private grazed() {
     if (this.stats.uniques.has('rebound')) this.hero.mp = Math.min(this.stats.maxMp, this.hero.mp + 2);
@@ -745,8 +941,29 @@ export class World {
       audio.play('parry');
       return;
     }
-    const n = damageTaken(raw * (h.spin > 0 ? 0.6 : 1), this.stats.armor);
+    let n = damageTaken(raw * (h.spin > 0 ? 0.6 : 1), this.stats.armor);
+    if (h.shield > 0) {
+      const held = Math.min(h.shield, n);
+      h.shield -= held;
+      n = Math.round(n - held);
+      if (n <= 0) {
+        h.inv = 0.4;
+        this.ev.damage(h.x, 1.9, h.z, 'Shield', 'info');
+        this.fx.wave(h.x, h.z, 1.4, 0xffd98a);
+        audio.play('parry');
+        return;
+      }
+    }
     h.hp -= n;
+    if (h.hp <= 0 && h.vigil && this.has('vigil')) {
+      h.vigil = false;
+      h.hp = this.stats.maxHp * 0.35;
+      this.ev.toast('Last Vigil', '#ffd98a');
+      this.shots = this.shots.filter((s) => !s.foe);
+      this.blast(h.x, h.z, 4, this.stats.damage * 3, FIRE, true);
+      h.inv = 1.6;
+      return;
+    }
     h.inv = 0.55;
     h.hurt = 0.16;
     this.ev.damage(h.x, 1.8, h.z, `-${n}`, 'hurt');
@@ -808,7 +1025,7 @@ export class World {
       hp: max, max,
       dmg: def.dmg * foeDmgScale(this.depth) * (elite ? 1.25 : 1),
       elite, face: 0.8, t: Math.random() * 9, cd: 0.5 + Math.random() * def.rate,
-      wind: 0, windMax: 1, act: 0, ax: 0, az: 1, stun: 0, slow: 0, burn: 0, burnDps: 0, burnTick: 0,
+      wind: 0, windMax: 1, act: 0, ax: 0, az: 1, stun: 0, slow: 0, burn: 0, burnDps: 0, burnTick: 0, burnColor: FIRE, mark: 0,
       flash: 0, run: 0, dead: false, orbitHit: 0, wait: boss ? 1.6 : 0, mode: 'hold', invulnerable: false,
     };
     if (boss) f.script = bossScript(this, f);
@@ -899,7 +1116,7 @@ export class World {
     if (f.burn > 0) {
       f.burn -= dt;
       f.burnTick -= dt;
-      if (Math.random() < dt * 14) this.fx.bit({ x: f.x + (Math.random() - 0.5) * f.r, y: 0.6 + Math.random(), z: f.z + (Math.random() - 0.5) * f.r, vx: 0, vy: 1.2, vz: 0, size: 0.13, life: 0.4, max: 0.4, gravity: 0 }, 0xff8a2a, 2);
+      if (Math.random() < dt * 14) this.fx.bit({ x: f.x + (Math.random() - 0.5) * f.r, y: 0.6 + Math.random(), z: f.z + (Math.random() - 0.5) * f.r, vx: 0, vy: 1.2, vz: 0, size: 0.13, life: 0.4, max: 0.4, gravity: 0 }, f.burnColor, 2);
       if (f.burnTick <= 0) {
         f.burnTick = 0.5;
         this.hurtFoe(f, f.burnDps * 0.5, { quiet: true, plain: true });
@@ -907,6 +1124,8 @@ export class World {
       }
     }
     f.slow -= dt;
+    f.mark -= dt;
+    if (f.mark > 0 && Math.random() < dt * 12) this.fx.bit({ x: f.x, y: 1.9 * f.rig.root.scale.y, z: f.z, vx: 0, vy: 0.2, vz: 0, size: 0.18, life: 0.2, max: 0.2, gravity: 0 }, 0xff5a5a, 1.8);
     const slow = f.slow > 0 ? (f.script ? 0.8 : 0.5) : 1;
     f.t += dt * slow;
     const dx = h.x - f.x;
@@ -1091,13 +1310,20 @@ export class World {
   hurtFoe(
     f: Foe,
     raw: number,
-    o: { knock?: number; fx?: number; fz?: number; stun?: number; skill?: boolean; quiet?: boolean; plain?: boolean } = {},
+    o: { knock?: number; fx?: number; fz?: number; stun?: number; skill?: boolean; quiet?: boolean; plain?: boolean; crit?: boolean } = {},
   ) {
     if (f.dead || f.invulnerable) return;
     const s = this.stats;
     const t = this.save.talents;
-    const crit = !o.plain && Math.random() < s.crit;
-    const n = Math.max(1, Math.round(raw * (crit ? s.critMult : 1) * (0.92 + Math.random() * 0.16)));
+    const crit = !!o.crit || (!o.plain && Math.random() < s.crit);
+    let boost = 1 + this.hero.grudge * 0.05;
+    if (f.mark > 0) boost *= 1.25;
+    if (this.has('shatter') && (f.stun > 0 || f.slow > 0)) boost *= 1.35;
+    if (crit && this.has('mark')) {
+      if (f.mark <= 0) this.fx.wave(f.x, f.z, 1.3, 0xff5a5a);
+      f.mark = 4;
+    }
+    const n = Math.max(1, Math.round(raw * boost * (crit ? s.critMult : 1) * (0.92 + Math.random() * 0.16)));
     f.hp -= n;
     f.flash = 0.08;
     this.ev.damage(f.x + (Math.random() - 0.5) * 0.5, 1.5 * f.rig.root.scale.x, f.z, String(n), crit ? 'crit' : 'hit');
@@ -1138,9 +1364,11 @@ export class World {
     if (f.hp <= 0 && !f.dead) this.killFoe(f);
   }
 
-  private ignite(f: Foe, dps: number) {
+  private ignite(f: Foe, dps: number, color = FIRE) {
+    const hot = color === FIRE && this.has('hotwax') ? 1.7 : 1;
+    f.burnDps = f.burn > 0 ? Math.max(dps * hot, f.burnDps) : dps * hot;
     f.burn = 3;
-    f.burnDps = Math.max(dps, f.burnDps);
+    f.burnColor = color;
   }
 
   private killFoe(f: Foe) {
@@ -1152,6 +1380,25 @@ export class World {
     this.fx.burst(f.x, 0.7, f.z, f.def.shot?.color ?? biome.torch, f.script ? 80 : 16, f.script ? 9 : 5, 0.17, 8, 1.4);
     audio.play('boom');
     this.gainXp(Math.round(f.def.xp * (f.elite ? 3 : 1) * (1 + 0.24 * (this.depth - 1))));
+    if (f.burn > 0) {
+      const { x, z, burnColor: color } = f;
+      if (this.has('flashover') && color === FIRE) this.after(0.08, () => this.blast(x, z, 2.1, this.stats.damage * 1.2, FIRE, true));
+      if (this.has('harvest') && color === THORN)
+        this.after(0.08, () => {
+          this.fx.wave(x, z, 2.6, THORN);
+          this.fx.burst(x, 0.5, z, THORN, 18, 5, 0.17);
+          for (const o of this.foes)
+            if (!o.dead && Math.hypot(o.x - x, o.z - z) < 2.6 + o.r) {
+              this.hurtFoe(o, this.stats.damage * 0.8, { plain: true, quiet: true });
+              if (!o.dead) this.ignite(o, this.stats.damage * 0.45, THORN);
+            }
+        });
+    }
+    if (this.has('glow')) {
+      const h = this.hero;
+      h.mp = Math.min(this.stats.maxMp, h.mp + 4);
+      h.hp = Math.min(this.stats.maxHp, h.hp + 2);
+    }
     if (this.save.talents.leech) this.heal(this.save.talents.leech * 2);
     const luck = this.save.talents.fortune ?? 0;
     const coins = f.script ? 18 : f.elite ? 6 : Math.random() < 0.6 ? this.rng.int(1, 2) : 0;
@@ -1182,7 +1429,7 @@ export class World {
       const h = this.hero;
       this.fx.wave(h.x, h.z, 3, 0xffe06a, 0.6);
       this.fx.burst(h.x, 0.5, h.z, 0xffe06a, 30, 4, 0.13, -3, 1.8);
-      this.ev.toast(`Level ${s.level}`, '#ffe06a');
+      this.ev.toast(`Level ${s.level}${s.level % 2 ? '' : ' · path point'}`, '#ffe06a');
       audio.play('level');
     }
   }
@@ -1251,7 +1498,12 @@ export class World {
           for (const f of this.foes) {
             if (f.dead || s.hit.has(f) || Math.hypot(f.x - s.x, f.z - s.z) > f.r + s.size + 0.12) continue;
             s.hit.add(f);
-            if (!s.blast) this.hurtFoe(f, s.dmg, { knock: 2.4, fx: s.x - s.vx, fz: s.z - s.vz, skill: s.skill });
+            if (!s.blast) {
+              const far = s.bolt && s.from && this.has('longdraw') && Math.hypot(s.x - s.from.x, s.z - s.from.z) > 4.5;
+              if (s.slow) f.slow = Math.max(f.slow, 1.5);
+              this.hurtFoe(f, s.dmg * (far ? 1.3 : 1), { knock: 2.4, fx: s.x - s.vx, fz: s.z - s.vz, skill: s.skill, crit: s.crit });
+              if (s.bolt && this.has('barbs') && !f.dead) this.ignite(f, this.stats.damage * 0.45, THORN);
+            }
             if (s.pierce-- <= 0) {
               this.endShot(s);
               break;
@@ -1480,6 +1732,7 @@ export class World {
     r.state = 'active';
     this.active = r;
     this.flow.t = 0;
+    this.updateFlow(0);
     for (const g of r.gates) {
       this.dungeon.setGate(g, true);
       this.level.gates.get(g)!.target = 0;
@@ -1528,7 +1781,9 @@ export class World {
     for (let i = 0; i < 60; i++) {
       const x = this.rng.int(r.x - r.hw + 1, r.x + r.hw - 1);
       const z = this.rng.int(r.z - r.hh + 1, r.z + r.hh - 1);
-      if (this.dungeon.at(x, z) === T_FLOOR && Math.hypot(x - this.hero.x, z - this.hero.z) > away) return { x, z };
+      if (this.dungeon.at(x, z) !== T_FLOOR || Math.hypot(x - this.hero.x, z - this.hero.z) <= away) continue;
+      // Never inside a pocket closed off by crates and pillars.
+      if (this.flow.d[x - this.flow.x0 + (z - this.flow.z0) * this.flow.w] < 999) return { x, z };
     }
     return { x: r.x, z: r.z };
   }
@@ -1600,6 +1855,17 @@ const dropGeo = (k: DropKind) =>
     k === 'coin'
       ? new Vox(4, 4, 1).box(0, 0, 0, 3, 3, 0, 0xffc53a).box(1, 1, 0, 2, 2, 0, 0xfff0a0).build(VOXEL, [2, 0, 0.5])
       : new Vox(4, 4, 4).box(0, 0, 0, 3, 3, 3, (k === 'hp' ? 0xff4a5a : 0x4a9cff) + GLOW).round().build(VOXEL, [2, 0, 2]),
+  );
+const candleGeo = () =>
+  geo('candle', () =>
+    new Vox(5, 11, 5)
+      .box(1, 0, 1, 3, 5, 3, 0xf5ead0)
+      .box(0, 0, 0, 4, 0, 4, 0xe0a53c)
+      .set(1, 3, 3, 0x2a1a30)
+      .set(3, 3, 3, 0x2a1a30)
+      .box(2, 6, 2, 2, 9, 2, 0xffc05a + GLOW)
+      .box(1, 7, 2, 3, 7, 2, 0xff8a2a + GLOW)
+      .build(VOXEL, [2.5, 3, 2.5]),
   );
 const potionGeo = () =>
   geo('potion', () => new Vox(6, 9, 6).ball(2.5, 2.5, 2.5, 3, 2.9, 3, 0xff4a5a).box(2, 5, 2, 3, 6, 3, 0xd8e6ee).box(2, 7, 2, 3, 8, 3, 0x8a5c38).build(VOXEL, [3, 0, 3]));

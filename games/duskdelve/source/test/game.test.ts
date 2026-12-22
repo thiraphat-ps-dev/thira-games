@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/engine/rng';
 import { Dungeon, SIZE, T_FLOOR } from '../src/game/dungeon';
 import { RARITIES, rollItem, SLOTS } from '../src/game/items';
+import { canLearn, cleanPath, pathPoints, PATHS } from '../src/game/paths';
 import { freshSave, respec, startFloors } from '../src/game/save';
 import { damageTaken, deriveStats } from '../src/game/stats';
 
@@ -74,5 +75,30 @@ describe('items and stats', () => {
     expect(damageTaken(10, 0)).toBe(10);
     expect(damageTaken(10, 80)).toBe(5);
     expect(damageTaken(1, 9999)).toBe(1);
+  });
+});
+
+describe('paths', () => {
+  it('opens skills in order and only for the right hero', () => {
+    expect(canLearn('warden', [], 'plate')).toBe(true);
+    expect(canLearn('warden', [], 'return')).toBe(false);
+    expect(canLearn('warden', ['plate'], 'return')).toBe(true);
+    expect(canLearn('thornshot', [], 'plate')).toBe(false);
+  });
+  it('gives a point every second level, enough for everything at level 20', () => {
+    expect([1, 2, 3, 4].map((l) => pathPoints(l, []))).toEqual([0, 1, 1, 2]);
+    for (const paths of Object.values(PATHS)) expect(pathPoints(20, paths.flatMap((p) => p.nodes.map((n) => n.id)))).toBe(0);
+  });
+  it('repairs saves without a path or with impossible ones', () => {
+    expect(cleanPath('warden', 9, undefined)).toEqual([]);
+    expect(cleanPath('warden', 20, ['return', 'plate', 'nope', 'drill'])).toEqual(['plate']);
+    expect(cleanPath('warden', 2, ['plate', 'return'])).toEqual(['plate']);
+  });
+  it('refunds path skills on reset', () => {
+    const h = freshSave().heroes.warden;
+    h.level = 4;
+    h.path = ['plate', 'return'];
+    respec(h);
+    expect(pathPoints(h.level, h.path)).toBe(2);
   });
 });
