@@ -1,11 +1,12 @@
 import { weaponPart } from './armoury';
 import { assemble, type Part, type Rig } from './models';
+import { cogwright } from './heroes/cogwright';
 import { emberwright } from './heroes/emberwright';
 import { thornshot } from './heroes/thornshot';
 import { warden } from './heroes/warden';
 import { kindsOf, type WeaponKind } from './weapons';
 
-export type HeroId = 'warden' | 'thornshot' | 'emberwright';
+export type HeroId = 'warden' | 'thornshot' | 'emberwright' | 'cogwright';
 
 /** What a piece of gear looks like: its cut comes from the name, its colours from the rarity. */
 export interface Worn {
@@ -37,7 +38,7 @@ export function lookOf(id: HeroId, e: Wearing): Look {
 
 export function heroRig(id: HeroId, look: Look = lookOf(id, {})): Rig {
   const weapon = weaponPart(look.kind, look.gem);
-  const model = { warden, thornshot, emberwright }[id](look);
+  const model = { warden, thornshot, emberwright, cogwright }[id](look);
   // The same look is only ever sculpted once.
   const tag = [look.helm, look.armor, look.charm].map((w) => (w ? w.cut + w.tier : '-')).join();
   const name = <T extends Part>(p: T): T => ({ ...p, key: `${p.key}|${tag}` });

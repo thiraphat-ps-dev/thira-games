@@ -4,10 +4,10 @@ A 3D pixel dungeon crawler that runs in the browser. Pick a hero, take the lante
 
 Part of [Thira Games](https://thiraphat-ps-dev.github.io/thira-games/). In that repository this folder is the source, and `../index.html` is the build: after a change, run `npm run build` and copy `dist/index.html` over it.
 
-- **Three heroes**: Bram the Warden (hammer), Wren the Thornshot (bow), Tallow the Emberwright (staff). Each has a basic attack, two skills and a dodge roll.
-- **Three biomes, nine floors**, then endless deeper ones. Every floor is generated: fights, an elite room, a treasure room, a shop, and a boss on every third floor. Bosses change at half health and bring new moves.
+- **Four heroes**: Bram the Warden (hammer), Wren the Thornshot (bow), Tallow the Emberwright (staff) and Pim the Cogwright (tin soldiers). Each has a basic attack, two skills and a dodge roll.
+- **Three biomes, nine floors**, then endless deeper ones. Every floor is generated: fights, an elite room, a treasure room, a shop, a trial against the clock or a shrine with a blessing, and a boss on every third floor. Bosses change at half health and bring new moves.
 - **Readable enemies**: each one winds up, strikes and dies in its own way.
-- **Nine weapon types**, three per hero, each with its own attack: maul, paired hatchets or pike; bow, crossbow or returning ringblade; staff, seeking wand or fire-breathing censer. Chests offer the types you have not found yet first.
+- **Twelve weapon types**, three per hero, each with its own attack: maul, paired hatchets or pike; bow, crossbow or returning ringblade; staff, seeking wand or fire-breathing censer; wrench, lightning coil or a gun that fires clockwork mice. Chests offer the types you have not found yet first.
 - **Skill paths**: two paths of five skills for each hero, with one point every two levels and free resets at camp.
 - **Loot and builds**: five rarities, four gear slots, relic effects, and 18 talents with three ranks.
 - **Keeps progress**: level, gear, gold and talents stay after a defeat (stored in the browser).
@@ -40,7 +40,7 @@ npm run build    # dist/index.html, one self-contained file
 | `src/game/content.ts` | Heroes, enemies, biomes, talents: most balance changes go here |
 | `src/game/paths.ts` | The two skill paths of each hero and the rules for learning them |
 | `src/game/weapons.ts` | Weapon types: speed, range and descriptions (the attacks are in `world.ts`) |
-| `src/game/heroes.ts`, `src/game/heroes/` | The three heroes, drawn in fine voxels (`src/engine/carve.ts`) |
+| `src/game/heroes.ts`, `src/game/heroes/` | The four heroes, drawn in fine voxels (`src/engine/carve.ts`) |
 | `src/game/armoury.ts` | Weapon models |
 | `src/game/foes/` | Enemy and boss models, one file per zone |
 | `src/game/foe-motion.ts` | Each enemy's wind-up, strike and death |

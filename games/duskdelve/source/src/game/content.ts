@@ -62,10 +62,24 @@ export const HEROES: Record<HeroId, HeroDef> = {
       { name: 'Falling Star', text: 'Call down a star on the target. Huge burst and burn.', cost: 38, cooldown: 10 },
     ],
   },
+  cogwright: {
+    id: 'cogwright',
+    name: 'Pim',
+    title: 'Cogwright',
+    blurb: 'Toymaker with a tin soldier always at heel. Wind up more of them.',
+    hp: 105,
+    mp: 100,
+    speed: 5.4,
+    color: '#f2c23a',
+    skills: [
+      { name: 'Muster', text: 'Wind up another tin soldier for 14 s. Three extra at most.', cost: 22, cooldown: 4.5 },
+      { name: 'Jack-in-the-box', text: 'A box that draws enemies in, then springs: big damage and a stun.', cost: 36, cooldown: 10 },
+    ],
+  },
 };
 export const HERO_IDS = Object.keys(HEROES) as HeroId[];
 
-export type FoeAi = 'chase' | 'shoot' | 'charge' | 'swoop' | 'burst' | 'boss';
+export type FoeAi = 'chase' | 'shoot' | 'charge' | 'swoop' | 'burst' | 'roll' | 'lob' | 'call' | 'boss';
 export interface FoeDef {
   name: string;
   ai: FoeAi;
@@ -90,14 +104,17 @@ export const FOES: Record<FoeId, FoeDef> = {
   sproutling: { name: 'Sproutling', ai: 'chase', hp: 30, dmg: 10, speed: 3.2, r: 0.42, rate: 1.1, xp: 5, cost: 1 },
   spitcap: { name: 'Spitcap', ai: 'shoot', hp: 24, dmg: 10, speed: 1.9, r: 0.45, rate: 2.1, xp: 7, cost: 1.6, shot: { count: 3, spread: 0.24, speed: 5.4, color: violet } },
   burrower: { name: 'Burrower', ai: 'charge', hp: 58, dmg: 17, speed: 2.2, r: 0.6, rate: 2.7, xp: 11, cost: 2.6 },
+  dewshell: { name: 'Dewshell', ai: 'roll', hp: 52, dmg: 14, speed: 1.5, r: 0.55, rate: 2.6, xp: 10, cost: 2.2 },
   rootjaw: { name: 'Old Rootjaw', ai: 'boss', hp: 820, dmg: 13, speed: 2.1, r: 1.2, rate: 1, xp: 130, cost: 0 },
   cinderling: { name: 'Cinderling', ai: 'shoot', hp: 28, dmg: 11, speed: 2.7, r: 0.4, rate: 1.6, xp: 7, cost: 1.4, shot: { count: 1, spread: 0, speed: 8, color: orange } },
   coalwing: { name: 'Coalwing', ai: 'swoop', hp: 22, dmg: 12, speed: 4.1, r: 0.4, rate: 1.8, xp: 6, cost: 1.2, fly: true },
   magmaback: { name: 'Magmaback', ai: 'burst', hp: 80, dmg: 12, speed: 1.1, r: 0.72, rate: 2.9, xp: 13, cost: 2.8, shot: { count: 12, spread: 0, speed: 4.4, color: orange } },
+  kilnkin: { name: 'Kilnkin', ai: 'lob', hp: 46, dmg: 14, speed: 1.8, r: 0.52, rate: 2.7, xp: 12, cost: 2.2 },
   forgemaw: { name: 'Forgemaw', ai: 'boss', hp: 1050, dmg: 17, speed: 1.9, r: 1.25, rate: 1, xp: 170, cost: 0 },
   rattler: { name: 'Rattler', ai: 'chase', hp: 36, dmg: 14, speed: 3.7, r: 0.4, rate: 1, xp: 8, cost: 1.2 },
   rimewisp: { name: 'Rimewisp', ai: 'shoot', hp: 28, dmg: 11, speed: 2.4, r: 0.42, rate: 2.4, xp: 9, cost: 1.7, fly: true, shot: { count: 2, spread: 0.7, speed: 4.8, color: ice, homing: 1.5 } },
   tombguard: { name: 'Tombguard', ai: 'charge', hp: 92, dmg: 20, speed: 2.3, r: 0.62, rate: 2.5, xp: 15, cost: 3 },
+  gravebell: { name: 'Gravebell', ai: 'call', hp: 62, dmg: 15, speed: 2, r: 0.5, rate: 3.2, xp: 17, cost: 3 },
   palelight: { name: 'The Pale Light', ai: 'boss', hp: 1200, dmg: 18, speed: 2.5, r: 1.15, rate: 1, xp: 220, cost: 0, fly: true },
 };
 
@@ -122,7 +139,7 @@ export interface Biome {
 export const BIOMES: Biome[] = [
   {
     name: 'Mosswell Ruins',
-    foes: ['sproutling', 'spitcap', 'burrower'],
+    foes: ['sproutling', 'spitcap', 'burrower', 'dewshell'],
     boss: 'rootjaw',
     bg: 0x0b1416,
     sky: 0x9fc8c0,
@@ -139,7 +156,7 @@ export const BIOMES: Biome[] = [
   },
   {
     name: 'Ember Hollows',
-    foes: ['cinderling', 'coalwing', 'magmaback'],
+    foes: ['cinderling', 'coalwing', 'magmaback', 'kilnkin'],
     boss: 'forgemaw',
     bg: 0x150a0c,
     sky: 0xd79a86,
@@ -156,7 +173,7 @@ export const BIOMES: Biome[] = [
   },
   {
     name: 'Rimebound Crypt',
-    foes: ['rattler', 'rimewisp', 'tombguard'],
+    foes: ['rattler', 'rimewisp', 'tombguard', 'gravebell'],
     boss: 'palelight',
     bg: 0x080d1c,
     sky: 0xb4c6e6,

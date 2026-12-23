@@ -99,6 +99,37 @@ const MOVES: Record<FoeId, (r: Rig, b: Beat) => void> = {
     r.body.rotation.set(-w * 0.18 + a * 0.32, 0, shiver);
     if (w && r.legs[0]) r.legs[0].rotation.x = -max(0, sin(t * 16)) * 0.9;
   },
+  // Pulls its head in, rocks back on its foot, and is a wheel.
+  dewshell: (r, { w, a, shiver, t }) => {
+    r.head?.scale.setScalar(1 - 0.9 * max(w, a));
+    r.body.rotation.x = -w * 0.35;
+    r.body.position.y = w * 0.12;
+    r.body.rotation.z = shiver * 4;
+    if (a > 0.99) {
+      // Turns about the middle of the shell, not about its foot.
+      const c = 0.6;
+      const spin = t * 15;
+      r.body.rotation.x = spin;
+      r.body.position.y = c - c * Math.cos(spin) + Math.abs(sin(t * 11)) * 0.12;
+      r.body.position.z = -c * sin(spin);
+    }
+  },
+  // Lid up, arm back, and out comes a coal.
+  kilnkin: (r, { w, a, shiver }) => {
+    arms(r, -w * 3 - a * 0.5, -w * 0.6 + a * 0.6, 0.2);
+    r.weapon?.scale.setScalar(a > 0.1 ? 0.01 : 1 + w * 0.5);
+    r.body.rotation.x = -w * 0.3 + a * 0.45;
+    squash(r, 1 - w * 0.08 + a * 0.06 + shiver);
+    if (r.head) r.head.rotation.x = -w * 0.6;
+  },
+  // Lifts the staff high, then swings the bell down hard.
+  gravebell: (r, { w, a, shiver }) => {
+    r.armR?.rotation.set(-w * 2.3 - a * 1.1, 0, w * 0.15);
+    r.armL?.rotation.set(-w * 1.6, 0, 0.6 * w + 0.2);
+    r.weapon?.rotation.set(0.95 + w * 1.1 + a * 0.2 + shiver * 6, 0, 0.1);
+    r.body.position.y = w * 0.12 - a * 0.05;
+    r.body.rotation.x = -w * 0.15 + a * 0.35;
+  },
   rootjaw: (r, { w, a, shiver, move, t }) => {
     if (move === 'spit') {
       squash(r, 1 + w * 0.14 - a * 0.14);
@@ -153,6 +184,8 @@ const MOVES: Record<FoeId, (r: Rig, b: Beat) => void> = {
 /** Lays an enemy's own attack over the walk that `animate` just posed. */
 export function foeMove(id: FoeId, r: Rig, wind: number, act: number, t: number, move: Move) {
   if (r.kind !== 'biped') r.head?.rotation.set(0, 0, 0);
+  r.head?.scale.setScalar(1);
+  r.weapon?.scale.setScalar(1);
   if (wind < 0 && act <= 0) return;
   const k = max(0, wind);
   MOVES[id](r, { w: wind < 0 ? 0 : 1 - (1 - min(1, k * 1.7)) ** 3, a: act > 0 ? act * act * (3 - 2 * act) : 0, shiver: k > 0.55 ? sin(t * 70) * 0.03 * k : 0, t, move });
@@ -160,7 +193,7 @@ export function foeMove(id: FoeId, r: Rig, wind: number, act: number, t: number,
 
 // ------------------------------------------------------------------ dying
 
-export const DEATH_TIME: Partial<Record<FoeId, number>> = { magmaback: 0.6, tombguard: 0.85, rattler: 0.75, rootjaw: 2, forgemaw: 2.1, palelight: 2.2 };
+export const DEATH_TIME: Partial<Record<FoeId, number>> = { magmaback: 0.6, dewshell: 0.7, kilnkin: 0.8, gravebell: 0.9, tombguard: 0.85, rattler: 0.75, rootjaw: 2, forgemaw: 2.1, palelight: 2.2 };
 
 type Home = (o: THREE.Object3D) => THREE.Vector3;
 /** A piece comes off: up and out along (x, z), then lies where it lands. */
@@ -238,6 +271,26 @@ const DEATHS: Record<FoeId, (r: Rig, k: number, s: number, home: Home, t: number
     r.legs.forEach((l) => (l.rotation.x = 1.3 * kneel));
     r.armR?.rotation.set(-0.3 - 0.6 * kneel, 0, -0.3);
     fly(r.head, home, max(0, s - 0.28), 0.4, 1.9, 1.6, -0.1, 1.5);
+  },
+  // The shell tips over and rocks; nobody comes out.
+  dewshell: (r, k, s) => {
+    r.head?.scale.setScalar(max(0.05, 1 - k * 5));
+    const over = min(1, s * 4);
+    r.body.rotation.z = over * 2.6 + sin(s * 16) * 0.35 * (1 - k);
+    r.body.position.y = over * 0.95;
+  },
+  // Cracks, and the fire falls out of it.
+  kilnkin: (r, k, s, home, t) => {
+    toss(r, home, max(0, s - 0.15));
+    r.body.children[0].scale.set(1 + k * 0.3, max(0.25, 1 - max(0, k - 0.2) * 1.4), 1 + k * 0.3);
+    r.mat.emissive.setRGB((1 - k) * 0.4 * (sin(t * 40) > 0 ? 1 : 0.5), 0.05, 0);
+  },
+  // The robe empties from the top down.
+  gravebell: (r, k, s, home) => {
+    const y = max(0.1, 1 - k * 1.15);
+    r.body.children[0].scale.set(1 + (1 - y) * 0.4, y, 1 + (1 - y) * 0.4);
+    toss(r, home, s);
+    for (const c of r.cloth) c.chain[0].visible = k < 0.25;
   },
   // Every root lets go at once and the ground takes it back.
   rootjaw: (r, k, _s, _h, t) => {

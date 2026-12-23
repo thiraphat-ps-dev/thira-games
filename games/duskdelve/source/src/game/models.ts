@@ -5,6 +5,7 @@ import { weaponPart } from './armoury';
 import { forgemaw, palelight, rootjaw } from './foes/bosses';
 import { cinderling, coalwing, magmaback } from './foes/ember';
 import { rattler, rimewisp, tombguard } from './foes/frost';
+import { dewshell, gravebell, kilnkin } from './foes/late';
 import { burrower, spitcap, sproutling } from './foes/hollow';
 import type { WeaponKind } from './weapons';
 
@@ -26,7 +27,7 @@ export interface Rig {
   mat: THREE.MeshLambertMaterial;
   scale: number;
   /** Capes, tails and hair: chains of parts that trail behind. */
-  cloth: { chain: THREE.Mesh[]; lift: number; rest: number; wag: number }[];
+  cloth: { chain: THREE.Mesh[]; lift: number; rest: number; wag: number; spin: number }[];
   lids?: THREE.Mesh;
   /** What a hero holds decides how the arms rest between attacks. */
   carry?: WeaponKind;
@@ -70,7 +71,7 @@ export interface Build {
   weapon?: Part;
   off?: Part;
   lids?: Part;
-  cloth?: { parts: Part[]; lift: number; rest?: number; wag?: number }[];
+  cloth?: { parts: Part[]; lift: number; rest?: number; wag?: number; /** Turns about its own axis instead of trailing. */ spin?: number }[];
   carry?: WeaponKind;
   /** Own light, so heroes stay readable in dark rooms. */
   fill?: number;
@@ -91,7 +92,7 @@ export function assemble(b: Build): Rig {
   for (const c of b.cloth ?? []) {
     const chain = c.parts.map((part) => mesh(part, mat));
     chain.forEach((m, i) => (i ? chain[i - 1] : body).add(m));
-    rig.cloth.push({ chain, lift: c.lift, rest: c.rest ?? 0.1, wag: c.wag ?? 0 });
+    rig.cloth.push({ chain, lift: c.lift, rest: c.rest ?? 0.1, wag: c.wag ?? 0, spin: c.spin ?? 0 });
   }
   if (b.arm) {
     for (const side of [1, -1]) {
@@ -125,22 +126,25 @@ export function weaponMesh(kind: WeaponKind, gem: number, mat: THREE.Material): 
 }
 
 export type FoeId =
-  | 'sproutling' | 'spitcap' | 'burrower' | 'rootjaw'
-  | 'cinderling' | 'coalwing' | 'magmaback' | 'forgemaw'
-  | 'rattler' | 'rimewisp' | 'tombguard' | 'palelight';
+  | 'sproutling' | 'spitcap' | 'burrower' | 'dewshell' | 'rootjaw'
+  | 'cinderling' | 'coalwing' | 'magmaback' | 'kilnkin' | 'forgemaw'
+  | 'rattler' | 'rimewisp' | 'tombguard' | 'gravebell' | 'palelight';
 
 const FOES: Record<FoeId, () => Rig> = {
   sproutling: () => assemble(sproutling()),
   spitcap: () => assemble(spitcap()),
   burrower: () => assemble(burrower()),
+  dewshell: () => assemble(dewshell()),
   rootjaw: () => assemble(rootjaw()),
   cinderling: () => assemble(cinderling()),
   coalwing: () => assemble(coalwing()),
   magmaback: () => assemble(magmaback()),
+  kilnkin: () => assemble(kilnkin()),
   forgemaw: () => assemble(forgemaw()),
   rattler: () => assemble(rattler()),
   rimewisp: () => assemble(rimewisp()),
   tombguard: () => assemble(tombguard()),
+  gravebell: () => assemble(gravebell()),
   palelight: () => assemble(palelight()),
 };
 
@@ -173,11 +177,14 @@ const CARRY: Record<WeaponKind, [number, number, number, number, number, number]
   staff: [-0.6, -0.42, 0.5, 0.36, -0.15, 0.2],
   wand: [-0.9, -0.15, 0.95, 0.1, -0.2, 0.2],
   censer: [-1.15, -0.2, 0.95, 0.1, -0.25, 0.2],
+  wrench: [-0.75, -0.2, 0.05, 0.3, -0.15, 0.2],
+  coil: [-0.9, -0.2, 0.9, 0.12, -0.2, 0.2],
+  popper: [-0.95, 0.05, 0.75, 0, -0.95, -0.1],
 };
 
 /** The attack a hero shows off by the campfire. */
 export const SHOWOFF: Record<WeaponKind, Pose['style']> = {
-  maul: 'swing', hatchets: 'chop', pike: 'thrust', bow: 'shoot', crossbow: 'shoot', ringblade: 'throw', staff: 'cast', wand: 'cast', censer: 'breathe',
+  maul: 'swing', hatchets: 'chop', pike: 'thrust', bow: 'shoot', crossbow: 'shoot', ringblade: 'throw', staff: 'cast', wand: 'cast', censer: 'breathe', wrench: 'swing', coil: 'cast', popper: 'shoot',
 };
 
 const EASE_OUT = 0.16;
@@ -342,6 +349,7 @@ function trail(r: Rig, p: Pose) {
   const push = Math.max(p.run, wild);
   for (const c of r.cloth)
     c.chain.forEach((m, i) => {
+      if (c.spin) return void m.rotation.set(0, 0, p.t * c.spin);
       const wave = Math.sin(p.t * (5 + 7 * push) - i * 1.3) * (0.05 + 0.13 * push);
       m.rotation.set((i ? 0.35 : 1) * (c.rest + c.lift * push) + wave, Math.sin(p.t * (3 + 5 * push) - i * 0.9) * c.wag - r.body.rotation.y * 0.35, Math.sin(p.t * 2.1 - i) * 0.04);
     });

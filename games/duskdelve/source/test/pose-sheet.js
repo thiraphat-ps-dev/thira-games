@@ -5,10 +5,11 @@ import { heroRig as build, lookOf } from '/src/game/heroes.ts';
 import * as props from '/src/game/props.ts';
 import { voxelMaterial } from '/src/engine/voxel.ts';
 import { DEATH_TIME, foeDeath, foeMove } from '/src/game/foe-motion.ts';
+import { soldierRig } from '/src/game/soldier.ts';
 import { animate, foeRig, SHOWOFF } from '/src/game/models.ts';
 
-const HEROES = ['warden', 'thornshot', 'emberwright'];
-const KINDS = { warden: ['maul', 'hatchets', 'pike'], thornshot: ['bow', 'crossbow', 'ringblade'], emberwright: ['staff', 'wand', 'censer'] };
+const HEROES = ['warden', 'thornshot', 'emberwright', 'cogwright'];
+const KINDS = { warden: ['maul', 'hatchets', 'pike'], thornshot: ['bow', 'crossbow', 'ringblade'], emberwright: ['staff', 'wand', 'censer'], cogwright: ['wrench', 'coil', 'popper'] };
 
 const heroRig = (id, gem = 0xd8dee6, kind = KINDS[id][0], worn = {}) => build(id, { ...lookOf(id, worn), kind, gem });
 const GEAR = [
@@ -46,7 +47,7 @@ export function sheet(mode = 'turn', time = 2, zoom = 1) {
     const mat = voxelMaterial();
     const zone = +mode.slice(6);
     const list = mode === 'props'
-      ? [props.campfireGeo(), props.peddlerGeo(), props.portalGeo(), props.crateGeo(), ...[0, 1, 2].map(props.chestGeo), props.rugGeo(), props.potionGeo(), props.candleGeo(), props.coinGeo(), props.heartGeo(), props.manaGeo(), ...['helm', 'armor', 'charm'].map((k, i) => props.lootGeo(k, i + 2, [0x4fa8ff, 0xb06aff, 0xffb02e][i]))]
+      ? [props.campfireGeo(), props.peddlerGeo(), props.portalGeo(), props.crateGeo(), ...[0, 1, 2].map(props.chestGeo), props.rugGeo(), props.potionGeo(), props.candleGeo(), props.coinGeo(), props.heartGeo(), props.manaGeo(), props.brazierGeo(false), props.brazierGeo(true), props.altarGeo(), ...['fury', 'stone', 'gale'].map(props.blessingGeo), ...['helm', 'armor', 'charm'].map((k, i) => props.lootGeo(k, i + 2, [0x4fa8ff, 0xb06aff, 0xffb02e][i]))]
       : [...props.SCENERY[zone].map((d, i) => props.propGeo(`${zone}-${i}`, d)), props.torchGeo(zone, [0xffa040, 0xff9450, 0x9adcff][zone])];
     if (!mode.includes('-')) [0, 1, 2].forEach((t) => {
       const lid = new THREE.Mesh(props.lidGeo(t), mat);
@@ -101,8 +102,19 @@ export function sheet(mode = 'turn', time = 2, zoom = 1) {
       at(heroRig(id, 0x4fa8ff, k), 0.95 + i * 1.05, 0.55, 0.785, {});
       at(heroRig(id, 0x4fa8ff, k), 0.95 + i * 1.05, 1.4, 1.5, { attack: 0.45, style: SHOWOFF[k] });
     });
+  } else if (mode === 'toys') {
+    [0.785, 2, 3.7].forEach((a, k) => at(soldierRig(), 0.9 + k, 0.6, a, { run: k === 1 ? 1 : 0 }));
+    const mat = voxelMaterial();
+    [props.boxGeo(), props.jackGeo(), props.mouseGeo()].forEach((g, i) => {
+      const m = new THREE.Mesh(g, mat);
+      m.position.set((i - 1) * 1.6, i === 1 ? 1 : 0, -(i - 1) * 1.6);
+      m.position.x += 2.4;
+      m.position.z += 2.4;
+      m.rotation.y = 0.785;
+      scene.add(m);
+    });
   } else if (mode === 'foes') {
-    const all = ['sproutling', 'spitcap', 'burrower', 'cinderling', 'coalwing', 'magmaback', 'rattler', 'rimewisp', 'tombguard', 'rootjaw', 'forgemaw', 'palelight'];
+    const all = ['sproutling', 'spitcap', 'burrower', 'dewshell', 'cinderling', 'coalwing', 'magmaback', 'kilnkin', 'rattler', 'rimewisp', 'tombguard', 'gravebell'];
     all.forEach((id, i) => at(foeRig(id), (i % 4) * 1.35, Math.floor(i / 4), 0.785, {}));
   } else if (mode in KINDS) {
     // One hero from eight sides.

@@ -4,7 +4,7 @@ import type { Input } from '../engine/input';
 import type { PixelRenderer } from '../engine/pixel-renderer';
 import { Rng } from '../engine/rng';
 import { voxelMaterial } from '../engine/voxel';
-import { campfireGeo, candleGeo, chestGeo, coinGeo, crateGeo, heartGeo, LID_AT, lidGeo, lootGeo, manaGeo, peddlerGeo, portalGeo, potionGeo, rugGeo } from './props';
+import { campfireGeo, candleGeo, altarGeo, blessingGeo, boxGeo, brazierGeo, jackGeo, mouseGeo, chestGeo, coinGeo, crateGeo, heartGeo, LID_AT, lidGeo, lootGeo, manaGeo, peddlerGeo, portalGeo, potionGeo, rugGeo } from './props';
 import { BIOMES, biomeAt, biomeIndex, foeDmgScale, foeHpScale, FOES, HEROES, isBossFloor, xpForLevel, type FoeDef } from './content';
 import { Dungeon, T_CRATE, T_FLOOR, T_PROP, T_WALL, type Room } from './dungeon';
 import { Fx, type ShotView } from './fx';
@@ -17,6 +17,7 @@ import type { NodeId } from './paths';
 import { kindsOf, procRate, WEAPONS, type WeaponKind } from './weapons';
 import { bossScript, RAGE_LINE, rageScript } from './bosses';
 import { BAG_SIZE, type HeroSave, type Settings } from './save';
+import { soldierRig } from './soldier';
 import { damageTaken, deriveStats, type Stats } from './stats';
 
 export interface Shot extends ShotView {
@@ -91,6 +92,10 @@ export interface Foe {
   phase: number;
   /** Seconds left of drawing the player in. */
   pull: number;
+  /** Called up by another enemy: worth nothing. */
+  raised?: boolean;
+  /** Rings of the bell so far. */
+  rings: number;
   leap?: { x0: number; z0: number; x1: number; z1: number; t: number; len: number };
 }
 const RECOVER = 0.35;
@@ -108,6 +113,19 @@ interface Corpse {
   color: number;
   boss: boolean;
   size: number;
+}
+/** A tin soldier. The first one stays for good. */
+interface Toy {
+  rig: Rig;
+  x: number;
+  z: number;
+  face: number;
+  life: number;
+  cd: number;
+  act: number;
+  run: number;
+  t: number;
+  shy: number;
 }
 interface Beam {
   from: Foe;
@@ -152,6 +170,20 @@ interface Chest {
   mesh: THREE.Group;
 }
 
+/** What a shrine gives until the end of the floor. */
+export type Blessing = 'fury' | 'stone' | 'gale';
+const BLESSINGS: Record<Blessing, { name: string; text: string; color: number }> = {
+  fury: { name: 'Blessing of Fury', text: '+25% damage on this floor', color: 0xff6a5a },
+  stone: { name: 'Blessing of Stone', text: '+35 armor on this floor', color: 0x6fd0c0 },
+  gale: { name: 'Blessing of the Gale', text: '+15% move and attack speed on this floor', color: 0x8fc8ff },
+};
+interface Altar {
+  x: number;
+  z: number;
+  kind: Blessing;
+  sign: THREE.Mesh;
+}
+
 export interface Prompt {
   text: string;
   item?: Item;
@@ -171,6 +203,7 @@ const HERO_R = 0.32;
 const DODGE = 0.34;
 const FIRE = 0xff8a2a;
 const THORN = 0x6fc04c;
+const VOLT = 0x8ff0ff;
 
 export class World {
   readonly scene = new THREE.Scene();
@@ -201,6 +234,16 @@ export class World {
   private chests: Chest[] = [];
   private crates = new Map<number, THREE.Mesh>();
   private extras = new THREE.Group();
+  private toys: Toy[] = [];
+  /** Seconds left of soldiers running at double speed, and what they were told to attack. */
+  private wound = 0;
+  private told: Foe | null = null;
+  private boxes: { group: THREE.Group; jack: THREE.Mesh; x: number; z: number; t: number; spring: number }[] = [];
+  private altars: Altar[] = [];
+  brazier: { x: number; z: number; room: Room; lit: boolean; mesh: THREE.Mesh } | null = null;
+  /** The clock of a running trial. */
+  trial: { t: number; len: number } | null = null;
+  blessing: Blessing | null = null;
   private portal: { x: number; z: number; mesh: THREE.Group } | null = null;
   private waves: FoeId[][] = [];
   private pending = 0;
@@ -281,6 +324,13 @@ export class World {
     this.drops = [];
     this.wares = [];
     this.chests = [];
+    this.altars = [];
+    for (const t of this.toys) this.removeFoe(t);
+    this.toys = [];
+    this.boxes = [];
+    this.told = null;
+    this.wound = 0;
+    this.brazier = this.trial = this.blessing = null;
     this.crates.clear();
     this.candles = [];
     this.patches = [];
@@ -318,7 +368,7 @@ export class World {
     );
     fire.position.set(r.x, 0, r.z);
     this.extras.add(fire);
-    const spots: Record<HeroId, [number, number]> = { warden: [-0.9, 1.7], thornshot: [1.7, -0.9], emberwright: [-1.3, -1.3] };
+    const spots: Record<HeroId, [number, number]> = { warden: [-0.9, 1.7], thornshot: [1.9, -1.1], emberwright: [-2.1, -0.7], cogwright: [-1, -2.1] };
     for (const id of Object.keys(spots) as HeroId[]) {
       const [x, z] = spots[id];
       this.campRigs.push({ rig: this.campRig(heroes[id], r.x + x, r.z + z), id });
@@ -376,6 +426,12 @@ export class World {
   }
   refreshStats() {
     this.stats = deriveStats(this.save);
+    if (this.blessing === 'fury') this.stats.damage *= 1.25;
+    if (this.blessing === 'stone') this.stats.armor += 35;
+    if (this.blessing === 'gale') {
+      this.stats.move *= 1.15;
+      this.stats.aspd *= 1.15;
+    }
     this.hero.hp = Math.min(this.hero.hp, this.stats.maxHp);
     this.hero.mp = Math.min(this.hero.mp, this.stats.maxMp);
     const n = this.save.talents.embers ? this.save.talents.embers + 1 : 0;
@@ -389,12 +445,15 @@ export class World {
     const h = this.hero;
     const s = this.dungeon.rooms[0];
     Object.assign(h, { x: s.x, z: s.z, atkCd: 0, atkT: -1, comboT: 0, swings: 0, roll: -1, rollCd: 0, inv: 1, spin: 0, cds: [0, 0], gale: 0, shield: 0, grudge: 0, vigil: true });
-    this.syncCandles();
+    this.refreshStats();
     this.view.focus.set(h.x, 0.6, h.z);
     for (const r of this.dungeon.rooms) {
       if (r.type === 'treasure') this.addChest(r.x, r.z, 2);
       if (r.type === 'shop') this.stockShop(r);
+      if (r.type === 'shrine') this.raiseShrine(r);
+      if (r.type === 'trial') this.layBrazier(r);
     }
+    if (this.save.id === 'cogwright') this.muster(Infinity);
     const b = biomeAt(depth);
     this.ev.banner(b.name, isBossFloor(depth) ? `Floor ${depth} · ${FOES[b.boss].name} waits` : `Floor ${depth}`);
     audio.play('portal');
@@ -579,6 +638,13 @@ export class World {
       const last = this.patches[this.patches.length - 1];
       if (this.has('trail') && (!last || Math.hypot(last.x - h.x, last.z - h.z) > 0.9))
         this.patches.push({ x: h.x, z: h.z, r: 0.95, t: 3, tick: 0, dps: s.damage * 0.9, color: FIRE, slow: 0 });
+      if (this.has('static'))
+        for (const f of this.foes)
+          if (!f.dead && f.orbitHit <= 0 && Math.hypot(f.x - h.x, f.z - h.z) < f.r + 1) {
+            f.orbitHit = 0.5;
+            this.fx.zap([{ x: h.x, z: h.z }, { x: f.x, z: f.z }], VOLT);
+            this.hurtFoe(f, s.damage * 1.3, { stun: 0.7, plain: true });
+          }
       if (h.roll >= 1) h.roll = -1;
     } else {
       const slowed = h.atkT >= 0 && h.spin <= 0 ? WEAPONS[this.kind].slow : 1;
@@ -614,6 +680,8 @@ export class World {
     }
     if (inp.take('potion')) this.drink();
     this.updateCandles(dt);
+    this.updateToys(dt);
+    this.updateBoxes(dt);
 
     for (const e of this.embers) {
       e.a += dt * 2.9;
@@ -651,6 +719,9 @@ export class World {
       for (let i = 0; i < 10; i++) this.heroShot(h.face + (i / 10) * 6.283, { dmg: s.damage * 0.6 * procRate(kind), speed: 11, color: 0xffd45a, size: 0.17, life: 0.6 });
     if (kind === 'censer') this.breathe();
     else if (WEAPONS[kind].hero === 'warden') this.strikeCombo(kind, wait);
+    else if (kind === 'wrench') this.swingWrench(wait);
+    else if (kind === 'coil') this.arc();
+    else if (kind === 'popper') this.looseMice();
     else this.shoot(kind);
   }
 
@@ -860,6 +931,7 @@ export class World {
     const tx = h.x + h.aimX * reach;
     const tz = h.z + h.aimZ * reach;
     const key = `${this.save.id}${i}`;
+    if (this.has('grease')) h.gale = Math.max(h.gale, 3);
     if (key === 'warden0') {
       h.style = 'slam';
       this.after(0.16, () => {
@@ -901,6 +973,16 @@ export class World {
           .sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))
           .slice(0, 2)
           .forEach((f) => this.bramble(f.x, f.z, power * 0.7));
+    } else if (key === 'cogwright0') {
+      h.style = 'cast';
+      for (let k = 0; k < (this.has('parade') ? 2 : 1); k++) this.muster(14);
+      if (this.has('salute')) {
+        h.shield = Math.max(h.shield, s.maxHp * 0.05 * this.toys.length);
+        h.shieldT = 6;
+      }
+    } else if (key === 'cogwright1') {
+      h.style = 'throw';
+      this.setBox(tx, tz, power);
     } else if (key === 'emberwright0') {
       h.style = 'cast';
       audio.play('boom');
@@ -939,6 +1021,255 @@ export class World {
           this.fx.bit({ x: tx, y, z: tz, vx: 0, vy: 0, vz: 0, size: 0.95, life: 0.16, max: 0.16, gravity: 0 }, 0xffb03a, 2.6);
           this.fx.burst(tx, y, tz, 0xff6a1f, 4, 2, 0.24, 1, 2);
         });
+    }
+  }
+
+  // --------------------------------------------------------------- toys
+
+  private swingWrench(wait: number) {
+    const h = this.hero;
+    const s = this.stats;
+    const grow = 1 + (this.save.talents.multi ?? 0) * 0.15;
+    if (h.comboT <= 0) h.combo = 0;
+    const step = h.combo++ % 3;
+    const last = step === 2;
+    if (last) h.atkCd = wait * 1.4;
+    h.atkLen = Math.min(0.4, h.atkCd * 0.95);
+    h.comboT = h.atkCd + 0.5;
+    h.style = last ? 'slam' : 'swing';
+    audio.play('swing');
+    this.lunge(0.2);
+    this.after(h.atkLen * (last ? 0.42 : 0.18), () => {
+      if (this.over) return;
+      const reach = (last ? 2.5 : 2.2) * grow;
+      this.fx.slash(h.x, h.z, h.face, reach, 2.3, last ? 0xffd662 : 0xffe9b0, step === 1);
+      if (last) this.clearShots(h.x, h.z, reach, h.face, 2.3);
+      if (!this.melee(reach, 2.3, s.damage * (last ? 1.9 : 1.2), last ? 7 : 3, false)) return;
+      this.wound = 1.6;
+      this.fx.burst(h.x + h.aimX * 1.4, 0.8, h.z + h.aimZ * 1.4, 0xffd662, 6, 4, 0.1, 7, 1.6);
+      if (last) this.shake(0.14);
+    });
+  }
+  /** Lightning: the enemy nearest the aim, then whoever stands close to that one. */
+  private arc() {
+    const h = this.hero;
+    const s = this.stats;
+    const jumps = 2 + (this.save.talents.multi ?? 0);
+    const from = { x: h.x + h.aimX * 0.7, z: h.z + h.aimZ * 0.7 };
+    h.style = 'cast';
+    audio.play('zap', 0.06);
+    const path = [from];
+    const hit: Foe[] = [];
+    let best: Foe | null = null;
+    let score = 6.2;
+    for (const f of this.foes) {
+      const d = Math.hypot(f.x - h.x, f.z - h.z);
+      const off = Math.abs(angleDiff(Math.atan2(f.x - h.x, f.z - h.z), h.face));
+      if (f.dead || f.invulnerable || d - f.r > 5.6 || (d > 1.2 && off > 0.55) || d + off * 2 > score || !this.dungeon.sees(h.x, h.z, f.x, f.z)) continue;
+      score = d + off * 2;
+      best = f;
+    }
+    if (!best) {
+      let d = 1;
+      while (d < 4.5 && !this.dungeon.solid(h.x + h.aimX * d, h.z + h.aimZ * d, true)) d += 0.3;
+      const to = { x: h.x + h.aimX * d, z: h.z + h.aimZ * d };
+      this.fx.zap([from, to], VOLT);
+      this.fx.burst(to.x, 0.7, to.z, VOLT, 4, 3, 0.1, 5, 1.6);
+      this.breakCrates(to.x, to.z, 0.6);
+      return;
+    }
+    this.told = best;
+    for (let next: Foe | null = best; next && hit.length <= jumps; ) {
+      hit.push(next);
+      // A kink halfway, so it reads as lightning and not as a laser.
+      const a = path[path.length - 1];
+      const b: Foe = next;
+      path.push({ x: (a.x + b.x) / 2 + (Math.random() - 0.5) * 0.7, z: (a.z + b.z) / 2 + (Math.random() - 0.5) * 0.7 }, { x: b.x, z: b.z });
+      next = this.foes.find((f) => !f.dead && !f.invulnerable && !hit.includes(f) && Math.hypot(f.x - b.x, f.z - b.z) < 3.4) ?? null;
+    }
+    this.fx.zap(path, VOLT);
+    this.fx.light(best.x, 1, best.z, VOLT, 14, 0.15);
+    hit.forEach((f, i) => this.hurtFoe(f, s.damage * 1.25 * 0.75 ** i, { knock: 1.4, fx: h.x, fz: h.z, quiet: i > 0, proc: i ? 0 : 1 }));
+  }
+  private looseMice() {
+    const h = this.hero;
+    const s = this.stats;
+    const n = 1 + (this.save.talents.multi ?? 0);
+    h.style = 'shoot';
+    audio.play('heavy');
+    this.dungeon.slide(h, -h.aimX * 0.12, -h.aimZ * 0.12, HERO_R);
+    for (let i = 0; i < n; i++) {
+      const shot = this.heroShot(h.face + (i - (n - 1) / 2) * 0.35, { dmg: s.damage * (i ? 1.1 : 2.05), speed: 9.5, color: 0xffd662, size: 0.2, life: 1.15, seek: 7, blast: 1.45, proc: procRate('popper') });
+      shot.y = 0.3;
+      shot.mesh = new THREE.Mesh(mouseGeo(), this.propMat);
+      shot.mesh.castShadow = true;
+      this.extras.add(shot.mesh);
+    }
+    this.fx.burst(h.x + h.aimX * 0.8, 0.7, h.z + h.aimZ * 0.8, 0xe8e0d0, 8, 2.4, 0.16, -1);
+  }
+
+  private muster(life: number) {
+    const h = this.hero;
+    const extra = this.toys.filter((t) => t.life < 999);
+    if (life < 999 && extra.length >= (this.has('parade') ? 5 : 3)) this.runDown(extra.sort((a, b) => a.life - b.life)[0]);
+    const rig = soldierRig();
+    const a = h.face + 2.4 * (this.toys.length % 2 ? -1 : 1);
+    const p = { x: h.x, z: h.z };
+    this.dungeon.slide(p, Math.sin(a) * 1.1, Math.cos(a) * 1.1, 0.25);
+    this.scene.add(rig.root);
+    this.toys.push({ rig, ...p, face: h.face, life, cd: 0.2, act: 0, run: 0, t: Math.random() * 5, shy: 0 });
+    this.fx.wave(p.x, p.z, 1, 0xffd662);
+    this.fx.burst(p.x, 0.5, p.z, 0xffd662, 10, 3, 0.12, 5, 1.5);
+    if (life < 999) audio.play('item');
+  }
+  private runDown(t: Toy) {
+    t.life = -1;
+    this.toys = this.toys.filter((o) => o !== t);
+    this.removeFoe(t);
+    this.fx.burst(t.x, 0.6, t.z, 0xd4dce6, 14, 4, 0.13, 9);
+    if (this.has('scrap')) this.blast(t.x, t.z, 2.1, this.stats.damage * 1.5, 0xffb040, false);
+  }
+  private updateToys(dt: number) {
+    const h = this.hero;
+    const s = this.stats;
+    this.wound -= dt;
+    if (this.told?.dead) this.told = null;
+    const fast = this.wound > 0 ? 2 : 1;
+    this.toys.slice().forEach((t, i) => {
+      t.life -= dt;
+      if (t.life <= 0) return this.runDown(t);
+      t.t += dt * (fast > 1 ? 1.5 : 1);
+      t.cd -= dt * fast;
+      t.act = Math.max(0, t.act - dt / 0.28);
+      let foe = this.told && Math.hypot(this.told.x - t.x, this.told.z - t.z) < 9 ? this.told : null;
+      let bd = 7.5;
+      if (!foe)
+        for (const f of this.foes) {
+          const d = Math.hypot(f.x - t.x, f.z - t.z);
+          if (d < bd && !f.dead && !f.invulnerable && this.dungeon.sees(t.x, t.z, f.x, f.z)) {
+            bd = d;
+            foe = f;
+          }
+        }
+      // Without orders they fall in behind Pim, in a row.
+      const a = h.face + Math.PI + (i % 2 ? 0.55 : -0.55) * (1 + (i >> 1) * 0.4);
+      const gx = foe ? foe.x : h.x + Math.sin(a) * (1.3 + (i >> 1) * 0.6);
+      const gz = foe ? foe.z : h.z + Math.cos(a) * (1.3 + (i >> 1) * 0.6);
+      const dx = gx - t.x;
+      const dz = gz - t.z;
+      const d = Math.hypot(dx, dz) || 0.01;
+      const stop = foe ? foe.r + 0.75 : 0.25;
+      let v = 0;
+      if (d > stop) {
+        v = Math.min(foe ? 5.6 * (fast > 1 ? 1.3 : 1) : Math.max(5, d * 3.4), 11);
+        const step = Math.min(v * dt, d - stop + 0.02);
+        const [ox, oz] = [t.x, t.z];
+        this.dungeon.slide(t, (dx / d) * step, (dz / d) * step, 0.25);
+        t.shy = Math.hypot(t.x - ox, t.z - oz) < step * 0.3 ? t.shy + dt : 0;
+      }
+      for (const o of this.toys) {
+        const [ex, ez] = [t.x - o.x, t.z - o.z];
+        const e = Math.hypot(ex, ez);
+        if (o !== t && e < 0.6 && e > 0.001) this.dungeon.slide(t, (ex / e) * 2 * dt, (ez / e) * 2 * dt, 0.25);
+      }
+      // Lost behind a corner: back to Pim's side.
+      if (Math.hypot(t.x - h.x, t.z - h.z) > 11 || t.shy > 0.7) {
+        this.fx.burst(t.x, 0.5, t.z, 0xffd662, 6, 2, 0.1);
+        t.x = h.x;
+        t.z = h.z;
+        t.shy = 0;
+      }
+      if (foe && t.cd <= 0) {
+        const near = d < stop + 0.35;
+        const hit = s.damage * s.skill * (this.has('tight') ? 1.4 : 1);
+        if (near) {
+          t.cd = 0.72;
+          t.act = 1;
+          this.hurtFoe(foe, hit * 0.62, { knock: 1.2, fx: t.x, fz: t.z, plain: true });
+        } else if (this.has('corks')) {
+          t.cd = 0.9;
+          t.act = 1;
+          this.cork(t.x, t.z, Math.atan2(dx, dz), hit * 0.55);
+        }
+      }
+      t.run += (Math.min(1, v / 4) - t.run) * Math.min(1, dt * 12);
+      if (foe || v) t.face += angleDiff(Math.atan2(dx, dz), t.face) * Math.min(1, dt * 14);
+      t.rig.root.position.set(t.x, 0, t.z);
+      t.rig.root.rotation.y = t.face;
+      animate(t.rig, { t: t.t, run: t.run, attack: -1, style: 'bite', roll: -1 });
+      const k = t.act;
+      t.rig.armR?.rotation.set(-0.9 - k * 0.6, 0, 0);
+      t.rig.armL?.rotation.set(-0.7 - k * 0.6, -0.5, 0);
+      t.rig.weapon?.rotation.set(0.9 + k * 1.6, 0, 0);
+      t.rig.body.position.z = Math.sin(k * Math.PI) * 0.3;
+      // Blinks when the spring is nearly out.
+      t.rig.mat.emissive.setScalar(t.life < 2.5 && Math.sin(t.life * 18) > 0.2 ? 0.3 : fast > 1 ? 0.1 : 0);
+    });
+  }
+  private cork(x: number, z: number, a: number, dmg: number) {
+    this.shots.push({
+      x: x + Math.sin(a) * 0.4, y: 0.7, z: z + Math.cos(a) * 0.4, vx: Math.sin(a) * 14, vz: Math.cos(a) * 14,
+      size: 0.15, color: 0xffd98a, bolt: false, dmg, life: 0.7, foe: false, pierce: 0, hit: new Set(), blast: 0, homing: 0, skill: false, proc: 0.3,
+    });
+    audio.play('shot', 0.12);
+  }
+
+  private setBox(tx: number, tz: number, power: number) {
+    const h = this.hero;
+    const p = { x: h.x, z: h.z };
+    this.dungeon.slide(p, tx - h.x, tz - h.z, 0.35, true);
+    const big = this.has('bigjack');
+    const r = big ? 4.4 : 3.3;
+    const group = new THREE.Group();
+    const box = new THREE.Mesh(boxGeo(), this.propMat);
+    const jack = new THREE.Mesh(jackGeo(), this.propMat);
+    box.castShadow = jack.castShadow = true;
+    group.add(box, jack);
+    group.position.set(p.x, 0, p.z);
+    group.rotation.y = Math.PI / 4;
+    if (big) group.scale.setScalar(1.25);
+    this.extras.add(group);
+    const twice = this.has('bottom');
+    const b = { group, jack, ...p, t: 0, spring: 1.1 };
+    this.boxes.push(b);
+    audio.play('chest');
+    const pop = (k: number) => {
+      b.spring = b.t;
+      this.shake(0.5);
+      this.blast(p.x, p.z, r, power * 4.6 * k, 0xffc040, false, true);
+      this.fx.wave(p.x, p.z, r * 0.7, 0xff6a5a, 0.5);
+      for (const f of this.foes) if (!f.dead && !f.script && Math.hypot(f.x - p.x, f.z - p.z) < r + f.r) f.stun = Math.max(f.stun, (big ? 2.4 : 1.2) * (f.elite ? 0.5 : 1));
+      if (big) for (let i = 0; i < 14; i++) this.cork(p.x, p.z, (i / 14) * 6.283, power * 0.9);
+    };
+    this.fx.warn(p.x, p.z, r, 0xffc040, 1.1, () => {
+      pop(1);
+      if (twice) this.fx.warn(p.x, p.z, r, 0xffc040, 0.8, () => pop(0.65));
+      this.after(twice ? 1.5 : 0.8, () => {
+        group.removeFromParent();
+        this.boxes = this.boxes.filter((o) => o !== b);
+        this.fx.burst(p.x, 0.5, p.z, 0xffd662, 18, 4, 0.15, 6);
+      });
+    });
+  }
+  private updateBoxes(dt: number) {
+    for (const b of this.boxes) {
+      b.t += dt;
+      const since = b.t - b.spring;
+      // Tucked in and trembling, then out with a wobble.
+      const out = since < 0 ? 0 : Math.min(1, since * 9);
+      b.jack.position.set(0, 0.55 + out * 1.05 + (since > 0 ? Math.sin(since * 30) * 0.25 * Math.exp(-since * 5) : 0), 0);
+      b.jack.scale.setScalar(0.55 + out * 0.45);
+      b.jack.rotation.z = since > 0 ? Math.sin(since * 22) * 0.35 * Math.exp(-since * 3) : 0;
+      b.group.rotation.z = since < 0 ? Math.sin(b.t * 45) * 0.05 * b.t : 0;
+      if (since > 0) continue;
+      for (const f of this.foes) {
+        const d = Math.hypot(f.x - b.x, f.z - b.z);
+        if (d > 0.9 && d < 6 && !f.script && !f.dead) this.dungeon.slide(f, ((b.x - f.x) / d) * 3.6 * dt, ((b.z - f.z) / d) * 3.6 * dt, Math.min(f.r, 0.48), f.def.fly);
+      }
+      if (Math.random() < dt * 30) {
+        const a = Math.random() * 6.283;
+        this.fx.bit({ x: b.x + Math.sin(a) * 3, y: 0.4, z: b.z + Math.cos(a) * 3, vx: -Math.sin(a) * 6, vy: 0.4, vz: -Math.cos(a) * 6, size: 0.11, life: 0.45, max: 0.45, gravity: 0 }, 0xffd662, 1.6);
+      }
     }
   }
 
@@ -1234,7 +1565,7 @@ export class World {
       elite, face: 0.8, t: Math.random() * 9, cd: 0.5 + Math.random() * def.rate,
       wind: 0, windMax: 1, act: 0, ax: 0, az: 1, stun: 0, slow: 0, burn: 0, burnDps: 0, burnTick: 0, burnColor: FIRE, mark: 0,
       flash: 0, run: 0, dead: false, orbitHit: 0, wait: boss ? 1.6 : 0, mode: 'hold', invulnerable: false,
-      recover: 0, move: 'hit', phase: 1, pull: 0,
+      recover: 0, move: 'hit', phase: 1, pull: 0, rings: 0,
     };
     if (boss) f.script = bossScript(this, f);
     this.scene.add(rig.root);
@@ -1412,6 +1743,16 @@ export class World {
       audio.play('slam');
     }
 
+    if (hit && f.act > 0 && f.def.ai === 'roll') {
+      // Comes off a wall like a ball off a cushion.
+      const ahead = (x: number, z: number) => this.dungeon.solid(f.x + x * 0.75, f.z + z * 0.75);
+      const [bx, bz] = [ahead(Math.sign(f.ax), 0), ahead(0, Math.sign(f.az))];
+      if (bx || !bz) f.ax = -f.ax;
+      if (bz || !bx) f.az = -f.az;
+      this.fx.burst(f.x, 0.5, f.z, 0xb8a98a, 6, 4);
+      audio.play('hit', 0.05);
+    }
+
     const root = f.rig.root;
     let air = 0;
     if (f.leap) {
@@ -1453,7 +1794,7 @@ export class World {
 
     if (f.wind > 0) {
       f.wind -= dt;
-      if (def.ai !== 'charge') turn(nx, nz, 5);
+      if (def.ai !== 'charge' && def.ai !== 'roll') turn(nx, nz, 5);
       if (f.wind > 0) return [0, 0];
       f.recover = RECOVER;
       f.cd = def.rate * (0.85 + Math.random() * 0.3);
@@ -1465,6 +1806,12 @@ export class World {
         f.kx += Math.sin(f.face) * 4;
         f.kz += Math.cos(f.face) * 4;
       } else if (def.ai === 'charge') f.act = 0.62;
+      else if (def.ai === 'roll') f.act = f.elite ? 3 : 2.1;
+      else if (def.ai === 'lob') {
+        audio.play('shot');
+        const h = this.hero;
+        for (let i = 0; i < (f.elite ? 3 : 1); i++) this.lob(f, h.x + (i ? Math.sin(i * 3.1) * 2.2 : 0), h.z + (i ? Math.cos(i * 3.1) * 2.2 : 0));
+      } else if (def.ai === 'call') this.toll(f);
       else if (def.ai === 'swoop') {
         f.act = 0.5;
         f.ax = nx;
@@ -1485,7 +1832,12 @@ export class World {
 
     if (f.act > 0) {
       f.act -= dt;
-      const v = def.ai === 'charge' ? 11.5 : 9.5;
+      const v = def.ai === 'charge' ? 11.5 : def.ai === 'roll' ? 7.8 : 9.5;
+      if (def.ai === 'roll') {
+        f.face = Math.atan2(f.ax, f.az);
+        // Dizzy afterwards: that is the moment to hit it.
+        if (f.act <= 0) f.stun = 1;
+      }
       if (dist < f.r + HERO_R + 0.12) this.hurtHero(f.dmg, f.x, f.z);
       if (Math.random() < dt * 30) this.fx.burst(f.x, 0.1, f.z, 0xb8a98a, 1, 1.5, 0.14, 2);
       return [f.ax * v, f.az * v];
@@ -1499,6 +1851,18 @@ export class World {
           return [0, 0];
         }
         return [gx * speed, gz * speed];
+      case 'roll':
+        turn(gx, gz, 6);
+        if (f.cd <= 0 && dist < 9 && sees) {
+          windUp(0.7);
+          f.ax = nx;
+          f.az = nz;
+          f.face = Math.atan2(nx, nz);
+          this.fx.lane(f.x, f.z, f.face, this.toWall(f.x, f.z, f.face, 9), f.r * 1.7, 0xff5a4a, 0.7);
+          audio.play('warn', 0.1);
+          return [0, 0];
+        }
+        return dist > 2 ? [gx * speed, gz * speed] : [0, 0];
       case 'charge':
         turn(gx, gz, 6);
         if (f.cd <= 0 && dist < 8 && sees) {
@@ -1524,7 +1888,7 @@ export class World {
       default: {
         turn(gx, gz);
         if (f.cd <= 0 && sees && dist < 11) {
-          windUp(def.ai === 'burst' ? 0.7 : 0.42);
+          windUp(def.ai === 'burst' || def.ai === 'call' ? 0.7 : def.ai === 'lob' ? 0.55 : 0.42);
           return [0, 0];
         }
         if (def.ai === 'burst') return dist > 2.4 ? [gx * speed, gz * speed] : [0, 0];
@@ -1534,6 +1898,37 @@ export class World {
         return [nz * side * speed, -nx * side * speed];
       }
     }
+  }
+
+  /** A live coal in a high arc; where it lands stays hot for a while. */
+  private lob(f: Foe, x: number, z: number) {
+    const T = 0.95;
+    const sx = f.x + Math.sin(f.face) * 0.5;
+    const sz = f.z + Math.cos(f.face) * 0.5;
+    const g = 14;
+    const coal = { x: sx, y: 1.9, z: sz, vx: (x - sx) / T, vy: (g * T) / 2 - 1.9 / T, vz: (z - sz) / T, size: 0.42, life: T, max: T * 0.5, gravity: g };
+    this.fx.bit(coal, 0xff8a2a, 1.8);
+    for (let i = 1; i < 14; i++) this.after((i / 14) * T, () => this.fx.bit({ x: coal.x, y: coal.y, z: coal.z, vx: 0, vy: 0.6, vz: 0, size: 0.17, life: 0.35, max: 0.35, gravity: 0 }, 0xffb040, 1.6));
+    this.strike(x, z, 1.25, f.dmg, 0xff7a22, T, 2.4);
+  }
+  /** Bones come up under the player three times; every third toll wakes a Rattler. */
+  private toll(f: Foe) {
+    audio.play('gate');
+    this.fx.wave(f.x, f.z, 2.4, 0x9ff0ff, 0.5);
+    const h = this.hero;
+    for (let i = 0; i < 3; i++)
+      this.after(i * 0.38, () => {
+        if (!f.dead && !this.over && this.active) this.strike(h.x, h.z, 0.95, f.dmg, 0x7fd8ff, 0.7);
+      });
+    if (f.rings++ % 3 || !this.active || this.foes.filter((o) => o.raised).length > 2) return;
+    const p = this.freeSpot(this.active, 3);
+    this.pending++;
+    this.fx.warn(p.x, p.z, 0.65, 0xff5a6a, 0.75, () => {
+      this.pending--;
+      const r = this.spawnFoe('rattler', p.x, p.z);
+      r.raised = true;
+      r.hp = r.max = Math.round(r.max * 0.6);
+    });
   }
 
   hurtFoe(
@@ -1613,7 +2008,7 @@ export class World {
     this.corpses.push({ id: f.id, rig: f.rig, x: f.x, z: f.z, kx: f.kx * 0.6, kz: f.kz * 0.6, s: 0, len: DEATH_TIME[f.id] ?? 0.5, t: f.t, color, boss: !!f.script, size: f.rig.root.scale.x });
     this.fx.burst(f.x, 0.7, f.z, 0xffffff, 6, 4, 0.12, 8);
     audio.play('boom');
-    this.gainXp(Math.round(f.def.xp * (f.elite ? 3 : 1) * (1 + 0.24 * (this.depth - 1))));
+    if (!f.raised) this.gainXp(Math.round(f.def.xp * (f.elite ? 3 : 1) * (1 + 0.24 * (this.depth - 1))));
     if (f.burn > 0) {
       const { x, z, burnColor: color } = f;
       if (this.has('flashover') && color === FIRE) this.after(0.08, () => this.blast(x, z, 2.1, this.stats.damage * 1.2, FIRE, true));
@@ -1628,12 +2023,14 @@ export class World {
             }
         });
     }
+    if (this.has('salvage')) this.hero.cds = this.hero.cds.map((c) => c - 0.6);
     if (this.has('glow')) {
       const h = this.hero;
       h.mp = Math.min(this.stats.maxMp, h.mp + 4);
       h.hp = Math.min(this.stats.maxHp, h.hp + 2);
     }
     if (this.save.talents.leech) this.heal(this.save.talents.leech * 2);
+    if (f.raised) return;
     const luck = this.save.talents.fortune ?? 0;
     const coins = f.script ? 18 : f.elite ? 6 : Math.random() < 0.6 ? this.rng.int(1, 2) : 0;
     for (let i = 0; i < coins; i++) this.drop('coin', f.x, f.z, Math.round((2 + this.depth) * (1 + luck * 0.25)));
@@ -1863,6 +2260,11 @@ export class World {
         s.mesh!.position.set(s.x, s.y, s.z);
         s.mesh!.rotation.y += dt * 26;
       }
+      else if (s.mesh) {
+        // Mice bounce along with their nose in front.
+        s.mesh.position.set(s.x, Math.abs(Math.sin(s.life * 26)) * 0.1, s.z);
+        s.mesh.rotation.y = Math.atan2(s.vx, s.vz);
+      }
       const steps = Math.ceil((Math.hypot(s.vx, s.vz) * dt) / 0.35);
       for (let i = 0; i < steps && s.life > 0; i++) {
         s.x += (s.vx * dt) / steps;
@@ -1938,7 +2340,7 @@ export class World {
     s.life = 0;
     if (s.blast && !s.hit.has(NONE)) {
       s.hit.add(NONE);
-      this.blast(s.x, s.z, s.blast, s.dmg, s.color, true, s.skill);
+      this.blast(s.x, s.z, s.blast, s.dmg, s.color, !s.mesh, s.skill);
     } else this.fx.burst(s.x, s.y, s.z, s.color, 4, 3, 0.09, 6, 1.4);
   }
 
@@ -2076,6 +2478,73 @@ export class World {
     }
   }
 
+  private raiseShrine(r: Room) {
+    const kinds = Object.keys(BLESSINGS) as Blessing[];
+    [[-2, 1], [-1.6, -1.6], [1, -2]].forEach(([dx, dz], i) => {
+      const [x, z] = [Math.round(r.x + dx), Math.round(r.z + dz)];
+      const base = new THREE.Mesh(altarGeo(), this.propMat);
+      const sign = new THREE.Mesh(blessingGeo(kinds[i]), this.propMat);
+      base.position.set(x, 0, z);
+      sign.position.set(x, 1.05, z);
+      base.rotation.y = sign.rotation.y = Math.PI / 4;
+      base.castShadow = base.receiveShadow = true;
+      this.extras.add(base, sign);
+      this.dungeon.put(x, z, T_PROP);
+      this.altars.push({ x, z, kind: kinds[i], sign });
+    });
+  }
+  private layBrazier(r: Room) {
+    const mesh = new THREE.Mesh(brazierGeo(false), this.propMat);
+    mesh.position.set(r.x, 0, r.z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    this.extras.add(mesh);
+    this.dungeon.put(r.x, r.z, T_PROP);
+    this.brazier = { x: r.x, z: r.z, room: r, lit: false, mesh };
+  }
+  private updateShrines(dt: number, used: boolean) {
+    const h = this.hero;
+    if (this.trial && this.active) {
+      const before = this.trial.t;
+      this.trial.t = Math.max(0, before - dt);
+      if (before > 0 && !this.trial.t) {
+        this.brazier!.mesh.geometry = brazierGeo(false);
+        this.ev.toast('The fire is out. The best of the prize is gone.', '#ff8a8a');
+        audio.play('deny');
+      }
+    }
+    const b = this.brazier;
+    if (b?.lit && (!this.trial || this.trial.t > 0) && Math.random() < dt * 30)
+      this.fx.bit({ x: b.x + (Math.random() - 0.5) * 0.5, y: 1.3, z: b.z + (Math.random() - 0.5) * 0.5, vx: 0, vy: 2.2, vz: 0, size: 0.14, life: 0.7, max: 0.7, gravity: 0 }, 0xffa040, 1.8);
+    if (b && !b.lit && Math.hypot(b.x - h.x, b.z - h.z) < 1.7) {
+      this.prompt = { text: 'Light the fire: three waves against the clock' };
+      if (used) {
+        b.lit = true;
+        b.mesh.geometry = brazierGeo(true);
+        this.fx.light(b.x, 1.5, b.z, 0xffa040, 40, 0.9);
+        this.fx.burst(b.x, 1.3, b.z, 0xffa040, 30, 5, 0.16, -2, 1.8);
+        this.trial = { t: 32, len: 32 };
+        this.ev.banner('Trial by fire', 'Win before it burns out');
+        this.openFight(b.room);
+      }
+    }
+    for (const a of this.altars) {
+      a.sign.position.y = 1.05 + Math.sin(this.time * 2.4 + a.x) * 0.05;
+      if (this.blessing || Math.hypot(a.x - h.x, a.z - h.z) > 1.5) continue;
+      const def = BLESSINGS[a.kind];
+      this.prompt = { text: `${def.name}: ${def.text}` };
+      if (!used) continue;
+      this.blessing = a.kind;
+      this.refreshStats();
+      for (const o of this.altars) o.sign.visible = false;
+      this.fx.wave(h.x, h.z, 2.6, def.color, 0.6);
+      this.fx.burst(h.x, 0.4, h.z, def.color, 34, 4, 0.14, -3, 1.8);
+      this.fx.light(h.x, 1.2, h.z, def.color, 34, 0.8);
+      this.ev.toast(def.name, `#${def.color.toString(16)}`);
+      audio.play('level');
+      break;
+    }
+  }
+
   private updateObjects(dt: number) {
     const h = this.hero;
     this.prompt = null;
@@ -2098,6 +2567,7 @@ export class World {
       }
     }
     const used = !this.over && this.input.take('use');
+    this.updateShrines(dt, used);
     for (const w of this.wares) {
       if (w.sold) continue;
       w.mesh.rotation.y += dt * 1.4;
@@ -2149,7 +2619,7 @@ export class World {
     }
     if (this.foes.length || this.pending || this.boss) return;
     const next = this.waves.shift();
-    if (next) this.sendWave(this.active, next);
+    if (next) this.sendWave(this.active, next, this.active.type === 'trial' && !this.waves.length);
     else this.endFight(this.active);
   }
 
@@ -2176,11 +2646,12 @@ export class World {
     const waves = r.type === 'fight' ? 2 : 3;
     const local = (this.depth - 1) % 3;
     for (let i = 0; i < waves; i++) {
-      let budget = Math.min(14, 4 + this.depth * 0.7 + i * 0.8);
+      let budget = Math.min(14, 4 + this.depth * 0.7 + i * 0.8) + (r.type === 'trial' ? 1.5 : 0);
       const list: FoeId[] = [];
       while (budget > 0.9 && list.length < 11) {
-        // The heavy foe of each biome only shows up from its second floor on.
-        const id = this.rng.weighted([[pool[0], 5], [pool[1], 3.2], [pool[2], local || this.depth > 3 ? 1.7 : 0.5]] as const);
+        // The heavy foes of each biome only show up from its second floor on.
+        const late = local || this.depth > 3;
+        const id = this.rng.weighted([[pool[0], 5], [pool[1], 3.2], [pool[2], late ? 1.7 : 0.5], [pool[3], local ? 2 : 0]] as const);
         if (FOES[id].cost > budget + 0.8) continue;
         budget -= FOES[id].cost;
         list.push(id);
@@ -2224,7 +2695,11 @@ export class World {
     audio.play('clear');
     audio.setMusic(biomeIndex(this.depth));
     const end = r.type === 'exit' || r.type === 'boss';
-    this.addChest(r.x + (end ? -2 : 0), r.z + (end ? -2 : 0), r.type === 'boss' ? 2 : r.type === 'elite' ? 1 : 0);
+    const off = end || r.type === 'trial' ? -2 : 0;
+    const won = r.type === 'trial' && this.trial!.t > 0;
+    if (won) this.ev.toast('Trial won', '#ffe06a');
+    this.trial = null;
+    this.addChest(r.x + off, r.z + off, r.type === 'boss' || won ? 2 : r.type === 'elite' ? 1 : 0);
     if (end) {
       const mesh = new THREE.Group();
       const ring = new THREE.Mesh(portalGeo(), this.propMat);

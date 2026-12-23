@@ -303,6 +303,101 @@ export const campfireGeo = () =>
     return c.set(2, 20, 1, 0xffe08a + GLOW).set(-3, 16, -1, 0xffe08a + GLOW);
   });
 
+/** The heart of a trial room: cold until somebody lights it. */
+export const brazierGeo = (lit: boolean) =>
+  propGeo(`brazier-${lit}`, (c) => {
+    const S = 0x7c7486;
+    c.slab(0, 9, -9, 9, 3, 0x575062).slab(1, 9, -9, 9, 3, S).slab(2, 7, -7, 7, 2, 0x575062);
+    for (let y = 3; y <= 9; y++) c.slab(y, y < 5 || y > 8 ? 5 : 4, y < 5 || y > 8 ? -5 : -4, y < 5 || y > 8 ? 5 : 4, 1, S);
+    mottle(c, S, 0x968ea2, 0x625b6e, 9);
+    // Bands of gold with a rune on each face, claws that hold the bowl.
+    c.box(-1, 5, 5, 1, 7, 5, GOLD).box(5, 5, -1, 5, 7, 1, GOLD).set(0, 6, 5, INK).set(5, 6, 0, INK);
+    for (const [x, z] of [[6, 6], [-6, 6], [6, -6], [-6, -6]]) c.box(x, 8, z, x + Math.sign(x), 13, z + Math.sign(z), GOLD).box(x + Math.sign(x), 14, z + Math.sign(z), x + Math.sign(x), 16, z + Math.sign(z), PALE);
+    [6, 7, 8, 8].forEach((w, i) => c.slab(10 + i, w, -w, w, 3, i === 3 ? 0x757b90 : IRON));
+    for (let x = -6; x <= 6; x++) for (let z = -6; z <= 6; z++) if (Math.abs(x) + Math.abs(z) < 10) c.box(x, 13, z, x, 13 + (grain(x, 4, z) % 2), z, lit && grain(x, 5, z) < 60 ? 0xff7a22 + GLOW : grain(x, 6, z) < 40 ? 0x3a3038 : 0x2a2024);
+    if (!lit) return;
+    for (const [x, z, h, w] of [[0, 0, 17, 4], [3, 2, 11, 2], [-3, 2, 12, 2], [2, -3, 12, 2], [-2, -3, 9, 2]])
+      for (let y = 0; y < h; y++) {
+        const s = Math.max(0, Math.round(w * (1 - (y / h) ** 1.7)));
+        for (let a = -s; a <= s; a++) for (let b = -s; b <= s; b++) if (Math.abs(a) + Math.abs(b) <= s + 1) c.set(x + a, 14 + y, z + b, Math.abs(a) + Math.abs(b) < s && y < h * 0.5 ? 0xffc04a + GLOW : y > h * 0.7 ? 0xff9a3a + GLOW : 0xf2762a + GLOW);
+      }
+  });
+
+/** A small stone altar with an offering bowl. */
+export const altarGeo = () =>
+  propGeo('altar', (c) => {
+    const S = 0x9a94a8;
+    c.slab(0, 8, -8, 8, 2, 0x6a6478).slab(1, 7, -7, 7, 2, S).slab(2, 6, -6, 6, 1, 0x6a6478);
+    for (let y = 3; y <= 10; y++) c.slab(y, 5, -5, 5, 1, S);
+    c.slab(11, 6, -6, 6, 1, 0x6a6478).slab(12, 7, -7, 7, 2, S).slab(13, 7, -7, 7, 2, 0xb8b2c6);
+    mottle(c, S, 0xb8b2c6, 0x7c768a, 8);
+    // A niche with a candle stub on the two faces the camera sees, and a gold dish on top.
+    c.box(-2, 4, 5, 2, 9, 5, 0x3a3448).box(-1, 4, 5, 1, 6, 5, 0xf5ead0).set(0, 7, 5, 0xffb040 + GLOW).box(5, 4, -2, 5, 9, 2, 0x3a3448).box(5, 4, -1, 5, 6, 1, 0xf5ead0).set(5, 7, 0, 0xffb040 + GLOW);
+    c.slab(14, 4, -4, 4, 2, GOLD).slab(15, 5, -5, 5, 2, PALE).slab(15, 3, -3, 3, 1, 0x8a5a28);
+    return c.paint((x, y, z) => (y === 1 && grain(x, y, z) < 22 ? 0x6f9a58 : null));
+  });
+const SIGNS: Record<string, [string[], Record<string, number>]> = {
+  fury: [['....w....', '...ww....', '...wr..r.', '.r.wrr.r.', '.rrwrrrr.', 'rrowwrror', 'rroowwror', '.rroowrr.', '..rrrrr..'], { r: 0xe8402c, o: 0xff9a3a + GLOW, w: 0xffe08a + GLOW }],
+  stone: [['ggggggggg', 'gttttsssg', 'gtwtssssg', 'gttgggssg', 'gttgwgssg', 'gtsgggssg', '.gssssdg.', '..gssdg..', '...ggg...'], { g: 0xe0a53c, t: 0x7fe0d0, w: 0xeafffa + GLOW, s: 0x3f9f94, d: 0x2a6f6c }],
+  gale: [['.......ww', '.....wwbw', '...wwbbw.', '.wwbbbww.', 'wwbbwwbw.', '.wwwbbw..', '..wbbww..', '..wwww...', '.gg......'], { w: 0xf2f8ff, b: 0x6fb4ff, g: 0xe0a53c }],
+};
+/** What floats over an altar. */
+export const blessingGeo = (kind: string) =>
+  propGeo(`blessing-${kind}`, (c) => {
+    const [rows, key] = SIGNS[kind];
+    rows.forEach((r, i) => [...r].forEach((ch, x) => ch !== '.' && c.box(x - 4, 9 - i, 0, x - 4, 9 - i, 1, key[ch])));
+    return c;
+  });
+
+/** The box, and what lives in it. */
+export const boxGeo = () =>
+  propGeo('jack-box', (c) => {
+    const [Y, R, B] = [0xf0b02c, 0xd9432f, 0x34548c];
+    for (let y = 0; y <= 13; y++) c.box(-7, y, -7, 7, y, 7, y < 2 || y > 11 ? GOLD : Y);
+    // Diamonds on every side, a star in the middle, brass corners.
+    c.paint((x, y, z, k) => {
+      if (k !== Y) return null;
+      const u = Math.abs(z) === 7 ? x : z;
+      if (Math.abs(u) + Math.abs(y - 6.5) < 3) return PALE;
+      return (Math.floor((u + y + 40) / 4) + Math.floor((u - y + 60) / 4)) % 2 ? R : (u + 20) % 7 === 0 ? 0xffd662 : Y;
+    });
+    c.box(-6, 13, -6, 6, 13, 6, INK).box(-6, 12, -6, 6, 12, 6, B);
+    for (const [x, z] of [[7, 7], [-7, 7], [7, -7], [-7, -7]]) c.box(x, 0, z, x, 13, z, 0xa9692a).set(x, 12, z, PALE);
+    c.box(8, 5, -1, 9, 6, 0, IRON).box(10, 2, -1, 10, 6, 0, IRON).box(10, 1, -2, 12, 3, 1, R);
+    // The lid, thrown open.
+    return c.box(-7, 14, -9, 7, 26, -8, Y).paint((x, y, z, k) => (y < 14 || z > -8 || k !== Y ? null : Math.abs(x) === 7 || y === 26 ? GOLD : (x + y + 40) % 6 < 2 ? R : null));
+  });
+export const jackGeo = () =>
+  propGeo('jack', (c) => {
+    // Hangs from its own head: the spring below, the grin above.
+    for (let y = -14; y <= -1; y++) {
+      const [x, z] = [[-2, 0], [0, 2], [2, 0], [0, -2]][((y % 4) + 4) % 4];
+      c.box(x - 1, y, z - 1, x + 1, y, z + 1, y % 2 ? 0xe2eaf2 : 0x8c98ac);
+    }
+    c.slab(0, 7, -5, 6, 3, 0xd9432f).slab(1, 8, -6, 7, 3, 0xfff0d4);
+    for (let y = 2; y <= 10; y++) c.slab(y, 6, -5, 6, 1, 0xfff0d4);
+    c.stamp(8, ['.kk.....kk.', '.kw.....kw.', '.kk.....kk.', 'rr.......rr', 'rkkkkkkkkkr', '.kwkwkwkwk.', '..kkkkkkk..'], { k: INK, w: 0xffffff, r: 0xf0705a }).box(-1, 5, 7, 1, 6, 8, 0xd9432f);
+    // Three-pointed cap with bells.
+    c.slab(11, 7, -6, 7, 2, 0x34548c).slab(12, 6, -5, 6, 2, 0xf0b02c).slab(13, 4, -4, 4, 1, 0xf0b02c);
+    for (const d of [-1, 1]) for (let i = 0; i < 7; i++) c.box(d * (4 + i), 13 + Math.round(3 - ((i - 3) ** 2) / 3), -2, d * (4 + i), 15 + Math.round(3 - ((i - 3) ** 2) / 3), 1, d > 0 ? 0xd9432f : 0x34548c);
+    c.pair(10, 9, -2, 12, 12, 1, PALE);
+    return c.box(-1, 14, -1, 1, 19, 1, 0xf0b02c).box(-2, 20, -2, 2, 23, 2, PALE);
+  });
+/** One clockwork mouse, running. */
+export const mouseGeo = () =>
+  propGeo('mouse', (c) => {
+    const FUR = 0xb0a8c0;
+    for (let z = -5; z <= 4; z++) {
+      const w = z > 2 ? 2 : z < -3 ? 2 : 3;
+      c.box(-w, 1, z, w, z > 2 ? 3 : 5, z, FUR);
+    }
+    c.paint((x, y, z, k) => (k === FUR && (y === 5 || grain(x, y, z) < 9) ? 0xd4cce0 : null));
+    c.box(-1, 1, 5, 1, 2, 5, FUR).box(0, 2, 6, 0, 2, 6, 0xff8aa0).pair(2, 3, 5, 2, 4, 5, INK).pair(2, 5, 1, 4, 8, 1, 0xff9ab0).pair(2, 5, 0, 4, 8, 0, FUR);
+    c.pair(3, 0, -3, 4, 2, -1, 0x565b6c).pair(3, 0, 2, 4, 1, 3, 0x565b6c).box(0, 6, -2, 0, 7, -2, IRON).box(-2, 8, -2, 2, 10, -2, GOLD).pair(1, 9, -2, 1, 9, -2, -1);
+    for (let i = 0; i < 5; i++) c.set(i % 2, 2 + (i >> 1), -6 - i, 0xff8aa0);
+    return c;
+  });
+
 export const coinGeo = () =>
   propGeo('coin', (c) => {
     for (let x = -3; x <= 2; x++) for (let y = 0; y <= 5; y++) if (!((x === -3 || x === 2) && (y === 0 || y === 5))) c.box(x, y, 0, x, y, 1, x === -3 || y === 5 ? PALE : x === 2 || y === 0 ? 0xc07a24 : 0xffc53a);

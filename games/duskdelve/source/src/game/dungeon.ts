@@ -8,7 +8,7 @@ export const T_WALL = 2;
 export const T_PROP = 3;
 export const T_CRATE = 4;
 
-export type RoomType = 'start' | 'fight' | 'elite' | 'treasure' | 'shop' | 'exit' | 'boss';
+export type RoomType = 'start' | 'fight' | 'elite' | 'treasure' | 'shop' | 'trial' | 'shrine' | 'exit' | 'boss';
 
 export interface Gate {
   x: number;
@@ -116,7 +116,7 @@ export class Dungeon {
     const boss = isBossFloor(this.depth);
     const add = (gx: number, gz: number, type: RoomType): Room => {
       const big = type === 'boss';
-      const small = type === 'start' || type === 'shop' || type === 'treasure';
+      const small = type === 'start' || type === 'shop' || type === 'treasure' || type === 'shrine';
       const half = () => (big ? 9 : small ? rng.int(4, 5) : rng.int(6, 8));
       const r: Room = {
         id: this.rooms.length,
@@ -129,7 +129,7 @@ export class Dungeon {
         type,
         links: [],
         gates: [],
-        state: type === 'start' || type === 'shop' || type === 'treasure' ? 'clear' : 'idle',
+        state: small || type === 'trial' ? 'clear' : 'idle',
         seen: type === 'start',
       };
       this.rooms.push(r);
@@ -146,6 +146,8 @@ export class Dungeon {
         .map(([dx, dz]) => [r.gx + dx, r.gz + dz])
         .filter(([x, z]) => x >= 0 && z >= 0 && x < GRID && z < GRID && !used.has(`${x},${z}`));
 
+    // A trial by fire, or somewhere to ask for help: always help before a boss.
+    const extra: RoomType = this.depth === 1 || boss ? 'shrine' : this.depth === 2 || rng.chance(0.6) ? 'trial' : 'shrine';
     // The spine: start, some fights, then the way down.
     const length = boss ? 5 : 5 + (this.depth > 3 ? 1 : 0);
     for (let attempt = 0; ; attempt++) {
@@ -164,7 +166,7 @@ export class Dungeon {
       if (this.rooms.length < length) continue;
       const spine = this.rooms.slice(1, -1);
       let ok = true;
-      for (const type of rng.shuffle<RoomType>(['treasure', 'shop'])) {
+      for (const type of rng.shuffle<RoomType>(['treasure', 'shop', extra])) {
         const hosts = spine.filter((r) => spots(r).length);
         if (!hosts.length) {
           ok = false;
@@ -214,7 +216,7 @@ export class Dungeon {
       for (let z = r.z - r.hh + 2; z <= r.z + r.hh - 2; z += 4)
         if (this.at(r.x - r.hw - 1, z) === T_WALL && Math.abs(z - r.z) > 1) this.torches.push({ x: r.x - r.hw - 1, z, alongX: false });
 
-      const fight = r.type === 'fight' || r.type === 'elite' || r.type === 'exit';
+      const fight = r.type === 'fight' || r.type === 'elite' || r.type === 'exit' || r.type === 'trial';
       // Keep the cross between the doors open so every room stays walkable.
       const open = (x: number, z: number) =>
         this.at(x, z) === T_FLOOR && Math.abs(x - r.x) > 2 && Math.abs(z - r.z) > 2 && Math.abs(x - r.x) < r.hw && Math.abs(z - r.z) < r.hh;

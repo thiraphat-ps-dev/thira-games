@@ -32,7 +32,9 @@ window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false,
   const route = (tx, tz) => {
     const S = 120;
     const from = Math.round(w.hero.x) + Math.round(w.hero.z) * S;
-    const goal = Math.round(tx) + Math.round(tz) * S;
+    let goal = Math.round(tx) + Math.round(tz) * S;
+    // Altars and the brazier stand on their own tile: stop beside them.
+    if (w.dungeon.at(goal % S, Math.floor(goal / S)) !== 1) goal = [goal + 1, goal + S, goal - 1, goal - S].find((n) => w.dungeon.at(n % S, Math.floor(n / S)) === 1) ?? goal;
     const prev = new Map([[from, -1]]);
     for (const c of prev.keys()) {
       if (c === goal) break;
@@ -94,7 +96,10 @@ window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false,
       input.held.delete('attack');
       const next = w.dungeon.rooms.find((r) => r.state === 'idle') ?? w.dungeon.rooms.find((r) => !r.seen);
       const drop = !w.active && w.chests.find((c) => c.open < 0);
-      const target = drop || next || w.portal;
+      const altar = !w.blessing && !next && w.altars[0];
+      const fire = !next && w.brazier && !w.brazier.lit && w.brazier;
+      const target = drop || altar || fire || next || w.portal;
+      if ((target === altar || target === fire) && target && Math.hypot(target.x - w.hero.x, target.z - w.hero.z) < 1.5) input.press('use');
       if (target && !w.active) {
         pathT -= dt;
         if (pathT <= 0 || path.length < 1) {

@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { lookOf } from '../src/game/heroes';
 import { Rng } from '../src/engine/rng';
 import { Dungeon, SIZE, T_FLOOR } from '../src/game/dungeon';
 import { fixKind, isJunk, RARITIES, rollItem, SLOTS, type Item } from '../src/game/items';
 import { canLearn, cleanPath, pathPoints, PATHS } from '../src/game/paths';
-import { freshSave, respec, startFloors } from '../src/game/save';
+import { freshSave, loadSave, respec, startFloors } from '../src/game/save';
 import { kindsOf, procRate, WEAPONS } from '../src/game/weapons';
 import { damageTaken, deriveStats } from '../src/game/stats';
 
@@ -30,6 +30,7 @@ describe('dungeon', () => {
       expect(types).toContain(d.depth % 3 === 0 ? 'boss' : 'exit');
       expect(types).toContain('shop');
       expect(types).toContain('treasure');
+      expect(types.filter((t) => t === 'trial' || t === 'shrine')).toHaveLength(1);
     }
   });
   it('builds the same floor from the same seed', () => {
@@ -87,6 +88,11 @@ describe('paths', () => {
     expect(canLearn('warden', ['plate'], 'return')).toBe(true);
     expect(canLearn('thornshot', [], 'plate')).toBe(false);
   });
+  it('names every skill once, across all heroes', () => {
+    const ids = Object.values(PATHS).flatMap((ps) => ps.flatMap((p) => p.nodes.map((n) => n.id)));
+    expect(ids).toHaveLength(40);
+    expect(new Set(ids).size).toBe(40);
+  });
   it('gives a point every second level, enough for everything at level 20', () => {
     expect([1, 2, 3, 4].map((l) => pathPoints(l, []))).toEqual([0, 1, 1, 2]);
     for (const paths of Object.values(PATHS)) expect(pathPoints(20, paths.flatMap((p) => p.nodes.map((n) => n.id)))).toBe(0);
@@ -108,7 +114,7 @@ describe('paths', () => {
 describe('weapons', () => {
   it('gives every hero three kinds and rolls only their own', () => {
     const rng = new Rng(8);
-    for (const hero of ['warden', 'thornshot', 'emberwright'] as const) {
+    for (const hero of ['warden', 'thornshot', 'emberwright', 'cogwright'] as const) {
       expect(kindsOf(hero)).toHaveLength(3);
       const seen = new Set(Array.from({ length: 60 }, () => rollItem(rng, hero, 3, 2, 'weapon').kind));
       expect([...seen].sort()).toEqual([...kindsOf(hero)].sort());
@@ -131,7 +137,20 @@ describe('weapons', () => {
     expect(isJunk(rollItem(rng, 'warden', 1, 0, 'weapon', 'pike'), worn)).toBe(false);
   });
   it('keeps chance-on-hit effects per second equal across kinds, except where capped', () => {
-    for (const k of ['hatchets', 'wand', 'censer'] as const) expect(procRate(k) / WEAPONS[k].rate).toBeCloseTo(1 / WEAPONS[kindsOf(WEAPONS[k].hero)[0]].rate);
+    for (const k of ['hatchets', 'wand', 'censer', 'coil'] as const) expect(procRate(k) / WEAPONS[k].rate).toBeCloseTo(1 / WEAPONS[kindsOf(WEAPONS[k].hero)[0]].rate);
+  });
+});
+
+describe('saves', () => {
+  it('keeps the progress of a save from before the fourth hero', () => {
+    const old = freshSave() as unknown as { heroes: Record<string, unknown>; last: string };
+    delete old.heroes.cogwright;
+    Object.assign(old.heroes.warden as object, { level: 7, gold: 321, path: ['plate'] });
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(old) });
+    const s = loadSave();
+    vi.unstubAllGlobals();
+    expect(s.heroes.warden).toMatchObject({ level: 7, gold: 321, path: ['plate'] });
+    expect(s.heroes.cogwright).toMatchObject({ level: 1, kinds: ['wrench'] });
   });
 });
 

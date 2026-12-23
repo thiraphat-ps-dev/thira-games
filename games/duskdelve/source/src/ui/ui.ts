@@ -24,6 +24,7 @@ const SKILL_ICONS: Record<HeroId, [string, string]> = {
   warden: ['quake', 'spin'],
   thornshot: ['fan', 'bramble'],
   emberwright: ['ring', 'meteor'],
+  cogwright: ['soldier', 'jack'],
 };
 const heldBy = (h: HeroSave) => WEAPONS[h.equip.weapon?.kind ?? kindsOf(h.id)[0]];
 const itemIcon = (it: Item) => icon(it.kind ? WEAPONS[it.kind].icon : it.slot);
@@ -138,7 +139,13 @@ export class Ui {
       r.potion.classList.toggle('off', v === '0');
     });
 
-    this.put('boss', w.boss ? 1 : 0, (v) => (r.boss.hidden = v === '0'));
+    this.put('boss', w.boss || w.trial ? 1 : 0, (v) => (r.boss.hidden = v === '0'));
+    this.put('trial', w.trial ? 1 : 0, (v) => r.boss.classList.toggle('trial', v === '1'));
+    if (w.trial) {
+      this.put('bossName', w.trial.t > 0 ? `Trial by fire · ${Math.ceil(w.trial.t)} s` : 'The fire is out', (v) => (r.bossName.textContent = v));
+      scale(r.bossHp, 'bossHp', w.trial.t / w.trial.len);
+      this.put('bossRage', 0, () => r.boss.classList.remove('rage'));
+    }
     if (w.boss) {
       this.put('bossName', FOES[w.boss.id].name, (v) => (r.bossName.textContent = v));
       scale(r.bossHp, 'bossHp', w.boss.hp / w.boss.max);
@@ -179,7 +186,7 @@ export class Ui {
       g.lineTo(...(at(rooms[c.b].x, rooms[c.b].z) as [number, number]));
       g.stroke();
     }
-    const colors = { start: '#8f83ab', fight: '#8f83ab', elite: '#c56bff', treasure: '#ffc53a', shop: '#5fd068', exit: '#ff9a4a', boss: '#ff4a5a' };
+    const colors = { start: '#8f83ab', fight: '#8f83ab', elite: '#c56bff', treasure: '#ffc53a', shop: '#5fd068', trial: '#ff7ad0', shrine: '#6fd8ff', exit: '#ff9a4a', boss: '#ff4a5a' };
     for (const r of rooms) {
       if (!known(r.id)) continue;
       const [x, y] = at(r.x, r.z);

@@ -166,6 +166,63 @@ const SHAPES: Record<WeaponKind, (c: Carve, gem: number) => Carve> = {
     }
     return c.box(0, 20, 0, 1, 22, 1, gem + GLOW).box(-1, 20, 0, 2, 20, 1, BRASS);
   },
+  wrench: (c, gem) => {
+    // An open-ended spanner as long as Pim's arm, with a gem for a pivot.
+    for (let y = -5; y <= 10; y++) c.box(0, y, 0, 1, y, 1, y % 4 === 0 ? SLATE : 0x8e9cae).set(1, y, 1, PALE);
+    for (let y = -3; y <= 3; y++) c.box(-1, y, -1, 2, y, 2, y % 2 ? CRIMSON : RED);
+    c.box(-1, -4, -1, 2, -4, 2, BRASS).box(-1, 4, -1, 2, 4, 2, BRASS);
+    draw(c, 'front', 21, -5, [
+      '..ww....ww..',
+      '.wsp....spw.',
+      'wssp....spsw',
+      'wssp....spsw',
+      'wsspp..ppssw',
+      'wsssppppsssw',
+      '.wssssssssw.',
+      '..wsoooosw..',
+      '...soggos...',
+      '...soggos...',
+      '....oooo....',
+      '....ssss....',
+    ], { w: 0xc4d0dc, s: 0x8e9cae, p: SLATE, o: BRASS, g: gem + GLOW }, -1, 2);
+    draw(c, 'front', 13, 0, ['gg', 'gg'], { g: gem + GLOW }, -2, 3);
+    // The ring end, for the other size.
+    return draw(c, 'front', -5, -2, ['.sssss', 'ss...s', 's....s', 'ss..ss', '.ssss.'].map((r) => r.replace(/s/g, 'w')), { w: STEEL });
+  },
+  coil: (c, gem) => {
+    for (let y = -6; y <= 4; y++) c.box(0, y, 0, 1, y, 1, WOOD).set(0, y, 1, 0xa06c48);
+    for (let y = -2; y <= 2; y++) c.box(0, y, 0, 1, y, 1, y % 2 ? GRIP : 0x6b4636);
+    c.box(-1, -8, -1, 2, -7, 2, BRASS).box(-1, 4, -1, 2, 5, 2, BRASS).box(-2, 5, -2, 3, 5, 3, 0xa9692a);
+    // Copper wound round a white core, a disc at each end.
+    c.box(0, 6, 0, 1, 14, 1, CREAM);
+    for (let y = 6; y <= 13; y++) {
+      const k = y % 2 ? 0xd8743a : 0xf0a060;
+      c.box(-1, y, -1, 2, y, 2, k);
+      if (y % 2) c.box(-2, y, 0, 3, y, 1, k).box(0, y, -2, 1, y, 3, k);
+    }
+    c.box(-2, 14, -2, 3, 14, 3, BRASS).box(-1, 15, -1, 2, 15, 2, PALE_GOLD);
+    // The bulb, caught between two prongs.
+    c.box(-1, 17, -1, 2, 20, 2, gem + GLOW).box(0, 16, 0, 1, 21, 1, gem + GLOW).box(0, 18, 0, 1, 19, 2, 0xffffff + GLOW);
+    for (const [x, d] of [[-2, -1], [3, 1]]) c.box(x + d, 14, 0, x + d, 15, 1, BRASS).box(x + d, 16, 0, x + d, 20, 1, STEEL).box(x, 21, 0, x + d, 22, 1, PALE).set(x + d, 23, 0, gem + GLOW);
+    return c;
+  },
+  popper: (c, gem) => {
+    // A flared brass blunderbuss on a painted stock, a mouse already in the barrel.
+    c.box(-1, -1, -6, 2, 1, 1, RED).box(-1, -2, -7, 2, 0, -4, CRIMSON).box(-1, 1, -6, 2, 1, -3, 0xf0705a).box(-1, -2, -8, 2, 1, -8, BRASS);
+    c.box(0, -5, -1, 1, -2, 1, GRIP).box(0, -3, 3, 1, -2, 3, BRASS);
+    c.box(-1, 0, 1, 2, 3, 9, STEEL).box(-1, 3, 1, 2, 3, 9, PALE).box(-1, 0, 1, 2, 0, 9, SLATE).box(-2, -1, 2, 3, 4, 3, BRASS).box(-2, -1, 7, 3, 4, 7, BRASS);
+    for (let i = 0; i < 4; i++) {
+      const w = i + 1;
+      for (let x = -w; x <= w + 1; x++) for (let y = 1 - w; y <= 2 + w; y++) if (Math.min(x + w, w + 1 - x) + Math.min(y - 1 + w, 2 + w - y) >= 1) c.set(x, y, 10 + i, i === 3 ? PALE_GOLD : BRASS);
+    }
+    c.box(-3, -1, 12, 4, 4, 13, GRIP);
+    for (let x = -4; x <= 5; x++) for (let y = -3; y <= 6; y++) if (c.get(x, y, 13) === GRIP && (x === -4 || x === 5 || y === -3 || y === 6)) c.set(x, y, 13, BRASS);
+    // Nose, ears and eyes.
+    c.box(-1, 0, 13, 2, 3, 15, 0xb8b0c4).box(0, 1, 16, 1, 1, 16, 0xff8aa0).box(-2, 3, 14, -1, 5, 14, 0xff9ab0).box(2, 3, 14, 3, 5, 14, 0xff9ab0).set(-1, 2, 16, 0x1f1a30).set(2, 2, 16, 0x1f1a30);
+    // The spring drum on top, wound with a key.
+    c.box(-1, 4, 0, 2, 7, 4, BRASS).box(0, 5, 5, 1, 6, 5, gem + GLOW).box(3, 5, 1, 3, 6, 3, gem + GLOW).box(-2, 5, 1, -2, 6, 3, gem + GLOW).box(0, 8, 2, 1, 8, 2, SLATE);
+    return c.box(-2, 9, 2, 3, 11, 2, PALE_GOLD).box(-1, 10, 2, -1, 10, 2, -1).box(2, 10, 2, 2, 10, 2, -1).box(0, 11, 2, 1, 11, 2, -1);
+  },
   maul: (c, gem) => {
     const iron = 0x74859a;
     const shade = 0x55637a;

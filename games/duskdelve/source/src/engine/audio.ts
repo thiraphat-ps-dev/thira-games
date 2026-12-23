@@ -148,6 +148,7 @@ const SFX = {
   slam: (t: Tone, h: Hiss, p: number) => (t('sine', 150 * p, 34, 0.38, 1.1), h(700, 140, 0.3, 0.8)),
   bow: (t: Tone, h: Hiss, p: number) => (t('triangle', 520 * p, 170, 0.09, 0.35), h(3200, 1300, 0.07, 0.25)),
   flame: (_t: Tone, h: Hiss, p: number) => h(700 * p, 380 * p, 0.2, 0.3),
+  zap: (t: Tone, h: Hiss, p: number) => (t('sawtooth', 1500 * p, 240, 0.09, 0.12), h(5200 * p, 2200, 0.08, 0.3)),
   heavy: (t: Tone, h: Hiss, p: number) => (t('triangle', 260 * p, 70, 0.14, 0.5), h(2400, 700, 0.1, 0.4)),
   cast: (t: Tone, h: Hiss, p: number) => (t('sawtooth', 300 * p, 620 * p, 0.1, 0.13), h(1200, 2400, 0.12, 0.3)),
   boom: (t: Tone, h: Hiss, p: number) => (t('sine', 190 * p, 40, 0.3, 0.7), h(1200, 180, 0.32, 0.7)),

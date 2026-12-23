@@ -6,7 +6,9 @@ export type NodeId =
   | 'longdraw' | 'drill' | 'mark' | 'secondfan' | 'deadeye'
   | 'barbs' | 'snare' | 'deeproots' | 'harvest' | 'thicket'
   | 'hotwax' | 'flashover' | 'doublering' | 'trail' | 'shower'
-  | 'wick' | 'twinwick' | 'glow' | 'melt' | 'vigil';
+  | 'wick' | 'twinwick' | 'glow' | 'melt' | 'vigil'
+  | 'tight' | 'corks' | 'scrap' | 'salute' | 'parade'
+  | 'grease' | 'static' | 'salvage' | 'bottom' | 'bigjack';
 
 export interface PathNode {
   id: NodeId;
@@ -93,6 +95,30 @@ export const PATHS: Record<HeroId, [PathDef, PathDef]> = {
         n('glow', 'Warm Glow', 'drop', 'Kills restore 4 mana, and 2 health while hurt.'),
         n('melt', 'Melting Wax', 'flake', 'Candle bolts slow what they hit.'),
         n('vigil', 'Last Vigil', 'heart', 'Candles fire twice as fast. Once per floor they save you from a killing blow.'),
+      ],
+    },
+  ],
+  cogwright: [
+    {
+      name: 'Regiment',
+      blurb: 'Never fight alone. Never fight fair.',
+      nodes: [
+        n('tight', 'Tight Springs', 'coil', 'Soldiers hit 40% harder.'),
+        n('corks', 'Cork Guns', 'popper', 'Soldiers shoot corks at enemies they cannot reach yet.'),
+        n('scrap', 'Scrap Burst', 'burst', 'A soldier that runs down explodes.'),
+        n('salute', 'Salute', 'shield', 'Muster gives you a shield worth 5% of your max health per soldier.'),
+        n('parade', 'Full Parade', 'soldier', 'Muster winds up two at once, and five extra may stand.'),
+      ],
+    },
+    {
+      name: 'Overwound',
+      blurb: 'One more turn of the key. What could happen?',
+      nodes: [
+        n('grease', 'Greased Gears', 'wing', 'After a skill, attack 40% faster for 3 s.'),
+        n('static', 'Static Boots', 'bolt', 'Dodging through enemies shocks and stuns them.'),
+        n('salvage', 'Salvage', 'wrench', 'Every enemy that falls takes 0.6 s off your skill cooldowns.'),
+        n('bottom', 'Double Bottom', 'jack', 'The Jack-in-the-box springs a second time.'),
+        n('bigjack', 'Big Jack', 'jack', 'The box reaches a third further, stuns twice as long and showers corks.'),
       ],
     },
   ],
