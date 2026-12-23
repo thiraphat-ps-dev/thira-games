@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { Carve } from '../engine/carve';
-import type { Part } from '../engine/rig';
+import type { Part, Rig } from '../engine/rig';
 import { GLOW } from '../engine/voxel';
 import { FINE, grain } from './kit';
+import { LARDER } from './larder';
 import { THING_DRAW } from './things';
 
 // What goes in the hand, lies on the ground and shows in the bag: one model for all three.
@@ -151,6 +152,7 @@ const WOOD_LOG: Draw = (c) => {
   for (const [y, z] of [[3, -4], [3, 4], [10, 0]]) for (let x = -8; x <= 8; x++) for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (Math.abs(a) + Math.abs(b) <= 4) c.set(x, y + a, z + b, x === 8 ? (Math.abs(a) + Math.abs(b) > 3 ? 0x6b4229 : (Math.max(Math.abs(a), Math.abs(b)) & 1 ? 0xc08a50 : 0xe6b880)) : grain(x >> 2, a, b + z) < 25 ? 0x6b4229 : a > 1 ? 0xa87448 : 0x85583a);
 };
 const DRAW: Record<string, Draw> = {
+  ...LARDER,
   soil: block([0xa8693f, 0xb97a4a, 0x955a38], 0x54302c, 0x7cb84e), stone: block([0x7d8199, 0x8e93aa, 0x6c7088], 0x363850, 0x9ca0b4), sand: block([0xd8a860, 0xe8c078], 0xb8864c, 0xf0cc88, 'flat'), snow: block([0x94acd6, 0xb4c8e8, 0x7f98c8], 0x5e78aa, 0xf4faff),
   plank: block([0xb87c48, 0xa86e3e, 0xc88c54], 0x6b3f28, 0xd09a60, 'plank'), brick: block([0x9296ac, 0x8488a0, 0xa2a6ba], 0x4c4f66, 0xa8acc0, 'brick'), moss: block([0x35686c, 0x417a7a, 0x2c5a60], 0x163038, 0x4cb890, 'rock', 0x9affee + GLOW), slate: block([0x6a4f9e, 0x7c60b4, 0x5a4289], 0x2a1c4c, 0x8c70c8),
   basalt: block([0x564552, 0x655260, 0x4a3b48], 0x241a24, 0x75626e, 'rock', 0xff7a22 + GLOW), ice: block([0x86c4ee, 0xc4e8fc], 0x4a8cc4, 0xb8e2fa, 'flat'), oldbrick: block([0x5f8a84, 0x537a76, 0x6f9c94], 0x24403f, 0x6f9c80, 'brick'),
@@ -186,9 +188,11 @@ const DRAW: Record<string, Draw> = {
   lamp: (c) => { c.slab(0, 7, -7, 7, 3, 0xcc8420); [7, 7, 7, 6, 5].forEach((w, y) => c.slab(y + 1, w, -w, w, 3, 0xf6b82e)); c.box(-1, 5, -7, 1, 7, 7, 0xffdc6a).box(-3, 1, 7, 3, 7, 9, IRON).box(-2, 2, 10, 2, 6, 10, 0x74f0e0 + GLOW).box(-1, 3, 11, 1, 5, 11, 0xe0fffa + GLOW); },
   ring: (c) => { for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) if (Math.max(Math.abs(a), Math.abs(b)) > 3 && Math.abs(a) + Math.abs(b) < 10) c.box(a, b + 6, -1, a, b + 6, 1, a + b < -2 ? 0xf0b04a : b > 3 ? 0xffe09a : 0xd8942c); c.box(-3, 12, -2, 3, 15, 2, 0xd9432f).box(-3, 16, -2, -1, 17, 2, STEEL).box(1, 16, -2, 3, 17, 2, STEEL); },
 };
-const PLACED: Record<string, number> = { torch: 19, bench: 20, furnace: 21, anvil: 22, door: 24, bed: 25, lantern: 31, glowlamp: 42, box: 46 };
+const PLACED: Record<string, number> = { torch: 19, bench: 20, furnace: 21, anvil: 22, door: 24, bed: 25, lantern: 31, glowlamp: 42, box: 46, kettle: 47, way: 48 };
 export const drawOf = (id: string): Draw => DRAW[id] ?? THING_DRAW[PLACED[id]] ?? DRAW.stone;
-export const LONG = /^(pick|sword|bow|arrow$)/;
+/** Shown from the side in the bag. */
+const FISH = /^(minnow|glowfin|char|king|moonray)$/;
+export const LONG = /^(pick|sword|bow|rod|arrow$)/;
 
 const geos = new Map<string, THREE.BufferGeometry>();
 export function itemGeo(id: string): THREE.BufferGeometry {
@@ -213,8 +217,6 @@ export class Icons {
   private cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -20, 20);
   private mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   private mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.mat);
-  private to = new THREE.WebGLRenderTarget(48, 48);
-  private bytes = new Uint8Array(48 * 48 * 4);
 
   constructor(private gl: THREE.WebGLRenderer) {
     this.mat.onBeforeCompile = (s) => {
@@ -228,17 +230,19 @@ export class Icons {
   url(id: string): string {
     const old = this.urls.get(id);
     if (old) return old;
-    const { mesh, cam, gl } = this;
+    const { mesh, cam } = this;
     mesh.geometry = itemGeo(id);
     // Long things lean across the picture; the rest sit as they do on the ground.
     mesh.rotation.set(0, 0, 0);
     if (LONG.test(id)) id === 'arrow' ? mesh.rotation.set(-0.5, Math.PI / 4 + 0.6, 0) : mesh.rotation.set(0, -Math.PI / 4, 0);
+    else if (FISH.test(id)) mesh.rotation.y = Math.PI / 4;
     mesh.updateMatrixWorld();
     cam.position.set(0, 0, 0);
     cam.up.set(0, 1, 0);
     if (LONG.test(id) && id !== 'arrow') cam.up.set(0.5, 1, 0.0).normalize();
     cam.lookAt(-1, id === 'arrow' ? -1 : LONG.test(id) ? -0.35 : -0.95, -1);
     cam.updateMatrixWorld();
+    this.mesh.visible = true;
     const inv = cam.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
     const box = new THREE.Box3();
     const p = mesh.geometry.getAttribute('position');
@@ -248,28 +252,59 @@ export class Icons {
     const r = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / 2 / 0.92;
     Object.assign(cam, { left: c.x - r, right: c.x + r, top: c.y + r, bottom: c.y - r });
     cam.updateProjectionMatrix();
-    gl.setRenderTarget(this.to);
+    const url = this.shoot(48);
+    this.urls.set(id, url);
+    return url;
+  }
+  /** Somebody whole, from their feet to the top of their hat. */
+  person(key: string, make: () => Rig): string {
+    const id = `person-${key}`;
+    const old = this.urls.get(id);
+    if (old) return old;
+    const rig = make();
+    rig.mat.dispose();
+    rig.root.traverse((o) => {
+      if (o instanceof THREE.Mesh) o.material = this.mat;
+    });
+    const { cam } = this;
+    this.mesh.visible = false;
+    this.scene.add(rig.root);
+    cam.position.set(0, 0.92, 0);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(-1, 0.35, -1);
+    Object.assign(cam, { left: -1.12, right: 1.12, top: 1.12, bottom: -1.12 });
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    const url = this.shoot(96);
+    rig.root.removeFromParent();
+    this.mesh.visible = true;
+    this.urls.set(id, url);
+    return url;
+  }
+  private shoot(n: number): string {
+    const { gl, cam } = this;
+    const to = new THREE.WebGLRenderTarget(n, n);
+    const src = new Uint8Array(n * n * 4);
+    gl.setRenderTarget(to);
     gl.setClearColor(0, 0);
     gl.clear();
     gl.render(this.scene, cam);
-    gl.readRenderTargetPixels(this.to, 0, 0, 48, 48, this.bytes);
+    gl.readRenderTargetPixels(to, 0, 0, n, n, src);
     gl.setRenderTarget(null);
     gl.setClearColor(0, 1);
+    to.dispose();
     // A dark line round the outside, like everything else in the game has.
     const cv = document.createElement('canvas');
-    cv.width = cv.height = 48;
+    cv.width = cv.height = n;
     const g = cv.getContext('2d')!;
-    const d = g.createImageData(48, 48);
-    const src = this.bytes;
-    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < 48 && y < 48 && src[((47 - y) * 48 + x) * 4 + 3] > 0;
-    for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
-      const q = (y * 48 + x) * 4, s = ((47 - y) * 48 + x) * 4;
+    const d = g.createImageData(n, n);
+    const on = (x: number, y: number) => x >= 0 && y >= 0 && x < n && y < n && src[((n - 1 - y) * n + x) * 4 + 3] > 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const q = (y * n + x) * 4, s = ((n - 1 - y) * n + x) * 4;
       if (on(x, y)) d.data.set([src[s], src[s + 1], src[s + 2], 255], q);
       else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) d.data.set([30, 20, 36, 255], q);
     }
     g.putImageData(d, 0, 0);
-    const url = cv.toDataURL();
-    this.urls.set(id, url);
-    return url;
+    return cv.toDataURL();
   }
 }

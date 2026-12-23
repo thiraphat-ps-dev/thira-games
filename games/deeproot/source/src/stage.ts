@@ -3,6 +3,7 @@ import { GreatRoot } from './art/root';
 import { arrow, heldPart, Icons, itemGeo, LONG } from './art/gear';
 import * as foes from './art/creatures';
 import { geo } from './art/kit';
+import { bobber } from './art/larder';
 import { minerRig, type Suit } from './art/miner';
 import { N, Terrain, type Plan } from './art/terrain';
 import { Things, thingOn, type Put } from './art/things';
@@ -406,12 +407,12 @@ export class Stage {
     return g;
   }
   /** The miner, dressed and holding whatever the bag says. */
-  miner(suit: number, cap: boolean, held: string | null): Rig {
-    const key = `${suit}${cap}${held}`;
+  miner(suit: number, cap: boolean, held: string | null, boots = false): Rig {
+    const key = `${suit}${cap}${boots}${held}`;
     let r = this.heroes.get(key);
     if (!r) {
-      const how = !held ? 'none' : LONG.test(held) && held !== 'arrow' ? (held.slice(0, -1) as 'pick') : 'thing';
-      r = minerRig(suit as Suit, cap, how, held ? heldPart(held) : undefined);
+      const how = !held ? 'none' : held.startsWith('rod') ? 'pick' : LONG.test(held) && held !== 'arrow' ? (held.slice(0, -1) as 'pick') : 'thing';
+      r = minerRig(suit as Suit, cap, how, held ? heldPart(held) : undefined, boots);
       if (this.heroes.size > 24) {
         for (const o of this.heroes.values()) o.mat.dispose();
         this.heroes.clear();
@@ -425,6 +426,15 @@ export class Stage {
     }
     return r;
   }
+  /** The miner standing still, for the bag: a picture in the same style as the items. */
+  portrait(suit: number, cap: boolean, boots: boolean): string {
+    return this.icons.person(`${suit}${cap}${boots}`, () => {
+      const r = minerRig(suit as Suit, cap, 'none', undefined, boots);
+      animate(r, still({ t: 1 }));
+      r.root.rotation.y = Math.PI / 4 + 0.25;
+      return r;
+    });
+  }
   pose(r: Rig, over: Partial<Pose>) {
     animate(r, still(over));
   }
@@ -434,6 +444,16 @@ export class Stage {
     m.castShadow = true;
     m.scale.setScalar(LONG.test(id) ? 0.6 : 0.46);
     if (LONG.test(id) && id !== 'arrow') m.position.y = 0.3;
+    g.add(m);
+    this.scene.add(g);
+    return g;
+  }
+  /** The float at the end of a line. */
+  float(): THREE.Group {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(geo('bobber', bobber), this.loose);
+    m.scale.setScalar(0.62);
+    m.castShadow = true;
     g.add(m);
     this.scene.add(g);
     return g;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Deeproot</title>
 <meta name="description" content="Dig, craft and build around a sleeping root, deep underground. Seven countries of rock, three guardians and one lamp.">
-<meta name="claude:search" content="Deeproot is a 3D underground sandbox game from Thira Games, seen from above. Dig through a new world every time, gather wood, copper, iron, sunstone, prism and ember, craft picks, swords, bows, mail and furniture, light the dark with torches, build a home, farm, and wake the Great Root by bringing it the hearts of three guardians. Plays with mouse and keyboard or touch. Worlds are saved in the browser.">
+<meta name="claude:search" content="Deeproot is a 3D underground sandbox game from Thira Games, seen from above. Dig through a new world every time, gather wood, copper, iron, sunstone, prism and ember, craft picks, swords, bows, mail and furniture, light the dark with torches, build a home, farm, fish in lakes and lava, cook meals, travel between waystones, and wake the Great Root by bringing it the hearts of three guardians. Plays with mouse and keyboard or touch. Worlds are saved in the browser.">
 <meta name="theme-color" content="#17100e">
 <meta property="og:title" content="Deeproot">
 <meta property="og:description" content="Dig, craft and build around a sleeping root, deep underground.">
@@ -39,6 +39,12 @@ img{image-rendering:pixelated}
 .hp div{height:20px;background:var(--ink);border:3px solid var(--clay);overflow:hidden}
 .hp i{display:block;height:100%;transform-origin:0 50%;background:var(--blood);box-shadow:inset 0 4px #ff9c84}
 .hp span{font:400 22px/1 var(--disp);display:block;margin-top:5px}
+#meal{display:flex;gap:7px;align-items:center;margin-top:6px;white-space:nowrap}#meal img{width:26px;height:26px}#meal span{font:400 20px/1 var(--disp);color:var(--torch);margin:0}
+#reel{position:fixed;left:0;top:0;width:112px;pointer-events:none;text-align:center}
+#reel b{display:block;font:400 30px/1 var(--disp);color:var(--leaf);text-shadow:2px 2px 0 var(--ink),-1px 0 0 var(--ink),0 -1px 0 var(--ink);margin-bottom:4px}
+#reel div{height:14px;background:var(--ink);border:3px solid var(--clay);margin-top:-3px}#reel div+div{height:10px}
+#reel i{display:block;height:100%;transform-origin:0 50%;background:var(--leaf)}#rls{background:var(--blood)!important}
+#reel.pull b{color:var(--blood)}#reel.bite b{color:var(--torch);font-size:40px}#reel.bite div{display:none}
 .goal{margin-top:16px;max-width:min(300px,46vw)}
 .goal b{display:block;font:400 25px/1.05 var(--disp);color:var(--leaf);text-wrap:balance}
 .goal span{font-size:15px;color:var(--bone)}
@@ -94,19 +100,23 @@ img{image-rendering:pixelated}
 #recs p{grid-column:1/-1;width:300px}
 .sub{min-height:44px;margin-top:12px;max-width:460px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:15px;color:var(--dim)}
 .sub .btn{font-size:22px;min-height:44px;padding:4px 16px 8px}
-#worn{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;max-width:460px}#worn span{display:flex;gap:7px;align-items:center;font-size:15px}#worn img{width:26px;height:26px}
-#skl{margin-top:12px;font-size:15px;color:var(--dim);white-space:pre-wrap}
+#inf{flex:1}
+#you{display:flex;gap:14px 28px;align-items:center;margin-top:12px;max-width:460px}
+.doll{display:grid;grid-template-columns:54px 132px 54px;gap:6px;align-items:center;flex:none}.doll #me{grid-area:1/2/3/3;width:132px;height:132px;background:var(--ink);border:3px solid var(--clay)}
+#w-head{grid-area:1/1}#w-hand{grid-area:2/1}#w-body{grid-area:1/3}#w-feet{grid-area:2/3}.doll em{font:400 17px/1 var(--disp);color:var(--dim)}
+#skl{flex:1;display:grid;grid-template-columns:1fr auto;gap:1px 12px;font-size:15px;color:var(--dim)}#skl dd{margin:0;color:var(--bone);text-align:right}
 #det{margin-top:14px;display:grid;grid-template-columns:52px 1fr;gap:8px 14px;min-height:196px;align-content:start}
 #det>img{width:52px;height:52px}#det h3{font:400 28px/1 var(--disp)}#det h3 small{font-size:19px;color:var(--dim)}#det p{font-size:15px;color:var(--dim)}
 #det ul{grid-column:1/-1;list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}#det li{display:flex;align-items:center;gap:6px}#det li img{width:22px;height:22px}#det li.no{color:#ff9c84}#det .row{grid-column:1/-1}
 #mapp .pan{display:flex;flex-direction:column;gap:12px}#mapc{width:min(78vh,90vw,820px);width:min(calc(100dvh - 150px),calc(100vw - 80px),820px);aspect-ratio:1;display:block}
+#goto{max-width:min(calc(100dvh - 150px),calc(100vw - 80px),820px);max-height:150px;overflow:auto;gap:8px}#goto .btn{font-size:22px;min-height:44px;padding:4px 14px 8px}.go #mapc{width:min(calc(100dvh - 290px),calc(100vw - 80px),820px);margin:auto;cursor:pointer}
 #pausep .pan,#sure .pan{width:min(500px,100%);padding:clamp(20px,4vw,34px)}
 #pausep dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:18px 0 24px}#pausep dt{font-weight:700;color:var(--torch)}#pausep dd{margin:0}
 #sure p{margin:12px 0 22px}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);font:400 34px/1.1 var(--disp);text-align:center;padding:30px;transition:opacity .6s}
 .touch .ko,body:not(.touch) .to{display:none}
 @media(max-width:900px),(max-height:640px){#mini{width:96px;height:96px}.goal b{font-size:21px}.goal span{font-size:14px}}
-@media(max-width:900px){#bagp .pan{grid-template-columns:1fr;gap:16px;padding:14px;width:min(100%,440px)}#slots{grid-template-columns:repeat(8,1fr);gap:3px}#slots .sl{width:auto;height:auto;aspect-ratio:1;border-width:2px}#slots .sl img{width:72%;height:72%}#recs{grid-template-columns:repeat(auto-fill,minmax(48px,1fr));max-height:176px}#recs .sl{width:auto}#bxs{grid-template-columns:repeat(8,1fr);gap:3px}#bxs .sl{width:auto;height:auto;aspect-ratio:1;border-width:2px}#bxs .sl img{width:72%;height:72%}#det{min-height:176px}.bagside{order:-1}}
+@media(max-width:900px){#bagp .pan{grid-template-columns:minmax(0,1fr);gap:16px;padding:14px;width:min(100%,440px)}#slots{grid-template-columns:repeat(8,1fr);gap:3px}#slots .sl{width:auto;height:auto;aspect-ratio:1;border-width:2px}#slots .sl img{width:72%;height:72%}#recs{grid-template-columns:repeat(auto-fill,minmax(48px,1fr));max-height:176px}#recs .sl{width:auto}#bxs{grid-template-columns:repeat(8,1fr);gap:3px}#bxs .sl{width:auto;height:auto;aspect-ratio:1;border-width:2px}#bxs .sl img{width:72%;height:72%}#det{min-height:176px}.bagside{order:-1}#you{flex-direction:column;gap:14px}#skl{width:100%;grid-template-columns:1fr auto 1fr auto;gap:1px 14px}.doll{grid-template-columns:48px 108px 48px}.doll #me{width:108px;height:108px}.doll .sl{width:48px;height:48px}}
 @media(max-width:560px){#bar{gap:2px;width:calc(100vw - 20px);justify-content:center}#bar .sl{width:calc((100vw - 34px)/8);height:calc((100vw - 34px)/8);border-width:2px}#bar .sl img{width:28px;height:28px}#bossb{top:176px;width:80vw}.icons{gap:0}.ico{width:44px}#ban{top:24%}#healb{width:46px;height:46px}.hp span{font-size:19px}}
 @media(max-aspect-ratio:1/1){#menu{justify-content:space-between;padding-top:92px;padding-bottom:max(36px,env(safe-area-inset-bottom));background:linear-gradient(#17100ec0,#17100e00 42%,#17100e00 52%,#17100ed8)}#menu h1{font-size:clamp(100px,31vw,220px)}#menu p{margin:0 0 18px}}
 @media(max-height:480px){.stk{width:112px;height:112px;bottom:max(14px,env(safe-area-inset-bottom))}#tdash{bottom:max(14px,env(safe-area-inset-bottom))}#tdash{right:142px}#tuse{right:120px;bottom:88px}.sl{width:44px;height:44px}.sl img{width:28px;height:28px}#menu h1{font-size:110px}#menu p{margin:30px 0 14px}.touch #feed{bottom:140px}.goal{margin-top:8px}#ban{top:14%}#ban b{font-size:42px}.bagside{order:0}#bagp .pan{grid-template-columns:auto 270px;width:max-content;padding:12px;gap:14px 24px}#bxs{grid-template-columns:repeat(6,1fr)}#slots{grid-template-columns:repeat(8,44px)}#recs{max-height:110px}#det{min-height:0}}
@@ -115,9 +125,9 @@ img{image-rendering:pixelated}
 </head>
 <body>
 <canvas id="c" aria-label="Deeproot game view"></canvas>
-<div id="hurt"></div><div id="nums" aria-hidden="true"></div>
+<div id="hurt"></div><div id="reel" aria-hidden="true" hidden><b id="rlt"></b><div><i id="rlp"></i></div><div><i id="rls"></i></div></div><div id="nums" aria-hidden="true"></div>
 <div class="hud" id="hud" hidden>
-  <div class="tl"><button id="healb" aria-label="Eat or drink to heal"><img alt=""><b></b></button><div class="hp"><div><i id="hpb"></i></div><span id="hpn"></span></div></div>
+  <div class="tl"><button id="healb" aria-label="Eat or drink to heal"><img alt=""><b></b></button><div class="hp"><div><i id="hpb"></i></div><span id="hpn"></span><p id="meal" hidden><img alt=""><span id="mealt"></span></p></div></div>
   <div class="goal" role="status"><b id="ga"></b><span id="gb"></span></div>
   <div id="bossb" hidden><span id="bn"></span><div><i id="bh"></i></div></div>
   <div class="tr"><canvas id="mini" width="296" height="296" role="button" aria-label="Open the map"></canvas>
@@ -135,12 +145,12 @@ img{image-rendering:pixelated}
 </section>
 <section class="scr" id="sure" hidden><div class="pan"><h2>Start a new world?</h2><p>The world you have now will be gone, along with everything in it.</p><div class="row"><button class="btn sec" id="syes">Start over</button><button class="btn" id="sno">Keep it</button></div></div></section>
 <section class="scr" id="bagp" hidden><div class="pan"><button class="x" aria-label="Close">×</button>
-  <div><h2>Bag</h2><div id="slots"></div><div class="sub"><span id="inf"></span><button class="btn sec" id="dropb" hidden>Drop</button></div><div id="worn"></div><div id="skl"></div></div>
+  <div><h2>You and your bag</h2><div id="slots"></div><div class="sub"><span id="inf"></span><button class="btn" id="wearb" hidden>Wear</button><button class="btn sec" id="dropb" hidden>Drop</button></div><div id="you"><div class="doll"><div id="w-head"></div><img id="me" alt="You, in what you are wearing"><div id="w-body"></div><div id="w-hand"></div><div id="w-feet"></div></div><dl id="skl"></dl></div></div>
   <div class="bagside"><div id="mkp"><h2>Make</h2><div id="recs"></div><div id="det"></div></div><div id="bxp" hidden><h2>Storage box</h2><div id="bxs"></div><div class="row"><button class="btn sec" id="stk">Put away what matches</button></div></div></div></div></section>
-<section class="scr" id="mapp" hidden><div class="pan"><button class="x" aria-label="Close">×</button><h2 id="mapn"></h2><canvas id="mapc"></canvas></div></section>
+<section class="scr" id="mapp" hidden><div class="pan"><button class="x" aria-label="Close">×</button><h2 id="mapn"></h2><canvas id="mapc"></canvas><div class="row" id="goto" hidden></div></div></section>
 <section class="scr" id="pausep" hidden><div class="pan"><h2>Resting</h2>
-  <dl class="ko"><dt>WASD</dt><dd>Walk</dd><dt>Left mouse</dt><dd>Dig, swing, place</dd><dt>Right mouse, E</dt><dd>Open or use</dd><dt>Space</dt><dd>Dash</dd><dt>Q</dt><dd>Eat or drink</dd><dt>1 to 8, wheel</dt><dd>Change what you hold</dd><dt>Tab</dt><dd>Bag and making</dd><dt>M</dt><dd>Map</dd></dl>
-  <dl class="to"><dt>Left stick</dt><dd>Walk</dd><dt>Right stick</dt><dd>Aim, and use what you hold</dd><dt>Open</dt><dd>Chests, beds, benches</dd><dt>Heart at the top</dt><dd>Eat or drink</dd></dl>
+  <dl class="ko"><dt>WASD</dt><dd>Walk</dd><dt>Left mouse</dt><dd>Dig, swing, place</dd><dt>Right mouse, E</dt><dd>Open or use</dd><dt>Space</dt><dd>Dash</dd><dt>Q</dt><dd>Eat or drink</dd><dt>1 to 8, wheel</dt><dd>Change what you hold</dd><dt>Rod</dt><dd>Click to cast, click when it dips, hold to reel, let go while it pulls</dd><dt>Tab</dt><dd>Bag, what you wear, and making</dd><dt>M</dt><dd>Map</dd></dl>
+  <dl class="to"><dt>Left stick</dt><dd>Walk</dd><dt>Right stick</dt><dd>Aim, and use what you hold</dd><dt>Rod</dt><dd>Push the right stick to cast and to hook. Hold it to reel, let go while the fish pulls</dd><dt>Open</dt><dd>Chests, beds, benches, waystones</dd><dt>Heart at the top</dt><dd>Eat or drink</dd></dl>
   <div class="row"><button class="btn" id="resume">Go on</button><button class="btn sec" id="quit">Save and leave</button></div></div></section>
 <div id="load">Lighting a torch</div>
 <script type="module" src="/src/game.js"></script>

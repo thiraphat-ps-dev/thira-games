@@ -11,6 +11,8 @@ window.fuzz=(sec,ms)=>{const R=Math.random,t0=performance.now(),pick=a=>a[Math.f
   if(R()<.001&&!DR.boss){DR.summon(Math.floor(R()*3));if(DR.boss)say('boss')}
   if(R()<.003){DR.openPanel(pick(['bag','map']));DR.frame(1/60);DR.closePanel()}
   if(R()<.004){const r=pick(DR.REC);try{DR.make(r)}catch(e){say('make '+e.message)}}
+  if(R()<.004){for(let k=0;k<8;k++)if(DR.bag[k]&&DR.I[DR.bag[k].id].k==='rod'){DR.select(k);break}}
+  if(R()<.002)DR.travel(Math.floor(R()*4));if(R()<.003)DR.takeOff(pick(['body','head','hand','feet']));
   if(R()<.0008){DR.save();if(!DR.loadWorld())say('load failed');say('save')}
   if(DR.P.hp<30&&R()<.5)DR.P.hp=100;if(DR.P.dead>0)say('dead');
   const a=performance.now();DR.frame(1/60);const d=performance.now()-a;sum+=d;n++;if(d>max)max=d;t+=1/60;

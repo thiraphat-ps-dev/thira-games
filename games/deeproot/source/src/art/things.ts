@@ -235,6 +235,41 @@ const bones: Draw = (c) => {
   for (const x of [-6, -4]) c.box(x, 0, 2, x, 3, 2, D).box(x, 3, 3, x, 4, 4, B).box(x, 0, 6, x, 3, 6, D).box(x, 4, 4, x, 4, 5, B);
 };
 
+/** A pot over a fire, hung from three legs. */
+const kettle: Draw = (c) => {
+  for (const [x, z] of [[-4, -3], [3, -4], [5, 2], [-5, 3], [0, 6], [-1, -6]]) rock(c, x, z, 2, 2, 3, 0x8e93aa, 0xb4b8c8, 0x5c6078);
+  c.box(-4, 0, 0, 4, 1, 1, WDIM).box(0, 0, -4, 1, 2, 4, WOOD).box(-2, 1, -2, 2, 3, 2, 0xd8501c + GLOW).box(-1, 2, -1, 1, 5, 1, 0xff9a3a + GLOW).box(0, 3, 0, 0, 6, 0, 0xffd070 + GLOW).box(3, 1, -1, 3, 4, 0, 0xff9a3a + GLOW).box(-3, 1, 2, -3, 4, 2, 0xff9a3a + GLOW);
+  // The pot itself: round-bellied, with a rolled lip and something good in it.
+  [4, 6, 7, 7, 7, 7, 6].forEach((w, y) => c.slab(y + 6, w, -w, w, w > 5 ? 3 : 2, y === 0 ? 0x34303e : IRON));
+  c.slab(13, 7, -7, 7, 3, STEEL).slab(13, 6, -6, 6, 3, 0xd07a34);
+  c.paint((x, y, z, k) => (k === IRON ? (y === 11 ? 0x74859a : grain(x, y, z) < 8 ? 0x74859a : grain(x, y, z) > 88 ? 0x3c4050 : null) : k === 0xd07a34 && grain(x >> 1, 2, z >> 1) < 24 ? 0xffb060 : null));
+  c.box(-3, 14, -1, -1, 14, 1, 0x2fa8a0).box(2, 14, 1, 4, 14, 2, 0xfff0cc).box(0, 14, -4, 1, 14, -3, 0x8cc65a).set(-2, 14, 0, 0xd4fff0 + GLOW);
+  // Legs and chain. A ladle leans where you left it.
+  for (const [dx, dz] of [[-1, 0.3], [1, 0.3], [0, -1]]) for (let y = 0; y <= 25; y++) {
+    const r = 9 * (1 - y / 27);
+    c.box(Math.round(dx * r), y, Math.round(dz * r), Math.round(dx * r) + (dx ? 0 : 1), y, Math.round(dz * r) + 1, y % 7 === 0 ? WLIT : WDIM);
+  }
+  c.box(-1, 23, -1, 1, 24, 1, GOLD).box(0, 15, 0, 0, 22, 0, STEEL).pair(7, 11, 0, 8, 12, 0, GOLD);
+  for (let k = 0; k < 9; k++) c.set(3 + (k >> 1), 13 + k, 3 + (k >> 2), k > 6 ? WLIT : STEEL);
+};
+/** An old stone that remembers the others. */
+const waystone: Draw = (c) => {
+  const [B, L, D] = [0x6a7c88, 0x9cb0b8, 0x42525e];
+  const R = 0x7cf0d8 + GLOW;
+  c.slab(0, 8, -7, 7, 4, D).slab(1, 8, -7, 7, 4, B).slab(2, 7, -6, 6, 3, L);
+  for (let y = 3; y <= 27; y++) c.slab(y, y < 6 ? 5 : y > 25 ? 3 : y > 22 ? 4 : 5, -3, 3, y > 24 ? 2 : 1, B);
+  c.paint((x, y, z, k) => (k !== B ? null : y > 25 || (Math.abs(x) === 5 && y % 5 === 0) ? L : grain(x, y >> 1, z) < 10 ? L : grain(x, y >> 1, z) > 84 ? D : null));
+  // A chip out of one shoulder, and moss where the water runs.
+  c.box(3, 25, -3, 5, 27, 3, -1).box(4, 22, 1, 5, 24, 3, -1).box(-5, 3, 3, -3, 7, 4, 0x4f8a3e).box(-5, 7, 3, -4, 10, 4, 0x6fae4a).box(3, 3, 3, 5, 4, 4, 0x6fae4a).box(-3, 28, -2, 0, 28, 1, 0x6fae4a);
+  // The mark: a root under a star, cut on both faces that can be seen.
+  const rows = ['...x...', '..xxx..', '...x...', '.......', '...x...', '...x...', '.xxxxx.', 'x..x..x', 'x..x..x', 'x.....x'];
+  rows.forEach((row, r) => [...row].forEach((ch, i) => {
+    if (ch === 'x') c.set(i - 3, 22 - r, 4, R).set(i - 3, 22 - r, -4, R);
+  }));
+  for (const y of [8, 13, 18]) c.pair(6, y, -1, 6, y + 1, 1, R);
+  for (const [x, z] of [[-7, 5], [6, 5], [7, -4], [-7, -4]]) c.box(x, 3, z, x + 1, 4, z + 1, R);
+};
+
 const leafOf = (fl: number, v: number) => (fl === 5 ? 2 : fl === 4 || fl === 7 ? 1 : fl === 3 ? 3 : v > 0.86 ? 1 : 0);
 export interface Put { key: string; draw: Draw; sway?: number; x: number; z: number; y?: number; turn: number; size?: number }
 
@@ -275,6 +310,8 @@ export function thingOn(t: number, i: number, j: number, fl: number, wall: (a: n
     case 43: return one('sprout', herb(0), v * 6);
     case 44: return one('capling', caps(0, 0), v * 6);
     case 45: return one('bones', bones, v * 6);
+    case 47: return one('kettle', kettle);
+    case 48: return one('waystone', waystone, wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
     case 46: return one('box', box, wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
   }
   return [];
@@ -328,4 +365,4 @@ const up = new THREE.Vector3(0, 1, 0);
 const size = new THREE.Vector3();
 
 /** For the item pictures: a thing by the tile it makes. */
-export const THING_DRAW: Record<number, Draw> = { 19: torch, 20: bench, 21: furnace, 22: anvil, 24: door, 25: bed, 31: lantern(0xffc860, 0xfff0b8), 38: sapling, 42: lantern(0x40c8d8, 0xc8fff8), 46: box };
+export const THING_DRAW: Record<number, Draw> = { 19: torch, 20: bench, 21: furnace, 22: anvil, 24: door, 25: bed, 31: lantern(0xffc860, 0xfff0b8), 38: sapling, 42: lantern(0x40c8d8, 0xc8fff8), 46: box, 47: kettle, 48: waystone };

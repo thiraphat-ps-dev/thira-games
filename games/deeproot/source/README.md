@@ -6,9 +6,13 @@ Part of [Thira Games](https://thiraphat-ps-dev.github.io/thira-games/). In that 
 
 - **A new 300 x 300 world every time**, with seven regions of rock, ruins with chests, lakes and lava.
 - **Dig and place every block.** Walls facing you are cut low, so the room behind them stays in view.
-- **Four stations** to craft picks, swords, bows, mail, furniture, doors, lamps and storage.
+- **Five stations** to craft picks, swords, bows, mail, furniture, doors, lamps and storage.
 - **Light matters**: torches and lamps throw real shadows through a light map that is spread again as you dig.
 - **Nine creatures and three guardians**, each with its own warning before it strikes.
+- **Fishing in lakes and lava**: six fish, each at home in its own region. Reel while they rest, give line while they pull.
+- **A cooking pot** turns the catch into six meals that make you dig, hit, walk or heal better for a few minutes.
+- **Waystones** carry you between far corners and the Great Root.
+- **A character panel** in the bag: put gear on and take it off in four places, and see yourself wearing it.
 - **Farming, a bed to wake in, a map, and autosave** in the browser.
 - **Plays on phones** with two sticks, in both orientations.
 - **No asset files**: models are voxels carved in code, sound and music are synthesised. Two web fonts are the only thing it downloads.
@@ -22,7 +26,8 @@ Part of [Thira Games](https://thiraphat-ps-dev.github.io/thira-games/). In that 
 | Open or use | Right mouse or E | Open |
 | Dash | Space | Dash |
 | Eat or drink | Q | Heart at the top |
-| Bag and making / Map | Tab / M | Top right |
+| Fish | Click to cast, click when it dips, hold to reel | Right stick, the same way |
+| Bag, gear and making / Map | Tab or C / M | Top right |
 
 ## Develop
 
@@ -38,7 +43,7 @@ npm run build    # dist/index.html, one self-contained file
 | `src/stage.ts` | Everything drawn in 3D: the game hands it a plan of the world and who is where |
 | `src/art/terrain.ts` | Walls, floors, ore and banks, meshed in chunks |
 | `src/art/things.ts` | Plants, stations and furniture |
-| `src/art/creatures.ts`, `miner.ts`, `gear.ts`, `root.ts` | Creatures and bosses, the miner, items and icons, the Great Root |
+| `src/art/creatures.ts`, `miner.ts`, `gear.ts`, `larder.ts`, `root.ts` | Creatures and bosses, the miner, items and icons, rods, fish and meals, the Great Root |
 | `src/engine/` | Pixel renderer, voxel mesher, lamp light, materials, rigs |
 | `test/sheet.html`, `test/regions.html` | Model and region viewers, served by `npm run dev` |
 | `test/stress.js` | A restless random player for finding crashes |

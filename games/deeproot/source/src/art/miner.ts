@@ -123,7 +123,7 @@ function head(c: Carve, suit: Suit, cap: boolean) {
   return c;
 }
 
-export function minerRig(suit: Suit = 0, cap = false, carry: Held = 'none', weapon?: Part): Rig {
+export function minerRig(suit: Suit = 0, cap = false, carry: Held = 'none', weapon?: Part, boots = false): Rig {
   const v = `${suit}${cap ? 'c' : ''}`;
   return assemble({
     kind: 'biped', fill: 0.16, scale: 0.84, carry, weapon,
@@ -139,8 +139,13 @@ export function minerRig(suit: Suit = 0, cap = false, carry: Held = 'none', weap
       if (suit) c.box(-3, -1, -3, 3, 1, 3, B).box(-2, 2, -2, 2, 2, 2, L).box(-3, -2, -3, 3, -2, 3, D).box(-1, 0, 4, 1, 0, 4, T).box(-2, -6, -2, 3, -4, 3, suit > 1 ? B : D);
       return c.box(-2, -7, -2, 3, -7, 3, HIDE_LIT).box(-1, -10, -1, 2, -8, 2, HIDE).box(-1, -9, 3, 2, -8, 3, HIDE).box(-1, -10, 2, 2, -10, 2, BARK).set(0, -8, 3, HIDE_LIT).set(2, -8, 3, HIDE_LIT);
     }),
-    legs: [1, -1].map((d) => part('m-leg', [2.1 * d, 10 / 3, 0], (c) => {
+    legs: [1, -1].map((d) => part(boots ? 'm-legb' : 'm-leg', [2.1 * d, 10 / 3, 0], (c) => {
       c.box(-2, -2, -2, 2, 0, 2, NAVY).box(-1, -1, 3, 1, 0, 3, ORG_LIT).box(-2, -2, -2, 2, -2, 2, NAVY_DIM).set(-1, -1, 3, ORG_DIM);
+      if (boots) {
+        // Sky-blue, white at the cuff, a feather at each heel.
+        c.box(-2, -5, -2, 2, -3, 2, 0x4f8fc4).box(-3, -3, -3, 3, -2, 3, 0xfff4e0).box(-2, -5, 3, 2, -4, 5, 0x4f8fc4).box(-2, -5, -2, 2, -5, 5, 0x2c4a78);
+        return c.box(-1, -4, 5, 1, -4, 5, GOLD).pair(3, -4, -4, 3, -3, -1, 0xffffff).pair(3, -2, -5, 3, -2, -3, 0xd8ecff);
+      }
       // Boots: turned cuff, laces, steel toe.
       c.box(-2, -5, -2, 2, -3, 2, 0x6b3c26).box(-2, -3, -2, 2, -3, 3, HIDE_LIT).box(-2, -5, 3, 2, -4, 5, 0x6b3c26).box(-2, -5, -2, 2, -5, 5, 0x33201c);
       return c.box(-1, -4, 5, 1, -4, 5, STEEL).box(-1, -4, 4, 1, -4, 4, SLATE).set(0, -3, 4, PALE).set(0, -4, 3, PALE);
