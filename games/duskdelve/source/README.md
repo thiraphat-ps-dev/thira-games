@@ -10,6 +10,8 @@ Part of [Thira Games](https://thiraphat-ps-dev.github.io/thira-games/). In that 
 - **Twelve weapon types**, three per hero, each with its own attack: maul, paired hatchets or pike; bow, crossbow or returning ringblade; staff, seeking wand or fire-breathing censer; wrench, lightning coil or a gun that fires clockwork mice. Chests offer the types you have not found yet first.
 - **Skill paths**: two paths of five skills for each hero, with one point every two levels and free resets at camp.
 - **Loot and builds**: five rarities, four gear slots, relic effects, and 18 talents with three ranks.
+- **Plays well on phones**: touch controls, layouts for both orientations, and detail that steps down by itself on slow devices.
+- **Tips on the first run**, each one shown until you have done it. Turn them back on under Options.
 - **Keeps progress**: level, gear, gold and talents stay after a defeat (stored in the browser).
 - **No asset files**: models are voxels built in code, textures are painted at load, sound and music are synthesised.
 
@@ -53,7 +55,8 @@ npm run build    # dist/index.html, one self-contained file
 | `test/bot.js` | Bot that plays the dev build at high speed, for finding stuck floors and checking balance |
 | `test/skill-check.js` | Plays one small scene per path skill, with and without it, and measures every weapon, and compares full runs |
 | `test/balance.js` | Runs every weapon and path without god mode and compares how far each gets |
-| `test/pose-sheet.js`, `test/scene.js` | Contact sheets of every model, and staged fights to look at |
+| `test/pose-sheet.js`, `test/scene.js`, `test/cover.js` | Contact sheets of every model, staged fights to look at, and the cover picture |
+| `test/guide.js`, `test/loud.js` | A first run listing every tip, and the loudness of every sound |
 
 ### How the pixel look works
 

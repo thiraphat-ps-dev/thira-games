@@ -63,6 +63,7 @@ export class Ui {
       <div class="boss hud" data-r="boss" hidden><span data-r="bossName"></span><div class="bar"><i class="hp" data-r="bossHp"></i></div></div>
       <div class="skills hud">${sk('attack', 'LMB')}${sk('skill1', 'Q')}${sk('skill2', 'E')}${sk('dodge', 'Spc')}${sk('potion', 'R')}</div>
       <button class="prompt box hud" data-r="prompt" hidden tabindex="-1"></button>
+      <div class="tip box" data-r="tip" hidden role="status"></div>
       <div class="banner" data-r="banner"></div>
       <div class="toasts" data-r="toasts" aria-live="polite"></div>
       <div data-r="layer" style="inset:0"></div>`;
@@ -79,6 +80,9 @@ export class Ui {
   get touchParts() {
     return { zone: this.r.zone, stick: this.r.stick, knob: this.r.knob, buttons: this.root.querySelectorAll<HTMLElement>('.sk'), prompt: this.r.prompt };
   }
+  get tip() {
+    return this.r.tip;
+  }
   private get hero() {
     return this.save.heroes[this.save.last];
   }
@@ -91,7 +95,10 @@ export class Ui {
       else if (!show) e.hidden = true;
     });
     this.last = {};
-    if (!show) return;
+    if (!show) {
+      this.r.tip.hidden = true;
+      return;
+    }
     const id = this.save.last;
     this.root.style.setProperty('--hero', HEROES[id].color);
     const icons = [heldBy(this.save.heroes[id]).icon, ...SKILL_ICONS[id], 'dodge', 'potion'];
@@ -286,7 +293,7 @@ export class Ui {
       'camp',
       `<div class="camp" style="position:absolute"><a class="brand" href="../../">Thira <b>Games</b></a><div class="logo"><h1>Duskdelve</h1><p>Take the lantern. Go down.</p></div><span></span>
       <section class="pick box" style="--c:${def.color}"><div class="tabs">${HERO_IDS.map(
-        (k) => `<button class="tab" data-hero="${k}" aria-pressed="${k === id}" style="--c:${HEROES[k].color}">${icon(heldBy(this.save.heroes[k]).icon)}<span>${HEROES[k].name}<small>${HEROES[k].title} · Lv ${this.save.heroes[k].level}</small></span></button>`,
+        (k) => `<button class="tab" data-hero="${k}" aria-pressed="${k === id}" style="--c:${HEROES[k].color}">${icon(heldBy(this.save.heroes[k]).icon)}<span>${HEROES[k].name}<small><i>${HEROES[k].title} · </i>Lv ${this.save.heroes[k].level}</small></span></button>`,
       ).join('')}</div>
       <div class="info"><div class="head"><h2>${def.name}, ${def.title}</h2><span class="dim">Deepest: floor ${h.best}</span></div><p class="dim">${def.blurb}</p>
       <div class="moves"><div>${icon(held.icon)}<span>${held.noun}: <span class="dim">${held.text}</span></span></div>${def.skills.map((s, i) => `<div>${icon(icons[i])}<span>${s.name}: <span class="dim">${s.text}</span></span></div>`).join('')}</div>
@@ -472,7 +479,7 @@ export class Ui {
       `<div class="veil" style="position:absolute"><div class="card box"><h2>${fromCamp ? 'Options' : 'Paused'}</h2>
       ${!fromCamp && own.length ? `<p class="dim">${own.map(([t, n]) => `${TALENTS[t].name} ${n}`).join(' · ')}</p>` : ''}
       <div class="set"><label for="o1">Sound</label><input id="o1" type="range" min="0" max="1" step="0.05" value="${st.sfx}"><label for="o2">Music</label><input id="o2" type="range" min="0" max="1" step="0.05" value="${st.music}">
-      <label for="o3">Screen shake</label><input id="o3" type="checkbox" ${st.shake ? 'checked' : ''}><label for="o4">Aim at the nearest enemy</label><input id="o4" type="checkbox" ${st.autoAim ? 'checked' : ''}></div>
+      <label for="o3">Screen shake</label><input id="o3" type="checkbox" ${st.shake ? 'checked' : ''}><label for="o4">Aim at the nearest enemy</label><input id="o4" type="checkbox" ${st.autoAim ? 'checked' : ''}><label for="o5">Beginner tips</label><input id="o5" type="checkbox" ${this.save.guide >= 0 ? 'checked' : ''}></div>
       <div class="keys"><span>WASD</span><span>Move</span><span>Mouse / J</span><span>Aim and attack (J aims by itself)</span><span>Q or right click</span><span>First skill</span><span>E</span><span>Second skill</span><span>Space</span><span>Dodge: nothing hits you mid-roll</span><span>R</span><span>Potion</span><span>F</span><span>Buy, go deeper</span><span>I / Tab</span><span>Bag</span><span>T</span><span>Path skills</span></div>
       <div class="acts"><button class="btn main" data-ok>${fromCamp ? 'Done' : 'Resume'}</button>${fromCamp ? `<button class="btn" data-reset>Start ${HEROES[this.save.last].name} over</button>` : '<button class="btn" data-camp>Back to camp</button>'}</div></div></div>`,
     );
@@ -485,6 +492,10 @@ export class Ui {
       this.act.save();
     };
     for (const id of ['#o1', '#o2', '#o3', '#o4']) input(id).oninput = apply;
+    input('#o5').oninput = () => {
+      this.save.guide = input('#o5').checked ? 0 : -1;
+      this.act.save();
+    };
     this.on('[data-ok]', () => this.leave(fromCamp));
     this.on('[data-camp]', () => this.act.camp());
     this.on('[data-reset]', (el) => {

@@ -33,6 +33,8 @@ export interface Save {
   settings: Settings;
   last: HeroId;
   won: boolean;
+  /** Which first-run tip is next; -1 when they are done. */
+  guide: number;
 }
 
 export const BAG_SIZE = 20;
@@ -59,6 +61,7 @@ export function freshSave(): Save {
     settings: { sfx: 0.7, music: 0.45, shake: true, autoAim: false },
     last: 'warden',
     won: false,
+    guide: 0,
   };
 }
 
@@ -79,6 +82,8 @@ export function loadSave(): Save {
     Object.assign(base.settings, raw.settings);
     if (raw.last in HEROES) base.last = raw.last;
     base.won = !!raw.won;
+    // Saves from before the tips belong to people who already know how to play.
+    base.guide = raw.guide ?? (Object.values(base.heroes).some((h) => h.level > 1 || h.best > 1) ? -1 : 0);
   } catch {
     // A broken save should never stop the game from starting.
   }

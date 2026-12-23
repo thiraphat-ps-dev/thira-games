@@ -53,7 +53,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     name: 'Tallow',
     title: 'Emberwright',
     blurb: 'Candle-hat mage. Whatever Tallow hits keeps burning.',
-    hp: 85,
+    hp: 99,
     mp: 120,
     speed: 5.3,
     color: '#b56bd0',

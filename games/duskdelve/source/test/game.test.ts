@@ -143,14 +143,18 @@ describe('weapons', () => {
 
 describe('saves', () => {
   it('keeps the progress of a save from before the fourth hero', () => {
-    const old = freshSave() as unknown as { heroes: Record<string, unknown>; last: string };
+    const old = freshSave() as unknown as { heroes: Record<string, unknown>; last: string; guide?: number };
     delete old.heroes.cogwright;
+    delete old.guide;
     Object.assign(old.heroes.warden as object, { level: 7, gold: 321, path: ['plate'] });
     vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(old) });
     const s = loadSave();
     vi.unstubAllGlobals();
     expect(s.heroes.warden).toMatchObject({ level: 7, gold: 321, path: ['plate'] });
     expect(s.heroes.cogwright).toMatchObject({ level: 1, kinds: ['wrench'] });
+    // Whoever has played before gets no beginner tips.
+    expect(s.guide).toBe(-1);
+    expect(freshSave().guide).toBe(0);
   });
 });
 

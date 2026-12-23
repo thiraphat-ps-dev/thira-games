@@ -244,7 +244,7 @@ export class World {
   /** The clock of a running trial. */
   trial: { t: number; len: number } | null = null;
   blessing: Blessing | null = null;
-  private portal: { x: number; z: number; mesh: THREE.Group } | null = null;
+  portal: { x: number; z: number; mesh: THREE.Group } | null = null;
   private waves: FoeId[][] = [];
   private pending = 0;
   private timers: { t: number; fn: () => void }[] = [];
@@ -276,7 +276,8 @@ export class World {
     private settings: Settings,
   ) {
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(1536, 1536);
+    const fine = !matchMedia('(pointer: coarse)').matches;
+    this.sun.shadow.mapSize.setScalar(fine ? 1536 : 1024);
     const c = this.sun.shadow.camera;
     Object.assign(c, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 60 });
     this.sun.shadow.normalBias = 0.05;
@@ -592,6 +593,8 @@ export class World {
     if ((h.grudgeT -= dt) <= 0) h.grudge = 0;
     h.cds[0] -= dt;
     h.cds[1] -= dt;
+    // A heartbeat when the next hit could be the last.
+    if (h.hp < s.maxHp * 0.25) audio.play('heart', 0.85);
 
     // Screen directions to world directions (the camera looks along -x, -z).
     const mx = (inp.moveX - inp.moveY) * Math.SQRT1_2;
@@ -1120,7 +1123,7 @@ export class World {
     this.toys.push({ rig, ...p, face: h.face, life, cd: 0.2, act: 0, run: 0, t: Math.random() * 5, shy: 0 });
     this.fx.wave(p.x, p.z, 1, 0xffd662);
     this.fx.burst(p.x, 0.5, p.z, 0xffd662, 10, 3, 0.12, 5, 1.5);
-    if (life < 999) audio.play('item');
+    if (life < 999) audio.play('wind');
   }
   private runDown(t: Toy) {
     t.life = -1;
@@ -1185,6 +1188,7 @@ export class World {
         if (near) {
           t.cd = 0.72;
           t.act = 1;
+          audio.play('clink', 0.09);
           this.hurtFoe(foe, hit * 0.62, { knock: 1.2, fx: t.x, fz: t.z, plain: true });
         } else if (this.has('corks')) {
           t.cd = 0.9;
@@ -1232,9 +1236,10 @@ export class World {
     const twice = this.has('bottom');
     const b = { group, jack, ...p, t: 0, spring: 1.1 };
     this.boxes.push(b);
-    audio.play('chest');
+    audio.play('wind');
     const pop = (k: number) => {
       b.spring = b.t;
+      audio.play('spring');
       this.shake(0.5);
       this.blast(p.x, p.z, r, power * 4.6 * k, 0xffc040, false, true);
       this.fx.wave(p.x, p.z, r * 0.7, 0xff6a5a, 0.5);
@@ -1785,6 +1790,8 @@ export class World {
     const def = f.def;
     const speed = def.speed * slow * (f.elite ? 1.1 : 1);
     const sees = this.dungeon.sees(f.x, f.z, this.hero.x, this.hero.z);
+    // Nobody opens fire from outside the picture; upright phones show little to the sides.
+    const shown = this.view.shows(f.x, f.z);
     const [gx, gz] = sees || def.fly ? [nx, nz] : this.flowDir(f);
     const turn = (x: number, z: number, k = 9) => (f.face += angleDiff(Math.atan2(x, z), f.face) * Math.min(1, dt * k));
     const windUp = (t: number) => {
@@ -1853,7 +1860,7 @@ export class World {
         return [gx * speed, gz * speed];
       case 'roll':
         turn(gx, gz, 6);
-        if (f.cd <= 0 && dist < 9 && sees) {
+        if (f.cd <= 0 && dist < 9 && sees && shown) {
           windUp(0.7);
           f.ax = nx;
           f.az = nz;
@@ -1865,7 +1872,7 @@ export class World {
         return dist > 2 ? [gx * speed, gz * speed] : [0, 0];
       case 'charge':
         turn(gx, gz, 6);
-        if (f.cd <= 0 && dist < 8 && sees) {
+        if (f.cd <= 0 && dist < 8 && sees && shown) {
           windUp(0.62);
           f.ax = nx;
           f.az = nz;
@@ -1887,12 +1894,12 @@ export class World {
       }
       default: {
         turn(gx, gz);
-        if (f.cd <= 0 && sees && dist < 11) {
+        if (f.cd <= 0 && sees && shown && dist < 11) {
           windUp(def.ai === 'burst' || def.ai === 'call' ? 0.7 : def.ai === 'lob' ? 0.55 : 0.42);
           return [0, 0];
         }
         if (def.ai === 'burst') return dist > 2.4 ? [gx * speed, gz * speed] : [0, 0];
-        if (!sees || dist > 6.5) return [gx * speed, gz * speed];
+        if (!sees || !shown || dist > 6.5) return [gx * speed, gz * speed];
         if (dist < 3.6) return [-nx * speed, -nz * speed];
         const side = Math.sin(f.t * 0.7 + f.max) > 0 ? 0.6 : -0.6;
         return [nz * side * speed, -nx * side * speed];
@@ -1913,7 +1920,7 @@ export class World {
   }
   /** Bones come up under the player three times; every third toll wakes a Rattler. */
   private toll(f: Foe) {
-    audio.play('gate');
+    audio.play('toll');
     this.fx.wave(f.x, f.z, 2.4, 0x9ff0ff, 0.5);
     const h = this.hero;
     for (let i = 0; i < 3; i++)
@@ -2639,6 +2646,7 @@ export class World {
       this.boss = this.spawnFoe(id, r.x, r.z);
       this.ev.banner(FOES[id].name, 'Guardian of this place');
       audio.play('roar');
+      audio.setMusic(4, true);
       this.shake(0.7);
       return;
     }

@@ -40,6 +40,11 @@ export class PixelRenderer {
   private lowW = 2;
   private lowH = 2;
   private offset = new THREE.Vector2();
+  /** 0 is everything; 1 and 2 are for devices that cannot keep up. */
+  private quality = 0;
+  private frame = 0;
+  private slow = 0;
+  private clock = { t: 0, n: 0 };
   cssW = 1;
   cssH = 1;
 
@@ -137,7 +142,7 @@ export class PixelRenderer {
   resize() {
     this.cssW = Math.max(1, window.innerWidth);
     this.cssH = Math.max(1, window.innerHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const dpr = Math.min(window.devicePixelRatio || 1, [3, 2, 1.5][this.quality]);
     const w = Math.max(2, Math.round(this.cssW * dpr));
     const h = Math.max(2, Math.round(this.cssH * dpr));
     // How much of the world fits is fixed (the width limits it on tall phones);
@@ -162,6 +167,30 @@ export class PixelRenderer {
     this.outMat.uniforms.lowSize.value.set(this.lowW, this.lowH);
     this.outMat.uniforms.viewSize.value.set(w / this.scale, h / this.scale);
     this.placeCamera();
+  }
+
+  /**
+   * Feed it real frame times. Four slow seconds in a row turn the detail down a
+   * notch: fewer screen pixels first, then shadows that move every other frame.
+   */
+  pace(dt: number) {
+    if (this.quality === 2 || dt > 0.25) return;
+    const c = this.clock;
+    c.t += dt;
+    c.n++;
+    if (c.t < 1) return;
+    this.slow = c.n / c.t < 42 ? this.slow + 1 : 0;
+    this.clock = { t: 0, n: 0 };
+    if (this.slow < 4) return;
+    this.slow = 0;
+    this.quality++;
+    this.gl.shadowMap.autoUpdate = this.quality < 2;
+    this.resize();
+  }
+  /** Whether a spot on the floor is in the picture. */
+  shows(x: number, z: number): boolean {
+    const p = this.toScreen(x, 0.6, z);
+    return p.x > 6 && p.y > 6 && p.x < this.cssW - 6 && p.y < this.cssH - 6;
   }
 
   private placeCamera() {
@@ -190,6 +219,7 @@ export class PixelRenderer {
   render(scene: THREE.Scene) {
     const gl = this.gl;
     gl.info.reset();
+    if (this.quality === 2) gl.shadowMap.needsUpdate = this.frame++ % 2 === 0;
     this.placeCamera();
     gl.setRenderTarget(this.low);
     gl.render(scene, this.camera);

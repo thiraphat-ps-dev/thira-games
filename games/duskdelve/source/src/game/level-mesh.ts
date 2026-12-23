@@ -125,8 +125,17 @@ export class LevelMesh {
       }
   }
 
-  private instances(g: THREE.BufferGeometry, m: THREE.Material, list: THREE.Matrix4[]) {
-    if (!list.length) return;
+  /** One batch per stretch of floor, so rooms out of view cost nothing. */
+  private instances(g: THREE.BufferGeometry, m: THREE.Material, all: THREE.Matrix4[]) {
+    const near = new Map<string, THREE.Matrix4[]>();
+    for (const x of all) {
+      const k = `${Math.floor(x.elements[12] / 12)},${Math.floor(x.elements[14] / 12)}`;
+      if (!near.has(k)) near.set(k, []);
+      near.get(k)!.push(x);
+    }
+    for (const list of near.values()) this.batch(g, m, list);
+  }
+  private batch(g: THREE.BufferGeometry, m: THREE.Material, list: THREE.Matrix4[]) {
     const im = new THREE.InstancedMesh(g, m, list.length);
     list.forEach((x, i) => im.setMatrixAt(i, x));
     im.castShadow = im.receiveShadow = true;

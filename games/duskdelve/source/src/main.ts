@@ -5,6 +5,7 @@ import { FINAL_DEPTH } from './game/content';
 import { pathPoints } from './game/paths';
 import { loadSave, storeSave } from './game/save';
 import { World } from './game/world';
+import { Guide } from './ui/guide';
 import { Ui } from './ui/ui';
 
 const save = loadSave();
@@ -73,6 +74,8 @@ const world: World = new World(
   save.settings,
 );
 
+const guide = new Guide(save, ui.tip, store);
+
 function goCamp() {
   world.enterCamp(save.last, save.heroes);
   ui.openCamp();
@@ -125,6 +128,7 @@ function tick(dt: number) {
   if (world.camp || !ui.panel) world.update(dt);
   if (!world.camp) {
     ui.update(world, dt);
+    guide.update(world, ui.panel ? 0 : dt, ui.root.classList.contains('touch'), ui.panel === 'bag');
     ui.moveNumbers((x, y, z) => view.toScreen(x, y, z), ui.panel ? 0 : dt);
   }
   input.endFrame();
@@ -134,6 +138,7 @@ goCamp();
 let last = performance.now();
 view.gl.setAnimationLoop((now: number) => {
   const dt = Math.min(0.05, (now - last) / 1000);
+  view.pace((now - last) / 1000);
   last = now;
   tick(dt);
   view.render(world.scene);
