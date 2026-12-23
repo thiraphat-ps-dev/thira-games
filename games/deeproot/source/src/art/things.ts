@@ -1,3 +1,4 @@
+import { BELOW } from './below';
 import { HOME, WET } from './home';
 import * as THREE from 'three';
 import type { Carve } from '../engine/carve';
@@ -338,6 +339,8 @@ export function thingOn(t: number, i: number, j: number, fl: number, wall: (a: n
     case 53: case 60: case 61: case 62: case 64: case 65: case 66:
       return one(`home${t}`, HOME[t], wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
     case 63: return one('home63', HOME[63]);
+    case 70: return one('taproot', BELOW[70], Math.PI / 4, { size: 1.5 });
+    case 71: return one('moonbell', BELOW[71], v * 6, { sway: 0.07 });
     case 54: case 56: case 58: return one(`home${t}`, HOME[t]);
     case 55: case 57: case 59: return one(`home${t}`, HOME[t], 0, { sway: 0.03 });
     case 49: return one('plate', plate);

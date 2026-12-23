@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Deeproot</title>
-<meta name="description" content="Dig, craft and build around a sleeping root, deep underground. Seven countries of rock, five guardians and one lamp.">
+<meta name="description" content="Dig, craft and build around a sleeping root, deep underground. Nine countries of rock, five guardians, villagers, a garden and one lamp.">
 <meta name="claude:search" content="Deeproot is a 3D underground sandbox game from Thira Games, seen from above. Dig through a new world every time, gather wood, copper, iron, sunstone, prism and ember, craft picks, swords, spears, staffs, bows, mail and furniture, dress in sets and dye your clothes, light the dark with torches, build a home, farm, fish in lakes and lava, cook meals, travel between waystones, open trapped vaults, face two guardians that keep no heart, and wake the Great Root by bringing it the hearts of three guardians. Plays with mouse and keyboard or touch. Worlds are saved in the browser.">
 <meta name="theme-color" content="#17100e">
 <meta property="og:title" content="Deeproot">
@@ -119,8 +119,10 @@ img{image-rendering:pixelated}
 #pausep .pan,#sure .pan{width:min(500px,100%);padding:clamp(20px,4vw,34px)}
 #pausep dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:18px 0 24px}#pausep dt{font-weight:700;color:var(--torch)}#pausep dd{margin:0}
 #sure p{margin:12px 0 22px}
+#slotp .pan{width:min(680px,100%);padding:clamp(18px,3vw,30px)}#wl{list-style:none;margin:14px 0 0;padding:0}#wl li{padding:14px 0;border-top:2px solid var(--clay)}#wl h3{font:400 28px/1 var(--disp);margin:0}#wl p{margin:4px 0 10px;color:var(--dim)}#wl .btn{font-size:22px;min-height:44px;padding:4px 14px 8px}#wt{min-height:1.4em;color:var(--leaf);margin:4px 0 0}
+.pad :focus{outline:4px solid var(--leaf);outline-offset:2px}.pad #pausep .ko,.pad.touch #pausep .to{display:none}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);font:400 34px/1.1 var(--disp);text-align:center;padding:30px;transition:opacity .6s}
-.touch .ko,body:not(.touch) .to{display:none}
+.touch #pausep .ko,body:not(.touch) #pausep .to,#pausep .po{display:none}.pad #pausep .po{display:grid}
 @media(max-width:900px),(max-height:640px){#mini{width:96px;height:96px}.goal b{font-size:21px}.goal span{font-size:14px}}
 @media(max-width:900px){#dye span{width:100%}#bagp .pan{grid-template-columns:minmax(0,1fr);gap:16px;padding:14px;width:min(100%,440px)}#slots{grid-template-columns:repeat(8,1fr);gap:3px}#slots .sl{width:auto;height:auto;aspect-ratio:1;border-width:2px}#slots .sl img{width:72%;height:72%}#recs{grid-template-columns:repeat(auto-fill,minmax(48px,1fr));max-height:176px}#recs .sl{width:auto}#bxs{grid-template-columns:repeat(8,1fr);gap:3px}#bxs .sl{width:auto;height:auto;aspect-ratio:1;border-width:2px}#bxs .sl img{width:72%;height:72%}#det{min-height:176px}.bagside{order:-1}#you{flex-direction:column;gap:14px}#skl{width:100%;grid-template-columns:1fr auto 1fr auto;gap:1px 14px}.doll{grid-template-columns:48px 108px 48px}.doll #me{width:108px;height:108px}.doll .sl{width:48px;height:48px}}
 @media(max-width:560px){#bar{gap:2px;width:calc(100vw - 20px);justify-content:center}#bar .sl{width:calc((100vw - 34px)/8);height:calc((100vw - 34px)/8);border-width:2px}#bar .sl img{width:28px;height:28px}#bossb{top:176px;width:80vw}.icons{gap:0}.ico{width:44px}#ban{top:24%}#healb{width:46px;height:46px}.hp span{font-size:19px}}
@@ -147,9 +149,10 @@ img{image-rendering:pixelated}
   <a class="brand" href="../../">Thira Games</a>
   <h1>Deep<br>root</h1>
   <div><p>Something enormous is asleep down here. Dig, build, keep the lights on, and bring back its three hearts.</p>
-  <div class="row"><button class="btn" id="cont">Go on</button><button class="btn" id="newg">Wake up</button></div><div id="best"></div></div>
+  <div class="row"><button class="btn" id="cont">Go on</button><button class="btn" id="newg">Wake up</button><button class="btn sec" id="worlds">Worlds</button></div><div id="best"></div></div>
 </section>
-<section class="scr" id="sure" hidden><div class="pan"><h2>Start a new world?</h2><p>The world you have now will be gone, along with everything in it.</p><div class="row"><button class="btn sec" id="syes">Start over</button><button class="btn" id="sno">Keep it</button></div></div></section>
+<section class="scr" id="slotp" hidden><div class="pan"><button class="x" aria-label="Close">×</button><h2>Worlds</h2><ul id="wl"></ul><p id="wt" role="status"></p><input type="file" id="wf" accept=".json,application/json" hidden></div></section>
+<section class="scr" id="sure" hidden><div class="pan"><h2>Start this world over?</h2><p>What is in this slot now will be gone, along with everything in it.</p><div class="row"><button class="btn sec" id="syes">Start over</button><button class="btn" id="sno">Keep it</button></div></div></section>
 <section class="scr" id="bagp" hidden><div class="pan"><button class="x" aria-label="Close">×</button>
   <div><h2>You and your bag</h2><div id="slots"></div><div class="sub"><span id="inf"></span><button class="btn" id="wearb" hidden>Wear</button><button class="btn sec" id="dropb" hidden>Drop</button></div><div id="you"><div class="doll"><div id="w-head"></div><img id="me" alt="You, in what you are wearing"><div id="w-body"></div><div id="w-hand"></div><div id="w-feet"></div></div><dl id="skl"></dl></div><div id="sets"></div><div id="dye" role="group" aria-label="Dye"></div></div>
   <div class="bagside"><div id="mkp"><h2>Make</h2><div id="recs"></div><div id="det"></div></div><div id="bxp" hidden><h2>Storage box</h2><div id="bxs"></div><div class="row"><button class="btn sec" id="stk">Put away what matches</button></div></div></div></div></section>
@@ -158,6 +161,7 @@ img{image-rendering:pixelated}
 <section class="scr" id="pausep" hidden><div class="pan"><h2>Resting</h2>
   <dl class="ko"><dt>WASD</dt><dd>Walk</dd><dt>Left mouse</dt><dd>Dig, swing, place</dd><dt>Right mouse, E</dt><dd>Open or use</dd><dt>Space</dt><dd>Dash</dd><dt>Q</dt><dd>Eat or drink</dd><dt>1 to 8, wheel</dt><dd>Change what you hold</dd><dt>Guest bed</dt><dd>Open it to see what the room needs before somebody moves in</dd><dt>Rod</dt><dd>Click to cast, click when it dips, hold to reel, let go while it pulls</dd><dt>Tab</dt><dd>Bag, what you wear, and making</dd><dt>M</dt><dd>Map</dd></dl>
   <dl class="to"><dt>Left stick</dt><dd>Walk</dd><dt>Right stick</dt><dd>Aim, and use what you hold</dd><dt>Rod</dt><dd>Push the right stick to cast and to hook. Hold it to reel, let go while the fish pulls</dd><dt>Open</dt><dd>Chests, beds, benches, waystones, and people</dd><dt>Heart at the top</dt><dd>Eat or drink</dd></dl>
+  <dl class="po"><dt>Left stick</dt><dd>Walk</dd><dt>Right stick</dt><dd>Aim</dd><dt>Right trigger</dt><dd>Dig, swing, place</dd><dt>A</dt><dd>Open or use</dd><dt>B, left trigger</dt><dd>Dash</dd><dt>X</dt><dd>Eat or drink</dd><dt>Bumpers</dt><dd>Change what you hold</dd><dt>Y</dt><dd>Bag. X moves a thing to the other half</dd><dt>View, Menu</dt><dd>Map, rest</dd></dl>
   <div class="row"><button class="btn" id="resume">Go on</button><button class="btn sec" id="quit">Save and leave</button></div></div></section>
 <div id="load">Lighting a torch</div>
 <script type="module" src="/src/game.js"></script>

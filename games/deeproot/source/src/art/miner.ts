@@ -16,7 +16,7 @@ const GOLD = 0xf0b04a, PALE = 0xffe09a, IRON = 0x565b6c, STEEL = 0xa9b8c8, SLATE
 const LAMP = 0xffe9a0 + GLOW, BEAM = 0xfff8dc + GLOW;
 
 /** Mail over the shirt, by how good it is: base, lit, dim and trim. */
-export type Suit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export type Suit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 /** Everything about how the miner looks, apart from what they hold. */
 export interface Look {
   suit: Suit;
@@ -37,6 +37,7 @@ const MAIL: Record<Suit, [number, number, number, number]> = {
   5: [0, 0, 0, 0],
   6: [0, 0, 0, 0],
   7: [0, 0, 0, 0],
+  8: [0x4a62b8, 0x9cc4ff, 0x26326c, 0xe8f8ff + GLOW],
 };
 const SEWN = [COAT, LEAF, NIGHT];
 const cloth = (l: Look) => (l.dye ? DYES[l.dye] : SEWN[l.suit - 5]);
@@ -48,7 +49,7 @@ function lantern(c: Carve, [x, y, z]: [number, number, number]) {
 
 /** Breastplate, shoulder guards and knee caps over the overalls. */
 function mail(c: Carve, suit: Suit) {
-  if (!suit || suit > 4) return;
+  if (!suit || (suit > 4 && suit < 8)) return;
   const [B, L, D, T] = MAIL[suit];
   for (let y = 3; y <= 8; y++) for (let x = -5; x <= 5; x++) c.set(x, y, 6, y === 3 ? D : x === 0 ? L : (x + y) % 3 === 0 && suit === 1 ? D : B);
   c.box(-3, 5, 7, 3, 8, 7, B).box(-3, 8, 7, 3, 8, 7, L).box(-1, 5, 7, 1, 7, 7, D).box(0, 5, 8, 0, 7, 8, T).set(-1, 6, 8, T).set(1, 6, 8, T);
@@ -87,11 +88,11 @@ function body(c: Carve, look: Look) {
   c.box(-8, -1, 0, -6, 2, 4, HIDE).box(-8, 2, 0, -6, 2, 4, BARK).box(-9, 1, 1, -9, 1, 3, BARK).set(-9, 0, 2, GOLD).box(-7, 3, 1, -7, 5, 1, STEEL).box(-7, 3, 3, -7, 4, 3, 0xd9432f);
   lantern(c, [7, -1, 2]);
   mail(c, suit);
-  if (look.dye && suit < 5) {
+  if (look.dye && (suit < 5 || suit > 7)) {
     const [B, L, D, K] = DYES[look.dye];
     c.paint((_x, _y, _z, k) => (k === ORG ? B : k === ORG_LIT ? L : k === ORG_DIM ? D : k === ORG_DEEP ? K : null));
   }
-  if (suit > 4) overcoat(c, suit, cloth(look));
+  if (suit > 4 && suit < 8) overcoat(c, suit as 5 | 6 | 7, cloth(look));
   // Neckerchief: a roll, a point down the chest, and a knot at the back.
   c.slab(9, 6, -5, 5, 2, TEAL_DIM).slab(10, 6, -5, 6, 2, TEAL);
   c.stamp(9, ['.ttTtttt.', '...dtd...'], { t: TEAL, T: TEAL_LIT, d: TEAL_DIM }, 1, 0);
@@ -145,7 +146,7 @@ function head(c: Carve, look: Look) {
   for (const x of [-2, 2]) for (const y of [12, 16]) c.set(x, y, 11, GOLD);
   c.box(-1, 13, 12, 1, 15, 12, LAMP).box(-2, 13, 11, 2, 15, 11, LAMP).box(-1, 12, 11, 1, 16, 11, LAMP).box(0, 14, 12, 0, 15, 12, BEAM).pair(3, 13, 11, 3, 15, 11, GOLD).box(-1, 17, 11, 1, 17, 11, GOLD).box(-1, 11, 11, 1, 11, 11, GOLD);
   if (cap) c.paint((x, y, z, k) => (z < 11 ? null : k === LAMP ? 0x74f0e0 + GLOW : k === BEAM ? 0xe0fffa + GLOW : null));
-  if (suit > 1 && suit < 5) {
+  if ((suit > 1 && suit < 5) || suit > 7) {
     // Better mail comes with a better hat: a crest and cheek guards.
     const [B, L, D, T] = MAIL[suit];
     c.box(-1, 18, -6, 1, 18, 6, L).box(0, 19, -4, 0, 19, 4, T).pair(8, 11, -4, 9, 14, 2, B).pair(9, 14, -4, 9, 14, 2, L).pair(9, 11, -4, 9, 11, 2, D);
@@ -163,7 +164,7 @@ export function minerRig(look: Look = { suit: 0 }, carry: Held = 'none', weapon?
     c.box(-2, -3, -2, 2, 0, 2, LINEN).box(-1, 1, -1, 1, 1, 1, SHADE).box(-2, -1, -2, -2, 0, 2, SHADE).box(-1, -2, 2, 0, -1, 2, SHADE);
     c.box(-2, -4, -2, 3, -3, 2, SHADE).box(-2, -3, -2, 3, -3, 2, LINEN);
     c.box(-1, -6, -1, 2, -5, 2, SKIN).set(2, -5, 2, SKIN_DIM);
-    if (suit > 4) sleeve(c, suit, cloth(look));
+    if (suit > 4 && suit < 8) sleeve(c, suit, cloth(look));
     else if (suit) c.box(-3, -1, -3, 3, 1, 3, B).box(-2, 2, -2, 2, 2, 2, L).box(-3, -2, -3, 3, -2, 3, D).box(-1, 0, 4, 1, 0, 4, T).box(-2, -6, -2, 3, -4, 3, suit > 1 ? B : D);
     c.box(-2, -7, -2, 3, -7, 3, HIDE_LIT).box(-1, -10, -1, 2, -8, 2, HIDE).box(-1, -9, 3, 2, -8, 3, HIDE).box(-1, -10, 2, 2, -10, 2, BARK).set(0, -8, 3, HIDE_LIT).set(2, -8, 3, HIDE_LIT);
     return hand ? handwear(c, hand, left) : c;

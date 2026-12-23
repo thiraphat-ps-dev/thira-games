@@ -5,7 +5,7 @@ window.fuzz=(sec,ms)=>{const R=Math.random,t0=performance.now(),pick=a=>a[Math.f
  while(t<sec&&performance.now()-t0<ms){if(R()<.04){for(const k of ks)DR.keys[k]=0;DR.keys[pick(ks)]=1;if(R()<.5)DR.keys[pick(ks)]=1}
   if(R()<.05){DR.ptr.on=true;DR.ptr.x=R()*innerWidth;DR.ptr.y=R()*innerHeight;DR.ptr.down=R()<.75}
   if(R()<.02)DR.select(Math.floor(R()*8));if(R()<.01){try{DR.interact()}catch(e){say('interact '+e.message)}}
-  if(R()<.004){const k=pick(['gloop','husk','bat','spore','scarab','shardling','wisp','cinder','rime']);DR.spawn(k,DR.P.x+R()*8-4,DR.P.z+R()*8-4);say('spawn')}
+  if(R()<.004){const k=pick(['gloop','husk','bat','spore','scarab','shardling','wisp','cinder','rime','gnaw','shade','thorn']);DR.spawn(k,DR.P.x+R()*8-4,DR.P.z+R()*8-4);say('spawn')}
   if(R()<.004)DR.give(pick(Object.keys(DR.I)),1+Math.floor(R()*5),1);
   if(R()<.002){const b=Math.floor(R()*7);region(b,R()*60);say('region'+b)}
   if(R()<.001&&!DR.boss){DR.summon(Math.floor(R()*5));if(DR.boss)say('boss')}
@@ -18,6 +18,7 @@ window.fuzz=(sec,ms)=>{const R=Math.random,t0=performance.now(),pick=a=>a[Math.f
   if(R()<.004){DR.give(pick(['keg','can','coin','turnip','oats','pepper','pup','mole','mothling','cot']),3,1)}
   if(R()<.002)DR.call(pick(['pup','mole','mothling']));
   if(R()<.003&&DR.folk.length){DR.openTrade(pick(DR.folk));DR.frame(1/60);const b=[...document.querySelectorAll('#tradep [data-b]:not(:disabled),#tradep [data-s]:not(:disabled)')];if(b.length)pick(b).click();DR.closePanel();say('trade')}
+  if(R()<.0015&&!DR.boss){DR.hearts.fill(1);for(let k=0;k<5;k++)DR.bossDown[k]=DR.bossDown[k]||1;DR.travel(DR.spots().length-1);if(R()<.8){const p=DR.P;for(let n=0;n<400;n++){const i=60+Math.floor(R()*180),j=60+Math.floor(R()*180);if(!DR.at(i,j)&&!DR.lqAt(i,j)){p.x=i+.5;p.z=j+.5;DR.CA.snap=true;break}}}say('climb'+DR.deep)}
   if(R()<.0008){DR.save();if(!DR.loadWorld())say('load failed');say('save')}
   if(DR.P.hp<30&&R()<.5)DR.P.hp=100;if(DR.P.dead>0)say('dead');
   const a=performance.now();DR.frame(1/60);const d=performance.now()-a;sum+=d;n++;if(d>max)max=d;t+=1/60;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GreatRoot } from './art/root';
 import { arrow, heldPart, Icons, itemGeo, LONG } from './art/gear';
 import * as foes from './art/creatures';
+import { gnaw, shade, thorn } from './art/below';
 import { stinger, warden } from './art/guardians';
 import { mole, mothling } from './art/home';
 import { geo } from './art/kit';
@@ -31,6 +32,9 @@ const BUILD: Record<string, () => foes.Any> = {
   shardling: foes.shardling,
   wisp: foes.wisp,
   cinder: foes.cinder,
+  gnaw,
+  shade,
+  thorn,
   pup: () => ({ ...foes.gloop('moss'), scale: 0.5, fill: 0.2 }),
   mole,
   mothling,
@@ -279,6 +283,10 @@ export class Stage {
       s.map = null;
     }
     if (level > 1) this.sun.castShadow = false;
+    if (level !== this.view.thrift) {
+      this.view.thrift = level;
+      this.resize();
+    }
   }
 
   // ------------------------------------------------------------ the world

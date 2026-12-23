@@ -134,16 +134,19 @@ export class PixelRenderer {
     this.outMat.uniforms.tint.value.setHex(hex, THREE.LinearSRGBColorSpace);
   }
 
+  /** 0 is the best picture; each step gives up some of it. */
+  thrift = 0;
+
   resize() {
     this.cssW = Math.max(1, window.innerWidth);
     this.cssH = Math.max(1, window.innerHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const dpr = Math.min(window.devicePixelRatio || 1, [3, 2, 1.5][Math.min(2, this.thrift)]);
     const w = Math.max(2, Math.round(this.cssW * dpr));
     const h = Math.max(2, Math.round(this.cssH * dpr));
     // How much of the world fits is fixed (the width limits it on tall phones);
     // the pixels are then as fine as ~440 rows allow, in whole screen pixels.
     const room = Math.min(h / 290, w / 260);
-    this.scale = Math.max(1, Math.round(room / 1.5));
+    this.scale = Math.max(1, Math.round(room / 1.5) + (this.thrift > 2 ? 1 : 0));
     // Upright phones see too little to the sides to come this close.
     this.unit = this.scale / (room * (w > h ? 21 : 19));
     this.lowW = Math.ceil(w / this.scale) + 2;

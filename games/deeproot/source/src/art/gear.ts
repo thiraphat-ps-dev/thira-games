@@ -18,11 +18,12 @@ const COPPER: Metal = [0xe08848, 0xffb478, 0xffe0bc, 0x964a28];
 const IRONS: Metal = [0xa9b8c8, 0xd4deea, 0xf6faff, 0x66758c];
 const SUN: Metal = [0xf6b834, 0xffdc6c, 0xfff6c4, 0xb06e1c];
 const PRISM: Metal = [0xe070dc, 0xff9cf0, 0xffe2fc, 0x8a3ca0];
+const STAR: Metal = [0x6c8cf0, 0x9cc4ff, 0xe8f8ff, 0x2c3a78];
 const RUST: Metal = [0x8c8490, 0xaca4ac, 0xccc4c8, 0x5c5264];
 const HAFT = 0x8a5a36, HAFT_LIT = 0xa87448, HAFT_DIM = 0x6b4229;
 const GOLD = 0xf0b04a, PALE = 0xffe09a, STEEL = 0xa9b8c8, IRON = 0x565b6c;
 
-const lit = (m: Metal, k: number) => (m === PRISM && k > 0 ? m[k] + GLOW : m[k]);
+const lit = (m: Metal, k: number) => ((m === PRISM || m === STAR) && k > 0 ? m[k] + GLOW : m[k]);
 
 /** Double-ended picks. Each step up is broader, better bound and brighter. */
 const pick = (m: Metal, grade: number): Draw => (c) => {
@@ -142,7 +143,7 @@ const suit = (m: Metal): Draw => (c) => {
   for (let y = 0; y <= 13; y++) c.slab(y, y < 2 ? 7 : y > 10 ? 8 : 6, -3, 3, 1, m[0]);
   c.pair(7, 8, -3, 10, 13, 3, m[1]).pair(7, 8, -3, 10, 8, 3, m[3]).box(-3, 11, -3, 3, 13, 3, -1);
   c.paint((x, y, _z, k) => (k !== m[0] ? null : y === 0 ? m[3] : y % 3 === 0 ? m[1] : (x + y + 30) % 5 === 0 ? m[3] : null));
-  return c.box(-2, 5, 4, 2, 9, 4, m[2]).box(-1, 6, 5, 1, 8, 5, m === PRISM ? 0xfff0ff + GLOW : 0x2f9c96);
+  return c.box(-2, 5, 4, 2, 9, 4, m[2]).box(-1, 6, 5, 1, 8, 5, m === PRISM ? 0xfff0ff + GLOW : m === STAR ? 0xffffff + GLOW : 0x2f9c96);
 };
 const cap = (A: number, B: number, S: number): Draw => (c) => {
   c.box(-2, 0, -2, 2, 7, 2, 0xf0dfb8).pair(2, 0, -2, 2, 7, 2, 0xcdb583);
@@ -159,6 +160,7 @@ const DRAW: Record<string, Draw> = {
   ...HOMELY,
   soil: block([0xa8693f, 0xb97a4a, 0x955a38], 0x54302c, 0x7cb84e), stone: block([0x7d8199, 0x8e93aa, 0x6c7088], 0x363850, 0x9ca0b4), sand: block([0xd8a860, 0xe8c078], 0xb8864c, 0xf0cc88, 'flat'), snow: block([0x94acd6, 0xb4c8e8, 0x7f98c8], 0x5e78aa, 0xf4faff),
   plank: block([0xb87c48, 0xa86e3e, 0xc88c54], 0x6b3f28, 0xd09a60, 'plank'), brick: block([0x9296ac, 0x8488a0, 0xa2a6ba], 0x4c4f66, 0xa8acc0, 'brick'), moss: block([0x35686c, 0x417a7a, 0x2c5a60], 0x163038, 0x4cb890, 'rock', 0x9affee + GLOW), slate: block([0x6a4f9e, 0x7c60b4, 0x5a4289], 0x2a1c4c, 0x8c70c8),
+  pale: block([0xcabcac, 0xdccebe, 0xb8a898], 0x4c3e4c, 0x5cc8c0), nightglass: block([0x2c3664, 0x3a4678, 0x242c56], 0x0e1226, 0x7c94d8, 'rock', 0xe8f6ff + GLOW),
   basalt: block([0x564552, 0x655260, 0x4a3b48], 0x241a24, 0x75626e, 'rock', 0xff7a22 + GLOW), ice: block([0x86c4ee, 0xc4e8fc], 0x4a8cc4, 0xb8e2fa, 'flat'), oldbrick: block([0x5f8a84, 0x537a76, 0x6f9c94], 0x24403f, 0x6f9c80, 'brick'),
   glass: (c) => { c.box(-7, 0, -7, 7, 13, 7, 0xd8f4fc).paint((x, y, z) => (+(Math.abs(x) > 5) + +(Math.abs(z) > 5) + +(y < 2 || y > 11) >= 2 ? 0x8fb8c8 : (x - y + z + 60) % 9 < 2 ? 0xffffff : 0xb4e0f0)); },
   platform: tiles([0xc08a50, 0xa87040, 0xb47a48], 0x6b3f28, true), path: tiles([0x9a9eb4, 0x868aa2], 0x565a72, false),
@@ -173,7 +175,7 @@ const DRAW: Record<string, Draw> = {
   wing: (c) => { for (let x = -8; x <= 8; x++) { const t = 12 - Math.abs(x - 2); const d = 5 + Math.round(Math.abs(Math.sin((x + 8) * 0.6)) * 4); c.box(x, Math.max(0, t - d), 0, x, t, 0, (x + 8) % 5 === 0 ? 0x46305f : 0x8a4a70).box(x, t, 0, x, t + 1, 1, 0x6a4a8a); } },
   potion: (c) => { [4, 5, 6, 6, 6, 6, 5, 4].forEach((w, y) => c.slab(y, w, -w, w, 2, y > 5 ? 0xe8f4f8 : y === 5 ? 0xffb0a8 + GLOW : 0xe8404c)); c.paint((x, y, z, k) => (k === 0xe8404c && grain(x, y, z) < 14 ? 0xff8a80 + GLOW : null)); c.box(-2, 8, -2, 2, 11, 2, 0xe8f4f8).box(-3, 11, -3, 3, 11, 3, 0xb8d4e0).box(-2, 12, -2, 2, 14, 2, 0xa87448).box(-5, 3, 6, -4, 6, 6, 0xffffff).slab(9, 3, -3, 3, 1, GOLD); },
   bloom: heart([0xff4a78, 0xff7a9c, 0xffd0dc, 0xc02a58]), heart0: heart([0x5cc83c, 0x8ce860, 0xe0ffc0, 0x2c7c34]), heart1: heart([0xa860f0, 0xd09cff, 0xf6e4ff, 0x6430a8]), heart2: heart([0xff6a20, 0xffa040, 0xfff0a8, 0xb82c10]),
-  pick1: pick(RUST, 1), pick2: pick(COPPER, 2), pick3: pick(IRONS, 3), pick4: pick(SUN, 4), pick5: pick(PRISM, 5), sword1: sword(WOODEN, 1), sword2: sword(COPPER, 2), sword3: sword(IRONS, 3), sword4: sword(SUN, 4), sword5: sword(PRISM, 5),
+  pick1: pick(RUST, 1), pick2: pick(COPPER, 2), pick3: pick(IRONS, 3), pick4: pick(SUN, 4), pick5: pick(PRISM, 5), sword1: sword(WOODEN, 1), sword2: sword(COPPER, 2), sword3: sword(IRONS, 3), sword4: sword(SUN, 4), sword5: sword(PRISM, 5), pick6: pick(STAR, 5), sword6: sword(STAR, 5), bow4: bow(STAR, 3), star: gem([0x58a8f8, 0x9cd0ff, 0xf0fcff, 0x2c54a0]), stbar: bars(STAR), night: heart([0x4c5a94, 0x8c9cf0, 0xf0fcff, 0x1c2244]),
   bow1: bow(WOODEN, 1), bow2: bow(IRONS, 2), bow3: bow(PRISM, 3), arrow,
   // A mossback's horn, hollowed and bound: a wide mouth, two bends, and a gold tip to blow.
   horn: (c) => {
@@ -193,7 +195,7 @@ const DRAW: Record<string, Draw> = {
   // A dried pod on a stick; and a row of icicles that were tuned by ear.
   rattle: (c) => { for (let y = -4; y <= 4; y++) c.box(0, y, 0, 1, y, 1, HAFT); [3, 5, 6, 6, 6, 5, 3].forEach((w, y) => c.slab(y + 5, w, -w + 1, w, 2, 0xd8942c)); c.paint((x, y, z, k) => (k === 0xd8942c && (x + z + 40) % 4 === 0 ? 0x9a5a20 : k === 0xd8942c && y === 10 ? 0xffd264 : null)); c.box(-1, 4, -1, 2, 4, 2, 0xd9432f).box(0, 12, 0, 1, 14, 1, 0xfff0d4).pair(3, 0, 1, 3, 3, 1, 0xd9432f); },
   chime: (c) => { c.box(-8, 13, -1, 8, 15, 1, HAFT).box(-8, 15, -1, 8, 15, 1, HAFT_LIT).box(-1, 16, 0, 1, 18, 0, GOLD); [[-7, 9], [-4, 11], [-1, 7], [2, 12], [5, 8]].forEach(([x, h]) => { c.box(x, 12, 0, x, 12, 0, 0xfff0d4); for (let y = 0; y < h; y++) c.box(x, 11 - y, 0, x + (y < h - 2 ? 1 : 0), 11 - y, y < h - 2 ? 1 : 0, y > h - 3 ? 0xe8faff + GLOW : y % 3 ? 0xa4d4f4 : 0x6aa4d8); }); },
-  arm1: suit(COPPER), arm2: suit(IRONS), arm3: suit(SUN), arm4: suit(PRISM),
+  arm1: suit(COPPER), arm2: suit(IRONS), arm3: suit(SUN), arm4: suit(PRISM), arm5: suit(STAR),
   boots: (c) => { c.pair(2, 0, -4, 6, 10, 0, 0x4f8fc4).pair(2, 0, 0, 6, 3, 5, 0x4f8fc4).pair(2, 0, -4, 6, 0, 5, 0x2c4a78).pair(1, 9, -5, 7, 11, 1, 0xfff4e0).pair(3, 4, 1, 5, 4, 1, GOLD).pair(7, 5, -5, 7, 8, -3, 0xffffff).pair(7, 7, -8, 7, 9, -5, 0xd8ecff); },
   lamp: (c) => { c.slab(0, 7, -7, 7, 3, 0xcc8420); [7, 7, 7, 6, 5].forEach((w, y) => c.slab(y + 1, w, -w, w, 3, 0xf6b82e)); c.box(-1, 5, -7, 1, 7, 7, 0xffdc6a).box(-3, 1, 7, 3, 7, 9, IRON).box(-2, 2, 10, 2, 6, 10, 0x74f0e0 + GLOW).box(-1, 3, 11, 1, 5, 11, 0xe0fffa + GLOW); },
   ring: (c) => { for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) if (Math.max(Math.abs(a), Math.abs(b)) > 3 && Math.abs(a) + Math.abs(b) < 10) c.box(a, b + 6, -1, a, b + 6, 1, a + b < -2 ? 0xf0b04a : b > 3 ? 0xffe09a : 0xd8942c); c.box(-3, 12, -2, 3, 15, 2, 0xd9432f).box(-3, 16, -2, -1, 17, 2, STEEL).box(1, 16, -2, 3, 17, 2, STEEL); },

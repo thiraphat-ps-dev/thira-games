@@ -117,6 +117,11 @@ tile(63, { n: 'Rug', s: 0, h: 0.1, d: 'rug', c: '#b03a48', sn: 'soft' });
 tile(64, { n: 'Planter', s: 4, h: 0.2, d: 'planter', c: '#5f9e40' });
 tile(65, { n: 'Fish tank', s: 4, h: 0.4, d: 'tank', l: [0.1, 0.36, 0.5], c: '#3fa0c8' });
 tile(66, { n: 'Hearth', s: 4, h: 0.6, d: 'hearth', l: [1.3, 0.66, 0.24], c: '#d08a58' });
+tile(67, { n: 'Pale root', h: 2.2, t: 4, d: 'pale', c: '#b8a898', sn: 'wood' });
+tile(68, { n: 'Nightglass', h: 3, t: 5, d: 'nightglass', c: '#2c3664' });
+tile(69, { n: 'Star ore', h: 3.6, t: 5, d: 'star', c: '#8cc8ff', l: [0.12, 0.26, 0.42] });
+tile(70, { n: 'The Taproot', s: 4, h: 1e9, t: 99, c: '#a9f060', l: [0.55, 0.85, 0.35] });
+tile(71, { n: 'Moonbell', s: 0, h: 0.05, d: 'herb', c: '#8cc0f0', l: [0.16, 0.3, 0.5], sn: 'soft' });
 /* what each young plant turns into; the last three only grow in wet ground */
 const RIPE = { 43: 30, 44: 29, 38: 36, 54: 55, 56: 57, 58: 59 };
 /* floors */
@@ -133,6 +138,8 @@ const FL = [
   { n: 'plank', t: 'fplank', c: '#8a5c36', made: 'platform' },
   { n: 'grass', t: 'fgrass', c: '#4d7a34' },
   { n: 'brick', t: 'fbrick', c: '#686a7c', made: 'path' },
+  { n: 'soil', t: 'fpale', c: '#54465a' },
+  { n: 'slate', t: 'fnight', c: '#232a4c' },
 ];
 const isS = (i, j) => D[at(i, j)].s === 1;
 
@@ -161,6 +168,8 @@ blk('basalt', 10);
 blk('ice', 16);
 blk('glass', 17);
 blk('oldbrick', 33);
+blk('pale', 67);
+blk('nightglass', 68);
 for (const [a, b] of [
   ['torch', 19],
   ['bench', 20],
@@ -197,6 +206,9 @@ item('ember', 'Ember');
 item('cubar', 'Copper bar');
 item('febar', 'Iron bar');
 item('subar', 'Sunsteel bar');
+item('star', 'Fallen star');
+item('stbar', 'Starsteel bar');
+item('night', 'Nightheart', { d: 'What a guardian leaves when it dreams badly' });
 item('gel', 'Gloop');
 item('herb', 'Sunherb', { place: 43, k: 'block', d: 'Plant it to grow more' });
 item('cap', 'Glowcap', { place: 44, k: 'block', d: 'Plant it to grow more' });
@@ -229,16 +241,19 @@ tool('pick2', 'Copper pick', 1.55, 2, 6);
 tool('pick3', 'Iron pick', 2.2, 3, 8);
 tool('pick4', 'Sunsteel pick', 3.1, 4, 11);
 tool('pick5', 'Prism pick', 4.6, 5, 15);
+tool('pick6', 'Star pick', 6.6, 5, 20);
 const swd = (id, n, d, o) => item(id, n, Object.assign({ k: 'sword', dmg: d, max: 1, d: `${d} damage` }, o));
 swd('sword1', 'Wooden sword', 9);
 swd('sword2', 'Copper sword', 15);
 swd('sword3', 'Iron sword', 23);
 swd('sword4', 'Sunsteel sword', 35);
 swd('sword5', 'Prism blade', 50, { beam: 1, d: '50 damage, throws light' });
+swd('sword6', 'Star blade', 68, { beam: 1, d: '68 damage, throws light' });
 const bow = (id, n, d, l) => item(id, n, { k: 'bow', dmg: d, max: 1, glow: l, d: `${d} damage, uses arrows` });
 bow('bow1', 'Wooden bow', 10);
 bow('bow2', 'Iron bow', 19);
 bow('bow3', 'Prism bow', 38, 1);
+bow('bow4', 'Star bow', 52, 1);
 const spear = (id, n, d, o) => item(id, n, Object.assign({ k: 'spear', dmg: d, max: 1, d: `${d} damage, reaches far and goes through` }, o));
 spear('spear1', 'Copper spear', 13);
 spear('spear2', 'Iron spear', 20);
@@ -288,6 +303,7 @@ gear('arm1', 'Copper mail', 'Armour 4', { arm: 4 });
 gear('arm2', 'Iron mail', 'Armour 8', { arm: 8 });
 gear('arm3', 'Sunsteel mail', 'Armour 13', { arm: 13 });
 gear('arm4', 'Prism mail', 'Armour 19', { arm: 19 });
+gear('arm5', 'Star mail', 'Armour 26, wounds close', { arm: 26, fx: { mend: 1.5 } });
 gear('boots', 'Feather boots', 'Dash twice as often', { fx: { dash: 1 } });
 gear('lamp', 'Glowcap lamp', 'Lights your way', { fx: { lamp: 1 } });
 gear('ring', 'Magnet ring', 'Pulls things from further', { fx: { pull: 1 } });
@@ -413,6 +429,11 @@ const REC = [
   ['spear4', 1, 3, { ember: 8, subar: 5, prism: 3 }],
   ['staff3', 1, 3, { ember: 10, prism: 6 }],
   ['drum', 1, 3, { ember: 8, cloth: 5, prism: 4 }],
+  ['stbar', 1, 2, { star: 3, subar: 1 }],
+  ['pick6', 1, 3, { stbar: 8, night: 1 }],
+  ['sword6', 1, 3, { stbar: 10, night: 1 }],
+  ['bow4', 1, 3, { stbar: 8, night: 1 }],
+  ['arm5', 1, 3, { stbar: 16, night: 2 }],
 ];
 /* these can only be made once the tinker has sold you the plan */
 const PLAN = ['shelf', 'rug', 'planter', 'tank', 'hearth', 'keg'];
@@ -439,9 +460,14 @@ const BIO = [
   { n: 'Frostvault', s: 'Sunstone under the ice', w: 5, f: 5 },
   { n: 'Violet Deep', s: 'The walls are singing', w: 9, f: 6 },
   { n: 'Cinder Basalt', s: 'Bring a bridge', w: 10, f: 7 },
+  { n: 'The Underroot', s: 'This is where it drinks', w: 67, f: 12 },
+  { n: 'Nightglass', s: 'Stars fell this far', w: 68, f: 13 },
 ];
-let turn = 0;
+let turn = 0,
+  /* 0 round the Great Root, 1 underneath it */
+  deep = 0;
 function bioAt(i, j) {
+  if (deep) return Math.hypot(i - MID, j - MID) > 16 && fb(i * 0.024, j * 0.024, seed + 90) > 0.5 ? 8 : 7;
   const x = i - MID,
     z = j - MID,
     r = Math.hypot(x, z) + (fb(i * 0.03, j * 0.03, seed + 70) - 0.5) * 34,
@@ -451,8 +477,94 @@ function bioAt(i, j) {
   if (r < 119) return a < Math.PI ? 4 : 5;
   return 6;
 }
+/* the floor below: lakes, pale root and glass with stars in it. Smaller than the world, and worse */
+function makeDeep() {
+  const r = rngOf(seed + 4242),
+    sd = seed + 500;
+  for (let j = 0; j < WW; j++)
+    for (let i = 0; i < WW; i++) {
+      const q = j * WW + i,
+        b = bioAt(i, j),
+        R = Math.hypot(i - MID, j - MID);
+      fl[q] = BIO[b].f;
+      if (R > 104) {
+        tl[q] = 27;
+        continue;
+      }
+      const c = fb(i * 0.058, j * 0.058, sd + 31),
+        t = Math.abs(fb(i * 0.034, j * 0.034, sd + 30) - 0.5),
+        open = c > 0.55 || t < 0.026 || R < 7 + vnj(i * 0.3, j * 0.3, sd) * 3;
+      tl[q] = open ? 0 : BIO[b].w;
+      if (!open) continue;
+      if (R > 14 && c > 0.575 && fb(i * 0.05 + 40, j * 0.05, sd + 44) > (b === 7 ? 0.56 : 0.64)) lq[q] = 1;
+      else if (R > 5.5) {
+        const k = r();
+        tl[q] = b === 7 ? (k < 0.045 ? 71 : k < 0.06 ? 29 : k < 0.072 ? 45 : k < 0.075 ? 28 : 0) : k < 0.022 ? 71 : k < 0.034 ? 39 : k < 0.044 ? 45 : k < 0.047 ? 28 : k < 0.052 ? 34 : 0;
+      }
+    }
+  for (let n = 0, g = 0; n < 130 && g < 9000; g++) {
+    let i = 40 + Math.floor(r() * (WW - 80)),
+      j = 40 + Math.floor(r() * (WW - 80));
+    if (at(i, j) !== 68 && (at(i, j) !== 67 || r() < 0.8)) continue;
+    n++;
+    for (let m = 0; m < 5; m++) {
+      if (at(i, j) === 67 || at(i, j) === 68) tl[j * WW + i] = 69;
+      i += Math.floor(r() * 3) - 1;
+      j += Math.floor(r() * 3) - 1;
+    }
+  }
+  for (let k = 0, n = 0; k < 2000 && n < 16; k++) {
+    const i = 50 + Math.floor(r() * (WW - 108)),
+      j = 50 + Math.floor(r() * (WW - 108)),
+      R = Math.hypot(i + 4 - MID, j + 3 - MID);
+    if (R < 24 || R > 92 || at(i, j) === 33 || at(i + 7, j + 6) === 33) continue;
+    n++;
+    for (let a = 0; a < 8; a++)
+      for (let c = 0; c < 7; c++) {
+        const q = (j + c) * WW + i + a;
+        tl[q] = !a || a === 7 || !c || c === 6 ? (r() < 0.14 ? 0 : 33) : 0;
+        fl[q] = 8;
+        lq[q] = 0;
+      }
+    tl[(j + 6) * WW + i + 4] = 0;
+    tl[(j + 2) * WW + i + 3] = 23;
+    tl[(j + 1) * WW + i + 1] = 42;
+    tl[(j + 4) * WW + i + 6] = 34;
+  }
+  tl[MID * WW + MID] = 70;
+}
+/* the floor that is not being walked on waits here */
+let other = null;
+const blank = () => ({ tl: new Uint8Array(N), fl: new Uint8Array(N).fill(1), lq: new Uint8Array(N), se: new Uint8Array(N), under: {}, boxes: {}, ways: [], cots: [], folk: [], wet: new Map() });
+const pocket = () => ({ tl, fl, lq, se: seen, under, boxes, ways, cots, folk, wet });
+function unpocket(o) {
+  tl = o.tl;
+  fl = o.fl;
+  lq = o.lq;
+  seen = o.se;
+  ({ under, boxes, ways, cots, folk, wet } = o);
+}
+function climb() {
+  hush();
+  for (const f of folk) dwell(f);
+  const o = other,
+    fresh = !o;
+  other = pocket();
+  deep = 1 - deep;
+  unpocket(o || blank());
+  if (fresh) makeDeep();
+  if (deep) known.deep = 1;
+  stage.clear();
+  mapAll();
+  box = null;
+  roomT = 2;
+  spawnT = 3;
+  bio = -1;
+}
 function makeWorld(sd) {
   seed = sd;
+  deep = 0;
+  other = null;
   const r = rngOf(sd);
   turn = r() * TAU;
   tl.fill(0);
@@ -669,7 +781,7 @@ const pack = (a) => {
     for (let i = 0; i < b.length; i += 2) for (let k = b.charCodeAt(i + 1); k > 0 && p < n; k--) a[p++] = b.charCodeAt(i);
     return a;
   };
-let opt = { mute: false };
+let opt = { mute: false, slot: 0, thrift: 0 };
 try {
   Object.assign(opt, JSON.parse(localStorage.getItem(KEY + '-opt')));
 } catch (e) {}
@@ -707,8 +819,10 @@ const AMB = [
     [0.04, 0.07, 0.125],
     [0.036, 0.022, 0.058],
     [0.05, 0.02, 0.018],
+    [0.034, 0.044, 0.05],
+    [0.026, 0.036, 0.07],
   ],
-  SKY = [0x9aa8e0, 0x94aae8, 0x84c8d8, 0xd8b898, 0xa8c8f8, 0xa898f0, 0xd8a0a0];
+  SKY = [0x9aa8e0, 0x94aae8, 0x84c8d8, 0xd8b898, 0xa8c8f8, 0xa898f0, 0xd8a0a0, 0x9cc4c8, 0x8098f0];
 const lightAt = (x, z) => {
   const v = stage.lamp.at(x, z),
     a = AMB[Math.max(0, bio)];
@@ -903,7 +1017,7 @@ function give(id, n = 1, quiet) {
   return k;
 }
 /* where each thing goes, and what is on now */
-const WEAR = { body: ['arm1', 'arm2', 'arm3', 'arm4', 'coat', 'cloak', 'robe'], head: ['lamp', 'hood', 'crown', 'hat'], hand: ['ring', 'gloves', 'band', 'mitts'], feet: ['boots', 'toes', 'treads'] },
+const WEAR = { body: ['arm1', 'arm2', 'arm3', 'arm4', 'coat', 'cloak', 'robe', 'arm5'], head: ['lamp', 'hood', 'crown', 'hat'], hand: ['ring', 'gloves', 'band', 'mitts'], feet: ['boots', 'toes', 'treads'] },
   PLACE = { body: 'Body', head: 'Head', hand: 'Hand', feet: 'Feet' },
   partOf = (id) => Object.keys(WEAR).find((w) => WEAR[w].includes(id)),
   wornOn = (w) => WEAR[w].find((id) => own[id]),
@@ -1064,7 +1178,8 @@ function breakTile(i, j, by = 1) {
     let n = 3;
     if (b >= 1 && b < 4) L.push(...LOOT2.slice(0, 3));
     if (b >= 4) L.push(...LOOT2, ...LOOT3);
-    if (b === 6) n = 5;
+    if (b > 6) L.push(['star', 3, 7], ['star', 3, 7], ['star', 4, 8], ['bloom', 1, 1]);
+    if (b >= 6) n = 5;
     for (let k = 0; k < n; k++) {
       const q = pick(L);
       drop(q[0], Math.round(rnd(q[1], q[2])), x, z);
@@ -1159,6 +1274,9 @@ const MD = {
   shardling: { hp: 130, dmg: 29, r: 0.36, sp: 2.9, d: [['shard', 1, 3]], c: '#a070e0' },
   wisp: { hp: 75, dmg: 25, r: 0.24, sp: 3, fly: 1, ghost: 1, d: [['shard', 1, 2]], c: '#d0a0ff' },
   cinder: { hp: 190, dmg: 38, r: 0.34, sp: 2.3, d: [['ember', 0, 2]], c: '#ff7a34' },
+  gnaw: { hp: 260, dmg: 46, r: 0.38, sp: 3.1, d: [['star', 0, 1], ['gel', 1, 3]], c: '#f0c8b4' },
+  shade: { hp: 210, dmg: 40, r: 0.28, sp: 2.6, fly: 1, ghost: 1, d: [['star', 0, 1], ['cloth', 0, 2]], c: '#4c5a94' },
+  thorn: { hp: 420, dmg: 56, r: 0.36, sp: 1.8, d: [['star', 1, 2], ['wood', 1, 3]], c: '#cabcac' },
 };
 const SPAWN = [
   ['gloop', 'gloop', 'gloop', 'bat'],
@@ -1168,6 +1286,8 @@ const SPAWN = [
   ['rime', 'rime', 'bat', 'wisp'],
   ['shardling', 'shardling', 'wisp', 'spore'],
   ['cinder', 'cinder', 'cinder', 'shardling'],
+  ['gnaw', 'gnaw', 'thorn', 'spore'],
+  ['shade', 'shade', 'gnaw', 'thorn'],
 ];
 let mobs = [],
   shots = [],
@@ -1249,6 +1369,7 @@ function die(m) {
 }
 function hurt(dmg, x, z) {
   if (P.inv > 0 || P.dead) return false;
+  if (boss && boss.night) dmg *= 1.5;
   dmg = Math.max(1, Math.round((dmg * rnd(0.9, 1.1) * 100) / (100 + (P.arm + fed('arm')) * 7)));
   P.hp -= dmg;
   P.inv = 0.7;
@@ -1278,7 +1399,9 @@ function faint() {
   if (boss) boss.leave();
 }
 function wake() {
-  const b = bed && at(bed[0], bed[1]) === 25 ? bed : null;
+  if (deep !== ((bed && bed[2]) || 0)) climb();
+  let b = bed && at(bed[0], bed[1]) === 25 ? bed : null;
+  if (!b && deep) climb();
   P.dead = 0;
   P.x = b ? b[0] + 0.5 : MID + 0.5;
   P.z = b ? b[1] + 0.5 : MID + 4.5;
@@ -1433,6 +1556,85 @@ function stepMob(m, dt) {
         shoot(m.x, m.z, a, 7.5, d.dmg, { c: [1.3, 0.8, 2], s: 1.1 });
       }
     } else wander();
+  } else if (m.k === 'gnaw') {
+    /* under the floor it cannot be touched; the ring shows where it comes up */
+    if (m.st === 1) {
+      m.y = Math.max(-2, m.y - dt * 7);
+      m.wt -= dt;
+      vx = Math.sin(a) * 5.5;
+      vz = Math.cos(a) * 5.5;
+      if (Math.random() < dt * 26) puff(m.x + rnd(-0.3, 0.3), 0.08, m.z + rnd(-0.3, 0.3), { vy: rnd(0.6, 1.6), g: -5, l: 0.5, s: rnd(0.08, 0.16), ...lc() });
+      if (m.wt < 0 || r < 0.8) {
+        m.st = 2;
+        m.wt = 0.62;
+        const x = m.x,
+          z = m.z;
+        mark(x, z, 1.15, 0.6, () => m.hp > 0 && burst(x, z, 1.15, d.dmg, [1.1, 0.9, 0.8]));
+      }
+    } else if (m.st === 2) {
+      m.wt -= dt;
+      m.y = m.wt > 0.05 ? -2 : m.y;
+      if (m.wt < 0) {
+        m.st = 0;
+        m.y = 0;
+        m.cd = rnd(1.8, 3);
+      }
+    } else {
+      m.y = 0;
+      if (on) {
+        m.cd = (m.cd ?? rnd(0.6, 1.6)) - dt;
+        vx = Math.sin(a) * sp;
+        vz = Math.cos(a) * sp;
+        if (m.cd < 0) {
+          m.st = 1;
+          m.wt = rnd(1.1, 1.9);
+          sfx.step('soil');
+        }
+      } else wander();
+    }
+  } else if (m.k === 'shade') {
+    m.y = 0.85 + Math.sin(time * 2.4 + m.yaw) * 0.12;
+    if (on) {
+      if (m.t < 0) {
+        m.n = (m.n || 0) + 1;
+        m.t = 1.7;
+        for (const o of [-0.24, 0, 0.24]) shoot(m.x, m.z, a + o, 6, d.dmg, { c: [0.7, 1.4, 2.2], s: 1, l: 1.8 });
+        /* every other time it is suddenly somewhere else */
+        if (m.n % 2 === 0) {
+          const w = rnd(TAU);
+          sparks(m.x, 0.9, m.z, [0.5, 0.9, 1.8], 14, 2.5);
+          m.x = P.x + Math.sin(w) * 4.6;
+          m.z = P.z + Math.cos(w) * 4.6;
+          sparks(m.x, 0.9, m.z, [0.5, 0.9, 1.8], 14, 2.5);
+        }
+      }
+      const k = r > 5 ? 1 : r < 3 ? -1 : 0;
+      vx = Math.sin(a + 0.6) * sp * k;
+      vz = Math.cos(a + 0.6) * sp * k;
+    } else wander();
+  } else if (m.k === 'thorn') {
+    if (m.st) {
+      m.wt -= dt;
+      if (m.wt < 0) {
+        m.st = 0;
+        m.cd = rnd(1.4, 2.2);
+      }
+    } else if (on) {
+      m.cd = (m.cd ?? 0.6) - dt;
+      if (r < 5.5 && m.cd < 0) {
+        /* thorns come up in a row, one after another */
+        m.st = 1;
+        m.wt = 1.1;
+        for (let n = 1; n < 6; n++) {
+          const x = m.x + Math.sin(a) * n * 1.15,
+            z = m.z + Math.cos(a) * n * 1.15;
+          mark(x, z, 0.72, 0.5 + n * 0.12, () => m.hp > 0 && burst(x, z, 0.72, d.dmg * 0.8, [1.2, 1.1, 0.9]));
+        }
+      } else if (r > 1) {
+        vx = Math.sin(a) * sp;
+        vz = Math.cos(a) * sp;
+      }
+    } else wander();
   } else if (m.k === 'cinder') {
     m.y = 0;
     if (on) {
@@ -1464,7 +1666,7 @@ function stepMob(m, dt) {
   }
   m.g.position.set(m.x, m.y, m.z);
   m.g.rotation.y = m.yaw;
-  if (r < d.r + 0.32 && m.y < 1.2 && !P.dead) hurt(d.dmg, m.x, m.z);
+  if (r < d.r + 0.32 && m.y < 1.2 && m.y > -0.5 && !P.dead) hurt(d.dmg, m.x, m.z);
 }
 function burst(x, z, r, dmg, c) {
   sparks(x, 0.3, z, c, 26, r * 3);
@@ -1530,6 +1732,8 @@ function summon(k) {
   if (k === 2 && b !== 6) return (say('The wyrm sleeps in the basalt', 'bad'), false);
   if (k === 3 && b !== 3) return (say('It sleeps under the buried sands', 'bad'), false);
   if (k === 4 && b !== 4) return (say('The warden keeps the frostvault', 'bad'), false);
+  /* once the root is awake, whatever was put to rest before dreams badly */
+  const night = !!bossDown[k] && hearts.every((v) => v);
   if (Math.hypot(P.x - MID, P.z - MID) < 14) return (say('Not so close to the Great Root', 'bad'), false);
   const ac = stage.actor('boss' + k),
     g = ac.group,
@@ -1558,6 +1762,12 @@ function summon(k) {
       kz: 0,
       n: 0,
     };
+  if (night) {
+    m.hp = m.mhp = Math.round(BH[k] * 2.3 + 1200);
+    ac.rig.mat.color.setRGB(0.5, 0.42, 0.95);
+    m.c = '#8a7ae0';
+    m.nt = 5;
+  }
   if (k === 0) {
     m.y = 9;
     smash(x, z, 3);
@@ -1580,12 +1790,16 @@ function summon(k) {
   boss = {
     k,
     m,
-    n: BN[k],
+    n: BN[k] + (night ? "'s nightmare" : ''),
+    night,
     end() {
       const X = m.x,
         Z = m.z;
-      bossDown[k] = 1;
-      if (k < 3) drop('heart' + k, 1, X, Z);
+      bossDown[k] = night ? 2 : Math.max(1, bossDown[k]);
+      if (night) {
+        drop('night', 1, X, Z);
+        drop('star', 6, X, Z);
+      } else if (k < 3) drop('heart' + k, 1, X, Z);
       else {
         const g = k === 3 ? 'band' : 'crown';
         if (!has(g)) drop(g, 1, X, Z);
@@ -1594,7 +1808,7 @@ function summon(k) {
       drop(['cubar', 'subar', 'subar', 'febar', 'subar'][k], 10, X, Z);
       drop('potion', 3, X, Z);
       if (k === 0) drop('bloom', 1, X, Z);
-      banner(BN[k] + ' rests', k < 3 ? 'It left its heart behind' : 'It will not need that any more', 4);
+      banner(BN[k] + (night ? ' sleeps soundly' : ' rests'), night ? 'The bad dream is yours to keep' : k < 3 ? 'It left its heart behind' : 'It will not need that any more', 4);
       sfx.win();
       this.gone();
       shake = 1;
@@ -1625,7 +1839,20 @@ function stepBoss(m, dt) {
     r = Math.hypot(dx, dz) || 1,
     a = Math.atan2(dx, dz),
     hot = m.hp < m.mhp * 0.5;
-  m.t -= dt * (hot ? 1.35 : 1);
+  m.t -= dt * (hot ? 1.35 : 1) * (m.boss.night ? 1.2 : 1);
+  if (m.boss.night && m.st !== 'in') {
+    if (Math.random() < dt * 24) puff(m.x + rnd(-1, 1), rnd(0.2, 1.8), m.z + rnd(-1, 1), { vy: rnd(0.4, 1), l: 1, s: rnd(0.08, 0.16), r: 0.7, gg: 0.4, b: 1.8, add: 1, sl: 1 });
+    /* the dream reaches further than the dreamer */
+    if ((m.nt -= dt) < 0) {
+      m.nt = hot ? 3 : 4.4;
+      for (let n = 0; n < 3; n++) {
+        const w = rnd(TAU),
+          x = P.x + (n ? Math.sin(w) * 2.4 : P.vx * 0.4),
+          z = P.z + (n ? Math.cos(w) * 2.4 : P.vz * 0.4);
+        mark(x, z, 1.1, 1 + n * 0.12, () => burst(x, z, 1.1, 20, [0.8, 0.5, 1.9]));
+      }
+    }
+  }
   m.hit = Math.max(0, m.hit - dt);
   if (r > 34 && m.boss) return m.boss.leave();
   const turn = (w, s) => {
@@ -1993,6 +2220,7 @@ function stepBoss(m, dt) {
 
 const rootLight = () => {
   const w = awake * 0.4;
+  if (deep) return [MID + 0.5, MID + 0.9, 11, 0.6, 0.95, 0.5];
   return [MID + 0.5, MID + 0.8, 13 + (hearts[0] + hearts[1] + hearts[2]) * 1.5, 0.62 + w, 0.72 + w, 0.36 + w * 0.6];
 };
 /* ---------- one step of the world ---------- */
@@ -2712,7 +2940,11 @@ function stepFolk(dt) {
 const whoAt = (x, z, r) => folk.find((f) => f.rig && Math.hypot(f.x - x, f.z - z) < r && Math.hypot(f.x - P.x, f.z - P.z) < 3.2);
 
 /* ---------- walking between stones ---------- */
-const spots = () => [['The Great Root', MID, MID + 3], ...ways.map(([i, j], n) => [`${n + 1}. ${BIO[bioAt(i, j)].n}`, i, j])];
+const spots = () => [
+  deep ? ['The Taproot', MID, MID] : ['The Great Root', MID, MID + 3],
+  ...ways.map(([i, j], n) => [`${n + 1}. ${BIO[bioAt(i, j)].n}`, i, j]),
+  ...(deep ? [['Up to the Great Root', MID, MID + 3, 1]] : hearts.every((v) => v) ? [['Down to the Underroot', MID, MID, 1]] : []),
+];
 /* the nearest place to stand beside a stone, or null if it is walled in */
 function beside(i, j) {
   let b = null,
@@ -2733,7 +2965,8 @@ function travel(n) {
   const s = spots()[n];
   if (!s) return;
   if (boss) return say('Not while something is awake', 'bad'), closePanel();
-  const b = beside(s[1], s[2]);
+  if (s[3]) climb();
+  const b = beside(s[1], s[2]) || (s[3] && [MID + 0.5, MID + 4.5]);
   if (!b) return say('That stone is walled in', 'bad'), closePanel();
   closePanel();
   reelIn();
@@ -2757,7 +2990,7 @@ function interact(i, j) {
     breakTile(i, j);
     return true;
   }
-  if (t === 48) {
+  if (t === 48 || t === 70) {
     openPanel('map', true);
     return true;
   }
@@ -2770,7 +3003,7 @@ function interact(i, j) {
     return true;
   }
   if (t === 25) {
-    bed = [i, j];
+    bed = [i, j, deep];
     P.hp = P.mhp;
     say('You will wake here', 'good');
     sfx.place();
@@ -2786,9 +3019,9 @@ function interact(i, j) {
         sparks(MID + 0.5 + (k - 1) * 1.15, 1, MID + 2.4, [1, 1.5, 0.6], 40, 4);
         sfx.win();
       }
-    if (!any && ways.length) openPanel('map', true);
+    if (!any && (ways.length || hearts.every((v) => v))) openPanel('map', true);
     else if (!any) say(hearts.every((v) => v) ? 'The Great Root is awake' : 'Three hearts are missing: moss, moon and ember');
-    else if (hearts.every((v) => v)) banner('The Great Root wakes', 'You kept it alive. The deep is yours now', 7);
+    else if (hearts.every((v) => v)) banner('The Great Root wakes', 'You kept it alive. Something opens underneath it', 7);
     else banner('A heart beats again', `${hearts.reduce((a, b) => a + b)} of 3`, 3);
     uiDirty = true;
     return true;
@@ -2804,7 +3037,7 @@ function useNear() {
     for (let i = -2; i <= 2; i++) {
       const a = Math.floor(P.x) + i,
         c = Math.floor(P.z) + j;
-      if ([20, 21, 22, 23, 25, 32, 46, 47, 48, 51, 53].includes(at(a, c))) {
+      if ([20, 21, 22, 23, 25, 32, 46, 47, 48, 51, 53, 70].includes(at(a, c))) {
         const q = Math.hypot(a + 0.5 - P.x, c + 0.5 - P.z);
         if (q < d) {
           d = q;
@@ -2958,6 +3191,9 @@ function step(dt) {
     if (m.k === 'wisp') dyn.push([m.x, m.z, 3.5, 0.6, 0.35, 0.9]);
     else if (m.k === 'cinder') dyn.push([m.x, m.z, 3.5, 0.9, 0.32, 0.06]);
     else if (m.k === 'spore') dyn.push([m.x, m.z, 2.5, 0.1, 0.45, 0.45]);
+    else if (m.k === 'shade') dyn.push([m.x, m.z, 3.5, 0.3, 0.5, 0.85]);
+    else if (m.k === 'thorn') dyn.push([m.x, m.z, 2.6, 0.2, 0.36, 0.5]);
+    else if (m.boss && m.boss.night) dyn.push([m.x, m.z, 6, 0.55, 0.3, 1.1]);
     else if (m.boss && m.boss.k === 1) dyn.push([m.x, m.z, 8, 1, 0.5, 1.3]);
   for (const q of marks) {
     q.t -= dt;
@@ -3409,6 +3645,8 @@ const MUS = [
   [174.61, [0, 2, 4, 7, 11], 0.86],
   [138.59, [0, 2, 3, 6, 9], 0.66],
   [110, [0, 1, 3, 7, 8], 0.58],
+  [123.47, [0, 2, 5, 7, 10], 0.94],
+  [103.83, [0, 2, 6, 7, 11], 1.02],
 ];
 let mI = 0;
 function music() {
@@ -3569,7 +3807,7 @@ function paintMap(x, n, cx, cz, k, s) {
     x.fillRect(Math.round(X - r), Math.round(Y - r), 2 * r, 2 * r);
   };
   dot(MID + 0.5, MID + 0.5, '#a9f060', s);
-  if (bed) dot(bed[0] + 0.5, bed[1] + 0.5, '#ff7a7a', s);
+  if (bed && (bed[2] || 0) === deep) dot(bed[0] + 0.5, bed[1] + 0.5, '#ff7a7a', s);
   if (boss) dot(boss.m.x, boss.m.z, '#ff5030', s + 1);
   for (const [i, j] of ways) dot(i + 0.5, j + 0.5, '#7cf0d8', s);
   dot(P.x, P.z, '#ffffff', s);
@@ -3638,7 +3876,11 @@ const GOALS = [
   ['Open an old vault', 'Cracked brick with light behind it. Mind the floor', () => known.vault],
   ['Ring an ice chime in the frostvault', 'The warden still keeps the door', () => bossDown[4]],
   ['Shake a pod rattle in the buried sands', 'One more of them is still down there', () => bossDown[3]],
-  ['The Great Root is awake', 'The deep is yours. Build something', () => false],
+  ['Go down below the Great Root', 'Touch it and choose the Underroot. Wear your best', () => known.deep],
+  ['Mine fallen stars in the nightglass', 'Dark glass with blue light in it. Smelt them with sunsteel', () => made1('stbar')],
+  ['Wake a guardian again and win its nightheart', 'They dream badly now, and hit harder', () => known.night],
+  ['Settle all five nightmares', 'Each one leaves a nightheart', () => bossDown.every((v) => v > 1)],
+  ['Everything sleeps soundly', 'It is all yours. Build something', () => false],
 ];
 function goals() {
   let g = goal;
@@ -3752,7 +3994,7 @@ function drawBag() {
     .map(
       (n, r) =>
         `<span>${n}</span>${DYE.map(([t, m], k) =>
-          !m || known[m] ? `<button class="${dyed[r] === k ? 'on' : ''}" data-d="${r}${k}" style="--c:${k ? SWATCH[k] : r ? '#2f9c96' : ['#e0682a', '#b08650', '#4f8648', '#40489c'][Math.max(0, suitNo() - 4)]}" aria-pressed="${dyed[r] === k}" aria-label="${n}: ${t}" title="${t}${m ? `, 1 ${I[m].n.toLowerCase()}` : ''}"></button>` : '',
+          !m || known[m] ? `<button class="${dyed[r] === k ? 'on' : ''}" data-d="${r}${k}" style="--c:${k ? SWATCH[k] : r ? '#2f9c96' : ['#e0682a', '#b08650', '#4f8648', '#40489c'][suitNo() > 7 ? 0 : Math.max(0, suitNo() - 4)]}" aria-pressed="${dyed[r] === k}" aria-label="${n}: ${t}" title="${t}${m ? `, 1 ${I[m].n.toLowerCase()}` : ''}"></button>` : '',
         ).join('')}`,
     )
     .map((h) => `<div>${h}</div>`)
@@ -4001,20 +4243,33 @@ $('tradep').addEventListener('click', (e) => {
 /* ---------- saving ---------- */
 let hasSave = false,
   saveT = 0;
+/* three worlds side by side; the first keeps the name it always had */
+const keyOf = (n = opt.slot | 0) => KEY + (n ? '-' + (n + 1) : '');
+const layer = (o) => ({
+  tl: pack(o.tl),
+  fl: pack(o.fl),
+  lq: pack(o.lq),
+  se: pack(o.se),
+  under: o.under,
+  boxes: o.boxes,
+  ways: o.ways,
+  folk: o.folk.map((f) => [f.k, f.i, f.j]),
+  wet: [...o.wet],
+});
 function save() {
   if (mode !== 'play') return;
+  const here = pocket(),
+    top = deep ? other : here,
+    low = deep ? here : other;
   try {
     localStorage.setItem(
-      KEY,
+      keyOf(),
       JSON.stringify({
         v: 1,
         seed,
-        tl: pack(tl),
-        fl: pack(fl),
-        lq: pack(lq),
-        se: pack(seen),
-        under,
-        boxes,
+        ...layer(top),
+        low: low ? layer(low) : null,
+        deep,
         bag,
         sel,
         own,
@@ -4027,13 +4282,10 @@ function save() {
         bed,
         deaths,
         known,
-        ways,
         meals,
         vt: 1,
-        folk: folk.map((f) => [f.k, f.i, f.j]),
         pet,
         water,
-        wet: [...wet],
         p: [P.x, P.z, Math.max(1, P.hp), P.mhp],
       }),
     );
@@ -4046,9 +4298,9 @@ function save() {
   }
   saveT = 0;
 }
-function clearAll() {
+/* everything that moves goes quiet */
+function hush() {
   reelIn();
-  meals = null;
   if (boss) boss.gone();
   for (const m of mobs) bye(m);
   mobs = [];
@@ -4058,16 +4310,21 @@ function clearAll() {
   drops = [];
   marks = [];
   armed = {};
+  for (const k of kegs) k.m.removeFromParent();
+  kegs = [];
+  dyn2 = [];
+  parts = [];
+  P.dig = null;
+}
+function clearAll() {
+  hush();
+  meals = null;
   for (const f of folk) dwell(f);
   folk = [];
   petGone();
   pet = null;
-  for (const k of kegs) k.m.removeFromParent();
-  kegs = [];
-  wet.clear();
+  wet = new Map();
   water = 0;
-  dyn2 = [];
-  parts = [];
   stage.clear();
   spawnT = 14;
   awake = 0;
@@ -4113,43 +4370,48 @@ function freshWorld(s) {
   mapAll();
   uiDirty = true;
 }
+/* a saved floor, checked before it is used */
+function unlayer(o) {
+  const a = [o.tl, o.fl, o.lq, o.se].map((s) => unpack(s, N)),
+    q = { tl: a[0], fl: a[1], lq: a[2], se: a[3], under: o.under || {}, boxes: {}, wet: new Map(o.wet || []), cots: [] };
+  for (let i = 0; i < N; i++) if (!D[q.tl[i]] || !FL[q.fl[i]]) throw 0;
+  const on = (i, j) => q.tl[j * WW + i];
+  for (const k in o.boxes || {}) q.boxes[+k] = o.boxes[k].map(clean);
+  q.ways = (o.ways || []).filter(([i, j]) => on(i, j) === 48);
+  for (let i = 0; i < N; i++) if (q.tl[i] === 53) q.cots.push([i % WW, Math.floor(i / WW)]);
+  q.folk = (o.folk || []).filter(([k, i, j]) => FOLK[k] && on(i, j) === 53).map(([k, i, j]) => ({ k, i, j, x: i + 0.5, z: j + 0.5, tiles: [] }));
+  return q;
+}
+/* a file from somewhere else may say anything */
+const clean = (b) => (b && Object.hasOwn(I, b.id) ? { id: b.id, n: clamp(Math.floor(+b.n) || 1, 1, 9999) } : null);
 function loadWorld() {
   let o = null;
   try {
-    o = JSON.parse(localStorage.getItem(KEY));
+    o = JSON.parse(localStorage.getItem(keyOf()));
   } catch (e) {}
   if (!o || o.v !== 1 || !o.tl) return false;
   try {
     clearAll();
     makeWorld(o.seed);
-    const a = [o.tl, o.fl, o.lq, o.se].map((s) => unpack(s, N));
-    [tl, fl, lq, seen] = a;
-    for (let i = 0; i < N; i++) if (!D[tl[i]] || !FL[fl[i]]) throw 0;
-    under = o.under || {};
-    boxes = o.boxes || {};
+    unpocket(unlayer(o));
     box = null;
-    for (const k in boxes) boxes[k] = boxes[k].map((b) => (b && I[b.id] ? b : null));
-    for (let i = 0; i < NS; i++) bag[i] = o.bag[i] && I[o.bag[i].id] ? o.bag[i] : null;
-    sel = o.sel || 0;
-    own = o.own || {};
+    for (let i = 0; i < NS; i++) bag[i] = clean(o.bag[i]);
+    sel = o.sel & 7;
+    own = {};
+    for (const k in o.own || {}) if (Object.hasOwn(I, k) && I[k].k === 'gear') own[k] = 1;
     hearts = o.hearts;
     bossDown = [0, 1, 2, 3, 4].map((k) => o.bossDown[k] || 0);
     skill = { fish: 0, staff: 0, ...o.skill };
     dyed = [0, 1].map((k) => (o.dyed && DYE[o.dyed[k]] ? o.dyed[k] : 0));
-    ways = (o.ways || []).filter(([i, j]) => at(i, j) === 48);
-    cots = [];
-    for (let q = 0; q < N; q++) if (tl[q] === 53) cots.push([q % WW, Math.floor(q / WW)]);
-    folk = (o.folk || []).filter(([k, i, j]) => FOLK[k] && at(i, j) === 53).map(([k, i, j]) => ({ k, i, j, x: i + 0.5, z: j + 0.5, tiles: room(i, j).tiles.filter(([x, z]) => !D[at(x, z)].s) }));
     pet = o.pet && I[o.pet] && I[o.pet].k === 'pet' ? o.pet : null;
     water = o.water || 0;
-    wet = new Map(o.wet || []);
     meals = o.meals && I[o.meals.id] && I[o.meals.id].fed ? o.meals : null;
     goal = o.goal || 0;
     runT = o.runT || 0;
     bed = o.bed;
     deaths = o.deaths || 0;
     known = o.known || {};
-    [P.x, P.z, P.hp, P.mhp] = o.p;
+    [P.x, P.z, P.hp, P.mhp] = o.p.map(Number);
     /* older worlds kept every suit at once: the best stays on, the rest go in the bag */
     for (const q of WEAR.body.filter((q) => own[q]).slice(0, -1)) {
       delete own[q];
@@ -4158,6 +4420,14 @@ function loadWorld() {
     dress();
     if (hearts.every((v) => v)) awake = 1;
     if (!o.vt) vaults(true);
+    if (o.low) other = unlayer(o.low);
+    if (o.deep && other) {
+      const top = pocket();
+      unpocket(other);
+      other = top;
+      deep = 1;
+    }
+    for (const f of folk) f.tiles = room(f.i, f.j).tiles.filter(([x, z]) => !D[at(x, z)].s);
     mapAll();
     uiDirty = true;
     return true;
@@ -4185,14 +4455,14 @@ function startPlay() {
 function toMenu() {
   save();
   mode = 'menu';
-  for (const i of ['bagp', 'mapp', 'pausep', 'tradep', 'hud', 'sure']) $(i).hidden = true;
+  for (const i of ['bagp', 'mapp', 'pausep', 'tradep', 'hud', 'sure', 'slotp']) $(i).hidden = true;
   panel = null;
   document.body.classList.remove('open');
   $('menu').hidden = false;
   $('cont').hidden = !hasSave;
-  $('newg').className = hasSave ? 'btn sec' : 'btn';
-  $('newg').textContent = hasSave ? 'New world' : 'Wake up';
-  txt('best', hasSave ? `${hearts.reduce((a, b) => a + b, 0)} of 3 hearts, ${Math.max(1, Math.round(runT / 60))} min underground` : '');
+  $('newg').hidden = hasSave;
+  $('worlds').hidden = !worlds().some(Boolean);
+  txt('best', hasSave ? `World ${(opt.slot | 0) + 1}: ${telling({ hearts, runT, bossDown })}` : '');
   hero.on = false;
   CA.snap = true;
 }
@@ -4202,16 +4472,125 @@ $('cont').onclick = () => {
 };
 $('newg').onclick = () => {
   audio();
-  if (hasSave) {
-    $('menu').hidden = true;
-    $('sure').hidden = false;
-  } else startPlay();
-};
-$('syes').onclick = () => {
-  freshWorld(1 + Math.floor(Math.random() * 1e8));
   startPlay();
 };
-$('sno').onclick = () => toMenu();
+
+/* ---------- three worlds: play, start, copy out, copy in ---------- */
+const telling = (o) => {
+  const h = (o.hearts || []).reduce((a, b) => a + (+b || 0), 0),
+    n = (o.bossDown || []).filter((v) => v > 1).length,
+    m = Math.max(1, Math.round((+o.runT || 0) / 60));
+  return `${h} of 3 hearts, ${n ? `${n} of 5 nightmares, ` : ''}${m < 90 ? `${m} min` : `${Math.round(m / 6) / 10} hours`} underground`;
+};
+const worlds = () =>
+  [0, 1, 2].map((n) => {
+    try {
+      const o = JSON.parse(localStorage.getItem(keyOf(n)));
+      return o && o.v === 1 && o.tl ? o : null;
+    } catch (e) {
+      return null;
+    }
+  });
+let asked = 0,
+  told = '';
+function drawWorlds() {
+  $('wl').innerHTML = worlds()
+    .map(
+      (o, n) =>
+        `<li><div><h3>World ${n + 1}</h3><p>${o ? esc(telling(o)) : 'Nothing here yet'}</p></div><div class="row">${
+          o
+            ? `<button class="btn" data-go="${n}">Go on</button><button class="btn sec" data-out="${n}">Save a copy</button><button class="btn sec" data-new="${n}">Start over</button>`
+            : `<button class="btn" data-new="${n}">Wake up</button>`
+        }<button class="btn sec" data-in="${n}">Load a copy</button></div></li>`,
+    )
+    .join('');
+  txt('wt', told);
+  told = '';
+}
+function openWorlds() {
+  for (const i of ['menu', 'sure']) $(i).hidden = true;
+  $('slotp').hidden = false;
+  drawWorlds();
+  $('wl').querySelector('button').focus({ preventScroll: true });
+}
+function useSlot(n) {
+  opt.slot = n;
+  saveOpt();
+  $('slotp').hidden = true;
+}
+function begin(n) {
+  useSlot(n);
+  freshWorld(1 + Math.floor(Math.random() * 1e8));
+  startPlay();
+  save();
+}
+$('worlds').onclick = () => {
+  audio();
+  openWorlds();
+};
+$('wl').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const { go, out, new: fresh } = b.dataset;
+  if (go) {
+    useSlot(+go);
+    hasSave = loadWorld();
+    if (hasSave) startPlay();
+    else {
+      told = 'That world could not be read';
+      openWorlds();
+    }
+  } else if (out) {
+    const a = document.createElement('a'),
+      u = URL.createObjectURL(new Blob([localStorage.getItem(keyOf(+out))], { type: 'application/json' }));
+    a.href = u;
+    a.download = `deeproot-world-${+out + 1}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+    txt('wt', 'Saved to your downloads. Load it on any device');
+  } else if (fresh) {
+    asked = +fresh;
+    if (!worlds()[asked]) return begin(asked);
+    $('slotp').hidden = true;
+    $('sure').hidden = false;
+    $('sno').focus({ preventScroll: true });
+  } else {
+    asked = +b.dataset.in;
+    $('wf').value = '';
+    $('wf').click();
+  }
+};
+$('wf').onchange = async () => {
+  const f = $('wf').files[0];
+  if (!f) return;
+  const n = asked,
+    was = opt.slot | 0,
+    old = localStorage.getItem(keyOf(n));
+  let ok = false;
+  try {
+    if (f.size < 4e6) {
+      const o = JSON.parse(await f.text());
+      if (o && o.v === 1 && o.tl) {
+        opt.slot = n;
+        localStorage.setItem(keyOf(n), JSON.stringify(o));
+        ok = loadWorld();
+      }
+    }
+  } catch (e) {}
+  if (!ok) {
+    /* put back exactly what was there */
+    if (old) localStorage.setItem(keyOf(n), old);
+    else localStorage.removeItem(keyOf(n));
+    opt.slot = was;
+    hasSave = loadWorld();
+    if (!hasSave) freshWorld(1 + Math.floor(Math.random() * 1e8));
+  } else hasSave = true;
+  saveOpt();
+  told = ok ? `Loaded into world ${n + 1}` : 'That file is not a Deeproot world. Nothing was changed';
+  drawWorlds();
+};
+$('syes').onclick = () => begin(asked);
+$('sno').onclick = openWorlds;
 $('resume').onclick = closePanel;
 $('quit').onclick = () => toMenu();
 $('bagb').onclick = () => (panel === 'bag' ? closePanel() : openBag());
@@ -4232,7 +4611,8 @@ $('mapc').onclick = (e) => {
     v = cz + ((Y - X) * 0.7071) / k;
   let n = -1,
     d = 0.05 / k;
-  spots().forEach(([, i, j], q) => {
+  spots().forEach(([, i, j, far], q) => {
+    if (far) return;
     const r = Math.hypot(i + 0.5 - u, j + 0.5 - v);
     if (r < d) {
       d = r;
@@ -4241,7 +4621,7 @@ $('mapc').onclick = (e) => {
   });
   if (n >= 0) travel(n);
 };
-for (const b of document.querySelectorAll('.x')) b.onclick = closePanel;
+for (const b of document.querySelectorAll('.x')) b.onclick = () => (mode === 'menu' ? toMenu() : closePanel());
 $('dropb').onclick = () => {
   const b = at2(grab);
   if (!b) return;
@@ -4386,6 +4766,7 @@ const best = () => {
   };
 addEventListener('keydown', (e) => {
   const c = e.code;
+  if (c === 'Escape' && mode === 'menu' && $('menu').hidden) return toMenu();
   if (mode !== 'play') return;
   if (c === 'Tab' || (c === 'Space' && !panel) || (c.startsWith('Arrow') && !panel)) e.preventDefault();
   if (e.repeat) return;
@@ -4473,6 +4854,114 @@ $('healb').addEventListener('click', (e) => {
   e.currentTarget.blur();
   if (live()) heal();
 });
+/* ---------- a gamepad: sticks and buttons in play, a moving frame in the panels ---------- */
+const padS = { x: 0, y: 0, ax: 0, ay: 0, use: false },
+  padWas = [];
+let padAt = null,
+  padT = 0;
+const padOn = (v) => {
+  if (padOn.v === v) return;
+  padOn.v = v;
+  document.body.classList.toggle('pad', v);
+};
+for (const e of ['keydown', 'pointerdown', 'pointermove']) addEventListener(e, (q) => (q.isTrusted ? padOn(false) : 0), { passive: true });
+const sheetOpen = () => [...document.querySelectorAll('.scr')].find((s) => !s.hidden);
+function padMove(dx, dy) {
+  const s = sheetOpen();
+  if (!s) return;
+  const L = [...s.querySelectorAll('button:not(:disabled),a[href]')].filter((b) => b.offsetParent),
+    mid = (b) => {
+      const r = b.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    },
+    cur = document.activeElement,
+    from = L.includes(cur) ? mid(cur) : padAt;
+  let best2 = null,
+    bd = 1e9;
+  for (const b of L) {
+    if (b === cur) continue;
+    const [x, y] = mid(b);
+    if (!from) {
+      if (b.className === 'x') continue;
+      best2 = b;
+      break;
+    }
+    const X = x - from[0],
+      Y = y - from[1],
+      along = X * dx + Y * dy,
+      off = Math.abs(X * dy) + Math.abs(Y * dx);
+    if ((dx || dy) && along < 4) continue;
+    const d = dx || dy ? along + off * 2.2 : Math.hypot(X, Y);
+    if (d < bd) {
+      bd = d;
+      best2 = b;
+    }
+  }
+  if (best2) {
+    best2.focus({ preventScroll: true });
+    best2.scrollIntoView({ block: 'nearest' });
+    padAt = mid(best2);
+  }
+}
+function pad(dt) {
+  padS.x = padS.y = padS.ax = padS.ay = 0;
+  padS.use = false;
+  const g = navigator.getGamepads && [...navigator.getGamepads()].find((q) => q && q.connected && q.buttons.length > 9);
+  if (!g) return;
+  const down = g.buttons.map((b) => b.pressed || b.value > 0.4),
+    hit = (k) => down[k] && !padWas[k],
+    st = (a, b) => {
+      const x = g.axes[a] || 0,
+        y = g.axes[b] || 0,
+        l = Math.hypot(x, y);
+      return l < 0.22 ? [0, 0] : [(x / l) * Math.min(1, (l - 0.22) / 0.7), (y / l) * Math.min(1, (l - 0.22) / 0.7)];
+    },
+    [x, y] = st(0, 1),
+    [ax, ay] = st(2, 3);
+  if (down.some(Boolean) || x || y || ax || ay) {
+    padOn(true);
+    ptr.on = false;
+  }
+  if (live()) {
+    padT = 0;
+    padAt = null;
+    Object.assign(padS, { x, y, ax, ay, use: down[7] });
+    if (hit(1) || hit(6)) inp.dash = true;
+    if (hit(0) && !useNear()) say('Nothing here to use');
+    if (hit(2)) heal();
+    if (hit(4)) select(sel - 1);
+    if (hit(5)) select(sel + 1);
+    if (hit(3)) openBag();
+    else if (hit(8)) openPanel('map');
+    else if (hit(9)) openPanel('pause');
+  } else if (mode === 'play' || mode === 'menu') {
+    const cur = document.activeElement,
+      inside = sheetOpen() && sheetOpen().contains(cur);
+    /* a list drawn afresh loses its place: pick up where it was */
+    if (padOn.v && !inside && P.dead <= 0) padMove(0, 0);
+    const dx = (down[15] || x > 0.5 ? 1 : 0) - (down[14] || x < -0.5 ? 1 : 0),
+      dy = (down[13] || y > 0.5 ? 1 : 0) - (down[12] || y < -0.5 ? 1 : 0);
+    if (dx || dy) {
+      if ((padT -= dt) <= 0) {
+        padMove(dy ? 0 : dx, dy);
+        padT = pad.held ? 0.12 : 0.32;
+        pad.held = 1;
+      }
+    } else {
+      padT = 0;
+      pad.held = 0;
+    }
+    if (hit(0) && inside) {
+      padAt = [cur.getBoundingClientRect().left + cur.offsetWidth / 2, cur.getBoundingClientRect().top + cur.offsetHeight / 2];
+      cur.click();
+    } else if (hit(2) && panel === 'bag' && cur.dataset && cur.dataset.i) slotClick(+cur.dataset.i, true);
+    else if (hit(1) || (hit(3) && panel === 'bag') || (hit(9) && panel === 'pause') || (hit(8) && panel === 'map')) {
+      if (panel) closePanel();
+      else if (mode === 'menu' && $('menu').hidden) toMenu();
+    }
+  }
+  for (let k = 0; k < down.length; k++) padWas[k] = down[k];
+}
 /* the first wall the pointer's ray runs into, or the floor behind it */
 function pickTile(sx, sy) {
   const g = (y) => {
@@ -4498,8 +4987,8 @@ const turnX = (x, y) => (x + y) * 0.7071,
   turnZ = (x, y) => (y - x) * 0.7071;
 function readIn() {
   const k = (...a) => (a.some((q) => keys[q]) ? 1 : 0),
-    sx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + stk.x,
-    sy = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp') + stk.y;
+    sx = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + stk.x + padS.x,
+    sy = k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp') + stk.y + padS.y;
   inp.x = turnX(sx, sy);
   inp.z = turnZ(sx, sy);
   inp.aimed = ptr.on && !isT;
@@ -4507,11 +4996,13 @@ function readIn() {
     const p = pickTile(ptr.x, ptr.y);
     [inp.ci, inp.cj, inp.wx, inp.wz] = p;
   }
-  const a = Math.hypot(aimS.x, aimS.y);
-  inp.ax = a > 0.3 ? turnX(aimS.x, aimS.y) : 0;
-  inp.az = a > 0.3 ? turnZ(aimS.x, aimS.y) : 0;
+  const X = aimS.x + padS.ax,
+    Y = aimS.y + padS.ay,
+    a = Math.hypot(X, Y);
+  inp.ax = a > 0.3 ? turnX(X, Y) : 0;
+  inp.az = a > 0.3 ? turnZ(X, Y) : 0;
   /* a press shorter than one frame still counts */
-  inp.use = ptr.down || ptr.tap || aimS.id !== null || aimS.tap || !!k('KeyJ', 'Enter', 'KeyF');
+  inp.use = padS.use || ptr.down || ptr.tap || aimS.id !== null || aimS.tap || !!k('KeyJ', 'Enter', 'KeyF');
   ptr.tap = aimS.tap = false;
 }
 document.addEventListener('visibilitychange', () => {
@@ -4581,6 +5072,8 @@ const WET = [
   [14, 1, 1.1, 1.3],
   [8, 1, 0.6, 1.5],
   [15, 1.8, 0.6, 0.15],
+  [11, 0.4, 1.3, 1.2],
+  [12, 0.8, 1.1, 1.8],
 ];
 const suitNo = () => WEAR.body.indexOf(wornOn('body')) + 1,
   look = () => ({ suit: suitNo(), hat: wornOn('head'), hand: wornOn('hand'), feet: wornOn('feet'), dye: dyed[0], scarf: dyed[1] });
@@ -4657,6 +5150,12 @@ function posing(m) {
     if (m.st && m.wt <= 0.55) attack = 0.5;
   } else if (m.k === 'wisp') {
     if (m.t < 0.35 && m.seen > 0) attack = 1 - m.t / 0.35;
+  } else if (m.k === 'gnaw') b.root.visible = m.y > -1.9;
+  else if (m.k === 'shade') {
+    if (m.seen > 0 && m.t < 0.35) attack = 1 - m.t / 0.35;
+  } else if (m.k === 'thorn') {
+    style = 'slam';
+    if (m.st) attack = clamp(1 - m.wt / 1.1, 0, 0.99);
   } else if (m.k === 'cinder') {
     style = 'slam';
     if (m.seen > 0 && m.t > 1.75) attack = 1 - (m.t - 1.75) / 0.65;
@@ -4697,7 +5196,7 @@ function visuals(dt) {
   for (const s of shots) if (s.glow) put(s.x, s.y, s.z, 0.8, s.c[0] * 0.7, s.c[1] * 0.7, s.c[2] * 0.7, 1, 2);
   const n = hearts[0] + hearts[1] + hearts[2],
     w = awake,
-    near = Math.hypot(CA.x - MID, CA.z - MID) < 24;
+    near = !deep && Math.hypot(CA.x - MID, CA.z - MID) < 24;
   if (near) {
     stage.root.step(time, hearts, w);
     if (Math.random() < dt * (5 + n * 7 + w * 30)) {
@@ -4725,7 +5224,7 @@ function visuals(dt) {
       L = v[0] + v[1] + v[2],
       f = WET[b];
     if (Math.random() < dt * f[0] * 1.6 && stage.sees(cx, cz)) {
-      const g = b === 2 || b === 5 || b === 6 ? 0.55 : Math.min(0.7, L * 0.5);
+      const g = b === 2 || b > 4 ? 0.55 : Math.min(0.7, L * 0.5);
       if (g > 0.03)
         puff(cx, b === 4 ? rnd(1.5, 3) : rnd(0.2, 1.5), cz, {
           vx: rnd(-0.3, 0.3),
@@ -4921,6 +5420,7 @@ function hud(dt) {
 }
 function frame(dt) {
   time += dt;
+  pad(dt);
   stage.begin();
   if (live()) {
     readIn();
@@ -4972,12 +5472,26 @@ function loop(t) {
     slow += raw;
     cnt++;
     if (cnt >= 90) {
-      if (slow / cnt > 0.024 && eased < 2) stage.ease(++eased);
+      if (slow / cnt > (eased > 1 ? 0.037 : 0.024) && eased < 3) {
+        stage.ease(++eased);
+        opt.thrift = eased;
+        saveOpt();
+      }
       slow = cnt = 0;
     }
   }
 }
 hasSave = loadWorld();
+if (!hasSave) {
+  /* the world last played may be gone while another is still there */
+  const n = worlds().findIndex(Boolean);
+  if (n >= 0 && n !== (opt.slot | 0)) {
+    opt.slot = n;
+    hasSave = loadWorld();
+  }
+}
+/* start a step better than last time, in case that was only a bad moment */
+if (opt.thrift > 1) stage.ease((eased = Math.min(3, opt.thrift - 1)));
 if (!hasSave) freshWorld(1 + Math.floor(Math.random() * 1e8));
 toMenu();
 muteSync();
@@ -5028,6 +5542,17 @@ if (location.hash === '#dev')
     travel,
     eat,
     fed,
+    climb,
+    spots,
+    worlds,
+    opt,
+    MD,
+    get deep() {
+      return deep;
+    },
+    get other() {
+      return other;
+    },
     SETS,
     PLAN,
     room,
