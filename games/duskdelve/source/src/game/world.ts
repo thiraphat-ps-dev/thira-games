@@ -6,15 +6,16 @@ import { Rng } from '../engine/rng';
 import { voxelMaterial } from '../engine/voxel';
 import { campfireGeo, candleGeo, chestGeo, coinGeo, crateGeo, heartGeo, LID_AT, lidGeo, lootGeo, manaGeo, peddlerGeo, portalGeo, potionGeo, rugGeo } from './props';
 import { BIOMES, biomeAt, biomeIndex, foeDmgScale, foeHpScale, FOES, HEROES, isBossFloor, xpForLevel, type FoeDef } from './content';
-import { Dungeon, T_CRATE, T_FLOOR, T_PROP, type Room } from './dungeon';
+import { Dungeon, T_CRATE, T_FLOOR, T_PROP, T_WALL, type Room } from './dungeon';
 import { Fx, type ShotView } from './fx';
 import { itemPrice, itemScore, RARITIES, rollItem, rollRarity, type Item } from './items';
 import { LevelMesh } from './level-mesh';
 import { heroRig, lookOf, type HeroId } from './heroes';
+import { DEATH_TIME, foeDeath, foeMove, type Move } from './foe-motion';
 import { animate, foeRig, geo, SHOWOFF, weaponMesh, type FoeId, type Pose, type Rig } from './models';
 import type { NodeId } from './paths';
 import { kindsOf, procRate, WEAPONS, type WeaponKind } from './weapons';
-import { bossScript } from './bosses';
+import { bossScript, RAGE_LINE, rageScript } from './bosses';
 import { BAG_SIZE, type HeroSave, type Settings } from './save';
 import { damageTaken, deriveStats, type Stats } from './stats';
 
@@ -84,7 +85,40 @@ export interface Foe {
   wait: number;
   mode: 'hold' | 'chase' | 'orbit' | 'dash';
   invulnerable: boolean;
+  /** Follow-through after an attack, counting down from RECOVER. */
+  recover: number;
+  move: Move;
+  phase: number;
+  /** Seconds left of drawing the player in. */
+  pull: number;
+  leap?: { x0: number; z0: number; x1: number; z1: number; t: number; len: number };
 }
+const RECOVER = 0.35;
+
+interface Corpse {
+  id: FoeId;
+  rig: Rig;
+  x: number;
+  z: number;
+  kx: number;
+  kz: number;
+  s: number;
+  len: number;
+  t: number;
+  color: number;
+  boss: boolean;
+  size: number;
+}
+interface Beam {
+  from: Foe;
+  a: number;
+  spin: number;
+  /** Harmless and thin until this runs out. */
+  warm: number;
+  t: number;
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+}
+const BEAM = { len: 10, width: 0.55 };
 
 type DropKind = 'coin' | 'hp' | 'mp' | 'item';
 interface Drop {
@@ -181,6 +215,12 @@ export class World {
   private campRigs: { rig: Rig; id: HeroId }[] = [];
   private embers: { a: number }[] = [];
   private candles: { mesh: THREE.Mesh; cd: number }[] = [];
+  private corpses: Corpse[] = [];
+  private beams: Beam[] = [];
+  /** Ground that burns the player, left behind by strikes. */
+  private hotGround: { x: number; z: number; r: number; t: number; dmg: number; color: number }[] = [];
+  /** 0 lit, 1 the dark the last boss brings. */
+  private dim = 0;
   private patches: { x: number; z: number; r: number; t: number; tick: number; dps: number; color: number; slow: number }[] = [];
   private freeze = 0;
   private aim = new THREE.Vector3();
@@ -244,6 +284,12 @@ export class World {
     this.crates.clear();
     this.candles = [];
     this.patches = [];
+    for (const c of this.corpses) this.removeFoe(c);
+    this.corpses = [];
+    for (const b of this.beams) this.dropBeam(b);
+    this.beams = [];
+    this.hotGround = [];
+    this.dim = 0;
     this.timers = [];
     this.waves = [];
     this.pending = 0;
@@ -378,6 +424,8 @@ export class World {
       this.foes = this.foes.filter((f) => !f.dead);
       this.updateShots(dt);
       this.updatePatches(dt);
+      this.updateHazards(dt);
+      this.updateCorpses(dt);
       this.updateDrops(dt);
       this.updateObjects(dt);
       const due = this.timers;
@@ -1099,7 +1147,7 @@ export class World {
       audio.play('parry');
       return;
     }
-    let n = damageTaken(raw * (h.spin > 0 ? 0.6 : 1), this.stats.armor);
+    let n = damageTaken(raw * (h.spin > 0 ? 0.6 : this.kind === 'censer' && h.atkT >= 0 ? 0.75 : 1), this.stats.armor);
     if (h.shield > 0) {
       const held = Math.min(h.shield, n);
       h.shield -= held;
@@ -1182,10 +1230,11 @@ export class World {
       id, def, rig, x, z, kx: 0, kz: 0,
       r: def.r * (elite ? 1.3 : 1),
       hp: max, max,
-      dmg: def.dmg * foeDmgScale(this.depth) * (elite ? 1.25 : 1),
+      dmg: def.dmg * foeDmgScale(this.depth) * (elite ? 1.3 : 1),
       elite, face: 0.8, t: Math.random() * 9, cd: 0.5 + Math.random() * def.rate,
       wind: 0, windMax: 1, act: 0, ax: 0, az: 1, stun: 0, slow: 0, burn: 0, burnDps: 0, burnTick: 0, burnColor: FIRE, mark: 0,
       flash: 0, run: 0, dead: false, orbitHit: 0, wait: boss ? 1.6 : 0, mode: 'hold', invulnerable: false,
+      recover: 0, move: 'hit', phase: 1, pull: 0,
     };
     if (boss) f.script = bossScript(this, f);
     this.scene.add(rig.root);
@@ -1193,7 +1242,7 @@ export class World {
     this.fx.burst(x, 0.5, z, biomeAt(this.depth).torch, 12, 3.5, 0.13, 5, 1.4);
     return f;
   }
-  private removeFoe(f: Foe) {
+  private removeFoe(f: { rig: Rig }) {
     f.rig.root.removeFromParent();
     f.rig.mat.dispose();
   }
@@ -1302,14 +1351,27 @@ export class World {
     } else if (this.over) {
       f.wind = f.act = 0;
     } else if (f.script) {
+      if (f.phase === 1 && f.hp <= f.max / 2 && !f.leap) this.enrage(f);
       f.wait -= dt;
       if (f.wait <= 0) {
         const n = f.script.next();
         f.wait = n.done ? 1 : n.value;
       }
-      if (f.wind > 0) f.wind -= dt;
+      if (f.wind > 0 && (f.wind -= dt) <= 0) f.recover = RECOVER;
+      if (f.pull > 0) {
+        f.pull -= dt;
+        const v = Math.min(1, dist / 3) * 3.4;
+        if (h.roll < 0 && dist > f.r + 0.6) this.dungeon.slide(h, (-dx / dist) * v * dt, (-dz / dist) * v * dt, HERO_R);
+        const a = Math.random() * 6.283;
+        this.fx.bit({ x: f.x + Math.sin(a) * 7, y: 0.4 + Math.random(), z: f.z + Math.cos(a) * 7, vx: -Math.sin(a) * 13, vy: 0, vz: -Math.cos(a) * 13, size: 0.13, life: 0.45, max: 0.45, gravity: 0 }, 0xffb060, 1.6);
+      }
       const sp = f.def.speed * slow;
-      if (f.mode === 'dash') {
+      if (f.leap) {
+        const l = f.leap;
+        l.t = Math.min(1, l.t + dt / l.len);
+        f.x = l.x0 + (l.x1 - l.x0) * l.t;
+        f.z = l.z0 + (l.z1 - l.z0) * l.t;
+      } else if (f.mode === 'dash') {
         vx = f.ax * 12;
         vz = f.az * 12;
       } else {
@@ -1323,7 +1385,7 @@ export class World {
           vz = ((-dx / dist) + (dz / dist) * pull) * sp;
         }
       }
-      if (dist < f.r + HERO_R + 0.1) this.hurtHero(f.dmg * (f.mode === 'dash' ? 1.2 : 0.8), f.x, f.z);
+      if (!f.leap && !(f.phase > 1 && f.invulnerable) && dist < f.r + HERO_R + 0.1) this.hurtHero(f.dmg * (f.mode === 'dash' ? 1.2 : 0.4), f.x, f.z);
     } else [vx, vz] = this.think(f, dt * slow, dx / dist, dz / dist, dist, slow);
 
     const moving = Math.hypot(vx, vz);
@@ -1351,16 +1413,23 @@ export class World {
     }
 
     const root = f.rig.root;
-    root.position.set(f.x, 0, f.z);
+    let air = 0;
+    if (f.leap) {
+      air = Math.sin(f.leap.t * Math.PI) * 5;
+      if (f.leap.t >= 1) f.leap = undefined;
+    }
+    root.position.set(f.x, air, f.z);
     root.rotation.y = f.face;
+    if (f.recover > 0) f.recover -= dt;
     const winding = f.wind > 0;
     animate(f.rig, {
       t: f.t,
       run: f.act > 0 && f.def.ai === 'charge' ? 1.4 : f.run,
-      attack: winding ? Math.min(0.99, 1 - f.wind / f.windMax) : f.act > 0 ? 0.5 : -1,
-      style: f.script ? 'slam' : f.def.ai === 'chase' || f.def.ai === 'charge' ? 'slam' : 'bite',
+      attack: -1,
+      style: 'bite',
       roll: -1,
     });
+    foeMove(f.id, f.rig, winding ? Math.min(0.99, 1 - f.wind / f.windMax) : -1, f.act > 0 || f.mode === 'dash' ? 1 : f.recover / RECOVER, f.t, f.move);
     const e = f.rig.mat.emissive;
     if (f.flash > 0) e.setRGB(0.42, 0.4, 0.36);
     else if (winding && Math.sin(f.t * 40) > 0) e.setRGB(0.55, 0.12, 0.08);
@@ -1386,6 +1455,7 @@ export class World {
       f.wind -= dt;
       if (def.ai !== 'charge') turn(nx, nz, 5);
       if (f.wind > 0) return [0, 0];
+      f.recover = RECOVER;
       f.cd = def.rate * (0.85 + Math.random() * 0.3);
       if (def.ai === 'chase') {
         const a = angleDiff(Math.atan2(nx, nz), f.face);
@@ -1484,6 +1554,8 @@ export class World {
     }
     const n = Math.max(1, Math.round(raw * boost * (crit ? s.critMult : 1) * (0.92 + Math.random() * 0.16)));
     f.hp -= n;
+    // Nobody skips the second half of a boss, however hard they hit.
+    if (f.script && f.phase === 1) f.hp = Math.max(f.hp, Math.floor(f.max / 2) - 1);
     f.flash = 0.08;
     this.ev.damage(f.x + (Math.random() - 0.5) * 0.5, 1.5 * f.rig.root.scale.x, f.z, String(n), crit ? 'crit' : 'hit');
     const heavy = f.script ? 0.06 : f.elite ? 0.4 : 1;
@@ -1534,10 +1606,12 @@ export class World {
   private killFoe(f: Foe) {
     f.dead = true;
     this.kills++;
-    this.removeFoe(f);
-    const biome = biomeAt(this.depth);
-    this.fx.burst(f.x, 0.7, f.z, 0xffffff, 8, 4, 0.14, 8);
-    this.fx.burst(f.x, 0.7, f.z, f.def.shot?.color ?? biome.torch, f.script ? 80 : 16, f.script ? 9 : 5, 0.17, 8, 1.4);
+    const color = f.def.shot?.color ?? biomeAt(this.depth).torch;
+    f.rig.root.visible = true;
+    f.rig.root.position.y = 0;
+    f.rig.mat.emissive.setRGB(0, 0, 0);
+    this.corpses.push({ id: f.id, rig: f.rig, x: f.x, z: f.z, kx: f.kx * 0.6, kz: f.kz * 0.6, s: 0, len: DEATH_TIME[f.id] ?? 0.5, t: f.t, color, boss: !!f.script, size: f.rig.root.scale.x });
+    this.fx.burst(f.x, 0.7, f.z, 0xffffff, 6, 4, 0.12, 8);
     audio.play('boom');
     this.gainXp(Math.round(f.def.xp * (f.elite ? 3 : 1) * (1 + 0.24 * (this.depth - 1))));
     if (f.burn > 0) {
@@ -1569,6 +1643,10 @@ export class World {
     else if (!f.script && Math.random() < 0.035 + luck * 0.015) this.dropItem(f.x, f.z, rollRarity(this.rng, luck * 0.5));
     if (f.script) {
       this.boss = null;
+      this.dim = 0;
+      this.hotGround = [];
+      for (const b of this.beams) this.dropBeam(b);
+      this.beams = [];
       this.shake(1);
       this.freeze = 0.3;
       audio.play('roar');
@@ -1608,14 +1686,148 @@ export class World {
   }
 
   /** Enemy ground attack. */
-  strike(x: number, z: number, r: number, dmg: number, color: number, delay: number) {
+  strike(x: number, z: number, r: number, dmg: number, color: number, delay: number, stays = 0) {
     this.fx.warn(x, z, r, color, delay, () => {
+      if (stays && this.active) this.hotGround.push({ x, z, r, t: stays, dmg: dmg * 0.5, color });
       this.fx.wave(x, z, r * 1.1, color);
       this.fx.burst(x, 0.2, z, color, 18, 6, 0.18, 9, 1.4);
       this.shake(0.25);
       audio.play('boom', 0.05);
       if (Math.hypot(this.hero.x - x, this.hero.z - z) < r + HERO_R * 0.5) this.hurtHero(dmg, x, z);
     });
+  }
+
+  /** A straight line out of (x, z): shown first, then it hits all at once. */
+  lash(x: number, z: number, a: number, most: number, width: number, dmg: number, color: number, delay: number) {
+    const len = this.toWall(x, z, a, most);
+    this.fx.lane(x, z, a, len, width, color, delay);
+    this.after(delay, () => {
+      const [sx, sz] = [Math.sin(a), Math.cos(a)];
+      for (let d = 1; d < len; d += 0.8) this.fx.burst(x + sx * d, 0.1, z + sz * d, color, 3, 5, 0.2, 9, 1.4);
+      this.shake(0.3);
+      audio.play('slam', 0.05);
+      const h = this.hero;
+      const along = (h.x - x) * sx + (h.z - z) * sz;
+      const off = Math.abs((h.x - x) * sz - (h.z - z) * sx);
+      if (this.active && along > 0 && along < len && off < width / 2 + HERO_R * 0.4) this.hurtHero(dmg, h.x - sx, h.z - sz);
+    });
+  }
+  /** A bar of light that turns with whoever holds it. */
+  beam(from: Foe, a: number, spin: number, warm: number, t: number, color: number) {
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const mesh = new THREE.Mesh(geo('beam-bar', () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0, 0.5)), mat);
+    mesh.renderOrder = 3;
+    this.extras.add(mesh);
+    this.beams.push({ from, a, spin, warm, t: warm + t, mesh });
+  }
+  /** How far a line from (x, z) runs before it meets a wall. */
+  private toWall(x: number, z: number, a: number, most: number): number {
+    for (let d = 0.5; d < most; d += 0.25) if (this.dungeon.at(Math.round(x + Math.sin(a) * d), Math.round(z + Math.cos(a) * d)) === T_WALL) return d;
+    return most;
+  }
+  private dropBeam(b: Beam) {
+    b.mesh.removeFromParent();
+    b.mesh.material.dispose();
+  }
+  /** Push the player away from a point, if near it. */
+  shove(x: number, z: number, within: number, by: number) {
+    const h = this.hero;
+    const d = Math.hypot(h.x - x, h.z - z) || 1;
+    if (d < within) this.dungeon.slide(h, ((h.x - x) / d) * by, ((h.z - z) / d) * by, HERO_R);
+  }
+  shakeBy(n: number) {
+    this.shake(n);
+  }
+  clampTo(r: Room, x: number, z: number, gap: number) {
+    return { x: Math.max(r.x - r.hw + gap, Math.min(r.x + r.hw - gap, x)), z: Math.max(r.z - r.hh + gap, Math.min(r.z + r.hh - gap, z)) };
+  }
+
+  private enrage(f: Foe) {
+    f.phase = 2;
+    f.invulnerable = true;
+    f.rig.root.visible = true;
+    f.wait = f.wind = f.pull = 0;
+    f.script = rageScript(this, f);
+    this.shots = this.shots.filter((s) => !s.foe);
+    this.ev.toast(RAGE_LINE[f.id] ?? f.def.name, '#ff9a4a');
+    if (f.id === 'palelight') this.dim = 1;
+    this.shake(0.8);
+    this.freeze = 0.2;
+  }
+
+  private updateHazards(dt: number) {
+    const h = this.hero;
+    for (const e of this.hotGround) {
+      e.t -= dt;
+      if (Math.random() < dt * 16) this.fx.bit({ x: e.x + (Math.random() - 0.5) * e.r, y: 0.08, z: e.z + (Math.random() - 0.5) * e.r, vx: 0, vy: 1.3, vz: 0, size: 0.17, life: 0.45, max: 0.45, gravity: 0 }, e.color, 1.8);
+      if (Math.random() < dt * 5) this.fx.wave(e.x, e.z, e.r, e.color, 0.5);
+      if (Math.hypot(h.x - e.x, h.z - e.z) < e.r) this.hurtHero(e.dmg, e.x, e.z);
+    }
+    this.hotGround = this.hotGround.filter((e) => e.t > 0);
+    for (const b of this.beams) {
+      b.warm -= dt;
+      b.t -= dt;
+      const hot = b.warm <= 0;
+      if (hot) b.a += b.spin * dt;
+      const [sx, sz] = [Math.sin(b.a), Math.cos(b.a)];
+      const [x, z] = [b.from.x, b.from.z];
+      const len = this.toWall(x, z, b.a, BEAM.len);
+      const w = hot ? BEAM.width * Math.min(1, -b.warm * 6, b.t * 4) * (0.9 + Math.sin(this.time * 50) * 0.1) : 0.08;
+      b.mesh.position.set(x + sx * b.from.r, 0.7, z + sz * b.from.r);
+      b.mesh.rotation.y = b.a;
+      b.mesh.scale.set(Math.max(0.01, w), Math.max(0.01, w), Math.max(0.1, len - b.from.r));
+      b.mesh.material.opacity = hot ? 0.85 : 0.5;
+      if (!hot || b.t < 0.15) continue;
+      const along = (h.x - x) * sx + (h.z - z) * sz;
+      const off = Math.abs((h.x - x) * sz - (h.z - z) * sx);
+      if (along > 0 && along < len && off < BEAM.width / 2 + HERO_R * 0.5) this.hurtHero(b.from.dmg, h.x - sz * Math.sign(b.spin), h.z + sx * Math.sign(b.spin));
+      if (Math.random() < dt * 40) {
+        const d = Math.random() * len;
+        this.fx.bit({ x: x + sx * d, y: 0.7, z: z + sz * d, vx: 0, vy: 1.5, vz: 0, size: 0.1, life: 0.4, max: 0.4, gravity: 0 }, 0xd8f6ff, 1.8);
+      }
+    }
+    this.beams = this.beams.filter((b) => {
+      if (b.t > 0 && !b.from.dead) return true;
+      this.dropBeam(b);
+      return false;
+    });
+    // The sun follows the boss's mood, slowly.
+    const b = biomeAt(this.depth);
+    const k = Math.min(1, dt * 2);
+    this.sun.intensity += (b.sunPower * (1 - this.dim * 0.75) - this.sun.intensity) * k;
+    this.hemi.intensity += (1.15 * (1 - this.dim * 0.5) - this.hemi.intensity) * k;
+  }
+
+  private updateCorpses(dt: number) {
+    for (const c of this.corpses) {
+      c.s += dt;
+      c.t += dt;
+      const kd = Math.exp(-dt * 6);
+      this.dungeon.slide(c, c.kx * dt, c.kz * dt, 0.3, true);
+      c.kx *= kd;
+      c.kz *= kd;
+      c.rig.root.position.set(c.x, 0, c.z);
+      foeDeath(c.id, c.rig, c.s, c.len, c.t);
+      // Gone in the last moment, just before the burst.
+      c.rig.root.scale.setScalar(c.size * Math.max(0.01, Math.min(1, (1 - c.s / c.len) / 0.14)));
+      if (c.boss && Math.random() < dt * 9) {
+        const [ox, oz] = [(Math.random() - 0.5) * 2.4, (Math.random() - 0.5) * 2.4];
+        this.fx.burst(c.x + ox, 0.6 + Math.random() * 1.8, c.z + oz, c.color, 12, 5, 0.16, 7, 1.7);
+        this.fx.light(c.x + ox, 1.4, c.z + oz, c.color, 18, 0.25);
+        this.shake(0.3);
+        audio.play('boom', 0.12);
+      }
+      if (c.s < c.len) continue;
+      this.fx.burst(c.x, 0.4, c.z, c.color, c.boss ? 90 : 14, c.boss ? 10 : 4.5, 0.16, 8, 1.4);
+      if (c.boss) {
+        this.fx.wave(c.x, c.z, 6, c.color, 0.6);
+        this.fx.light(c.x, 1.4, c.z, c.color, 60, 0.7);
+        this.shake(1);
+        audio.play('slam');
+      }
+      this.removeFoe(c);
+    }
+    this.corpses = this.corpses.filter((c) => c.s < c.len);
   }
 
   // ---------------------------------------------------------------- shots, crates
@@ -1964,7 +2176,7 @@ export class World {
     const waves = r.type === 'fight' ? 2 : 3;
     const local = (this.depth - 1) % 3;
     for (let i = 0; i < waves; i++) {
-      let budget = Math.min(13, 4 + this.depth * 0.55 + i * 0.8);
+      let budget = Math.min(14, 4 + this.depth * 0.7 + i * 0.8);
       const list: FoeId[] = [];
       while (budget > 0.9 && list.length < 11) {
         // The heavy foe of each biome only shows up from its second floor on.

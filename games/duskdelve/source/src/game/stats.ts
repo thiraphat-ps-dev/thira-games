@@ -41,7 +41,7 @@ export function deriveStats(h: HeroSave): Stats {
     critMult: 1.6 + (sum.critDmg + t('savage') * 35) / 100,
     aspd: 1 + (sum.aspd + t('haste') * 10) / 100,
     move: def.speed * (1 + Math.min(45, sum.move + t('swift') * 6) / 100),
-    armor: (h.id === 'warden' ? 12 : 0) + sum.armor + t('bulwark') * 10 + (plate ? 18 : 0),
+    armor: (h.id === 'warden' ? 22 : 0) + sum.armor + t('bulwark') * 10 + (plate ? 18 : 0),
     cooldown: 1 / (1 + (sum.cdr + t('focus') * 9) / 100),
     skill: 1 + (sum.skill + t('focus') * 10) / 100,
     dodgeCd: 1.05 * (1 - t('swift') * 0.12),

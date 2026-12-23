@@ -25,7 +25,7 @@ export const WEAPONS: Record<WeaponKind, WeaponDef> = {
   ringblade: { hero: 'thornshot', noun: 'Ringblade', icon: 'ringblade', rate: 0.55, slow: 0.85, range: 3.5, text: 'Thrown blade that cuts everything on the way out, and again on the way back' },
   staff: { hero: 'emberwright', noun: 'Staff', icon: 'staff', rate: 0.44, slow: 0.72, range: 5, text: 'Fire bolts that burst on impact' },
   wand: { hero: 'emberwright', noun: 'Wand', icon: 'wand', rate: 0.19, slow: 0.88, range: 4.5, text: 'Stream of small sparks that seek enemies and set them alight' },
-  censer: { hero: 'emberwright', noun: 'Censer', icon: 'censer', rate: 0.15, slow: 0.8, range: 2, text: 'Breath of fire: short reach, but it hits everything in front of you' },
+  censer: { hero: 'emberwright', noun: 'Censer', icon: 'censer', rate: 0.15, slow: 0.8, range: 2, text: 'Breath of fire: short reach, but it hits everything in front of you, and the smoke softens blows' },
 };
 
 export const kindsOf = (hero: HeroId): WeaponKind[] => (Object.keys(WEAPONS) as WeaponKind[]).filter((k) => WEAPONS[k].hero === hero);

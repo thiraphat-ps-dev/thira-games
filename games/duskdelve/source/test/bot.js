@@ -18,6 +18,7 @@ window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false,
   void D;
   let t = 0;
   let floorT = 0;
+  let fightT = 0;
   let path = [];
   let pathT = 0;
   const go = (x, z) => {
@@ -47,6 +48,7 @@ window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false,
     const dt = 1 / 40;
     t += dt;
     floorT += dt;
+    if (w.active) fightT += dt;
     if (ui.panel === 'talents') document.querySelector('[data-t]').click();
     if (ui.panel === 'paths') ui.close();
     if (order) {
@@ -109,7 +111,7 @@ window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false,
     tick(dt);
     if (stop?.(w)) break;
     if (w.depth !== before) {
-      log.floors.push({ depth: before, secs: Math.round(floorT), lvl: w.save.level, gold: w.save.gold, bag: w.save.bag.length });
+      log.floors.push({ depth: before, secs: Math.round(floorT), fight: Math.round(fightT), lvl: w.save.level, gold: w.save.gold, bag: w.save.bag.length });
       for (const it of [...w.save.bag]) {
         // Same loot, but always as the kind under test.
         if (weapon && it.kind) it.kind = weapon;
@@ -119,7 +121,7 @@ window.bot = function bot({ hero = 'warden', depth = 1, floors = 1, god = false,
       }
       w.save.bag.length = 0;
       w.refreshStats();
-      floorT = 0;
+      floorT = fightT = 0;
       if (w.depth - start >= floors) break;
     }
     if (floorT > 240) {

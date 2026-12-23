@@ -4,6 +4,7 @@ import * as THREE from '/node_modules/.vite/deps/three.js';
 import { heroRig as build, lookOf } from '/src/game/heroes.ts';
 import * as props from '/src/game/props.ts';
 import { voxelMaterial } from '/src/engine/voxel.ts';
+import { DEATH_TIME, foeDeath, foeMove } from '/src/game/foe-motion.ts';
 import { animate, foeRig, SHOWOFF } from '/src/game/models.ts';
 
 const HEROES = ['warden', 'thornshot', 'emberwright'];
@@ -73,6 +74,16 @@ export function sheet(mode = 'turn', time = 2, zoom = 1) {
       at(foeRig(id), 0.95 + i * 1.05, 0.45, 0.785, {});
       at(foeRig(id), 0.95 + i * 1.05, 1.0, 1.9, { run: 1 });
       at(foeRig(id), 0.95 + i * 1.05, 1.55, 3.7, {});
+    });
+  } else if (mode.startsWith('tells-')) {
+    // Winding up, striking, and halfway through dying.
+    mode.slice(6).split(',').forEach((id, i, all) => {
+      [0.9, -1, 0].forEach((wind, row) => {
+        const r = foeRig(id);
+        at(r, 0.4 + (i * 3.4) / Math.max(1, all.length - 1), row * 0.62 + 0.35, 1.1, {});
+        if (row < 2) foeMove(id, r, wind, row, time, 'hit');
+        else for (let k = 0; k < 24; k++) foeDeath(id, r, ((k + 1) / 24) * 0.6 * (DEATH_TIME[id] ?? 0.5), DEATH_TIME[id] ?? 0.5, time);
+      });
     });
   } else if (mode.startsWith('gear-')) {
     // The four cuts of armour, helm and charm: from the front above, from behind below.

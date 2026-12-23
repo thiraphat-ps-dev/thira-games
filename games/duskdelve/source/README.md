@@ -5,7 +5,8 @@ A 3D pixel dungeon crawler that runs in the browser. Pick a hero, take the lante
 Part of [Thira Games](https://thiraphat-ps-dev.github.io/thira-games/). In that repository this folder is the source, and `../index.html` is the build: after a change, run `npm run build` and copy `dist/index.html` over it.
 
 - **Three heroes**: Bram the Warden (hammer), Wren the Thornshot (bow), Tallow the Emberwright (staff). Each has a basic attack, two skills and a dodge roll.
-- **Three biomes, nine floors**, then endless deeper ones. Every floor is generated: fights, an elite room, a treasure room, a shop, and a boss on every third floor.
+- **Three biomes, nine floors**, then endless deeper ones. Every floor is generated: fights, an elite room, a treasure room, a shop, and a boss on every third floor. Bosses change at half health and bring new moves.
+- **Readable enemies**: each one winds up, strikes and dies in its own way.
 - **Nine weapon types**, three per hero, each with its own attack: maul, paired hatchets or pike; bow, crossbow or returning ringblade; staff, seeking wand or fire-breathing censer. Chests offer the types you have not found yet first.
 - **Skill paths**: two paths of five skills for each hero, with one point every two levels and free resets at camp.
 - **Loot and builds**: five rarities, four gear slots, relic effects, and 18 talents with three ranks.
@@ -41,14 +42,18 @@ npm run build    # dist/index.html, one self-contained file
 | `src/game/weapons.ts` | Weapon types: speed, range and descriptions (the attacks are in `world.ts`) |
 | `src/game/heroes.ts`, `src/game/heroes/` | The three heroes, drawn in fine voxels (`src/engine/carve.ts`) |
 | `src/game/armoury.ts` | Weapon models |
-| `src/game/models.ts` | Enemy models and the procedural animation |
+| `src/game/foes/` | Enemy and boss models, one file per zone |
+| `src/game/foe-motion.ts` | Each enemy's wind-up, strike and death |
+| `src/game/props.ts` | Scenery, chests, pickups and other objects |
+| `src/game/models.ts` | Rigs and the procedural animation |
 | `src/game/dungeon.ts` | Floor generator and collision |
 | `src/game/world.ts` | The simulation: combat, enemies, loot, rooms |
 | `src/game/bosses.ts` | Boss patterns, written as generators |
 | `src/ui/` | HUD and panels |
 | `test/bot.js` | Bot that plays the dev build at high speed, for finding stuck floors and checking balance |
 | `test/skill-check.js` | Plays one small scene per path skill, with and without it, and measures every weapon, and compares full runs |
-| `test/pose-sheet.js` | Contact sheet of every hero, weapon stance and move |
+| `test/balance.js` | Runs every weapon and path without god mode and compares how far each gets |
+| `test/pose-sheet.js`, `test/scene.js` | Contact sheets of every model, and staged fights to look at |
 
 ### How the pixel look works
 

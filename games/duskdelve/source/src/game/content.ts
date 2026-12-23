@@ -87,17 +87,17 @@ const orange = 0xff7a22;
 const ice = 0x5ad4ff;
 
 export const FOES: Record<FoeId, FoeDef> = {
-  sproutling: { name: 'Sproutling', ai: 'chase', hp: 30, dmg: 9, speed: 3.2, r: 0.42, rate: 1.1, xp: 5, cost: 1 },
-  spitcap: { name: 'Spitcap', ai: 'shoot', hp: 24, dmg: 8, speed: 1.9, r: 0.45, rate: 2.1, xp: 7, cost: 1.6, shot: { count: 3, spread: 0.24, speed: 5.4, color: violet } },
-  burrower: { name: 'Burrower', ai: 'charge', hp: 58, dmg: 14, speed: 2.2, r: 0.6, rate: 2.7, xp: 11, cost: 2.6 },
-  rootjaw: { name: 'Old Rootjaw', ai: 'boss', hp: 900, dmg: 15, speed: 2.1, r: 1.2, rate: 1, xp: 130, cost: 0 },
-  cinderling: { name: 'Cinderling', ai: 'shoot', hp: 28, dmg: 9, speed: 2.7, r: 0.4, rate: 1.6, xp: 7, cost: 1.4, shot: { count: 1, spread: 0, speed: 8, color: orange } },
-  coalwing: { name: 'Coalwing', ai: 'swoop', hp: 22, dmg: 10, speed: 4.1, r: 0.4, rate: 1.8, xp: 6, cost: 1.2, fly: true },
-  magmaback: { name: 'Magmaback', ai: 'burst', hp: 80, dmg: 10, speed: 1.1, r: 0.72, rate: 2.9, xp: 13, cost: 2.8, shot: { count: 12, spread: 0, speed: 4.4, color: orange } },
+  sproutling: { name: 'Sproutling', ai: 'chase', hp: 30, dmg: 10, speed: 3.2, r: 0.42, rate: 1.1, xp: 5, cost: 1 },
+  spitcap: { name: 'Spitcap', ai: 'shoot', hp: 24, dmg: 10, speed: 1.9, r: 0.45, rate: 2.1, xp: 7, cost: 1.6, shot: { count: 3, spread: 0.24, speed: 5.4, color: violet } },
+  burrower: { name: 'Burrower', ai: 'charge', hp: 58, dmg: 17, speed: 2.2, r: 0.6, rate: 2.7, xp: 11, cost: 2.6 },
+  rootjaw: { name: 'Old Rootjaw', ai: 'boss', hp: 820, dmg: 13, speed: 2.1, r: 1.2, rate: 1, xp: 130, cost: 0 },
+  cinderling: { name: 'Cinderling', ai: 'shoot', hp: 28, dmg: 11, speed: 2.7, r: 0.4, rate: 1.6, xp: 7, cost: 1.4, shot: { count: 1, spread: 0, speed: 8, color: orange } },
+  coalwing: { name: 'Coalwing', ai: 'swoop', hp: 22, dmg: 12, speed: 4.1, r: 0.4, rate: 1.8, xp: 6, cost: 1.2, fly: true },
+  magmaback: { name: 'Magmaback', ai: 'burst', hp: 80, dmg: 12, speed: 1.1, r: 0.72, rate: 2.9, xp: 13, cost: 2.8, shot: { count: 12, spread: 0, speed: 4.4, color: orange } },
   forgemaw: { name: 'Forgemaw', ai: 'boss', hp: 1050, dmg: 17, speed: 1.9, r: 1.25, rate: 1, xp: 170, cost: 0 },
-  rattler: { name: 'Rattler', ai: 'chase', hp: 36, dmg: 11, speed: 3.7, r: 0.4, rate: 1, xp: 8, cost: 1.2 },
-  rimewisp: { name: 'Rimewisp', ai: 'shoot', hp: 28, dmg: 9, speed: 2.4, r: 0.42, rate: 2.4, xp: 9, cost: 1.7, fly: true, shot: { count: 2, spread: 0.7, speed: 4.8, color: ice, homing: 1.5 } },
-  tombguard: { name: 'Tombguard', ai: 'charge', hp: 92, dmg: 16, speed: 2.3, r: 0.62, rate: 2.5, xp: 15, cost: 3 },
+  rattler: { name: 'Rattler', ai: 'chase', hp: 36, dmg: 14, speed: 3.7, r: 0.4, rate: 1, xp: 8, cost: 1.2 },
+  rimewisp: { name: 'Rimewisp', ai: 'shoot', hp: 28, dmg: 11, speed: 2.4, r: 0.42, rate: 2.4, xp: 9, cost: 1.7, fly: true, shot: { count: 2, spread: 0.7, speed: 4.8, color: ice, homing: 1.5 } },
+  tombguard: { name: 'Tombguard', ai: 'charge', hp: 92, dmg: 20, speed: 2.3, r: 0.62, rate: 2.5, xp: 15, cost: 3 },
   palelight: { name: 'The Pale Light', ai: 'boss', hp: 1200, dmg: 18, speed: 2.5, r: 1.15, rate: 1, xp: 220, cost: 0, fly: true },
 };
 

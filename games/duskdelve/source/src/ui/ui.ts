@@ -142,6 +142,7 @@ export class Ui {
     if (w.boss) {
       this.put('bossName', FOES[w.boss.id].name, (v) => (r.bossName.textContent = v));
       scale(r.bossHp, 'bossHp', w.boss.hp / w.boss.max);
+      this.put('bossRage', w.boss.phase, (v) => r.boss.classList.toggle('rage', v === '2'));
     }
 
     const p = w.prompt;
