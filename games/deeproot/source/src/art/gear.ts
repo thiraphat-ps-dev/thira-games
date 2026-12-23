@@ -183,12 +183,18 @@ const DRAW: Record<string, Draw> = {
   },
   lure: (c) => { c.slab(0, 5, -5, 5, 2, IRON).box(-3, 1, -3, 3, 9, 3, 0xe090ff + GLOW).box(-1, 3, 4, 1, 7, 4, 0xfff0ff + GLOW); for (const x of [-4, 4]) for (const z of [-4, 4]) c.box(x, 1, z, x, 10, z, 0x5c3496); c.slab(10, 5, -5, 5, 2, 0x5c3496).slab(11, 3, -3, 3, 1, GOLD).pair(3, 12, 0, 5, 14, 0, 0xd8a0ff).pair(5, 14, 0, 8, 17, 0, 0xffe0ff).box(-1, 12, 0, 1, 14, 0, GOLD); },
   drum: (c) => { for (let y = 0; y <= 10; y++) c.slab(y, 7, -7, 7, 3, 0xb8402a); c.paint((x, y, z) => { const u = Math.abs(x) > Math.abs(z) ? z : x; return Math.abs(((u + 40 + y) % 8) - 4) === 0 ? PALE : y < 1 || y > 9 ? GOLD : null; }); c.slab(11, 7, -7, 7, 3, 0xf4e6cc).slab(11, 3, -3, 3, 1, 0xff8a2a + GLOW).box(6, 12, -8, 7, 12, 6, HAFT_LIT).box(5, 11, 5, 8, 13, 8, 0xfff0d4); },
+  gloves: (c) => { for (const s of [-1, 1]) { const b = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, k: number) => c.box(Math.min(x0 * s, x1 * s), y0, z0, Math.max(x0 * s, x1 * s), y1, z1, k); b(2, 0, -3, 8, 4, 3, 0x6f9c94); b(2, 5, -2, 8, 9, 3, 0xa87448); b(2, 4, -3, 8, 4, 3, GOLD); for (const x of [2, 4, 6, 8]) b(x, 10, -1, x, 12, 2, 0x8a5230); b(1, 6, 0, 1, 8, 2, 0x8a5230); b(4, 6, 4, 6, 8, 4, 0x8e93aa); } },
+  band: (c) => { for (let a = -7; a <= 7; a++) for (let b = -7; b <= 7; b++) { const r = Math.hypot(a, b); if (r > 4.6 && r < 7.4) c.box(a, 0, b, a, 5, b, (a * 2 + b + 40) % 5 === 0 ? 0x94582c : 0xeab868).set(a, 6, b, 0xffe2a0); } c.box(-2, 1, 7, 2, 6, 9, 0x2f9c96).box(-1, 2, 10, 1, 5, 11, 0xffb03a + GLOW).box(0, 6, 9, 0, 10, 10, 0xffb03a + GLOW).set(0, 11, 11, 0xfff0b0 + GLOW); },
+  crown: (c) => { for (let a = -8; a <= 8; a++) for (let b = -8; b <= 8; b++) { const r = Math.hypot(a, b); if (r > 5.6 && r < 8.4) c.box(a, 0, b, a, 2, b, 0x5478ac).set(a, 3, b, GOLD); } for (const [x, z, h] of [[0, 7, 9], [5, 5, 6], [-5, 5, 6], [7, 0, 7], [-7, 0, 7], [5, -5, 6], [-5, -5, 6], [0, -7, 7]]) for (let y = 0; y < h; y++) c.box(x, 4 + y, z, x + (y < h - 2 ? 1 : 0), 4 + y, z + (y < h - 2 ? 1 : 0), y > h - 3 ? 0x8cf4ff + GLOW : y % 2 ? 0xa4d4f4 : 0x6aa4d8); },
+  // A dried pod on a stick; and a row of icicles that were tuned by ear.
+  rattle: (c) => { for (let y = -4; y <= 4; y++) c.box(0, y, 0, 1, y, 1, HAFT); [3, 5, 6, 6, 6, 5, 3].forEach((w, y) => c.slab(y + 5, w, -w + 1, w, 2, 0xd8942c)); c.paint((x, y, z, k) => (k === 0xd8942c && (x + z + 40) % 4 === 0 ? 0x9a5a20 : k === 0xd8942c && y === 10 ? 0xffd264 : null)); c.box(-1, 4, -1, 2, 4, 2, 0xd9432f).box(0, 12, 0, 1, 14, 1, 0xfff0d4).pair(3, 0, 1, 3, 3, 1, 0xd9432f); },
+  chime: (c) => { c.box(-8, 13, -1, 8, 15, 1, HAFT).box(-8, 15, -1, 8, 15, 1, HAFT_LIT).box(-1, 16, 0, 1, 18, 0, GOLD); [[-7, 9], [-4, 11], [-1, 7], [2, 12], [5, 8]].forEach(([x, h]) => { c.box(x, 12, 0, x, 12, 0, 0xfff0d4); for (let y = 0; y < h; y++) c.box(x, 11 - y, 0, x + (y < h - 2 ? 1 : 0), 11 - y, y < h - 2 ? 1 : 0, y > h - 3 ? 0xe8faff + GLOW : y % 3 ? 0xa4d4f4 : 0x6aa4d8); }); },
   arm1: suit(COPPER), arm2: suit(IRONS), arm3: suit(SUN), arm4: suit(PRISM),
   boots: (c) => { c.pair(2, 0, -4, 6, 10, 0, 0x4f8fc4).pair(2, 0, 0, 6, 3, 5, 0x4f8fc4).pair(2, 0, -4, 6, 0, 5, 0x2c4a78).pair(1, 9, -5, 7, 11, 1, 0xfff4e0).pair(3, 4, 1, 5, 4, 1, GOLD).pair(7, 5, -5, 7, 8, -3, 0xffffff).pair(7, 7, -8, 7, 9, -5, 0xd8ecff); },
   lamp: (c) => { c.slab(0, 7, -7, 7, 3, 0xcc8420); [7, 7, 7, 6, 5].forEach((w, y) => c.slab(y + 1, w, -w, w, 3, 0xf6b82e)); c.box(-1, 5, -7, 1, 7, 7, 0xffdc6a).box(-3, 1, 7, 3, 7, 9, IRON).box(-2, 2, 10, 2, 6, 10, 0x74f0e0 + GLOW).box(-1, 3, 11, 1, 5, 11, 0xe0fffa + GLOW); },
   ring: (c) => { for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) if (Math.max(Math.abs(a), Math.abs(b)) > 3 && Math.abs(a) + Math.abs(b) < 10) c.box(a, b + 6, -1, a, b + 6, 1, a + b < -2 ? 0xf0b04a : b > 3 ? 0xffe09a : 0xd8942c); c.box(-3, 12, -2, 3, 15, 2, 0xd9432f).box(-3, 16, -2, -1, 17, 2, STEEL).box(1, 16, -2, 3, 17, 2, STEEL); },
 };
-const PLACED: Record<string, number> = { torch: 19, bench: 20, furnace: 21, anvil: 22, door: 24, bed: 25, lantern: 31, glowlamp: 42, box: 46, kettle: 47, way: 48 };
+const PLACED: Record<string, number> = { torch: 19, bench: 20, furnace: 21, anvil: 22, door: 24, bed: 25, lantern: 31, glowlamp: 42, box: 46, kettle: 47, way: 48, plate: 49, spikes: 50 };
 export const drawOf = (id: string): Draw => DRAW[id] ?? THING_DRAW[PLACED[id]] ?? DRAW.stone;
 /** Shown from the side in the bag. */
 const FISH = /^(minnow|glowfin|char|king|moonray)$/;
@@ -207,7 +213,7 @@ export function itemGeo(id: string): THREE.BufferGeometry {
 /** The same model as something to hold. */
 export function heldPart(id: string): Part {
   const tool = LONG.test(id);
-  return { key: `held-${id}`, at: tool ? [0, -6, 1] : [0, -6.4, 2.6], grain: tool ? 1 : /^(torch|lantern|glowlamp|horn|lure|drum)$/.test(id) ? 0.6 : 0.42, carve: () => { const c = new Carve(); drawOf(id)(c); return c; } };
+  return { key: `held-${id}`, at: tool ? [0, -6, 1] : [0, -6.4, 2.6], grain: tool ? 1 : /^(torch|lantern|glowlamp|horn|lure|drum|rattle|chime)$/.test(id) ? 0.6 : 0.42, carve: () => { const c = new Carve(); drawOf(id)(c); return c; } };
 }
 
 /** Pictures for the bag, drawn once each with the real model. */

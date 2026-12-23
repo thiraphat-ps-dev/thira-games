@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { GreatRoot } from './art/root';
 import { arrow, heldPart, Icons, itemGeo, LONG } from './art/gear';
 import * as foes from './art/creatures';
+import { stinger, warden } from './art/guardians';
 import { geo } from './art/kit';
 import { bobber } from './art/larder';
 import { minerRig, type Suit } from './art/miner';
 import { N, Terrain, type Plan } from './art/terrain';
-import { Things, thingOn, type Put } from './art/things';
+import { LIVE, Things, thingOn, type Put } from './art/things';
 import { LAMP_GLSL, Lamplight, shared, type Cell, type Lamp } from './engine/lamplight';
 import { bodyMaterial, rockMaterial } from './engine/materials';
 import { PixelRenderer } from './engine/pixel-renderer';
@@ -32,6 +33,8 @@ const BUILD: Record<string, () => foes.Any> = {
   boss0: foes.mossback,
   boss1: foes.moth,
   boss2: foes.wyrm,
+  boss3: stinger,
+  boss4: warden,
 };
 const still = (over: Partial<Pose>): Pose => ({ t: 0, run: 0, attack: -1, style: 'swing', roll: -1, ...over });
 
@@ -73,6 +76,9 @@ export class Stage {
   readonly icons: Icons;
   readonly root: GreatRoot;
   private things = new Things();
+  /** Things that move or come and go, listed again for every picture. */
+  private live = new Things();
+  private shown: Put[] = [];
   private loose = bodyMaterial(0.12);
   private hemi = new THREE.HemisphereLight(0x9ab0e8, 0x4a3a50, 1);
   private sun = new THREE.DirectionalLight(0xffe6c8, 1);
@@ -118,7 +124,7 @@ export class Stage {
     Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 60 });
     sun.shadow.normalBias = 0.05;
     sun.shadow.bias = -0.0008;
-    scene.add(this.terrain.group, this.things.group, this.root.group, this.hemi, sun, sun.target);
+    scene.add(this.terrain.group, this.things.group, this.live.group, this.root.group, this.hemi, sun, sun.target);
 
     const shader = (vertex: string, fragment: string, uniforms = {}, more: THREE.ShaderMaterialParameters = {}) =>
       new THREE.ShaderMaterial({
@@ -345,6 +351,7 @@ export class Stage {
     this.sun.target.updateMatrixWorld();
   }
   render() {
+    this.live.rebuild(this.shown);
     const p = this.pts.geometry;
     p.setDrawRange(0, this.pn);
     for (const k of ['position', 'ink', 'size']) p.attributes[k].needsUpdate = true;
@@ -357,6 +364,7 @@ export class Stage {
   /** Start the next picture's sparks and danger marks. */
   begin() {
     this.pn = this.marks = 0;
+    this.shown.length = 0;
   }
   /** kind: 0 a solid chip, 1 a glowing square, 2 a soft glow. */
   put(x: number, y: number, z: number, s: number, r: number, g: number, b: number, a: number, kind: number) {
@@ -365,6 +373,9 @@ export class Stage {
     this.pAt.set([x, y, z], i * 3);
     this.pInk.set([r, g, b, a], i * 4);
     this.pSize.set([s, kind], i * 2);
+  }
+  show(key: string, x: number, y: number, z: number, turn = 0, size = 1) {
+    this.shown.push({ key, draw: LIVE[key], x, y, z, turn, size });
   }
   mark(x: number, z: number, r: number, k: number) {
     if (this.marks >= MARKS) return;

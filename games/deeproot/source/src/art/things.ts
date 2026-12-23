@@ -270,6 +270,30 @@ const waystone: Draw = (c) => {
   for (const [x, z] of [[-7, 5], [6, 5], [7, -4], [-7, -4]]) c.box(x, 3, z, x + 1, 4, z + 1, R);
 };
 
+/** A square of stone that sits a little proud of the others. */
+const plate: Draw = (c) => {
+  c.box(-7, 0, -7, 7, 0, 7, 0x24403f).box(-6, 0, -6, 6, 1, 6, 0x8fb0a4).box(-5, 2, -5, 5, 2, 5, 0xb0ccb8).box(-2, 2, -2, 2, 2, 2, 0xd9432f).box(-1, 2, -1, 1, 2, 1, 0xff8a6a);
+  for (const [x, z] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) c.set(x, 2, z, 0x4e6e68);
+};
+const holes: Draw = (c) => {
+  c.box(-7, 0, -7, 7, 0, 7, 0x3a5856).pair(7, 0, -7, 7, 1, 7, 0x6a908a).box(-7, 0, -7, 7, 1, -7, 0x6a908a).box(-7, 0, 7, 7, 1, 7, 0x6a908a);
+  for (const x of [-4, 0, 4]) for (const z of [-4, 0, 4]) c.box(x - 1, 0, z - 1, x + 1, 0, z + 1, INK).set(x, 1, z, STEEL);
+};
+const spikes: Draw = (c) => {
+  for (const x of [-4, 0, 4]) for (const z of [-4, 0, 4]) c.box(x - 1, 0, z - 1, x + 1, 5, z + 1, STEEL).box(x, 6, z, x, 9, z, 0xf6faff).box(x - 1, 0, z - 1, x + 1, 1, z + 1, IRON).set(x + 1, 5, z + 1, -1).set(x - 1, 5, z - 1, -1);
+};
+/** Iron-bound, and heavier than whatever is in it. */
+const strongbox: Draw = (c) => {
+  const B = 0x2f5a6a, L = 0x4c8a94, D = 0x1c3a48;
+  c.box(-8, 0, -6, 8, 8, 6, B).box(-8, 9, -6, 8, 11, 6, B).box(-8, 12, -5, 8, 13, 5, L).box(-7, 14, -3, 7, 14, 3, L);
+  c.paint((x, y, z, k) => (k === B ? (y === 4 ? D : grain(x, y, z) < 8 ? L : null) : (z + 20) % 4 === 0 ? B : null));
+  c.box(-8, 8, -6, 8, 8, 6, D);
+  for (const x of [-6, 0, 6]) c.box(x - 1, 0, 7, x + 1, 10, 7, GOLD).box(x - 1, 11, 6, x + 1, 12, 6, GOLD).box(x - 1, 14, -5, x + 1, 15, 5, GOLD).set(x, 2, 8, GLINT).set(x, 9, 8, GLINT);
+  c.pair(9, 0, -6, 9, 1, 6, BRASS).pair(9, 7, -6, 9, 9, 6, GOLD).pair(9, 0, 5, 9, 11, 6, GOLD).pair(9, 0, -6, 9, 11, -5, GOLD);
+  return c.box(-3, 4, 7, 3, 10, 8, GOLD).box(-2, 5, 9, 2, 9, 9, 0x74f0e0 + GLOW).box(0, 6, 10, 0, 8, 10, INK).box(-1, 16, -1, 1, 17, 1, 0x74f0e0 + GLOW);
+};
+export const LIVE: Record<string, Draw> = { spikes };
+
 const leafOf = (fl: number, v: number) => (fl === 5 ? 2 : fl === 4 || fl === 7 ? 1 : fl === 3 ? 3 : v > 0.86 ? 1 : 0);
 export interface Put { key: string; draw: Draw; sway?: number; x: number; z: number; y?: number; turn: number; size?: number }
 
@@ -310,6 +334,9 @@ export function thingOn(t: number, i: number, j: number, fl: number, wall: (a: n
     case 43: return one('sprout', herb(0), v * 6);
     case 44: return one('capling', caps(0, 0), v * 6);
     case 45: return one('bones', bones, v * 6);
+    case 49: return one('plate', plate);
+    case 50: return one('holes', holes);
+    case 51: return one('strongbox', strongbox, wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
     case 47: return one('kettle', kettle);
     case 48: return one('waystone', waystone, wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
     case 46: return one('box', box, wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
@@ -365,4 +392,4 @@ const up = new THREE.Vector3(0, 1, 0);
 const size = new THREE.Vector3();
 
 /** For the item pictures: a thing by the tile it makes. */
-export const THING_DRAW: Record<number, Draw> = { 19: torch, 20: bench, 21: furnace, 22: anvil, 24: door, 25: bed, 31: lantern(0xffc860, 0xfff0b8), 38: sapling, 42: lantern(0x40c8d8, 0xc8fff8), 46: box, 47: kettle, 48: waystone };
+export const THING_DRAW: Record<number, Draw> = { 19: torch, 20: bench, 21: furnace, 22: anvil, 24: door, 25: bed, 31: lantern(0xffc860, 0xfff0b8), 38: sapling, 42: lantern(0x40c8d8, 0xc8fff8), 46: box, 47: kettle, 48: waystone, 49: plate, 50: (c) => { holes(c); return spikes(c); } };
