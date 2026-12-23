@@ -269,6 +269,8 @@ item('lure', 'Moth lure', { boss: 1, d: 'Calls the Prism Moth in the violet deep
 item('drum', 'Ember drum', { boss: 2, d: 'Calls the Cinder Wyrm in the basalt' });
 item('rattle', 'Pod rattle', { boss: 3, d: 'Calls the Lamp Stinger in the buried sands' });
 item('chime', 'Ice chime', { boss: 4, d: 'Calls the Vault Warden in the frostvault' });
+item('tune', 'Music box', { boss: 5, d: 'Plays to the Sleepless, far out in the Underroot' });
+item('dawn', 'Dawn seed', { d: 'Bring it to the Great Root', max: 1 });
 item('heart0', 'Mossheart', { d: 'Bring it to the Great Root', max: 1 });
 item('heart1', 'Moonheart', { d: 'Bring it to the Great Root', max: 1 });
 item('heart2', 'Emberheart', { d: 'Bring it to the Great Root', max: 1 });
@@ -310,6 +312,7 @@ gear('ring', 'Magnet ring', 'Pulls things from further', { fx: { pull: 1 } });
 gear('gloves', 'Vault gloves', 'Digs faster. Traps do not feel you', { fx: { dig: 0.25, sure: 1 } });
 gear('band', 'Sting band', 'What you hit keeps hurting', { fx: { venom: 0.35 } });
 gear('crown', 'Rime crown', 'Armour 5. Things close to you slow down', { arm: 5, fx: { chill: 1 } });
+gear('mask', 'Sleepless mask', 'Armour 9, hits harder. Its eyes are a lamp', { arm: 9, fx: { dmg: 0.15, lamp: 1 } });
 gear('coat', 'Canvas coat', 'Armour 5, digs faster', { arm: 5, fx: { dig: 0.15 } });
 gear('cloak', 'Leaf cloak', 'Armour 9, walks faster', { arm: 9, fx: { run: 0.08 } });
 gear('robe', 'Night robe', 'Armour 13, stronger staffs', { arm: 13, fx: { staff: 0.2 } });
@@ -434,6 +437,7 @@ const REC = [
   ['sword6', 1, 3, { stbar: 10, night: 1 }],
   ['bow4', 1, 3, { stbar: 8, night: 1 }],
   ['arm5', 1, 3, { stbar: 16, night: 2 }],
+  ['tune', 1, 3, { night: 3, stbar: 6, plank: 6 }],
 ];
 /* these can only be made once the tinker has sold you the plan */
 const PLAN = ['shelf', 'rug', 'planter', 'tank', 'hearth', 'keg'];
@@ -975,7 +979,7 @@ let bag = new Array(NS).fill(null),
   own = {},
   dyed = [0, 0],
   hearts = [0, 0, 0],
-  bossDown = [0, 0, 0, 0, 0],
+  bossDown = [0, 0, 0, 0, 0, 0],
   skill = { dig: 0, melee: 0, bow: 0, staff: 0, run: 0, fish: 0 },
   under = {},
   boxes = {},
@@ -1017,7 +1021,7 @@ function give(id, n = 1, quiet) {
   return k;
 }
 /* where each thing goes, and what is on now */
-const WEAR = { body: ['arm1', 'arm2', 'arm3', 'arm4', 'coat', 'cloak', 'robe', 'arm5'], head: ['lamp', 'hood', 'crown', 'hat'], hand: ['ring', 'gloves', 'band', 'mitts'], feet: ['boots', 'toes', 'treads'] },
+const WEAR = { body: ['arm1', 'arm2', 'arm3', 'arm4', 'coat', 'cloak', 'robe', 'arm5'], head: ['lamp', 'hood', 'crown', 'hat', 'mask'], hand: ['ring', 'gloves', 'band', 'mitts'], feet: ['boots', 'toes', 'treads'] },
   PLACE = { body: 'Body', head: 'Head', hand: 'Hand', feet: 'Feet' },
   partOf = (id) => Object.keys(WEAR).find((w) => WEAR[w].includes(id)),
   wornOn = (w) => WEAR[w].find((id) => own[id]),
@@ -1722,8 +1726,8 @@ const smash = (x, z, r) => {
         if (t && t !== 27 && t !== 32 && !KEEP.includes(t)) breakTile(i, j, t === 23 ? 1 : 0);
       }
 };
-const BN = ['Old Mossback', 'The Prism Moth', 'The Cinder Wyrm', 'The Lamp Stinger', 'The Vault Warden'],
-  BH = [620, 1700, 3400, 1050, 2100];
+const BN = ['Old Mossback', 'The Prism Moth', 'The Cinder Wyrm', 'The Lamp Stinger', 'The Vault Warden', 'The Sleepless'],
+  BH = [760, 2300, 6200, 1600, 3700, 24000];
 function summon(k) {
   const b = bioAt(Math.floor(P.x), Math.floor(P.z));
   if (boss) return (say('Something is already listening', 'bad'), false);
@@ -1732,9 +1736,10 @@ function summon(k) {
   if (k === 2 && b !== 6) return (say('The wyrm sleeps in the basalt', 'bad'), false);
   if (k === 3 && b !== 3) return (say('It sleeps under the buried sands', 'bad'), false);
   if (k === 4 && b !== 4) return (say('The warden keeps the frostvault', 'bad'), false);
+  if (k === 5 && !deep) return (say('It only listens in the Underroot', 'bad'), false);
   /* once the root is awake, whatever was put to rest before dreams badly */
-  const night = !!bossDown[k] && hearts.every((v) => v);
-  if (Math.hypot(P.x - MID, P.z - MID) < 14) return (say('Not so close to the Great Root', 'bad'), false);
+  const night = k < 5 && !!bossDown[k] && hearts.every((v) => v);
+  if (Math.hypot(P.x - MID, P.z - MID) < 14) return (say(deep ? 'Further out, away from the Taproot' : 'Not so close to the Great Root', 'bad'), false);
   const ac = stage.actor('boss' + k),
     g = ac.group,
     a = rnd(TAU),
@@ -1756,14 +1761,14 @@ function summon(k) {
       t: 2,
       st: 'in',
       yaw: a + Math.PI,
-      c: ['#7aa04a', '#c090ff', '#ff7030', '#e0a850', '#a4d4f4'][k],
-      r: [1.5, 0.95, 0.8, 1.1, 0.95][k],
+      c: ['#7aa04a', '#c090ff', '#ff7030', '#e0a850', '#a4d4f4', '#e8dcc8'][k],
+      r: [1.5, 0.95, 0.8, 1.1, 0.95, 1.15][k],
       kx: 0,
       kz: 0,
       n: 0,
     };
   if (night) {
-    m.hp = m.mhp = Math.round(BH[k] * 2.3 + 1200);
+    m.hp = m.mhp = Math.round(BH[k] * 1.1 + 5000);
     ac.rig.mat.color.setRGB(0.5, 0.42, 0.95);
     m.c = '#8a7ae0';
     m.nt = 5;
@@ -1774,7 +1779,7 @@ function summon(k) {
   } else if (k === 1) {
     m.y = 6;
   } else if (k > 2) {
-    m.y = k === 3 ? -3 : 0;
+    m.y = k === 3 ? -3 : k === 5 ? 5 : 0;
     smash(x, z, 2.4);
   } else {
     m.seg = [];
@@ -1799,16 +1804,21 @@ function summon(k) {
       if (night) {
         drop('night', 1, X, Z);
         drop('star', 6, X, Z);
+      } else if (k === 5) {
+        if (!known.dawn && !has('dawn')) drop('dawn', 1, X, Z);
+        if (!has('mask')) drop('mask', 1, X, Z);
+        drop('star', 12, X, Z);
+        drop('night', 2, X, Z);
       } else if (k < 3) drop('heart' + k, 1, X, Z);
       else {
         const g = k === 3 ? 'band' : 'crown';
         if (!has(g)) drop(g, 1, X, Z);
         else drop('bloom', 1, X, Z);
       }
-      drop(['cubar', 'subar', 'subar', 'febar', 'subar'][k], 10, X, Z);
+      drop(['cubar', 'subar', 'subar', 'febar', 'subar', 'stbar'][k], 10, X, Z);
       drop('potion', 3, X, Z);
       if (k === 0) drop('bloom', 1, X, Z);
-      banner(BN[k] + (night ? ' sleeps soundly' : ' rests'), night ? 'The bad dream is yours to keep' : k < 3 ? 'It left its heart behind' : 'It will not need that any more', 4);
+      banner(BN[k] + (night ? ' sleeps soundly' : k === 5 ? ' shuts its eyes' : ' rests'), k === 5 ? 'At last. It was only ever tired' : night ? 'The bad dream is yours to keep' : k < 3 ? 'It left its heart behind' : 'It will not need that any more', 4);
       sfx.win();
       this.gone();
       shake = 1;
@@ -1827,7 +1837,7 @@ function summon(k) {
   };
   m.boss = boss;
   mobs.push(m);
-  say(['Something heavy smells the horn', 'Wings open in the dark', 'The floor is getting warm', 'The sand is moving', 'A door shuts somewhere behind you'][k], 'bad');
+  say(['Something heavy smells the horn', 'Wings open in the dark', 'The floor is getting warm', 'The sand is moving', 'A door shuts somewhere behind you', 'Two eyes open, and they were never shut'][k], 'bad');
   sfx.roar(k);
   shake = 0.8;
   return true;
@@ -2156,6 +2166,108 @@ function stepBoss(m, dt) {
       }
     }
     dyn.push([m.x, m.z, 5, 0.14, 0.36, 0.55]);
+  } else if (k === 5) {
+    /* it keeps its distance; the hands do not */
+    const ROSE = [2, 0.7, 1.2],
+      fly = (v, w) => {
+        m.x = clamp(m.x + Math.sin(w) * v * dt, 8, WW - 8);
+        m.z = clamp(m.z + Math.cos(w) * v * dt, 8, WW - 8);
+        m.mv = v;
+      },
+      lane = (x, z, w, t) => {
+        for (let i = -5; i <= 5; i++) {
+          const X = x + Math.sin(w) * i * 1.45,
+            Z = z + Math.cos(w) * i * 1.45;
+          mark(X, Z, 0.9, t + Math.abs(i) * 0.05, () => m.hp > 0 && burst(X, Z, 0.9, 82, ROSE));
+        }
+      },
+      rest = (t) => {
+        m.st = 'float';
+        m.t = t;
+      };
+    m.mv = 0;
+    m.up = [0, 1].map((s) => {
+      const v = m.up ? m.up[s] : 0,
+        to = (m.st === 'palm' && s === m.c2 % 2) || m.st === 'stars' || m.st === 'lanes' ? 1 : 0;
+      return v + (to - v) * Math.min(1, dt * (to ? 9 : 16));
+    });
+    if (m.st !== 'gone' && m.st !== 'in') turn(a, 5);
+    if (m.st === 'in') {
+      m.y = Math.max(0.5, m.y - dt * 4);
+      if (m.t < 0.4) rest(0.8);
+    } else if (m.st === 'float') {
+      m.y = 0.5 + Math.sin(time * 2) * 0.14;
+      /* in reach most of the time, but it circles */
+      if (r > 3.2) fly(hot ? 4 : 3.2, a);
+      else fly(1.3, a + 1.5);
+      if (m.t < 0) {
+        m.st = ['palm', 'stars', 'lanes', 'gone'][m.n++ % 4];
+        m.c2 = 0;
+        m.fc = 0;
+        m.va = a;
+        m.t = m.T = { palm: 0.3, stars: hot ? 3.4 : 2.6, lanes: 0.35, gone: 1.5 }[m.st];
+        if (m.st === 'stars' || m.st === 'gone') sfx.roar(5);
+      }
+    } else if (m.st === 'palm') {
+      if (r > 2.6) fly(2.2, a);
+      if (m.t < 0) {
+        if (m.c2 >= (hot ? 5 : 3)) rest(1.7);
+        else {
+          m.c2++;
+          m.t = 0.62;
+          const x = P.x + P.vx * 0.3,
+            z = P.z + P.vz * 0.3,
+            w = rnd(TAU);
+          mark(x, z, 1.6, 0.8, () => {
+            if (m.hp <= 0) return;
+            burst(x, z, 1.6, 96, ROSE);
+            for (let i = 0; i < 6; i++) shoot(x, z, w + (i / 6) * TAU, 4.6, 60, { c: ROSE, l: 1.1 });
+          });
+        }
+      }
+    } else if (m.st === 'stars') {
+      /* two arms of it, turning: walk with them */
+      if ((m.fc -= dt) < 0) {
+        m.fc = 0.17;
+        m.va += 0.23 * (m.n % 8 < 4 ? 1 : -1);
+        for (let i = 0; i < (hot ? 3 : 2); i++) shoot(m.x, m.z, m.va + (i / (hot ? 3 : 2)) * TAU, 4.4, 64, { c: [0.7, 1.4, 2], l: 2.4 });
+      }
+      if (m.t < 0) rest(1.6);
+    } else if (m.st === 'lanes') {
+      if (m.t < 0) {
+        const w = m.c2 % 2 ? TAU / 8 : 0;
+        lane(P.x, P.z, w, 0.95);
+        lane(P.x, P.z, w + TAU / 4, 0.95);
+        m.t = 1.15;
+        if (++m.c2 >= (hot ? 3 : 2)) rest(2.2);
+      }
+    } else if (m.st === 'gone') {
+      m.y = Math.min(7, m.y + dt * 14);
+      if (!m.c2 && m.t < 0.9) {
+        /* it closes a hand round you: one finger is missing */
+        m.c2 = 1;
+        const w = rnd(TAU),
+          [X, Z] = [P.x, P.z];
+        for (let i = 1; i < 9; i++) {
+          const x = X + Math.sin(w + (i / 9) * TAU) * 2.5,
+            z = Z + Math.cos(w + (i / 9) * TAU) * 2.5;
+          mark(x, z, 1, 0.95, () => m.hp > 0 && burst(x, z, 1, 82, ROSE));
+        }
+        mark(X, Z, 1.5, 1.45, () => m.hp > 0 && burst(X, Z, 1.5, 96, ROSE));
+      }
+      if (m.t < 0) {
+        const w = rnd(TAU);
+        m.x = clamp(P.x + Math.sin(w) * 5.5, 8, WW - 8);
+        m.z = clamp(P.z + Math.cos(w) * 5.5, 8, WW - 8);
+        m.st = 'in';
+        m.t = 1.6;
+        smash(m.x, m.z, 1.6);
+        if (hot && mobs.length < 6) for (const s of [-1, 1]) spawn('shade', m.x + s * 2, m.z);
+      }
+    }
+    if (m.st !== 'gone' && m.mv) smash(m.x, m.z, 1);
+    if (Math.random() < dt * 30) puff(m.x + rnd(-1.2, 1.2), m.y + rnd(0.2, 2.4), m.z + rnd(-1.2, 1.2), { vy: rnd(0.3, 0.9), l: 1.1, s: rnd(0.06, 0.13), r: 1.6, gg: 0.6, b: 1.1, add: 1, sl: 1 });
+    dyn.push([m.x, m.z, 6.5, 0.5, 0.26, 0.42]);
   } else {
     const v = (hot ? 8.4 : 7) + (m.st === 'lunge' ? 5 : 0);
     if (m.st === 'in' && m.t < 1) {
@@ -2215,12 +2327,14 @@ function stepBoss(m, dt) {
   }
   m.g.position.set(m.x, m.y, m.z);
   m.g.rotation.y = m.yaw;
-  if (!P.dead && m.st !== 'in' && r < m.r + 0.25 && m.y < 1.2 && m.y > -0.8) hurt([22, 34, 46, 24, 32][k], m.x, m.z);
+  if (!P.dead && m.st !== 'in' && r < m.r + 0.25 && m.y < 1.2 && m.y > -0.8) hurt([22, 34, 46, 24, 32, 66][k], m.x, m.z);
 }
 
+let endT = 0;
 const rootLight = () => {
   const w = awake * 0.4;
   if (deep) return [MID + 0.5, MID + 0.9, 11, 0.6, 0.95, 0.5];
+  if (known.dawn) return [MID + 0.5, MID + 0.8, 26, 1.25, 1.12, 0.7];
   return [MID + 0.5, MID + 0.8, 13 + (hearts[0] + hearts[1] + hearts[2]) * 1.5, 0.62 + w, 0.72 + w, 0.36 + w * 0.6];
 };
 /* ---------- one step of the world ---------- */
@@ -3019,6 +3133,18 @@ function interact(i, j) {
         sparks(MID + 0.5 + (k - 1) * 1.15, 1, MID + 2.4, [1, 1.5, 0.6], 40, 4);
         sfx.win();
       }
+    if (hearts.every((v) => v) && count('dawn')) {
+      take('dawn', 1);
+      known.dawn = 1;
+      sparks(MID + 0.5, 3.4, MID + 0.5, [2, 1.6, 0.6], 80, 7);
+      for (let i = 0; i < 6; i++) dyn2.push({ x: MID + 0.5, z: MID + 1, t: 1.4, c: [2, 1.6, 0.7] });
+      shake = 0.5;
+      sfx.win();
+      banner('Morning, underground', 'The Great Root lights its own lamps', 6);
+      endT = 4.5;
+      uiDirty = true;
+      return true;
+    }
     if (!any && (ways.length || hearts.every((v) => v))) openPanel('map', true);
     else if (!any) say(hearts.every((v) => v) ? 'The Great Root is awake' : 'Three hearts are missing: moss, moon and ember');
     else if (hearts.every((v) => v)) banner('The Great Root wakes', 'You kept it alive. Something opens underneath it', 7);
@@ -3159,6 +3285,7 @@ function step(dt) {
   if (!P.dead && (he === 'torch' || he === 'lantern' || he === 'glowlamp'))
     dyn.push([P.x + Math.sin(P.aim) * 0.4, P.z + Math.cos(P.aim) * 0.4, 8, ...D[I[he].place].l]);
   dyn.push(rootLight());
+  if (endT > 0 && (endT -= dt) <= 0) P.dead > 0 ? (endT = 1) : openPanel('end');
   traps(dt);
   stepFolk(dt);
   if (!P.dead) stepPet(dt);
@@ -3553,7 +3680,7 @@ const S0 = {
   },
   roar(k) {
     const t = now(),
-      f = [68, 190, 52, 118, 84][k];
+      f = [68, 190, 52, 118, 84, 62][k];
     for (const d of [1, 1.02, 1.51])
       tone(f * d, t, 0.12, k === 1 ? 0.9 : 1.3, 0.13, k === 1 ? 'triangle' : 'sawtooth', out, true, f * d * (k === 1 ? 2.2 : 0.55));
     noise(t, 1.2, 0.24, k === 1 ? 2600 : 500, 'bandpass', k === 1 ? 800 : 150);
@@ -3879,7 +4006,10 @@ const GOALS = [
   ['Go down below the Great Root', 'Touch it and choose the Underroot. Wear your best', () => known.deep],
   ['Mine fallen stars in the nightglass', 'Dark glass with blue light in it. Smelt them with sunsteel', () => made1('stbar')],
   ['Wake a guardian again and win its nightheart', 'They dream badly now, and hit harder', () => known.night],
-  ['Settle all five nightmares', 'Each one leaves a nightheart', () => bossDown.every((v) => v > 1)],
+  ['Settle all five nightmares', 'Each one leaves a nightheart', () => bossDown.slice(0, 5).every((v) => v > 1)],
+  ['Make a music box from three nighthearts', 'Something under all this never slept. At the anvil', () => made1('tune') || bossDown[5]],
+  ['Play it far out in the Underroot', 'Bring feasts and tonics. Watch the hands', () => bossDown[5]],
+  ['Bring the Dawn seed to the Great Root', 'Up the Taproot, and home', () => known.dawn],
   ['Everything sleeps soundly', 'It is all yours. Build something', () => false],
 ];
 function goals() {
@@ -4140,6 +4270,7 @@ function openPanel(p, go) {
   $('bagp').hidden = p !== 'bag';
   $('mapp').hidden = p !== 'map';
   $('pausep').hidden = p !== 'pause';
+  $('endp').hidden = p !== 'end';
   document.body.classList.toggle('open', !!p);
   if (p === 'bag') drawBag();
   if (p === 'map') {
@@ -4151,6 +4282,20 @@ function openPanel(p, go) {
       $('goto').innerHTML = spots()
         .map(([n], k) => `<button class="btn sec" data-w="${k}">${esc(n)}</button>`)
         .join('');
+  }
+  if (p === 'end') {
+    save();
+    const m = Math.round(runT / 60),
+      n = bossDown.slice(0, 5).filter((v) => v > 1).length;
+    $('ends').innerHTML = [
+      ['Time underground', m < 90 ? `${m} min` : `${Math.round(m / 6) / 10} hours`],
+      ['Nightmares settled', `${n} of 5`],
+      ['Neighbours', folk.length + (other && other.folk ? other.folk.length : 0)],
+      ['Times you fainted', deaths],
+    ]
+      .map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`)
+      .join('');
+    $('stay').focus({ preventScroll: true });
   }
   if (p === 'pause') {
     save();
@@ -4328,6 +4473,7 @@ function clearAll() {
   stage.clear();
   spawnT = 14;
   awake = 0;
+  endT = 0;
   P.dead = 0;
   P.inv = 0;
   P.cd = 0;
@@ -4348,7 +4494,7 @@ function freshWorld(s) {
   own = {};
   dyed = [0, 0];
   hearts = [0, 0, 0];
-  bossDown = [0, 0, 0, 0, 0];
+  bossDown = [0, 0, 0, 0, 0, 0];
   skill = { dig: 0, melee: 0, bow: 0, staff: 0, run: 0, fish: 0 };
   ways = [];
   cots = [];
@@ -4400,7 +4546,7 @@ function loadWorld() {
     own = {};
     for (const k in o.own || {}) if (Object.hasOwn(I, k) && I[k].k === 'gear') own[k] = 1;
     hearts = o.hearts;
-    bossDown = [0, 1, 2, 3, 4].map((k) => o.bossDown[k] || 0);
+    bossDown = [0, 1, 2, 3, 4, 5].map((k) => o.bossDown[k] || 0);
     skill = { fish: 0, staff: 0, ...o.skill };
     dyed = [0, 1].map((k) => (o.dyed && DYE[o.dyed[k]] ? o.dyed[k] : 0));
     pet = o.pet && I[o.pet] && I[o.pet].k === 'pet' ? o.pet : null;
@@ -4455,14 +4601,14 @@ function startPlay() {
 function toMenu() {
   save();
   mode = 'menu';
-  for (const i of ['bagp', 'mapp', 'pausep', 'tradep', 'hud', 'sure', 'slotp']) $(i).hidden = true;
+  for (const i of ['bagp', 'mapp', 'pausep', 'tradep', 'hud', 'sure', 'slotp', 'endp']) $(i).hidden = true;
   panel = null;
   document.body.classList.remove('open');
   $('menu').hidden = false;
   $('cont').hidden = !hasSave;
   $('newg').hidden = hasSave;
   $('worlds').hidden = !worlds().some(Boolean);
-  txt('best', hasSave ? `World ${(opt.slot | 0) + 1}: ${telling({ hearts, runT, bossDown })}` : '');
+  txt('best', hasSave ? `World ${(opt.slot | 0) + 1}: ${telling({ hearts, runT, bossDown, known })}` : '');
   hero.on = false;
   CA.snap = true;
 }
@@ -4478,9 +4624,9 @@ $('newg').onclick = () => {
 /* ---------- three worlds: play, start, copy out, copy in ---------- */
 const telling = (o) => {
   const h = (o.hearts || []).reduce((a, b) => a + (+b || 0), 0),
-    n = (o.bossDown || []).filter((v) => v > 1).length,
+    n = (o.bossDown || []).slice(0, 5).filter((v) => v > 1).length,
     m = Math.max(1, Math.round((+o.runT || 0) / 60));
-  return `${h} of 3 hearts, ${n ? `${n} of 5 nightmares, ` : ''}${m < 90 ? `${m} min` : `${Math.round(m / 6) / 10} hours`} underground`;
+  return `${o.known && o.known.dawn ? 'Morning came. ' : ''}${h} of 3 hearts, ${n ? `${n} of 5 nightmares, ` : ''}${m < 90 ? `${m} min` : `${Math.round(m / 6) / 10} hours`} underground`;
 };
 const worlds = () =>
   [0, 1, 2].map((n) => {
@@ -4524,6 +4670,7 @@ function begin(n) {
   startPlay();
   save();
 }
+$('stay').onclick = () => closePanel();
 $('worlds').onclick = () => {
   audio();
   openWorlds();
@@ -5136,6 +5283,17 @@ function posing(m) {
         attack: m.st === 'slam' ? (q < 0.6 ? q * 0.5 : 0.35 + (q - 0.6) * 1.6) : m.st === 'line' ? q * 0.34 : m.st === 'spin' ? 0.05 : m.st === 'whirl' ? 0.5 : -1,
         style: m.st === 'whirl' ? 'spin' : m.st === 'spin' ? 'swing' : 'slam',
       });
+    } else if (k === 5) {
+      a.pose({ t: time * 0.7, run: Math.min(1, (m.mv || 0) / 5) });
+      const up = m.up || [0, 0];
+      for (const [arm, s] of [[b.armL, 0], [b.armR, 1]]) {
+        const u = up[s];
+        arm.userData.at = arm.userData.at || arm.position.clone();
+        arm.position.copy(arm.userData.at);
+        arm.position.y += u * 1.5 + Math.sin(time * 2.2 + s * 2) * 0.1;
+        arm.position.z += 0.25 - u * 0.5;
+        arm.rotation.set(-u * 0.9 + Math.sin(time * 1.7 + s) * 0.08, 0, (s ? 1 : -1) * 0.12);
+      }
     } else a.pose({ t: time * 0.5, attack: m.st === 'lunge' ? 0.5 : -1, style });
     return a.hit(clamp(m.hit * 7, 0, 0.3));
   }
@@ -5198,7 +5356,7 @@ function visuals(dt) {
     w = awake,
     near = !deep && Math.hypot(CA.x - MID, CA.z - MID) < 24;
   if (near) {
-    stage.root.step(time, hearts, w);
+    stage.root.step(time, hearts, w, known.dawn ? 1 : 0);
     if (Math.random() < dt * (5 + n * 7 + w * 30)) {
       const a = rnd(TAU),
         r = rnd(0.5, 3 + w * 5);

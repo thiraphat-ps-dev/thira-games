@@ -130,6 +130,7 @@ export class GreatRoot {
   private heart: THREE.Mesh;
   private crown: THREE.Mesh;
   private set: THREE.Mesh[] = [];
+  private bloom: THREE.Mesh;
   constructor(mid: number) {
     const mat = bodyMaterial(0.05);
     const add = (make: (c: Carve) => unknown, size: number, x: number, y: number, z: number) => {
@@ -174,9 +175,26 @@ export class GreatRoot {
       3.4,
       -0.5,
     );
+    // After the long night: lamps of its own, all over the leaves.
+    this.bloom = add(
+      (c) => {
+        for (const [X, Y, Z, r] of [[-14, 8, -6, 11], [12, 7, -3, 11], [0, 11, -14, 11], [-1, 12, 3, 9]])
+          for (let n = 0; n < 6; n++) {
+            const a = n * 1.05 + X * 0.3,
+              q = r * (0.35 + 0.5 * ((n * 7) % 5) * 0.2),
+              [x, z] = [Math.round(X + Math.cos(a) * q), Math.round(Z + Math.sin(a) * q)],
+              y = Y + Math.round(r * 0.55) + (q > r * 0.62 ? 0 : 2);
+            c.box(x - 2, y, z, x + 2, y + 1, z, 0xe08a28).box(x, y, z - 2, x, y + 1, z + 2, 0xe08a28).box(x - 1, y + 1, z - 1, x + 1, y + 2, z + 1, 0xffb840 + GLOW);
+          }
+      },
+      FINE * GRAIN * 1.15,
+      0,
+      3.4,
+      -0.5,
+    );
     this.group.position.set(mid + 0.5, 0, mid + 0.5);
   }
-  step(time: number, hearts: number[], wake: number) {
+  step(time: number, hearts: number[], wake: number, dawn = 0) {
     const n = hearts[0] + hearts[1] + hearts[2];
     this.heart.scale.setScalar(1 + Math.sin(time * 1.6) * 0.05 + n * 0.05);
     this.heart.position.y = 1.15 + Math.sin(time * 0.9) * 0.03;
@@ -185,6 +203,8 @@ export class GreatRoot {
       m.position.set((i - 1) * 1.05, 0.78 + Math.sin(time * 2 + i) * 0.04, 2);
       m.rotation.y = Math.PI / 4 + Math.sin(time * 0.7 + i) * 0.5;
     });
+    this.bloom.visible = dawn > 0.01 && wake > 0.01;
+    this.bloom.scale.setScalar(Math.max(0.01, wake) * (1 + Math.sin(time * 1.1) * 0.01));
     this.crown.visible = wake > 0.01;
     this.crown.scale.setScalar(Math.max(0.01, wake) * (1 + Math.sin(time * 1.1) * 0.01));
   }

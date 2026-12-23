@@ -95,6 +95,16 @@ export function headwear(c: Carve, which: string) {
     for (let k = 0; k < 7; k++) c.pair(6 + (k >> 1), 14 + k, -3 + (k >> 2), 8 + (k >> 1) - (k > 4 ? 1 : 0), 14 + k, 0, k > 4 ? L : B);
     return c.box(-1, 14, 7, 1, 15, 8, 0xffd24a).set(0, 16, 7, 0xfff0b0);
   }
+  if (which === 'mask') {
+    // Pushed up on the forehead, so you can still see your own face.
+    for (const [y, w] of [[9, 7], [10, 7], [11, 6], [12, 4]]) c.slab(y, w, -w, w, 3, 0x9a4526);
+    c.paint((x, y, z, k) => (y > 8 && k === 0x9a4526 ? ((x * 3 + z * 2 + 90) % 5 === 0 ? 0x6b2c1c : (x * 5 + z * 3 + 90) % 7 === 0 ? 0xc8683a : null) : null));
+    const [B, H, D] = [0xe8dcc8, 0xfff6e6, 0xb4a090];
+    [[7, 3], [8, 5], [9, 6], [10, 7], [11, 7], [12, 7], [13, 6], [14, 5]].forEach(([y, w]) => c.box(-w, y, 7 - (y > 11 ? y - 11 : 0), w, y, 9 - (y > 11 ? y - 11 : 0), B));
+    c.pair(2, 9, 10, 5, 11, 10, INK).pair(3, 10, 11, 4, 10, 11, 0xff8ab4 + GLOW).box(0, 7, 10, 0, 12, 10, H);
+    for (let k = 0; k < 12; k++) c.pair(6 + (k < 6 ? k >> 1 : 3 - ((k - 6) >> 1)), 13 + k, 3, 7 + (k < 6 ? k >> 1 : 3 - ((k - 6) >> 1)), 13 + k, 4, k % 4 === 0 ? D : B);
+    return c.pair(9, 17, 3, 12, 17, 4, H).pair(12, 18, 3, 12, 20, 3, B).pair(12, 14, 3, 12, 15, 4, 0x9adcff + GLOW);
+  }
   if (which === 'crown') {
     // Hair on top, then a ring of ice that does not melt.
     for (const [y, w] of [[9, 7], [10, 7], [11, 6], [12, 4]]) c.slab(y, w, -w, w, 3, 0x9a4526);

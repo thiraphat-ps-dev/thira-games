@@ -4,6 +4,7 @@ import { arrow, heldPart, Icons, itemGeo, LONG } from './art/gear';
 import * as foes from './art/creatures';
 import { gnaw, shade, thorn } from './art/below';
 import { stinger, warden } from './art/guardians';
+import { sleepless } from './art/sleepless';
 import { mole, mothling } from './art/home';
 import { geo } from './art/kit';
 import { bobber } from './art/larder';
@@ -43,6 +44,7 @@ const BUILD: Record<string, () => foes.Any> = {
   boss2: foes.wyrm,
   boss3: stinger,
   boss4: warden,
+  boss5: sleepless,
 };
 const still = (over: Partial<Pose>): Pose => ({ t: 0, run: 0, attack: -1, style: 'swing', roll: -1, ...over });
 

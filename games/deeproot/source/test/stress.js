@@ -8,7 +8,7 @@ window.fuzz=(sec,ms)=>{const R=Math.random,t0=performance.now(),pick=a=>a[Math.f
   if(R()<.004){const k=pick(['gloop','husk','bat','spore','scarab','shardling','wisp','cinder','rime','gnaw','shade','thorn']);DR.spawn(k,DR.P.x+R()*8-4,DR.P.z+R()*8-4);say('spawn')}
   if(R()<.004)DR.give(pick(Object.keys(DR.I)),1+Math.floor(R()*5),1);
   if(R()<.002){const b=Math.floor(R()*7);region(b,R()*60);say('region'+b)}
-  if(R()<.001&&!DR.boss){DR.summon(Math.floor(R()*5));if(DR.boss)say('boss')}
+  if(R()<.002&&!DR.boss){DR.summon(DR.deep?5:Math.floor(R()*5));if(DR.boss)say('boss')}
   if(R()<.003){DR.openPanel(pick(['bag','map']));DR.frame(1/60);DR.closePanel()}
   if(R()<.004){const r=pick(DR.REC);try{DR.make(r)}catch(e){say('make '+e.message)}}
   if(R()<.004){for(let k=0;k<8;k++)if(DR.bag[k]&&(R()<.5?['rod']:['staff','spear','gear','keg','can','pet']).includes(DR.I[DR.bag[k].id].k)){DR.select(k);break}}
