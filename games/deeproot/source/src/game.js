@@ -103,6 +103,22 @@ tile(49, { n: 'Pressure plate', s: 0, h: 0.4, d: 'plate', c: '#8fb0a4' });
 tile(50, { n: 'Floor spikes', s: 0, h: 0.6, t: 1, d: 'spikes', c: '#c8d2e0' });
 tile(51, { n: 'Strongbox', s: 4, h: 0.8, c: '#e0b040', l: [0.12, 0.34, 0.32] });
 tile(52, { n: 'Cracked brick', h: 0.4, d: 'oldbrick', c: '#a89a6c', l: [0.42, 0.27, 0.08] });
+tile(53, { n: 'Guest bed', s: 4, h: 0.4, d: 'cot', c: '#4f7ab8', sn: 'wood' });
+tile(54, { n: 'Turnip sprout', s: 0, h: 0.05, d: 'turnip', c: '#5f7a48', sn: 'soft' });
+tile(55, { n: 'Moon turnip', s: 0, h: 0.05, d: 'turnip', l: [0.14, 0.05, 0.16], c: '#c060c8', sn: 'soft' });
+tile(56, { n: 'Pepper sprout', s: 0, h: 0.05, d: 'pepper', c: '#5f7a48', sn: 'soft' });
+tile(57, { n: 'Ember pepper', s: 0, h: 0.05, d: 'pepper', l: [0.24, 0.09, 0.02], c: '#ff5a1c', sn: 'soft' });
+tile(58, { n: 'Oat sprout', s: 0, h: 0.05, d: 'oats', c: '#5f7a48', sn: 'soft' });
+tile(59, { n: 'Cave oats', s: 0, h: 0.05, d: 'oats', c: '#f0c860', sn: 'soft' });
+tile(60, { n: 'Table', s: 4, h: 0.3, d: 'table', l: [0.34, 0.2, 0.07], c: '#c98a4a', sn: 'wood' });
+tile(61, { n: 'Chair', s: 4, h: 0.2, d: 'chair', c: '#c98a4a', sn: 'wood' });
+tile(62, { n: 'Bookshelf', s: 4, h: 0.4, d: 'shelf', c: '#8a5a3a', sn: 'wood' });
+tile(63, { n: 'Rug', s: 0, h: 0.1, d: 'rug', c: '#b03a48', sn: 'soft' });
+tile(64, { n: 'Planter', s: 4, h: 0.2, d: 'planter', c: '#5f9e40' });
+tile(65, { n: 'Fish tank', s: 4, h: 0.4, d: 'tank', l: [0.1, 0.36, 0.5], c: '#3fa0c8' });
+tile(66, { n: 'Hearth', s: 4, h: 0.6, d: 'hearth', l: [1.3, 0.66, 0.24], c: '#d08a58' });
+/* what each young plant turns into; the last three only grow in wet ground */
+const RIPE = { 43: 30, 44: 29, 38: 36, 54: 55, 56: 57, 58: 59 };
 /* floors */
 const FL = [
   null,
@@ -159,6 +175,14 @@ for (const [a, b] of [
   ['way', 48],
   ['plate', 49],
   ['spikes', 50],
+  ['cot', 53],
+  ['table', 60],
+  ['chair', 61],
+  ['shelf', 62],
+  ['rug', 63],
+  ['planter', 64],
+  ['tank', 65],
+  ['hearth', 66],
 ])
   blk(a, b);
 item('seed', 'Root seed', { place: 38, k: 'block', d: 'Grows into a root knot' });
@@ -176,6 +200,14 @@ item('subar', 'Sunsteel bar');
 item('gel', 'Gloop');
 item('herb', 'Sunherb', { place: 43, k: 'block', d: 'Plant it to grow more' });
 item('cap', 'Glowcap', { place: 44, k: 'block', d: 'Plant it to grow more' });
+for (const [id, n, t] of [['turnip', 'Moon turnip', 54], ['pepper', 'Ember pepper', 56], ['oats', 'Cave oats', 58]]) item(id, n, { place: t, k: 'block', d: 'Plant it and keep the ground wet' });
+I.cot.d = 'Build a room round it and somebody will move in';
+item('can', 'Watering can', { k: 'can', max: 1, d: 'Fill it at a lake. Wet ground grows things fast' });
+item('coin', 'Root coin', { d: 'Everyone who moves in takes these' });
+item('keg', 'Blast keg', { k: 'keg', d: 'Throw it and stand back. Opens rock up to sunstone' });
+item('pup', 'Gloopling bell', { k: 'pet', max: 1, d: 'Ring it and a gloopling follows you. It bites' });
+item('mole', 'Mole bell', { k: 'pet', max: 1, d: 'Ring it and a mole follows you. It fetches what falls' });
+item('mothling', 'Mothling bell', { k: 'pet', max: 1, d: 'Ring it and a mothling follows you. It shines' });
 item('shard', 'Crystal shard');
 item('cactus', 'Cactus');
 item('cloth', 'Husk cloth');
@@ -245,8 +277,11 @@ meal('broth', 'Glow broth', 50, 240, 'Wounds close', { mend: 2.5 });
 meal('roast', 'Frost roast', 60, 240, 'Armour 6', { arm: 6 });
 meal('pie', 'Moon pie', 70, 240, 'Hits harder', { dmg: 0.25 });
 meal('skewer', 'Ember skewer', 70, 240, 'Walks faster', { run: 0.2 });
+meal('bread', 'Oat bread', 45, 300, 'Wounds close, walks faster', { mend: 1.5, run: 0.08 });
+meal('chili', 'Ember chili', 60, 300, 'Hits harder, walks faster', { dmg: 0.2, run: 0.1 });
+meal('soup', 'Turnip soup', 60, 300, 'Digs faster, armour 4', { dig: 0.25, arm: 4 });
 meal('feast', "King's feast", 200, 480, 'All five at once', { dig: 0.35, mend: 2.5, arm: 6, dmg: 0.25, run: 0.2 });
-const FED = { dig: 'Digs faster', mend: 'Wounds close', arm: 'Armour 6', dmg: 'Hits harder', run: 'Walks faster' };
+const FED = { dig: 'Digs faster', mend: 'Wounds close', arm: 'Armour', dmg: 'Hits harder', run: 'Walks faster' };
 /* gear is worn on one of four places; what is not worn sits in the bag */
 const gear = (id, n, d, o) => item(id, n, Object.assign({ k: 'gear', max: 1, d }, o));
 gear('arm1', 'Copper mail', 'Armour 4', { arm: 4 });
@@ -316,6 +351,19 @@ const REC = [
   ['pie', 1, 4, { moonray: 1, cap: 2, herb: 1 }],
   ['skewer', 1, 4, { eel: 1, cactus: 2 }],
   ['feast', 1, 4, { king: 1, herb: 2, cap: 2, cactus: 1 }],
+  ['cot', 1, 1, { plank: 10, cloth: 5 }],
+  ['table', 1, 1, { plank: 6 }],
+  ['chair', 1, 1, { plank: 3, cloth: 1 }],
+  ['can', 1, 1, { cubar: 4 }],
+  ['shelf', 1, 1, { plank: 14, cloth: 2 }],
+  ['rug', 1, 1, { cloth: 6 }],
+  ['planter', 1, 1, { brick: 4, soil: 2, herb: 1 }],
+  ['tank', 1, 1, { glass: 8, plank: 4, minnow: 2 }],
+  ['hearth', 1, 1, { brick: 12, torch: 4, febar: 2 }],
+  ['keg', 2, 3, { sun: 1, gel: 6, cubar: 1 }],
+  ['bread', 1, 4, { oats: 3 }],
+  ['chili', 1, 4, { pepper: 2, cactus: 1 }],
+  ['soup', 1, 4, { turnip: 2, herb: 1 }],
   ['horn', 1, 1, { gel: 12, herb: 3, copper: 4 }],
   ['cubar', 1, 2, { copper: 3 }],
   ['febar', 1, 2, { iron: 3 }],
@@ -366,6 +414,8 @@ const REC = [
   ['staff3', 1, 3, { ember: 10, prism: 6 }],
   ['drum', 1, 3, { ember: 8, cloth: 5, prism: 4 }],
 ];
+/* these can only be made once the tinker has sold you the plan */
+const PLAN = ['shelf', 'rug', 'planter', 'tank', 'hearth', 'keg'];
 const STN = ['By hand', 'Workbench', 'Furnace', 'Anvil', 'Cooking pot'];
 
 /* ---------- making the world: rings of country around the Great Root ---------- */
@@ -668,6 +718,8 @@ function setTile(i, j, t) {
   if (i < 0 || j < 0 || i >= WW || j >= WW) return;
   if (at(i, j) === 48) ways = ways.filter((w) => w[0] !== i || w[1] !== j);
   if (t === 48) ways.push([i, j]);
+  if (at(i, j) === 53) cots = cots.filter((w) => w[0] !== i || w[1] !== j);
+  if (t === 53) cots.push([i, j]);
   tl[j * WW + i] = t;
   stage.touch(i, j);
   mapDot(i, j);
@@ -788,6 +840,14 @@ const P = { x: MID + 0.5, z: MID + 4.5, vx: 0, vz: 0, hp: 100, mhp: 100, aim: 0,
 let meals = null,
   ways = [],
   line = null;
+/* guest beds, who sleeps in them, the animal that follows, wet ground, and what is left in the can */
+let cots = [],
+  folk = [],
+  pet = null,
+  petA = null,
+  wet = new Map(),
+  water = 0,
+  kegs = [];
 const ate = (k) => (meals && I[meals.id].fed[k]) || 0;
 /* everything that helps, added up: the meal and whatever is worn */
 const fed = (k) => {
@@ -1024,12 +1084,15 @@ function breakTile(i, j, by = 1) {
           ? drop('gel', 1 + Math.floor(rnd(3)), x, z)
           : q < 0.85
             ? drop('copper', 1 + Math.floor(rnd(3)), x, z)
+            : bioAt(i, j) && Math.random() < 0.6
+            ? drop(pick(['turnip', 'pepper', 'oats']), 1, x, z)
             : drop('berry', 1, x, z);
   } else if (t === 46) {
     for (const b of boxes[j * WW + i] || []) if (b) drop(b.id, b.n, x, z);
     delete boxes[j * WW + i];
     drop('box', 1, x, z);
-  } else if (t === 45) {
+  } else if (t === 55 || t === 57 || t === 59) drop(d.d, 2 + Math.floor(rnd(2.4)), x, z);
+  else if (t === 45) {
     if (Math.random() < 0.7) drop('cloth', 1, x, z);
     else drop('arrow', 3, x, z);
   } else if (t === 36) {
@@ -1448,7 +1511,7 @@ function traps(dt) {
 }
 
 /* ---------- the guardians: three that hold a heart, two that only hold a grudge ---------- */
-const KEEP = [20, 21, 22, 25, 46, 47, 48, 51];
+const KEEP = [20, 21, 22, 25, 46, 47, 48, 51, 53, 60, 61, 62, 63, 64, 65, 66];
 const smash = (x, z, r) => {
   for (let j = Math.floor(z - r); j <= Math.floor(z + r); j++)
     for (let i = Math.floor(x - r); i <= Math.floor(x + r); i++)
@@ -1952,6 +2015,12 @@ function target() {
     if (inp.aimed && near(inp.ci, inp.cj, 4.6)) return [inp.ci, inp.cj];
     return [Math.floor(P.x + dx * 1.15), Math.floor(P.z + dz * 1.15)];
   }
+  if (k.k === 'can' || k.k === 'keg') {
+    if (inp.aimed) return near(inp.ci, inp.cj, k.k === 'keg' ? 6.5 : 4.4) ? [inp.ci, inp.cj] : null;
+    const r = k.k === 'keg' ? 3.6 : 1.2;
+    if (k.k === 'can') for (let q = 0.6; q < 2.6; q += 0.3) if (lqAt(Math.floor(P.x + dx * q), Math.floor(P.z + dz * q)) === 1) return [Math.floor(P.x + dx * q), Math.floor(P.z + dz * q)];
+    return [Math.floor(P.x + dx * r), Math.floor(P.z + dz * r)];
+  }
   if (k.k === 'rod') {
     if (line) return [Math.floor(line.x), Math.floor(line.z)];
     if (inp.aimed) return near(inp.ci, inp.cj, REACH) && lqAt(inp.ci, inp.cj) && !at(inp.ci, inp.cj) ? [inp.ci, inp.cj] : null;
@@ -1978,7 +2047,7 @@ function canPlace(i, j, k) {
   if (k.floor) return D[t].s !== 1 && t !== 32 && flAt(i, j) !== k.floor;
   if (t || lqAt(i, j)) return false;
   const s = D[k.place].s;
-  if ((k.place === 43 || k.place === 44 || k.place === 38) && FL[flAt(i, j)].made) return false;
+  if (RIPE[k.place] && FL[flAt(i, j)].made) return false;
   if ((s === 1 || s === 4 || s === 3) && Math.abs(i + 0.5 - P.x) < 0.76 && Math.abs(j + 0.5 - P.z) < 0.76) return false;
   if (s === 1 || s === 4) for (const m of mobs) if (Math.hypot(m.x - i - 0.5, m.z - j - 0.5) < 0.8) return false;
   return true;
@@ -2151,7 +2220,49 @@ function useItem(dt) {
     return;
   }
   if (P.cd > 0) return;
+  if (k.k === 'can') {
+    P.cd = 0.4;
+    if (!tg) return;
+    P.sw = 1;
+    P.swd = 1;
+    if (lqAt(tg[0], tg[1]) === 1) {
+      water = 12;
+      sfx.plop();
+      splash({ x: tg[0] + 0.5, z: tg[1] + 0.5 }, 8);
+    } else if (!water) return say('The can is empty. Dip it in a lake', 'bad');
+    else {
+      water--;
+      sfx.plop();
+      for (let b = -1; b <= 1; b++)
+        for (let a = -1; a <= 1; a++) {
+          const i = tg[0] + a,
+            j = tg[1] + b;
+          if (cube(i, j) || lqAt(i, j) || FL[flAt(i, j)].made) continue;
+          wet.set(j * WW + i, 80);
+          for (let n = 0; n < 3; n++) puff(i + rnd(1), rnd(0.3, 0.9), j + rnd(1), { vy: -1, g: -5, l: 0.5, s: 0.06, r: 0.5, gg: 0.85, b: 1 });
+        }
+      known.watered = 1;
+    }
+    txt('hn', `Watering can ${water}/12`);
+    hnT = 1.6;
+    return;
+  }
+  if (k.k === 'keg') {
+    P.cd = 0.7;
+    if (!tg) return;
+    P.sw = 1;
+    P.swd = 1;
+    sfx.swing();
+    const x = tg[0] + 0.5,
+      z = tg[1] + 0.5,
+      g = stage.item('keg');
+    kegs.push({ m: g, sx: P.x, sz: P.z, x, z, t: 0 });
+    take('keg', 1);
+    mark(x, z, 2.3, 1.3, () => blast(x, z));
+    return;
+  }
   P.cd = 0.5;
+  if (k.k === 'pet') return call(it.id);
   if (k.k === 'gear') {
     wear(it.id, bag, sel);
     say(`You put on the ${k.n.toLowerCase()}`, 'good');
@@ -2358,6 +2469,248 @@ function angle(k, tg, fresh, dt) {
   if (l.p >= 1) landed(l);
 }
 
+/* ---------- blast kegs ---------- */
+function blast(x, z) {
+  burst(x, z, 2.3, 26, [2.2, 1, 0.3]);
+  for (let j = Math.floor(z - 2.3); j <= z + 2.3; j++)
+    for (let i = Math.floor(x - 2.3); i <= x + 2.3; i++) {
+      const t = at(i, j);
+      if (t && Math.hypot(i + 0.5 - x, j + 0.5 - z) < 2.4 && D[t].t < 4 && !KEEP.includes(t)) breakTile(i, j);
+    }
+  for (const m of [...mobs]) if (m.hp > 0 && Math.hypot(m.x - x, m.z - z) < 2.5 + (m.boss ? m.r : 0)) hurtMob(m, 65, Math.atan2(m.x - x, m.z - z), 9, '');
+  for (const k of kegs) if (k.x === x && k.z === z) k.gone = 1;
+}
+
+/* ---------- small company ---------- */
+function call(id) {
+  if (pet === id) {
+    pet = null;
+    say(`The ${{ pup: 'gloopling', mole: 'mole', mothling: 'mothling' }[id]} goes home`);
+  } else {
+    pet = id;
+    known.pet = 1;
+    say(`A ${{ pup: 'gloopling', mole: 'mole', mothling: 'mothling' }[id]} comes along`, 'good');
+  }
+  sfx.level();
+}
+const petGone = () => {
+  if (petA) petA.a.remove();
+  petA = null;
+};
+function stepPet(dt) {
+  if (petA && petA.k !== pet) petGone();
+  if (!pet) return;
+  if (!petA) petA = { k: pet, a: stage.actor(pet), x: P.x, z: P.z, y: 0, yaw: 0, mob: 1, fly: pet === 'mothling', cd: 0, mv: 0, lost: 0 };
+  const p = petA;
+  let X = P.x - Math.sin(P.yaw) * 0.9 + Math.cos(P.yaw) * 0.8,
+    Z = P.z - Math.cos(P.yaw) * 0.9 - Math.sin(P.yaw) * 0.8,
+    stop = 0.5,
+    prey = null;
+  p.cd -= dt;
+  if (p.k === 'mole') {
+    let b = 7;
+    for (const d of drops) {
+      const r = Math.hypot(d.x - P.x, d.z - P.z);
+      if (d.t > 0.6 && !d.full && !d.fetch && r < b && r > 1.9) ((b = r), (prey = d));
+    }
+  } else if (p.k === 'pup') {
+    let b = 5;
+    for (const m of mobs) {
+      const r = Math.hypot(m.x - P.x, m.z - P.z);
+      if (m.hp > 0 && r < b && (m.y || 0) < 1.6 && (m.y || 0) > -1) ((b = r), (prey = m));
+    }
+  }
+  if (prey) {
+    X = prey.x;
+    Z = prey.z;
+    stop = p.k === 'mole' ? 0.35 : 0.3 + (prey.boss ? prey.r : MD[prey.k].r);
+  }
+  const dx = X - p.x,
+    dz = Z - p.z,
+    r = Math.hypot(dx, dz);
+  p.mv = 0;
+  if (r > stop) {
+    const v = Math.min(prey ? 5.6 : 3 + r * 1.6, 9),
+      hit = move(p, (dx / r) * Math.min(r, v * dt), (dz / r) * Math.min(r, v * dt), 0.18);
+    p.mv = v;
+    p.yaw = angTo(p.yaw, Math.atan2(dx, dz), Math.min(1, dt * 10));
+    p.lost = hit ? p.lost + dt : 0;
+    /* long arms, for what fell behind a root */
+    if (prey && p.k === 'mole' && p.lost > 0.25 && r < 2.2) {
+      prey.fetch = 1;
+      p.lost = 0;
+    }
+  } else {
+    p.lost = 0;
+    if (prey && p.k === 'mole') {
+      prey.fetch = 1;
+      sfx.tick();
+    } else if (prey && p.cd < 0) {
+      p.cd = 0.9;
+      p.bite = 0.25;
+      hurtMob(prey, 6 + 5 * bossDown.reduce((a, b) => a + b, 0), Math.atan2(dx, dz), 3, '');
+    }
+  }
+  p.bite = Math.max(0, (p.bite || 0) - dt);
+  /* never left behind for long */
+  if (p.lost > 1.2 || Math.hypot(P.x - p.x, P.z - p.z) > 11) {
+    p.x = P.x;
+    p.z = P.z;
+    p.lost = 0;
+  }
+  p.y = p.fly ? 1.15 + Math.sin(time * 2.4) * 0.12 : 0;
+  p.a.group.position.set(p.x, p.y, p.z);
+  p.a.group.rotation.y = p.yaw;
+  if (p.k === 'mothling') dyn.push([p.x, p.z, 7.5, 0.85, 0.7, 1.05]);
+}
+
+/* ---------- a room, and who moves into it ---------- */
+const FOLK = [
+  {
+    n: 'Bram',
+    job: 'Fishmonger',
+    look: { suit: 5, dye: 5, scarf: 1, hat: 'sou' },
+    says: ['Bring me anything that swims.', 'The big ones pull hardest just before they tire.', 'I had a boat once. There was no way to get it down here.'],
+    buys: { minnow: 3, glowfin: 6, char: 8, moonray: 11, eel: 14, king: 60, cactus: 1 },
+    sells: [['arrow', 20, 6], ['potion', 1, 10], ['torch', 10, 4], ['cloth', 4, 8], ['bloom', 1, 90]],
+  },
+  {
+    n: 'Ilse',
+    job: 'Tinker',
+    look: { suit: 0, dye: 6, scarf: 2, hat: 'goggles', hand: 'gloves' },
+    says: ['Buy the plan once and make it as often as you like.', 'Do not hold the keg. Throw the keg.', 'Everything is a door if you are in a hurry.'],
+    buys: { shard: 2, sun: 3, prism: 6, ember: 7, wing: 2 },
+    sells: PLAN.map((id, k) => [id, 0, [15, 10, 10, 30, 40, 35][k]]),
+  },
+  {
+    n: 'Fenn',
+    job: 'Gardener',
+    look: { suit: 6, scarf: 9, hat: 'straw' },
+    says: ['Wet ground, a little light, and leave it alone.', 'The mole found me, really.', 'They all like you. I asked.'],
+    buys: { turnip: 3, pepper: 5, oats: 2, herb: 1, cap: 1 },
+    sells: [['turnip', 1, 5], ['pepper', 1, 8], ['oats', 1, 4], ['seed', 2, 4], ['can', 1, 12], ['pup', 1, 40], ['mole', 1, 80], ['mothling', 1, 120]],
+  },
+];
+/* walk outwards from the bed until walls or a door stop it */
+function room(i, j) {
+  const seenT = new Set([j * WW + i]),
+    q = [[i, j]];
+  let open = false,
+    doors = 0,
+    bare = 0;
+  const has2 = {};
+  for (let k = 0; k < q.length; k++) {
+    if (q.length > 64) {
+      open = true;
+      break;
+    }
+    const [x, z] = q[k],
+      t = at(x, z);
+    has2[t] = (has2[t] || 0) + 1;
+    if (!FL[flAt(x, z)].made) bare++;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const X = x + a,
+        Z = z + b,
+        s = D[at(X, Z)].s,
+        n = Z * WW + X;
+      if (s === 3) doors++;
+      if (s === 1 || s === 3 || seenT.has(n)) continue;
+      seenT.add(n);
+      q.push([X, Z]);
+    }
+  }
+  const need = [
+    ['Walls all the way round', !open],
+    ['A door', doors > 0],
+    ['Wooden or brick floor on every tile', !open && !bare],
+    ['Between 9 and 64 tiles', !open && q.length > 8],
+    ['A torch, a lantern or a hearth', !!(has2[19] || has2[31] || has2[42] || has2[66])],
+    ['A table and a chair', !!(has2[60] && has2[61])],
+    ['One bed only', (has2[53] || 0) < 2],
+  ];
+  return { ok: need.every((n) => n[1]), need, tiles: q };
+}
+const dwell = (f) => {
+  if (f.rig) stage.leave(f.rig);
+  f.rig = null;
+};
+let roomT = 2;
+function stepFolk(dt) {
+  roomT -= dt;
+  if (roomT < 0) {
+    roomT = 2;
+    for (const c of cots) {
+      const f = folk.find((q) => q.i === c[0] && q.j === c[1]),
+        r = room(c[0], c[1]);
+      if (f) {
+        f.out = r.ok ? 0 : (f.out || 0) + 2;
+        f.tiles = r.ok ? r.tiles.filter(([x, z]) => !D[at(x, z)].s) : f.tiles;
+        if (f.out > 40) {
+          dwell(f);
+          folk = folk.filter((q) => q !== f);
+          say(`${FOLK[f.k].n} left. The room is not what it was`, 'bad');
+        }
+      } else if (r.ok) {
+        c[2] = (c[2] || 0) + 2;
+        const k = FOLK.findIndex((_, n) => !folk.some((q) => q.k === n));
+        if (c[2] > 8 && k >= 0) {
+          folk.push({ k, i: c[0], j: c[1], x: c[0] + 0.5, z: c[1] + 0.5, tiles: r.tiles.filter(([x, z]) => !D[at(x, z)].s) });
+          c[2] = 0;
+          known.folk = 1;
+          banner(`${FOLK[k].n} moves in`, `A ${FOLK[k].job.toLowerCase()}. Go and say hello`, 4);
+          sfx.win();
+        }
+      } else c[2] = 0;
+    }
+    for (const f of [...folk])
+      if (at(f.i, f.j) !== 53) {
+        dwell(f);
+        folk = folk.filter((q) => q !== f);
+        say(`${FOLK[f.k].n} left. The bed is gone`, 'bad');
+      }
+  }
+  for (const f of folk) {
+    if (Math.hypot(f.i - P.x, f.j - P.z) > 26) {
+      dwell(f);
+      continue;
+    }
+    const T = f.tiles || [];
+    if (!f.rig) {
+      f.rig = stage.person(FOLK[f.k].look);
+      f.yaw = f.yaw || 0;
+      f.t = 0;
+      f.mob = 1;
+      f.go = null;
+      if (!T.some(([x, z]) => Math.floor(f.x) === x && Math.floor(f.z) === z) && T.length) [f.x, f.z] = pick(T).map((v) => v + 0.5);
+    }
+    f.t -= dt;
+    f.mv = 0;
+    const near = Math.hypot(P.x - f.x, P.z - f.z) < 2.6;
+    if (near) {
+      f.yaw = angTo(f.yaw, Math.atan2(P.x - f.x, P.z - f.z), Math.min(1, dt * 7));
+      f.go = null;
+    } else if (f.go) {
+      const dx = f.go[0] - f.x,
+        dz = f.go[1] - f.z,
+        r = Math.hypot(dx, dz);
+      if (r < 0.1 || f.t < 0 || move(f, (dx / r) * 1.3 * dt, (dz / r) * 1.3 * dt, 0.2)) {
+        f.go = null;
+        f.t = rnd(1, 4);
+      } else {
+        f.mv = 1.3;
+        f.yaw = angTo(f.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+      }
+    } else if (f.t < 0 && T.length) {
+      f.go = pick(T).map((v) => v + 0.5);
+      f.t = 6;
+    }
+    f.rig.root.position.set(f.x, 0, f.z);
+    f.rig.root.rotation.y = f.yaw;
+  }
+}
+/* who is standing about there, if anyone */
+const whoAt = (x, z, r) => folk.find((f) => f.rig && Math.hypot(f.x - x, f.z - z) < r && Math.hypot(f.x - P.x, f.z - P.z) < 3.2);
+
 /* ---------- walking between stones ---------- */
 const spots = () => [['The Great Root', MID, MID + 3], ...ways.map(([i, j], n) => [`${n + 1}. ${BIO[bioAt(i, j)].n}`, i, j])];
 /* the nearest place to stand beside a stone, or null if it is walled in */
@@ -2395,8 +2748,11 @@ function travel(n) {
   sfx.warp();
 }
 function interact(i, j) {
-  const t = at(i, j);
+  const t = at(i, j),
+    f = whoAt(i + 0.5, j + 0.5, 0.9);
+  if (f) return (openTrade(f), true);
   if (Math.hypot(i + 0.5 - P.x, j + 0.5 - P.z) > 3.4) return false;
+  if (t === 53) return (openTrade(null, i, j), true);
   if (t === 23 || t === 51) {
     breakTile(i, j);
     return true;
@@ -2440,13 +2796,15 @@ function interact(i, j) {
   return false;
 }
 function useNear() {
+  const f = whoAt(P.x, P.z, 2.2);
+  if (f) return (openTrade(f), true);
   let b = null,
     d = 2.2;
   for (let j = -2; j <= 2; j++)
     for (let i = -2; i <= 2; i++) {
       const a = Math.floor(P.x) + i,
         c = Math.floor(P.z) + j;
-      if ([20, 21, 22, 23, 25, 32, 46, 47, 48, 51].includes(at(a, c))) {
+      if ([20, 21, 22, 23, 25, 32, 46, 47, 48, 51, 53].includes(at(a, c))) {
         const q = Math.hypot(a + 0.5 - P.x, c + 0.5 - P.z);
         if (q < d) {
           d = q;
@@ -2569,6 +2927,17 @@ function step(dt) {
     dyn.push([P.x + Math.sin(P.aim) * 0.4, P.z + Math.cos(P.aim) * 0.4, 8, ...D[I[he].place].l]);
   dyn.push(rootLight());
   traps(dt);
+  stepFolk(dt);
+  if (!P.dead) stepPet(dt);
+  for (const k of kegs) {
+    k.t += dt;
+    const q = Math.min(1, k.t / 0.45);
+    k.m.position.set(lerp(k.sx, k.x, q), 0.02 + Math.sin(q * Math.PI) * 1.2, lerp(k.sz, k.z, q));
+    k.m.rotation.y = k.t * 7;
+    if (Math.random() < dt * 40) puff(k.m.position.x, k.m.position.y + 0.7, k.m.position.z, { vy: 1, l: 0.3, s: 0.07, r: 2, gg: 1.1, b: 0.3, add: 1 });
+    if (k.gone) k.m.removeFromParent();
+  }
+  kegs = kegs.filter((k) => !k.gone);
   for (const m of [...mobs])
     if (m.ven > 0 && m.hp > 0) {
       const q = Math.min(m.ven, dt * Math.max(3, m.mhp * 0.02));
@@ -2700,8 +3069,8 @@ function step(dt) {
     const X = P.x - d.x,
       Z = P.z - d.z,
       r = Math.hypot(X, Z);
-    if (!P.dead && d.t > 0.35 && r < mr) {
-      const v = Math.min(1, dt * (4 + (mr - r) * 5));
+    if (!P.dead && d.t > 0.35 && (r < mr || d.fetch)) {
+      const v = Math.min(1, dt * (4 + Math.max(0, mr - r) * 5));
       d.x += X * v;
       d.z += Z * v;
       if (r < 0.45) {
@@ -2712,6 +3081,7 @@ function step(dt) {
           if (!q) d.gone = 1;
         } else if (!d.full) {
           d.full = 1;
+          d.fetch = 0;
           say('Your bag is full', 'bad');
         }
       }
@@ -2754,6 +3124,17 @@ function step(dt) {
   growT -= dt;
   if (growT < 0) {
     growT = 0.5;
+    for (const [q, t] of wet) {
+      const i = q % WW,
+        j = Math.floor(q / WW),
+        to = RIPE[at(i, j)];
+      if (t < 0.5) wet.delete(q);
+      else wet.set(q, t - 0.5);
+      if (to && Math.random() < 0.5 / 32 && (to !== 36 || Math.hypot(i + 0.5 - P.x, j + 0.5 - P.z) > 1.2)) {
+        setTile(i, j, to);
+        sparks(i + 0.5, 0.4, j + 0.5, [0.5, 1.4, 0.4], 8, 1.5);
+      }
+    }
     for (let k = 0; k < 40; k++) {
       const i = Math.floor(P.x + rnd(-25, 25)),
         j = Math.floor(P.z + rnd(-25, 25)),
@@ -3244,6 +3625,7 @@ const GOALS = [
   ['Blow it and put Old Mossback to sleep', 'Wear mail, carry tonics, dash through the charge', () => bossDown[0]],
   ['Set the Mossheart by the Great Root', 'The green square on your map', () => hearts[0]],
   ['Set a waystone somewhere far off', 'It takes you back to the Great Root. Glowcaps grow in the moss', () => known.way || made1('pick3')],
+  ['Make a guest bed and build a room round it', 'Open the bed to see what the room still needs', () => known.folk || made1('pick4')],
   ['Find three things of one set', 'Look for the set name when you pick a thing in the bag', () => SETS.some((s) => s[3].filter((id) => own[id]).length > 2) || made1('pick4')],
   ['Make an anvil and an iron pick', 'Iron hides in the ring past the hollow', () => made1('pick3')],
   ['Find sunstone under the ice', 'Make a sunsteel pick', () => made1('pick4')],
@@ -3301,7 +3683,7 @@ function select(i) {
   P.dig = null;
   uiDirty = true;
   const b = bag[sel];
-  if (b) txt('hn', I[b.id].n);
+  if (b) txt('hn', b.id === 'can' ? `Watering can ${water}/12` : I[b.id].n);
   else txt('hn', '');
   hnT = 1.6;
 }
@@ -3310,7 +3692,7 @@ const recId = (r) => REC.indexOf(r);
 function recs() {
   const s = stations();
   return REC.filter(
-    (r) => !(I[r[0]].k === 'gear' && has(r[0])) && Object.keys(r[3]).every((k) => known[k] || (k === 'plank' && known.wood)),
+    (r) => !(I[r[0]].k === 'gear' && has(r[0])) && (!PLAN.includes(r[0]) || known['plan_' + r[0]]) && Object.keys(r[3]).every((k) => known[k] || (k === 'plank' && known.wood)),
   )
     .map((r) => ({ r, ok: canMake(r, s), st: s[r[2]] }))
     .sort((a, b) => b.ok - a.ok || b.st - a.st)
@@ -3510,6 +3892,8 @@ function openPanel(p, go) {
   panel = p;
   grab = -1;
   if (p !== 'bag') box = null;
+  if (p !== 'trade') deal = null;
+  $('tradep').hidden = p !== 'trade';
   clearIn();
   $('bagp').hidden = p !== 'bag';
   $('mapp').hidden = p !== 'map';
@@ -3537,6 +3921,82 @@ const closePanel = () => openPanel(null),
     box = null;
     openPanel('bag');
   };
+
+/* ---------- buying and selling, and what a room still needs ---------- */
+let deal = null;
+function openTrade(f, i, j) {
+  deal = f ? { f, line: pick(FOLK[f.k].says) } : { bed: [i, j] };
+  openPanel('trade');
+  drawTrade();
+}
+function drawTrade() {
+  if (!deal) return;
+  const f = deal.f && FOLK[deal.f.k],
+    pic = (id) => `<img alt="" src="${icon(id)}">`;
+  $('purse').hidden = !f;
+  $('sellc').hidden = $('buyc').hidden = !f;
+  $('needs').hidden = !!f;
+  if (!f) {
+    const who = folk.find((q) => q.i === deal.bed[0] && q.j === deal.bed[1]),
+      r = room(...deal.bed),
+      next = FOLK.find((_, n) => !folk.some((q) => q.k === n));
+    txt('tn', who ? `${FOLK[who.k].n}'s bed` : 'Guest bed');
+    txt('tl', who ? (r.ok ? 'Made, and slept in.' : 'Put this right soon, or they will go.') : !next ? 'Nobody else is looking for a room.' : r.ok ? 'Somebody is on their way.' : 'Somebody would move in if the room had all of this.');
+    $('needs').innerHTML = r.need.map(([n, ok]) => `<li class="${ok ? 'ok' : ''}">${n}<span class="sr">${ok ? ', done' : ', still needed'}</span></li>`).join('');
+    return;
+  }
+  txt('tn', `${f.n}, ${f.job.toLowerCase()}`);
+  txt('tl', deal.line);
+  const c = count('coin');
+  $('purse').innerHTML = `${pic('coin')}<b>${c}</b>`;
+  $('sells').innerHTML = f.sells
+    .map(([id, n, p], k) => {
+      const had = !n && known['plan_' + id];
+      return `<button class="deal" data-b="${k}"${had || c < p ? ' disabled' : ''} title="${esc(I[id].d || '')}">${pic(id)}<span>${n ? '' : 'Plan: '}${esc(I[id].n)}${n > 1 ? ` x${n}` : ''}</span><b>${had ? 'Yours' : p}</b></button>`;
+    })
+    .join('');
+  const L = Object.entries(f.buys).filter(([id]) => known[id]);
+  $('buys').innerHTML =
+    L.map(([id, p]) => {
+      const n = count(id);
+      return `<div class="deal">${pic(id)}<span>${esc(I[id].n)} <i>${n}</i></span><button class="btn sec" data-s="${id}"${n ? '' : ' disabled'} aria-label="Sell one ${esc(I[id].n)} for ${p}">${p}</button><button class="btn sec" data-s="${id}" data-all="1"${n > 1 ? '' : ' disabled'} aria-label="Sell every ${esc(I[id].n)} for ${p * n}">All</button></div>`;
+    }).join('') || '<p>Nothing you have found yet.</p>';
+}
+$('tradep').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-b],[data-s]');
+  if (!b || !deal || !deal.f || b.disabled) return;
+  const f = FOLK[deal.f.k];
+  if (b.dataset.b) {
+    const [id, n, p] = f.sells[+b.dataset.b];
+    if (count('coin') < p) return;
+    if (n && I[id].max === 1 && count(id)) deal.line = 'You already have one of those.';
+    else {
+      take('coin', p);
+      if (n) {
+        const left = give(id, n, 1);
+        if (left) drop(id, left, P.x, P.z);
+        known[id] = 1;
+      } else {
+        known['plan_' + id] = 1;
+        deal.line = `Good choice. You can make a ${I[id].n.toLowerCase()} now.`;
+      }
+      sfx.craft();
+    }
+  } else {
+    const id = b.dataset.s,
+      n = b.dataset.all ? count(id) : Math.min(1, count(id));
+    if (!n) return;
+    take(id, n);
+    const left = give('coin', n * f.buys[id], 1);
+    if (left) drop('coin', left, P.x, P.z);
+    known.coin = known.sold = 1;
+    sfx.pick();
+  }
+  const sel2 = b.dataset.b ? `[data-b="${b.dataset.b}"]` : `[data-s="${b.dataset.s}"]${b.dataset.all ? '[data-all]' : ''}`;
+  drawTrade();
+  const q = $('tradep').querySelector(sel2);
+  if (q && !q.disabled) q.focus({ preventScroll: true });
+});
 
 /* ---------- saving ---------- */
 let hasSave = false,
@@ -3570,6 +4030,10 @@ function save() {
         ways,
         meals,
         vt: 1,
+        folk: folk.map((f) => [f.k, f.i, f.j]),
+        pet,
+        water,
+        wet: [...wet],
         p: [P.x, P.z, Math.max(1, P.hp), P.mhp],
       }),
     );
@@ -3594,6 +4058,14 @@ function clearAll() {
   drops = [];
   marks = [];
   armed = {};
+  for (const f of folk) dwell(f);
+  folk = [];
+  petGone();
+  pet = null;
+  for (const k of kegs) k.m.removeFromParent();
+  kegs = [];
+  wet.clear();
+  water = 0;
   dyn2 = [];
   parts = [];
   stage.clear();
@@ -3622,6 +4094,7 @@ function freshWorld(s) {
   bossDown = [0, 0, 0, 0, 0];
   skill = { dig: 0, melee: 0, bow: 0, staff: 0, run: 0, fish: 0 };
   ways = [];
+  cots = [];
   under = {};
   boxes = {};
   box = null;
@@ -3664,6 +4137,12 @@ function loadWorld() {
     skill = { fish: 0, staff: 0, ...o.skill };
     dyed = [0, 1].map((k) => (o.dyed && DYE[o.dyed[k]] ? o.dyed[k] : 0));
     ways = (o.ways || []).filter(([i, j]) => at(i, j) === 48);
+    cots = [];
+    for (let q = 0; q < N; q++) if (tl[q] === 53) cots.push([q % WW, Math.floor(q / WW)]);
+    folk = (o.folk || []).filter(([k, i, j]) => FOLK[k] && at(i, j) === 53).map(([k, i, j]) => ({ k, i, j, x: i + 0.5, z: j + 0.5, tiles: room(i, j).tiles.filter(([x, z]) => !D[at(x, z)].s) }));
+    pet = o.pet && I[o.pet] && I[o.pet].k === 'pet' ? o.pet : null;
+    water = o.water || 0;
+    wet = new Map(o.wet || []);
     meals = o.meals && I[o.meals.id] && I[o.meals.id].fed ? o.meals : null;
     goal = o.goal || 0;
     runT = o.runT || 0;
@@ -3706,7 +4185,7 @@ function startPlay() {
 function toMenu() {
   save();
   mode = 'menu';
-  for (const i of ['bagp', 'mapp', 'pausep', 'hud', 'sure']) $(i).hidden = true;
+  for (const i of ['bagp', 'mapp', 'pausep', 'tradep', 'hud', 'sure']) $(i).hidden = true;
   panel = null;
   document.body.classList.remove('open');
   $('menu').hidden = false;
@@ -4212,6 +4691,8 @@ function visuals(dt) {
   if (mode !== 'play') stage.swing(0, 0, 0, 0, 0);
   if (line) drawLine();
   for (const m of mobs) posing(m);
+  for (const f of folk) if (f.rig) stage.pose(f.rig, { t: time + f.k * 3, run: Math.min(1, (f.mv || 0) / 2.6) });
+  if (petA) petA.a.pose({ t: time * (petA.fly ? 0.8 : 1), run: petA.mv ? 1 : 0, attack: petA.bite > 0 ? 1 - petA.bite / 0.25 : -1, style: 'bite' });
   for (const m of marks) stage.mark(m.x, m.z, m.r, 1 - m.t / m.T);
   for (const s of shots) if (s.glow) put(s.x, s.y, s.z, 0.8, s.c[0] * 0.7, s.c[1] * 0.7, s.c[2] * 0.7, 1, 2);
   const n = hearts[0] + hearts[1] + hearts[2],
@@ -4279,6 +4760,7 @@ function visuals(dt) {
   for (let j = Math.floor(view.z0); j < view.z1; j++)
     for (let i = Math.floor(view.x0); i < view.x1; i++) {
       const t = at(i, j);
+      if (wet.size && wet.has(j * WW + i)) stage.show('wet', i + 0.5, 0.012, j + 0.5);
       if (t === 19) {
         const n = cube(i, j - 1),
           w = !n && cube(i - 1, j),
@@ -4290,6 +4772,8 @@ function visuals(dt) {
           puff(x + rnd(-0.05, 0.05), y, z, { vy: rnd(0.5, 1.1), l: rnd(0.3, 0.7), s: rnd(0.05, 0.09), r: 1.6, gg: 0.7, b: 0.15, add: 1 });
       } else if (t === 21 && Math.random() < dt * 3)
         puff(i + 0.5, 1.65, j + 0.42, { vy: rnd(0.4, 0.8), l: 1.4, s: rnd(0.12, 0.22), r: 0.25, gg: 0.2, b: 0.18, a: 0.4 });
+      else if (t === 66 && Math.random() < dt * 6)
+        puff(i + rnd(0.35, 0.65), 0.4, j + rnd(0.5, 0.8), { vy: rnd(0.4, 0.9), l: rnd(0.3, 0.6), s: rnd(0.05, 0.08), r: 1.7, gg: 0.7, b: 0.15, add: 1 });
       else if (t === 47 && Math.random() < dt * 4)
         puff(i + rnd(0.3, 0.7), 1, j + rnd(0.3, 0.7), { vy: rnd(0.4, 0.8), l: 1.3, s: rnd(0.08, 0.16), r: 0.6, gg: 0.55, b: 0.5, a: 0.35 });
       else if (t === 50) {
@@ -4328,6 +4812,7 @@ function visuals(dt) {
     h = bag[sel],
     k = h && I[h.id],
     bl = k && k.k === 'block';
+  if (tg && k && (k.k === 'can' || k.k === 'keg')) return stage.aim(tg, 0, k.k === 'keg' || lqAt(tg[0], tg[1]) === 1 || water > 0);
   if (!tg || (k && ['sword', 'spear', 'staff'].includes(k.k)) || (!bl && (!k || (k.k !== 'pick' && k.k !== 'rod'))) || line) return stage.aim(null);
   const q = tg[1] * WW + tg[0];
   stage.aim(
@@ -4350,6 +4835,8 @@ function lighting() {
   const lamps = dyn.map((d) => ({ x: d[0], z: d[1], reach: d[2], r: d[3], g: d[4], b: d[5] })),
     bodies = [];
   if (mode === 'play' && P.dead <= 0) bodies.push([P.x, P.z, 0.24]);
+  for (const f of folk) if (f.rig) bodies.push([f.x, f.z, 0.22]);
+  if (petA && !petA.fly) bodies.push([petA.x, petA.z, 0.16]);
   for (const m of mobs) if (m.y < 2) bodies.push([m.x, m.z, m.boss ? m.r * 0.9 : MD[m.k].r * 0.85]);
   const L = stage.lamp,
     on = mode === 'play' && P.dead <= 0;
@@ -4413,7 +4900,7 @@ function hud(dt) {
     }
     const f = Object.keys(I[meals.id].fed),
       s = Math.ceil(meals.t);
-    txt('mealt', `${f.length > 1 ? 'Feasted' : FED[f[0]]} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+    txt('mealt', `${f.length > 2 ? 'Feasted' : f.length > 1 ? I[meals.id].n : FED[f[0]]} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
   }
   const l = line && (line.st === 'bite' || line.st === 'reel') ? line : null;
   $('reel').hidden = !l;
@@ -4542,6 +5029,26 @@ if (location.hash === '#dev')
     eat,
     fed,
     SETS,
+    PLAN,
+    room,
+    openTrade,
+    call,
+    wet,
+    get folk() {
+      return folk;
+    },
+    get cots() {
+      return cots;
+    },
+    get pet() {
+      return petA;
+    },
+    get water() {
+      return water;
+    },
+    get wet2() {
+      return wet;
+    },
     get dyed() {
       return dyed;
     },

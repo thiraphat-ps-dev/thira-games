@@ -5,6 +5,7 @@ import { GLOW } from '../engine/voxel';
 import { FINE, grain } from './kit';
 import { LARDER } from './larder';
 import { THING_DRAW } from './things';
+import { HOMELY } from './home';
 import { WARDROBE } from './wardrobe';
 
 // What goes in the hand, lies on the ground and shows in the bag: one model for all three.
@@ -155,6 +156,7 @@ const WOOD_LOG: Draw = (c) => {
 const DRAW: Record<string, Draw> = {
   ...LARDER,
   ...WARDROBE,
+  ...HOMELY,
   soil: block([0xa8693f, 0xb97a4a, 0x955a38], 0x54302c, 0x7cb84e), stone: block([0x7d8199, 0x8e93aa, 0x6c7088], 0x363850, 0x9ca0b4), sand: block([0xd8a860, 0xe8c078], 0xb8864c, 0xf0cc88, 'flat'), snow: block([0x94acd6, 0xb4c8e8, 0x7f98c8], 0x5e78aa, 0xf4faff),
   plank: block([0xb87c48, 0xa86e3e, 0xc88c54], 0x6b3f28, 0xd09a60, 'plank'), brick: block([0x9296ac, 0x8488a0, 0xa2a6ba], 0x4c4f66, 0xa8acc0, 'brick'), moss: block([0x35686c, 0x417a7a, 0x2c5a60], 0x163038, 0x4cb890, 'rock', 0x9affee + GLOW), slate: block([0x6a4f9e, 0x7c60b4, 0x5a4289], 0x2a1c4c, 0x8c70c8),
   basalt: block([0x564552, 0x655260, 0x4a3b48], 0x241a24, 0x75626e, 'rock', 0xff7a22 + GLOW), ice: block([0x86c4ee, 0xc4e8fc], 0x4a8cc4, 0xb8e2fa, 'flat'), oldbrick: block([0x5f8a84, 0x537a76, 0x6f9c94], 0x24403f, 0x6f9c80, 'brick'),
@@ -196,7 +198,7 @@ const DRAW: Record<string, Draw> = {
   lamp: (c) => { c.slab(0, 7, -7, 7, 3, 0xcc8420); [7, 7, 7, 6, 5].forEach((w, y) => c.slab(y + 1, w, -w, w, 3, 0xf6b82e)); c.box(-1, 5, -7, 1, 7, 7, 0xffdc6a).box(-3, 1, 7, 3, 7, 9, IRON).box(-2, 2, 10, 2, 6, 10, 0x74f0e0 + GLOW).box(-1, 3, 11, 1, 5, 11, 0xe0fffa + GLOW); },
   ring: (c) => { for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) if (Math.max(Math.abs(a), Math.abs(b)) > 3 && Math.abs(a) + Math.abs(b) < 10) c.box(a, b + 6, -1, a, b + 6, 1, a + b < -2 ? 0xf0b04a : b > 3 ? 0xffe09a : 0xd8942c); c.box(-3, 12, -2, 3, 15, 2, 0xd9432f).box(-3, 16, -2, -1, 17, 2, STEEL).box(1, 16, -2, 3, 17, 2, STEEL); },
 };
-const PLACED: Record<string, number> = { torch: 19, bench: 20, furnace: 21, anvil: 22, door: 24, bed: 25, lantern: 31, glowlamp: 42, box: 46, kettle: 47, way: 48, plate: 49, spikes: 50 };
+const PLACED: Record<string, number> = { torch: 19, bench: 20, furnace: 21, anvil: 22, door: 24, bed: 25, lantern: 31, glowlamp: 42, box: 46, kettle: 47, way: 48, plate: 49, spikes: 50, cot: 53, table: 60, chair: 61, shelf: 62, rug: 63, planter: 64, tank: 65, hearth: 66 };
 export const drawOf = (id: string): Draw => DRAW[id] ?? THING_DRAW[PLACED[id]] ?? DRAW.stone;
 /** Shown from the side in the bag. */
 const FISH = /^(minnow|glowfin|char|king|moonray)$/;

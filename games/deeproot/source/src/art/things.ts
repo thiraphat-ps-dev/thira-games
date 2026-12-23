@@ -1,3 +1,4 @@
+import { HOME, WET } from './home';
 import * as THREE from 'three';
 import type { Carve } from '../engine/carve';
 import { thingMaterial } from '../engine/materials';
@@ -292,7 +293,7 @@ const strongbox: Draw = (c) => {
   c.pair(9, 0, -6, 9, 1, 6, BRASS).pair(9, 7, -6, 9, 9, 6, GOLD).pair(9, 0, 5, 9, 11, 6, GOLD).pair(9, 0, -6, 9, 11, -5, GOLD);
   return c.box(-3, 4, 7, 3, 10, 8, GOLD).box(-2, 5, 9, 2, 9, 9, 0x74f0e0 + GLOW).box(0, 6, 10, 0, 8, 10, INK).box(-1, 16, -1, 1, 17, 1, 0x74f0e0 + GLOW);
 };
-export const LIVE: Record<string, Draw> = { spikes };
+export const LIVE: Record<string, Draw> = { spikes, wet: WET };
 
 const leafOf = (fl: number, v: number) => (fl === 5 ? 2 : fl === 4 || fl === 7 ? 1 : fl === 3 ? 3 : v > 0.86 ? 1 : 0);
 export interface Put { key: string; draw: Draw; sway?: number; x: number; z: number; y?: number; turn: number; size?: number }
@@ -334,6 +335,11 @@ export function thingOn(t: number, i: number, j: number, fl: number, wall: (a: n
     case 43: return one('sprout', herb(0), v * 6);
     case 44: return one('capling', caps(0, 0), v * 6);
     case 45: return one('bones', bones, v * 6);
+    case 53: case 60: case 61: case 62: case 64: case 65: case 66:
+      return one(`home${t}`, HOME[t], wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
+    case 63: return one('home63', HOME[63]);
+    case 54: case 56: case 58: return one(`home${t}`, HOME[t]);
+    case 55: case 57: case 59: return one(`home${t}`, HOME[t], 0, { sway: 0.03 });
     case 49: return one('plate', plate);
     case 50: return one('holes', holes);
     case 51: return one('strongbox', strongbox, wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
@@ -392,4 +398,4 @@ const up = new THREE.Vector3(0, 1, 0);
 const size = new THREE.Vector3();
 
 /** For the item pictures: a thing by the tile it makes. */
-export const THING_DRAW: Record<number, Draw> = { 19: torch, 20: bench, 21: furnace, 22: anvil, 24: door, 25: bed, 31: lantern(0xffc860, 0xfff0b8), 38: sapling, 42: lantern(0x40c8d8, 0xc8fff8), 46: box, 47: kettle, 48: waystone, 49: plate, 50: (c) => { holes(c); return spikes(c); } };
+export const THING_DRAW: Record<number, Draw> = { ...HOME, 19: torch, 20: bench, 21: furnace, 22: anvil, 24: door, 25: bed, 31: lantern(0xffc860, 0xfff0b8), 38: sapling, 42: lantern(0x40c8d8, 0xc8fff8), 46: box, 47: kettle, 48: waystone, 49: plate, 50: (c) => { holes(c); return spikes(c); } };

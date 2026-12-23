@@ -8,7 +8,7 @@ import { grain } from './kit';
 type Draw = (c: Carve) => unknown;
 type Tones = [number, number, number, number];
 const GOLD = 0xf0b04a, PALE = 0xffe09a, STEEL = 0xa9b8c8, WHITE = 0xf6faff, INK = 0x1f1a30;
-const HAFT = 0x8a5a36, HAFT_LIT = 0xa87448, HAFT_DIM = 0x6b4229;
+const HAFT = 0x8a5a36, HAFT_LIT = 0xa87448, HAFT_DIM = 0x6b4229, WDIM = 0x6b3c26;
 const STAR = 0xffe9a0 + GLOW;
 
 /** What a dye does to cloth: base, lit, dim, deep. The first is what each thing was sewn in. */
@@ -59,6 +59,33 @@ export function sleeve(c: Carve, which: number, [B, L, D]: Tones) {
 
 /** Instead of the hard hat. The head ends at y 9 and is 6 wide. */
 export function headwear(c: Carve, which: string) {
+  if (which === 'sou') {
+    // A yellow rain hat, long at the back, and a beard to match no one.
+    const [B, L, D] = [0xf0c030, 0xffe070, 0xb8841c];
+    c.slab(9, 10, -12, 9, 4, D).slab(10, 9, -11, 8, 4, B);
+    [[11, 8], [12, 8], [13, 8], [14, 7], [15, 6], [16, 4]].forEach(([y, w]) => c.slab(y, w, -w, w, 3, B));
+    c.paint((x, y, z, k) => (k === B && ((x + 40) % 7 === 0 || y === 16) ? L : null)).box(-2, 12, 9, 2, 14, 9, 0x4f7ab8).set(0, 13, 10, 0xffffff);
+    for (let x = -6; x <= 6; x++) c.box(x, -3 - (grain(x, 1, 1) % 3), 6, x, x < -3 || x > 3 ? 3 : 0, 7, (x + 20) % 3 ? 0xe8e4e0 : 0xb8b4bc);
+    return c.box(-2, 1, 8, 2, 1, 8, 0xe8e4e0);
+  }
+  if (which === 'goggles') {
+    // Two buns and a pair of welding goggles.
+    const [B, L, D] = [0x5a4cc0, 0x8c80f0, 0x3a3080];
+    c.paint((_x, _y, _z, k) => (k === 0x9a4526 ? B : k === 0xc8683a ? L : k === 0x6b2c1c ? D : null));
+    for (const [y, w] of [[9, 7], [10, 7], [11, 6], [12, 4]]) c.slab(y, w, -w, w, 3, B);
+    c.pair(5, 11, -4, 10, 16, 1, B).pair(6, 17, -3, 9, 17, 0, L).pair(6, 10, -3, 9, 10, 0, 0xffd060);
+    c.paint((x, y, z, k) => (k === B && (x * 3 + z * 2 + y + 90) % 6 === 0 ? L : k === B && grain(x, y, z) > 86 ? D : null));
+    for (let x = -7; x <= 7; x++) c.box(x, 9, 7, x, 9, 7, WDIM);
+    return c.pair(1, 8, 7, 6, 12, 9, GOLD).pair(2, 9, 10, 5, 11, 10, 0x74f0e0 + GLOW).pair(3, 11, 10, 3, 11, 10, WHITE).pair(8, 9, -7, 8, 10, 7, WDIM);
+  }
+  if (which === 'straw') {
+    const [B, L, D] = [0xe0bc68, 0xf8e0a0, 0xa8803c];
+    c.paint((_x, _y, _z, k) => (k === 0x9a4526 ? 0x4a3a34 : k === 0xc8683a ? 0x7a6050 : k === 0x6b2c1c ? 0x2c2424 : null));
+    c.slab(9, 13, -13, 13, 6, D).slab(10, 13, -13, 13, 6, B);
+    [[11, 7], [12, 7], [13, 7], [14, 7], [15, 6]].forEach(([y, w]) => c.slab(y, w, -w, w, 3, y < 13 ? 0x5c9a44 : B));
+    c.paint((x, y, z, k) => (k === B ? ((x + z + 60) % 3 === 0 ? L : (x - z + 60) % 5 === 0 ? D : null) : null));
+    return c.box(5, 12, 6, 8, 15, 8, 0xff8aa8).set(6, 14, 9, PALE).box(3, 12, 8, 4, 14, 8, 0x8cc460);
+  }
   if (which === 'hood') {
     const [B, L, D, K] = LEAF;
     for (let y = -1; y <= 15; y++) c.slab(y, y < 1 ? 8 : y > 13 ? (y > 14 ? 5 : 7) : 9, -9, y > 12 ? 5 : y > 10 ? 7 : 1, y > 12 ? 4 : 3, B);

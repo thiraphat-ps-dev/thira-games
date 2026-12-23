@@ -3,6 +3,7 @@ import { GreatRoot } from './art/root';
 import { arrow, heldPart, Icons, itemGeo, LONG } from './art/gear';
 import * as foes from './art/creatures';
 import { stinger, warden } from './art/guardians';
+import { mole, mothling } from './art/home';
 import { geo } from './art/kit';
 import { bobber } from './art/larder';
 import { lookKey, minerRig, type Look } from './art/miner';
@@ -30,6 +31,9 @@ const BUILD: Record<string, () => foes.Any> = {
   shardling: foes.shardling,
   wisp: foes.wisp,
   cinder: foes.cinder,
+  pup: () => ({ ...foes.gloop('moss'), scale: 0.5, fill: 0.2 }),
+  mole,
+  mothling,
   boss0: foes.mossback,
   boss1: foes.moth,
   boss2: foes.wyrm,
@@ -436,6 +440,16 @@ export class Stage {
       this.scene.add(r.root);
     }
     return r;
+  }
+  /** Somebody else, with a face and a hat of their own. */
+  person(look: Look): Rig {
+    const r = minerRig(look);
+    this.scene.add(r.root);
+    return r;
+  }
+  leave(r: Rig) {
+    r.root.removeFromParent();
+    r.mat.dispose();
   }
   /** The miner standing still, for the bag: a picture in the same style as the items. */
   portrait(look: Look): string {
