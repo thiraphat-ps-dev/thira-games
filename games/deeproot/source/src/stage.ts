@@ -48,6 +48,16 @@ const BUILD: Record<string, () => foes.Any> = {
 };
 const still = (over: Partial<Pose>): Pose => ({ t: 0, run: 0, attack: -1, style: 'swing', roll: -1, ...over });
 
+function body(kind: string): Rig {
+  const rig = assemble(BUILD[kind]());
+  if (kind === 'boss1')
+    [rig.armL!, rig.armR!].forEach((a, i) => {
+      const low = partMesh(foes.mothTail(), rig.mat);
+      if (i) low.scale.x = -1;
+      a.add(low);
+    });
+  return rig;
+}
 /** A creature: `group` belongs to the game (place, turn, squash), the rig inside to the animation. */
 export class Actor {
   readonly group = new THREE.Group();
@@ -56,14 +66,8 @@ export class Actor {
     readonly kind: string,
     scene: THREE.Scene,
   ) {
-    this.rig = assemble(BUILD[kind]());
+    this.rig = body(kind);
     this.group.add(this.rig.root);
-    if (kind === 'boss1')
-      [this.rig.armL!, this.rig.armR!].forEach((a, i) => {
-        const low = partMesh(foes.mothTail(), this.rig.mat);
-        if (i) low.scale.x = -1;
-        a.add(low);
-      });
     scene.add(this.group);
   }
   pose(over: Partial<Pose>) {
@@ -468,6 +472,27 @@ export class Stage {
       animate(r, still({ t: 1 }));
       r.root.rotation.y = Math.PI / 4 + 0.25;
       return r;
+    });
+  }
+  /** A creature for the notebook, made to fit the same frame whatever its size. */
+  creature(kind: string): string {
+    return this.icons.person(`foe-${kind}`, () => {
+      const r = body(kind);
+      // Early in a wingbeat, with the wings held a little up.
+      animate(r, still({ t: 0.03 }));
+      // The moth is all wing: lean it over so they show.
+      if (kind === 'boss1') r.root.rotation.x = 0.75;
+      const box = new THREE.Box3().setFromObject(r.root);
+      const [size, mid] = [box.getSize(new THREE.Vector3()), box.getCenter(new THREE.Vector3())];
+      const k = 1.75 / Math.max(size.y * 1.05, size.x * (kind === 'boss1' ? 0.75 : 1), size.z);
+      const holder = r.root;
+      holder.scale.multiplyScalar(k);
+      holder.position.sub(mid).multiplyScalar(k);
+      holder.position.y += 0.55;
+      const turn = new THREE.Group();
+      turn.rotation.y = Math.PI / 4 + 0.35;
+      turn.add(holder);
+      return { ...r, root: turn };
     });
   }
   pose(r: Rig, over: Partial<Pose>) {

@@ -23,6 +23,7 @@ window.fuzz=(sec,ms)=>{const R=Math.random,t0=performance.now(),pick=a=>a[Math.f
   if(R()<.0015&&!DR.trial&&!DR.deep){const h=DR.unspent();if(h.length){const [i,j]=pick(h);DR.P.x=i+.5;DR.P.z=j+2;DR.CA.snap=true;DR.startTrial(i,j);say('trial')}}
   if(DR.trial&&R()<.02)for(const m of [...DR.trial.mobs])DR.hurtMob(m,1e4,0,0,'');
   if(R()<.003){const k=Math.floor(R()*3);DR.asks[k].on=1;DR.asks[k].got=DR.askOf(k)[3];if(DR.askOf(k)[1]==='bring')DR.give(DR.askOf(k)[2],DR.askOf(k)[3],1);DR.askClick(k);say('ask')}
+  if(R()<.003){DR.openPanel(pick(['book','set']));const b=[...document.querySelectorAll('#bookp .pan button:not(:disabled):not(.x),#sl button:not(:disabled)')].filter(e=>e.offsetParent);if(b.length)pick(b).click();DR.closePanel();say('book')}
   if(R()<.0008){DR.save();if(!DR.loadWorld())say('load failed');say('save')}
   if(DR.P.hp<30&&R()<.5)DR.P.hp=100;if(DR.P.dead>0)say('dead');
   const a=performance.now();DR.frame(1/60);const d=performance.now()-a;sum+=d;n++;if(d>max)max=d;t+=1/60;

@@ -194,6 +194,16 @@ export class Terrain {
   private chunks = new Map<number, THREE.Mesh>();
   private dirty = new Set<number>();
   private pad = new Uint16Array((CH * N + 2) ** 2 * (H + 2));
+  private pad32 = new Uint32Array(this.pad.buffer, 0, this.pad.length >> 1);
+  private sums = new Map<number, number>();
+  private mask = new Int32Array((CH * N) ** 2);
+  /** Where faces are written before their final size is known; kept between chunks. */
+  private out = { pos: new Int16Array(3 * 16384), nor: new Int8Array(3 * 16384), col: new Uint8Array(4 * 16384), idx: new Uint32Array(6 * 4096) };
+  private more() {
+    const o = this.out;
+    const grow = <T extends Int16Array | Int8Array | Uint8Array | Uint32Array>(a: T, b: T): T => (b.set(a), b);
+    return (this.out = { pos: grow(o.pos, new Int16Array(o.pos.length * 2)), nor: grow(o.nor, new Int8Array(o.nor.length * 2)), col: grow(o.col, new Uint8Array(o.col.length * 2)), idx: grow(o.idx, new Uint32Array(o.idx.length * 2)) });
+  }
 
   constructor(
     private plan: Plan,
@@ -426,7 +436,7 @@ export class Terrain {
   // ----------------------------------------------------------------- meshing
 
   /** Only the three sides this camera can ever see are built; equal faces are joined. */
-  private mesh(cx: number, cz: number): THREE.BufferGeometry {
+  private mesh(cx: number, cz: number): THREE.BufferGeometry | null {
     const S = CH * N;
     const P = S + 2;
     const pad = this.pad.fill(0);
@@ -442,13 +452,18 @@ export class Terrain {
         else pad[to + x0] = v[from + x0];
       }
     }
+    // Digging marks every chunk near enough to have changed; most have not.
+    let sum = 1;
+    for (let q = 0, a = this.pad32, n = a.length; q < n; q++) sum = Math.imul(sum ^ a[q], 0x5bd1e995) ^ (sum >>> 15);
+    const key = cz * 1024 + cx;
+    if (this.chunks.has(key) && this.sums.get(key) === sum) return null;
+    this.sums.set(key, sum);
     const step = [1, P * P, P];
-    const pos: number[] = [];
-    const nor: number[] = [];
-    const col: number[] = [];
-    const idx: number[] = [];
+    let { pos, nor, col, idx } = this.out;
+    let room = pos.length / 3;
+    let quads = 0;
     const size = [S, H, S];
-    const mask = new Int32Array(S * S);
+    const mask = this.mask;
     for (let axis = 0; axis < 3; axis++) {
       const u = (axis + 1) % 3, v = (axis + 2) % 3;
       const [sn, su, sv] = [step[axis], step[u], step[v]];
@@ -485,30 +500,39 @@ export class Terrain {
             grow: for (; b + t < nv; t++) for (let k = 0; k < w; k++) if (mask[a + k + nu * (b + t)] !== m) break grow;
           }
           for (let y = 0; y < t; y++) for (let k = 0; k < w; k++) mask[a + k + nu * (b + y)] = 0;
-          const base = pos.length / 3;
-          [[0, 0, a0], [w, 0, a1], [w, t, a2], [0, t, a3]].forEach(([du, dv, occ]) => {
-            const p = [0, 0, 0];
-            p[axis] = d + 1;
-            p[u] = a + du;
-            p[v] = b + dv;
-            p[1] -= DOWN + 1;
+          if ((quads + 1) * 4 > room) {
+            ({ pos, nor, col, idx } = this.more());
+            room = pos.length / 3;
+          }
+          const base = quads * 4;
+          for (let k = 0; k < 4; k++) {
+            const du = k === 1 || k === 2 ? w : 0, dv = k > 1 ? t : 0;
+            const at = (base + k) * 3;
+            pos[at + axis] = (d + 1) * SUB;
             // A hair larger than it is, so no light leaks between joined faces.
-            pos.push(...p.map((n, q) => n * SUB + (q === u ? (du ? 1 : -1) : q === v ? (dv ? 1 : -1) : 0)));
-            nor.push(axis === 0 ? 127 : 0, axis === 1 ? 127 : 0, axis === 2 ? 127 : 0);
-            const s = shade(m >> 9, (m >> 8) & 1 ? 4 + occ : occ);
-            col.push(s[0], s[1], s[2], s[3]);
-          });
-          if (a0 + a2 > a1 + a3) idx.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
-          else idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+            pos[at + u] = (a + du) * SUB + (du ? 1 : -1);
+            pos[at + v] = (b + dv) * SUB + (dv ? 1 : -1);
+            pos[at + 1] -= (DOWN + 1) * SUB;
+            nor[at] = nor[at + 1] = nor[at + 2] = 0;
+            nor[at + axis] = 127;
+            const occ = k === 0 ? a0 : k === 1 ? a1 : k === 2 ? a2 : a3;
+            col.set(shade(m >> 9, (m >> 8) & 1 ? 4 + occ : occ), (base + k) * 4);
+          }
+          const e = quads++ * 6;
+          const turn = a0 + a2 > a1 + a3 ? 1 : 0;
+          idx[e] = idx[e + 3] = base + turn;
+          idx[e + 1] = base + 1 + turn;
+          idx[e + 2] = idx[e + 4] = base + 2 + turn;
+          idx[e + 5] = base + (turn ? 0 : 3);
           a += w;
         }
       }
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(pos), 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(nor), 3, true));
-    g.setAttribute('ink', new THREE.BufferAttribute(new Uint8Array(col), 4, true));
-    g.setIndex(idx);
+    g.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, quads * 12), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor.slice(0, quads * 12), 3, true));
+    g.setAttribute('ink', new THREE.BufferAttribute(col.slice(0, quads * 16), 4, true));
+    g.setIndex(new THREE.BufferAttribute(quads * 4 < 65536 ? new Uint16Array(idx.subarray(0, quads * 6)) : idx.slice(0, quads * 6), 1));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3((S / 2) * SUB, 6 * SUB, (S / 2) * SUB), (S * 0.75 + 4) * SUB);
     return g;
   }
@@ -536,7 +560,7 @@ export class Terrain {
     const start = performance.now();
     let done = 0;
     for (const [far, x, z] of list) {
-      if (!all && far > -50 && done && performance.now() - start > ms) break;
+      if (!all && far > -50 && !this.ready(x, z, start + ms)) break;
       this.make(x, z);
       done++;
     }
@@ -546,16 +570,29 @@ export class Terrain {
         this.group.remove(m);
         m.geometry.dispose();
         this.chunks.delete(key);
+        this.sums.delete(key);
         this.dirty.delete(key);
         for (let b = 0; b < CH; b++) for (let a = 0; a < CH; a++) this.tiles.delete((z + b) * 1024 + x + a);
       }
     }
     return done === list.length;
   }
+  /** Carve the tiles a new chunk needs, a few per frame; true once it can be put together. */
+  private ready(x: number, z: number, until: number): boolean {
+    let fresh = false;
+    for (let b = -1; b <= CH; b++) for (let a = -1; a <= CH; a++) {
+      if (this.tiles.has((z * CH + b) * 1024 + x * CH + a)) continue;
+      if (performance.now() > until) return false;
+      this.tile(x * CH + a, z * CH + b);
+      fresh = true;
+    }
+    return !fresh || performance.now() < until;
+  }
   private make(x: number, z: number) {
     const key = z * 1024 + x;
     this.dirty.delete(key);
     const g = this.mesh(x, z);
+    if (!g) return;
     const old = this.chunks.get(key);
     if (old) {
       old.geometry.dispose();
@@ -575,6 +612,7 @@ export class Terrain {
       m.geometry.dispose();
     }
     this.chunks.clear();
+    this.sums.clear();
     this.tiles.clear();
     this.dirty.clear();
   }

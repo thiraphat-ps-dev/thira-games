@@ -873,7 +873,7 @@ const pack = (a) => {
     for (let i = 0; i < b.length; i += 2) for (let k = b.charCodeAt(i + 1); k > 0 && p < n; k--) a[p++] = b.charCodeAt(i);
     return a;
   };
-let opt = { mute: false, slot: 0, thrift: 0 };
+let opt = { mute: false, slot: 0, thrift: 0, music: 4, sound: 4, shake: calm ? 0 : 2, nums: 1 };
 try {
   Object.assign(opt, JSON.parse(localStorage.getItem(KEY + '-opt')));
 } catch (e) {}
@@ -983,10 +983,22 @@ let AC = null,
   out,
   mus,
   verb,
+  main,
   windN,
   rumN,
   nextBar = 0,
   bar = 0;
+/* the three volumes, as they are set */
+function loud(t = 0.05) {
+  if (!AC) return;
+  const v = (n) => Math.pow(n / 4, 1.5);
+  for (const [g, x] of [
+    [main, opt.mute ? 0 : 0.8],
+    [out, v(opt.sound)],
+    [mus, 0.5 * v(opt.music)],
+  ])
+    t ? g.gain.setTargetAtTime(x, AC.currentTime, t) : (g.gain.value = x);
+}
 function audio() {
   if (AC) {
     if (AC.state === 'suspended' && !document.hidden) AC.resume();
@@ -997,10 +1009,11 @@ function audio() {
   } catch (e) {
     return;
   }
+  main = AC.createGain();
   out = AC.createGain();
-  out.gain.value = opt.mute ? 0 : 0.8;
   const cmp = AC.createDynamicsCompressor();
-  out.connect(cmp).connect(AC.destination);
+  out.connect(main);
+  main.connect(cmp).connect(AC.destination);
   const n = Math.floor(AC.sampleRate * 2.6),
     ir = AC.createBuffer(2, n, AC.sampleRate);
   for (let c = 0; c < 2; c++) {
@@ -1013,9 +1026,14 @@ function audio() {
   vg.gain.value = 0.34;
   verb.connect(vg).connect(out);
   mus = AC.createGain();
-  mus.gain.value = 0.5;
-  mus.connect(out);
-  mus.connect(verb);
+  mus.connect(main);
+  /* its own hall, so turning the sounds down leaves the music as it is */
+  const hall = AC.createConvolver(),
+    hg = AC.createGain();
+  hall.buffer = ir;
+  hg.gain.value = 0.34;
+  mus.connect(hall).connect(hg).connect(main);
+  loud(0);
   const nb = AC.createBuffer(1, AC.sampleRate * 4, AC.sampleRate),
     d = nb.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -1483,6 +1501,7 @@ const hold = (t) => (still = Math.max(still, t));
 function hurtMob(m, dmg, a, kb = 5, how = 'melee') {
   if (m.hp <= 0) return;
   const crit = Math.random() < 0.1;
+  if (how && !m.boss && known['k_' + m.k] >= 40) dmg *= 1.1;
   dmg = Math.max(1, Math.round(dmg * rnd(0.88, 1.12) * (crit ? 1.8 : 1)));
   m.hp -= dmg;
   m.hit = 0.16;
@@ -1509,7 +1528,11 @@ function die(m) {
       const n = Math.floor(rnd(a, b + 1));
       if (n) drop(id, n, m.x, m.z);
     }
-  if (d) asked2('slay', m.k);
+  if (d && KINDS[m.k]) {
+    asked2('slay', m.k);
+    const n = (known['k_' + m.k] = (known['k_' + m.k] || 0) + 1);
+    if (n === 40) say(`${KINDS[m.k]}: you know where to hit them now`, 'good');
+  }
   if (m.gold) drop('coin', 14 + Math.floor(rnd(8)) + 6 * hearts.reduce((a, b) => a + b, 0), m.x, m.z);
   if (m.big) drop('coin', 6, m.x, m.z);
   if (d && ev && ev.k === 'dark') drop('coin', 1 + (Math.random() < 0.4 ? 1 : 0), m.x, m.z);
@@ -3404,6 +3427,103 @@ function drawAsk(k) {
   e.innerHTML = `<div><h3>${a.n < 5 ? `Favour ${a.n + 1} of 5` : 'Small job'}</h3><p>${esc(line)}</p><p class="aw"><b>${esc(a.on ? askText(k) : askText(k).replace(/ \d+\/(\d+)$/, ' x$1'))}</b><span>For</span><img alt="" src="${icon('coin')}"><b>${c}</b>${id ? `<img alt="" src="${icon(id)}"><b>${esc(I[id].n)}${m > 1 ? ' x' + m : ''}</b>` : ''}</p></div><button class="btn${ok || !a.on ? '' : ' sec'}" data-ask="1"${a.on && !ok ? ' disabled' : ''}>${!a.on ? 'I will do it' : ok ? 'Here you are' : 'Not yet'}</button>`;
 }
 
+/* ---------- the notebook: what you have met, caught, cooked and walked through ---------- */
+const PAGES = [
+  ['Creatures', 'Settle ten of each. After forty you know where to hit them', { bloom: 1, coin: 60 }],
+  ['Guardians', 'Put all six to sleep', { bloom: 1, coin: 100 }],
+  ['Waters', 'Land every fish there is', { feast: 2, coin: 60 }],
+  ['Kitchen', 'Cook everything once', { bloom: 1, coin: 60 }],
+  ['Places', 'Set foot in all nine countries', { potion: 8, coin: 80 }],
+];
+const CALL = ['horn', 'lure', 'drum', 'rattle', 'chime', 'tune'],
+  SHOALS = ['minnow', 'glowfin', 'char', 'moonray', 'eel', 'king'],
+  DISHES = ['stew', 'broth', 'roast', 'pie', 'skewer', 'bread', 'chili', 'soup', 'feast'],
+  LAND = ['soil', 'oldbrick', 'moss', 'sand', 'snow', 'slate', 'basalt', 'pale', 'nightglass'];
+let page = 0;
+/* every entry: a picture, a name, a line, done or not, known at all or not */
+function entries(p) {
+  if (p === 0)
+    return Object.keys(KINDS).map((k) => {
+      const n = known['k_' + k] || 0,
+        b = SPAWN.findIndex((l) => l.includes(k));
+      return { img: () => stage.creature(k), n: KINDS[k], d: n >= 40 ? `${n} settled. You hit them 10% harder` : n ? `${n} of ${n < 10 ? 10 : 40}` : known['r' + b] ? `Look in ${BIO[b].n}` : 'Somewhere you have not been', ok: n >= 10, met: n > 0 };
+    });
+  if (p === 1) return CALL.map((id, k) => ({ img: () => stage.creature('boss' + k), n: BN[k], d: bossDown[k] > 1 ? 'Asleep, and dreaming well' : bossDown[k] ? 'Asleep' : k === 5 ? 'Something never slept' : `${I[id].n} wakes it`, ok: bossDown[k] > 0, met: bossDown[k] > 0 }));
+  if (p === 4) return LAND.map((id, b) => ({ img: () => icon(id), n: BIO[b].n, d: known['r' + b] ? BIO[b].s : 'Not found yet', ok: !!known['r' + b], met: !!known['r' + b] }));
+  return (p === 2 ? SHOALS : DISHES).map((id) => ({ img: () => icon(id), n: I[id].n, d: p === 3 && !known[id] ? 'Not cooked yet' : I[id].d, ok: !!known[id], met: !!known[id] }));
+}
+const pageDone = (p) => entries(p).every((e) => e.ok);
+function drawBook() {
+  const E = entries(page),
+    [n, how, prize] = PAGES[page],
+    k = E.filter((e) => e.ok).length,
+    full = k === E.length;
+  $('tabs').innerHTML = PAGES.map((q, i) => `<button class="btn${i === page ? '' : ' sec'}" data-p="${i}" aria-pressed="${i === page}">${q[0]}${pageDone(i) && !known['pg' + i] ? ' !' : ''}</button>`).join('');
+  $('pgh').innerHTML = `<div><h3>${n} ${k}/${E.length}</h3><p>${how}</p></div>${
+    known['pg' + page] ? '<b class="fin">Page finished</b>' : `<button class="btn" id="prz"${full ? '' : ' disabled'} aria-label="Take ${Object.entries(prize).map(([id, m]) => `${m} ${I[id].n}`).join(' and ')}">${Object.entries(prize).map(([id, m]) => `<img alt="" src="${icon(id)}">${m}`).join(' ')}</button>`
+  }`;
+  $('ents').innerHTML = E.map((e) => `<li class="${e.ok ? 'ok' : ''}${e.met ? '' : ' un'}"><img alt="" src="${e.img()}"><div><b>${e.met || page !== 0 ? esc(e.n) : 'Unknown'}</b><span>${esc(e.d)}</span></div></li>`).join('');
+}
+$('bookp').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-p]');
+  if (t) {
+    page = +t.dataset.p;
+    sfx.ui();
+    drawBook();
+    $('tabs').children[page].focus({ preventScroll: true });
+  } else if (e.target.closest('#prz') && pageDone(page) && !known['pg' + page]) {
+    known['pg' + page] = 1;
+    for (const [id, n] of Object.entries(PAGES[page][2])) {
+      const left = give(id, n);
+      if (left) drop(id, left, P.x, P.z);
+    }
+    sfx.win();
+    drawBook();
+    $('tabs').children[page].focus({ preventScroll: true });
+  }
+});
+/* said once, the moment a page fills up */
+function pageTold() {
+  for (let p = 0; p < 5; p++)
+    if (!known['pn' + p] && !known['pg' + p] && pageDone(p)) {
+      known['pn' + p] = 1;
+      say(`${PAGES[p][0]}: a page of your notebook is full`, 'good');
+      sfx.level();
+    }
+}
+
+/* ---------- settings ---------- */
+const SET = [
+  ['music', 'Music', 4],
+  ['sound', 'Sounds', 4],
+  ['shake', 'Screen shake', 2],
+  ['nums', 'Damage numbers', 1],
+];
+const setText = (k, v, m) => (m === 1 ? (v ? 'On' : 'Off') : m === 2 ? ['Off', 'Less', 'Full'][v] : v ? `${v * 25}%` : 'Off');
+function drawSet() {
+  $('sl').innerHTML = SET.map(
+    ([k, n, m]) =>
+      `<div role="group" aria-label="${n}"><span>${n}</span><button class="btn sec" data-k="${k}" data-v="-1" aria-label="${n}, less"${opt[k] > 0 ? '' : ' disabled'}>-</button><b role="status">${setText(k, opt[k], m)}</b><button class="btn sec" data-k="${k}" data-v="1" aria-label="${n}, more"${opt[k] < m ? '' : ' disabled'}>+</button></div>`,
+  ).join('');
+}
+$('sl').onclick = (e) => {
+  const b = e.target.closest('[data-k]');
+  if (!b) return;
+  const { k, v } = b.dataset,
+    m = SET.find((q) => q[0] === k)[2];
+  opt[k] = clamp(opt[k] + +v, 0, m);
+  saveOpt();
+  audio();
+  loud();
+  sfx.ui();
+  if (k === 'shake') shake = 0.7;
+  drawSet();
+  const q = (d) => $('sl').querySelector(`[data-k=${k}][data-v="${d}"]:not(:disabled)`);
+  (q(v) || q(-v)).focus({ preventScroll: true });
+};
+for (const [id, p] of [['toset', 'set'], ['tobook', 'book']]) $(id).onclick = () => openPanel(p);
+for (const b of document.querySelectorAll('.back')) b.onclick = () => openPanel('pause');
+
 /* ---------- things that happen when nobody planned them ---------- */
 const ODA = {
   n: 'Oda',
@@ -3687,8 +3807,13 @@ function interact(i, j) {
   return false;
 }
 function useNear() {
+  const [f, b] = inReach();
+  return f ? (openTrade(f), true) : b ? interact(b[0], b[1]) : false;
+}
+/* somebody to talk to, or the nearest thing that opens */
+function inReach() {
   const f = whoAt(P.x, P.z, 2.2);
-  if (f) return (openTrade(f), true);
+  if (f) return [f];
   let b = null,
     d = 2.2;
   for (let j = -2; j <= 2; j++)
@@ -3703,7 +3828,7 @@ function useNear() {
         }
       }
     }
-  return b ? interact(b[0], b[1]) : false;
+  return [null, b];
 }
 function stations() {
   const s = [1, 0, 0, 0, 0];
@@ -4375,6 +4500,7 @@ function banner(a, b, t = 3) {
 }
 const nums = [];
 function num(x, y, z, v, c) {
+  if (!opt.nums && (!c || c === 'crit')) return;
   if (nums.length > 24) {
     const o = nums.shift();
     o.e.remove();
@@ -4485,13 +4611,15 @@ function paintMap(x, n, cx, cz, k, s) {
   if (bed && (bed[2] || 0) === deep) dot(bed[0] + 0.5, bed[1] + 0.5, '#ff7a7a', s);
   if (boss) dot(boss.m.x, boss.m.z, '#ff5030', s + 1);
   for (const [i, j] of ways) dot(i + 0.5, j + 0.5, '#7cf0d8', s);
-  if (ev && ev.k !== 'horde' && ev.k !== 'dark') {
-    /* off the edge of the small map it waits at the rim */
-    const a = ev.x - cx,
-      b = ev.z - cz,
+  /* off the edge of the small map these wait at the rim */
+  const rim = (i, j, c, r) => {
+    const a = i - cx,
+      b = j - cz,
       q = Math.min(1, (n * 0.44) / (k * (Math.max(Math.abs(a - b), Math.abs(a + b)) * 0.7071 || 1)));
-    dot(cx + a * q, cz + b * q, '#ffe08a', s + 1);
-  }
+    dot(cx + a * q, cz + b * q, c, r);
+  };
+  if (goalAt) rim(goalAt[0], goalAt[1], '#a9f060', s);
+  if (ev && ev.k !== 'horde' && ev.k !== 'dark') rim(ev.x, ev.z, '#ffe08a', s + 1);
   dot(P.x, P.z, '#ffffff', s);
 }
 function drawMini() {
@@ -4533,41 +4661,68 @@ const made1 = (id) => !!known[id],
     return s[t];
   };
 const GOALS = [
-  ['Chop a root knot for wood', 'Hold the pick on the brown stumps', () => known.wood || known.plank],
-  ['Make planks, then a workbench', 'Open the bag to make things', () => made1('bench')],
-  ['Set the workbench down', 'Pick it in the bar, then point at the floor', () => near2(1) || known.furnace],
+  ['Chop a root knot for wood', '{dig}', () => known.wood || known.plank, () => 36],
+  ['Make planks, then a workbench', '{bag}', () => made1('bench')],
+  ['Set the workbench down', '{put}', () => near2(1) || known.furnace],
   ['Make torches and light the way', 'Things that bite come out of the dark', () => known.torch2],
-  ['Mine 16 stone and make a furnace', 'Grey rock. The furnace needs torches too', () => made1('furnace')],
-  ['Smelt copper into bars', 'Stand by the furnace and open the bag', () => made1('cubar')],
+  ['Mine 16 stone and make a furnace', 'Grey rock. The furnace needs torches too', () => made1('furnace'), () => count('stone') < 16 && 3],
+  ['Smelt copper into bars', 'Stand by the furnace and open the bag', () => made1('cubar'), () => count('copper') < 3 && 11],
   ['Make a copper pick and sword', 'Six bars each, at the workbench', () => made1('pick2') && (made1('sword2') || made1('sword3'))],
   ['Make a rod, then cook what you catch', 'Lakes in the hollow. A pot needs copper bars', () => known.ate || bossDown[0]],
   ['Make a mossy horn', 'Gloop, sunherb and copper', () => made1('horn') || bossDown[0]],
   ['Blow it and put Old Mossback to sleep', 'Wear mail, carry tonics, dash through the charge', () => bossDown[0]],
-  ['Set the Mossheart by the Great Root', 'The green square on your map', () => hearts[0]],
+  ['Set the Mossheart by the Great Root', 'The green square on your map', () => hearts[0], () => 'root'],
   ['Set a waystone somewhere far off', 'It takes you back to the Great Root. Glowcaps grow in the moss', () => known.way || made1('pick3')],
   ['Make a guest bed and build a room round it', 'Open the bed to see what the room still needs', () => known.folk || made1('pick4')],
   ['Find three things of one set', 'Look for the set name when you pick a thing in the bag', () => SETS.some((s) => s[3].filter((id) => own[id]).length > 2) || made1('pick4')],
-  ['Make an anvil and an iron pick', 'Iron hides in the ring past the hollow', () => made1('pick3')],
-  ['Find sunstone under the ice', 'Make a sunsteel pick', () => made1('pick4')],
+  ['Make an anvil and an iron pick', 'Iron hides in the ring past the hollow', () => made1('pick3'), () => 12],
+  ['Find sunstone under the ice', 'Make a sunsteel pick', () => made1('pick4'), () => 13],
   ['Shake a pod rattle in the buried sands', 'Cactus, cloth and copper. What comes up wears a good band', () => bossDown[3] || made1('pick4')],
   ['Make a moth lure and wake the Prism Moth', 'It answers only in the violet deep', () => bossDown[1]],
-  ['Set the Moonheart by the Great Root', '', () => hearts[1]],
-  ['Mine prism for the last pick', 'The pink stone in violet slate', () => made1('pick5')],
+  ['Set the Moonheart by the Great Root', '', () => hearts[1], () => 'root'],
+  ['Mine prism for the last pick', 'The pink stone in violet slate', () => made1('pick5'), () => 14],
   ['Make an ember drum and beat it in the basalt', 'Ember ore burns at the rim of the world', () => bossDown[2]],
-  ['Set the Emberheart by the Great Root', '', () => hearts[2]],
+  ['Set the Emberheart by the Great Root', '', () => hearts[2], () => 'root'],
   ['Open an old vault', 'Cracked brick with light behind it. Mind the floor', () => known.vault],
   ['Get through a sunken hall', 'Blue brick no pick can cut. A peddler may sell you a chart', () => known.hall],
   ['Ring an ice chime in the frostvault', 'The warden still keeps the door', () => bossDown[4]],
   ['Shake a pod rattle in the buried sands', 'One more of them is still down there', () => bossDown[3]],
   ['Go down below the Great Root', 'Touch it and choose the Underroot. Wear your best', () => known.deep],
-  ['Mine fallen stars in the nightglass', 'Dark glass with blue light in it. Smelt them with sunsteel', () => made1('stbar')],
+  ['Mine fallen stars in the nightglass', 'Dark glass with blue light in it. Smelt them with sunsteel', () => made1('stbar'), () => 69],
   ['Wake a guardian again and win its nightheart', 'They dream badly now, and hit harder', () => known.night],
   ['Settle all five nightmares', 'Each one leaves a nightheart', () => bossDown.slice(0, 5).every((v) => v > 1)],
   ['Make a music box from three nighthearts', 'Something under all this never slept. At the anvil', () => made1('tune') || bossDown[5]],
   ['Play it far out in the Underroot', 'Bring feasts and tonics. Watch the hands', () => bossDown[5]],
-  ['Bring the Dawn seed to the Great Root', 'Up the Taproot, and home', () => known.dawn],
+  ['Bring the Dawn seed to the Great Root', 'Up the Taproot, and home', () => known.dawn, () => 'root'],
   ['Everything sleeps soundly', 'It is all yours. Build something', () => false],
 ];
+/* the nearest thing the goal is about, if it has been seen; the root is always known */
+let goalAt = null;
+function seek(f) {
+  const w = f && f();
+  if (!w || boss || trial) return null;
+  if (w === 'root') return deep ? null : [MID + 0.5, MID + 0.5, 3.4];
+  const x = Math.floor(P.x),
+    z = Math.floor(P.z);
+  let b = null,
+    d = 18;
+  for (let j = Math.max(1, z - 18); j < Math.min(WW - 1, z + 19); j++)
+    for (let i = Math.max(1, x - 18); i < Math.min(WW - 1, x + 19); i++) {
+      if (tl[j * WW + i] !== w || !seen[j * WW + i]) continue;
+      const q = Math.hypot(i + 0.5 - P.x, j + 0.5 - P.z);
+      if (q < d) {
+        d = q;
+        b = [i + 0.5, j + 0.5, 1.7];
+      }
+    }
+  return b;
+}
+/* the first few goals say which button, for a mouse, a finger or a gamepad */
+const HOW = {
+  dig: ['Hold the left mouse button on a brown stump', 'Push the right stick towards a brown stump', 'Aim with the right stick, hold the right trigger'],
+  bag: ['Press Tab to open the bag and make things', 'Tap the bag at the top right to make things', 'Press Y to open the bag and make things'],
+  put: ['Press its number in the bar, then click the floor', 'Tap it in the bar, then push the right stick', 'Bumpers pick it, the right trigger sets it down'],
+};
 function goals() {
   let g = goal;
   while (g < GOALS.length - 1 && GOALS[g][2]()) g++;
@@ -4577,8 +4732,10 @@ function goals() {
   }
   const [a, b] = GOALS[goal];
   txt('ga', a);
-  txt('gb', b);
+  txt('gb', b.replace(/^\{(\w+)\}$/, (_, k) => HOW[k][isT ? 1 : padOn.v ? 2 : 0]));
   txt('gq', chore());
+  goalAt = seek(GOALS[goal][3]);
+  pageTold();
 }
 
 /* ---------- the bar, the bag and making things ---------- */
@@ -4828,6 +4985,10 @@ function openPanel(p, go) {
   $('mapp').hidden = p !== 'map';
   $('pausep').hidden = p !== 'pause';
   $('endp').hidden = p !== 'end';
+  $('setp').hidden = p !== 'set';
+  $('bookp').hidden = p !== 'book';
+  if (p === 'set') drawSet();
+  if (p === 'book') drawBook();
   document.body.classList.toggle('open', !!p);
   if (p === 'bag') drawBag();
   if (p === 'map') {
@@ -5133,6 +5294,8 @@ function loadWorld() {
     bed = o.bed;
     deaths = o.deaths || 0;
     known = o.known || {};
+    /* notebooks are newer than some worlds: the map says where you have been */
+    if (!known.r0) for (let q = 0; q < WW * WW; q++) if (seen[q]) known['r' + bioAt(q % WW, Math.floor(q / WW))] = 1;
     asks = newAsks().map((a, k) => {
       const q = (o.asks || [])[k] || a;
       return { n: q.n | 0, on: q.on | 0, got: q.got | 0 };
@@ -5182,7 +5345,7 @@ function startPlay() {
 function toMenu() {
   save();
   mode = 'menu';
-  for (const i of ['bagp', 'mapp', 'pausep', 'tradep', 'hud', 'sure', 'slotp', 'endp']) $(i).hidden = true;
+  for (const i of ['bagp', 'mapp', 'pausep', 'tradep', 'hud', 'sure', 'slotp', 'endp', 'setp', 'bookp']) $(i).hidden = true;
   panel = null;
   document.body.classList.remove('open');
   $('menu').hidden = false;
@@ -5411,7 +5574,7 @@ $('recs').onclick = (e) => {
 const muteSync = () => {
   $('mw').setAttribute('d', opt.mute ? 'M17 9.5l5 5M22 9.5l-5 5' : 'M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11');
   $('mute').setAttribute('aria-label', opt.mute ? 'Sound off' : 'Sound on');
-  if (AC) out.gain.setTargetAtTime(opt.mute ? 0 : 0.8, AC.currentTime, 0.05);
+  loud();
 };
 $('mute').onclick = (e) => {
   opt.mute = !opt.mute;
@@ -5500,6 +5663,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (c === 'Escape' || c === 'KeyP') return openPanel(panel ? null : 'pause');
   if (c === 'Tab' || c === 'KeyI' || c === 'KeyB' || c === 'KeyC') return panel === 'bag' ? closePanel() : openBag();
+  if (c === 'KeyL') return openPanel(panel === 'book' ? null : 'book');
   if (c === 'KeyM') return openPanel(panel === 'map' ? null : 'map');
   if (c === 'KeyN') return $('mute').click();
   if (panel) {
@@ -5785,7 +5949,7 @@ function camera(dt) {
   CA.z += (z - CA.z) * k;
   if (CA.snap) shown = 0;
   CA.snap = false;
-  stage.look(CA.x, 0.6, CA.z, calm ? 0 : shake * shake * 0.4);
+  stage.look(CA.x, 0.6, CA.z, shake * shake * 0.2 * opt.shake);
 }
 const angTo = (a, b, k) => {
   let q = b - a;
@@ -6094,6 +6258,13 @@ let last = 0,
   slow = 0,
   cnt = 0,
   revT = 0;
+/* hold a bit of the page over a spot in the world */
+function pin(id, p) {
+  $(id).hidden = !p;
+  if (!p) return;
+  const q = stage.view.toScreen(p[0], p[2], p[1]);
+  $(id).style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-100%)`;
+}
 function hud(dt) {
   if (sayT > 0) {
     sayT -= dt;
@@ -6146,6 +6317,16 @@ function hud(dt) {
       s = Math.ceil(meals.t);
     txt('mealt', `${f.length > 2 ? 'Feasted' : f.length > 1 ? I[meals.id].n : FED[f[0]]} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
   }
+  /* what E would do from here, and where the goal is */
+  let [who, thing] = isT || panel || boss || P.dead ? [] : inReach();
+  /* the altars mean nothing until there is something to put on them */
+  if (thing && at(...thing) === 32 && !bag.some((b) => b && /^heart\d|^dawn$/.test(b.id))) thing = null;
+  pin('tip', who ? [who.x, who.z, 2.1] : thing && [thing[0] + 0.5, thing[1] + 0.5, 1.5]);
+  if (who || thing) {
+    txt('tipk', padOn.v ? 'A' : 'E');
+    txt('tipn', who ? (who.who || FOLK[who.k]).n : D[at(...thing)].n);
+  }
+  pin('mark', !panel && !P.dead && goalAt && Math.hypot(goalAt[0] - P.x, goalAt[1] - P.z) > 1.8 && [goalAt[0], goalAt[1], goalAt[2] + (calm ? 0 : Math.abs(Math.sin(time * 4)) * 0.2)]);
   const l = line && (line.st === 'bite' || line.st === 'reel') ? line : null;
   $('reel').hidden = !l;
   if (l) {
@@ -6194,6 +6375,7 @@ function frame(dt) {
       if (panel !== 'map') drawMini();
       goals();
       const b = bioAt(Math.floor(P.x), Math.floor(P.z));
+      known['r' + b] = 1;
       if (b !== bio && !boss) {
         bio = b;
         banner(BIO[b].n, BIO[b].s, 2.8);
@@ -6294,6 +6476,12 @@ if (location.hash === '#dev')
     halls,
     unspent,
     startTrial,
+    entries,
+    PAGES,
+    get goalAt() {
+      return goalAt;
+    },
+    opt,
     startEvent,
     endEvent,
     askOf,
