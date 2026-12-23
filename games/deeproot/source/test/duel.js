@@ -18,7 +18,7 @@ window.duel = (k, n = 3, night = false, slip = 0.18, ms = 6500) => {
   while (out.length < n && performance.now() - t0 < ms) {
     const P = DR.P;
     if (DR.boss) DR.boss.leave();
-    for (const m of [...DR.mobs]) DR.hurtMob(m, 1e7, 0, 0);
+    for (const m of [...DR.mobs]) DR.hurtMob(m, 1e7, 0, 0, '');
     P.dead = 0; P.hp = 100;
     DR.hearts.fill(night || k === 5 ? 1 : 0);
     for (let i = 0; i < 6; i++) DR.bossDown[i] = night ? 1 : 0;

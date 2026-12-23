@@ -19,6 +19,10 @@ window.fuzz=(sec,ms)=>{const R=Math.random,t0=performance.now(),pick=a=>a[Math.f
   if(R()<.002)DR.call(pick(['pup','mole','mothling']));
   if(R()<.003&&DR.folk.length){DR.openTrade(pick(DR.folk));DR.frame(1/60);const b=[...document.querySelectorAll('#tradep [data-b]:not(:disabled),#tradep [data-s]:not(:disabled)')];if(b.length)pick(b).click();DR.closePanel();say('trade')}
   if(R()<.0015&&!DR.boss){DR.hearts.fill(1);for(let k=0;k<5;k++)DR.bossDown[k]=DR.bossDown[k]||1;DR.travel(DR.spots().length-1);if(R()<.8){const p=DR.P;for(let n=0;n<400;n++){const i=60+Math.floor(R()*180),j=60+Math.floor(R()*180);if(!DR.at(i,j)&&!DR.lqAt(i,j)){p.x=i+.5;p.z=j+.5;DR.CA.snap=true;break}}}say('climb'+DR.deep)}
+  if(R()<.002&&!DR.ev){const k=pick(['star','oda','gold','horde','dark']);DR.known.furnace=1;if(DR.startEvent(k))say('ev '+k);if(DR.ev&&R()<.5){DR.P.x=DR.ev.x+.8;DR.P.z=DR.ev.z}}
+  if(R()<.0015&&!DR.trial&&!DR.deep){const h=DR.unspent();if(h.length){const [i,j]=pick(h);DR.P.x=i+.5;DR.P.z=j+2;DR.CA.snap=true;DR.startTrial(i,j);say('trial')}}
+  if(DR.trial&&R()<.02)for(const m of [...DR.trial.mobs])DR.hurtMob(m,1e4,0,0,'');
+  if(R()<.003){const k=Math.floor(R()*3);DR.asks[k].on=1;DR.asks[k].got=DR.askOf(k)[3];if(DR.askOf(k)[1]==='bring')DR.give(DR.askOf(k)[2],DR.askOf(k)[3],1);DR.askClick(k);say('ask')}
   if(R()<.0008){DR.save();if(!DR.loadWorld())say('load failed');say('save')}
   if(DR.P.hp<30&&R()<.5)DR.P.hp=100;if(DR.P.dead>0)say('dead');
   const a=performance.now();DR.frame(1/60);const d=performance.now()-a;sum+=d;n++;if(d>max)max=d;t+=1/60;

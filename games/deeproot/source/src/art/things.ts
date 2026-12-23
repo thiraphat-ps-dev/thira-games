@@ -294,6 +294,28 @@ const strongbox: Draw = (c) => {
   c.pair(9, 0, -6, 9, 1, 6, BRASS).pair(9, 7, -6, 9, 9, 6, GOLD).pair(9, 0, 5, 9, 11, 6, GOLD).pair(9, 0, -6, 9, 11, -5, GOLD);
   return c.box(-3, 4, 7, 3, 10, 8, GOLD).box(-2, 5, 9, 2, 9, 9, 0x74f0e0 + GLOW).box(0, 6, 10, 0, 8, 10, INK).box(-1, 16, -1, 1, 17, 1, 0x74f0e0 + GLOW);
 };
+/** Bars that come up out of the floor. */
+const gate: Draw = (c) => {
+  c.box(-8, 0, -3, 8, 1, 3, 0x38465e).box(-8, 24, -2, 8, 26, 2, 0x5a6c8a).box(-8, 12, -2, 8, 13, 2, 0xb8842c).box(-8, 27, -1, 8, 27, 1, 0xa8bcd8);
+  for (let x = -7; x <= 7; x += 3) {
+    for (let y = 2; y <= 30; y++) c.box(x, y, -1, x + 1, y, 0, y % 7 === 0 ? 0xc8d4e4 : 0x7c8ca4);
+    c.box(x, 31, -1, x, 33, -1, 0xe8f0fa).box(x, 12, -3, x + 1, 13, 3, GOLD);
+  }
+  return c.box(-2, 15, -3, 2, 20, 3, 0xb8842c).box(-1, 16, -4, 1, 19, 4, 0xff7a4a + GLOW);
+};
+/** A bowl on a pillar. Touch it and it wants to see what you can do. */
+const altar = (lit: boolean): Draw => (c) => {
+  const [B, L, D] = [0x4c5c78, 0x7c90b0, 0x2c364a];
+  c.slab(0, 8, -8, 8, 3, D).slab(1, 8, -8, 8, 3, B).slab(2, 7, -7, 7, 3, L);
+  for (let y = 3; y <= 11; y++) c.slab(y, y > 9 ? 6 : 4, y > 9 ? -6 : -4, y > 9 ? 6 : 4, 2, y === 7 ? GOLD : B);
+  c.slab(12, 7, -7, 7, 3, L).slab(13, 7, -7, 7, 3, B).slab(13, 5, -5, 5, 2, lit ? 0xff7a4a + GLOW : D);
+  c.paint((x, y, z, k) => (k !== B ? null : grain(x, y, z) < 9 ? L : grain(x, y, z) > 90 ? D : null));
+  for (const d of [-1, 1]) c.box(-1, 4, 5 * d, 1, 9, 5 * d, lit ? 0xffb06a + GLOW : D).box(5 * d, 4, -1, 5 * d, 9, 1, lit ? 0xffb06a + GLOW : D);
+  if (!lit) return c.box(-2, 14, -1, 1, 14, 2, 0x8a94a4);
+  for (const [x, z, h] of [[0, 0, 9], [-2, 1, 6], [2, -1, 7], [1, 2, 5], [-1, -2, 5]]) for (let y = 0; y < h; y++) c.box(x, 14 + y, z, x + (y < h - 3 ? 1 : 0), 14 + y, z, y > h - 3 ? 0xfff0b0 + GLOW : 0xff7a4a + GLOW);
+  return c;
+};
+const [altarLit, altarOut] = [altar(true), altar(false)];
 export const LIVE: Record<string, Draw> = { spikes, wet: WET };
 
 const leafOf = (fl: number, v: number) => (fl === 5 ? 2 : fl === 4 || fl === 7 ? 1 : fl === 3 ? 3 : v > 0.86 ? 1 : 0);
@@ -340,6 +362,9 @@ export function thingOn(t: number, i: number, j: number, fl: number, wall: (a: n
       return one(`home${t}`, HOME[t], wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
     case 63: return one('home63', HOME[63]);
     case 70: return one('taproot', BELOW[70], Math.PI / 4, { size: 1.5 });
+    case 73: return one('gate', gate, wall(-1, 0) || wall(1, 0) ? 0 : Math.PI / 2);
+    case 74: return one('altar', altarLit);
+    case 75: return one('altarout', altarOut);
     case 71: return one('moonbell', BELOW[71], v * 6, { sway: 0.07 });
     case 54: case 56: case 58: return one(`home${t}`, HOME[t]);
     case 55: case 57: case 59: return one(`home${t}`, HOME[t], 0, { sway: 0.03 });

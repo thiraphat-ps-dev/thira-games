@@ -163,8 +163,8 @@ const spear = (m: Tones, grade: number): Draw => (c) => {
   c.box(0, 14, 2, 0, 17, 2, wrap).box(0, 12, 3, 0, 15, 3, wrap);
 };
 const staff = (grade: number): Draw => (c) => {
-  const [A, AL] = grade === 1 ? [0x40c8d8 + GLOW, 0xc8fff8 + GLOW] : grade === 2 ? [0xffc83c + GLOW, 0xfff6c4 + GLOW] : [0xff6a20 + GLOW, 0xffd8a0 + GLOW];
-  const [B, BL, BD] = grade === 1 ? [HAFT, HAFT_LIT, HAFT_DIM] : grade === 2 ? [0x40489c, 0x6c78cc, 0x2c3070] : [0x4a3b48, 0x75626e, 0x2a2029];
+  const [A, AL] = grade === 1 ? [0x40c8d8 + GLOW, 0xc8fff8 + GLOW] : grade === 2 ? [0xffc83c + GLOW, 0xfff6c4 + GLOW] : grade === 4 ? [0x8a7cff + GLOW, 0xf0ecff + GLOW] : [0xff6a20 + GLOW, 0xffd8a0 + GLOW];
+  const [B, BL, BD] = grade === 1 ? [HAFT, HAFT_LIT, HAFT_DIM] : grade === 2 ? [0x40489c, 0x6c78cc, 0x2c3070] : grade === 4 ? [0x4c5c78, 0xa8bcd8, 0x2c364a] : [0x4a3b48, 0x75626e, 0x2a2029];
   for (let y = -11; y <= 15; y++) { const s = Math.round(Math.sin(y * 0.4) * 0.6); c.box(0, y, s, 1, y, s + 1, y % 6 === 0 ? BD : B).set(1, y, s + 1, BL); }
   c.box(-1, -12, -1, 2, -11, 2, GOLD).box(-1, 4, -1, 2, 5, 2, GOLD).box(-1, 13, -1, 2, 14, 2, GOLD);
   // Two arms that nearly close round a light.
@@ -183,5 +183,5 @@ export const WARDROBE: Record<string, Draw> = {
   toes: pairOf((c, s) => { const b = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, k: number) => c.box(Math.min(x0 * s, x1 * s), y0, z0, Math.max(x0 * s, x1 * s), y1, z1, k); b(1, 0, -5, 7, 9, 1, 0x7a4a2c); b(1, 9, -6, 7, 11, 2, 0xa87448); b(1, 0, 2, 7, 4, 4, 0x7a4a2c); b(1, 0, 5, 7, 4, 8, STEEL); b(2, 5, 4, 6, 5, 7, WHITE); b(1, 0, -5, 7, 0, 8, 0x33201c); b(3, 6, 2, 5, 8, 2, GOLD); }),
   treads: pairOf((c, s) => { const b = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, k: number) => c.box(Math.min(x0 * s, x1 * s), y0, z0, Math.max(x0 * s, x1 * s), y1, z1, k); b(1, 1, -5, 7, 9, 1, 0x5478ac); b(1, 9, -6, 7, 11, 2, WHITE); b(1, 1, 2, 7, 5, 6, 0x8cb4dc); b(3, 3, 7, 5, 4, 7, 0x8cf4ff + GLOW); for (const z of [-4, 0, 4]) for (const x of [1, 4, 7]) b(x, -1, z, x, 0, z, 0xe8faff); }),
   spear1: spear(COPPER, 1), spear2: spear(IRONS, 2), spear3: spear(SUN, 3), spear4: spear(EMBER, 4),
-  staff1: staff(1), staff2: staff(2), staff3: staff(3),
+  staff1: staff(1), staff2: staff(2), staff3: staff(3), staff4: staff(4),
 };

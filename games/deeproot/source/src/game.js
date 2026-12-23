@@ -120,6 +120,10 @@ tile(66, { n: 'Hearth', s: 4, h: 0.6, d: 'hearth', l: [1.3, 0.66, 0.24], c: '#d0
 tile(67, { n: 'Pale root', h: 2.2, t: 4, d: 'pale', c: '#b8a898', sn: 'wood' });
 tile(68, { n: 'Nightglass', h: 3, t: 5, d: 'nightglass', c: '#2c3664' });
 tile(69, { n: 'Star ore', h: 3.6, t: 5, d: 'star', c: '#8cc8ff', l: [0.12, 0.26, 0.42] });
+tile(72, { n: 'Sealed brick', h: 1e9, t: 99, c: '#4c5c78' });
+tile(73, { n: 'Gate', s: 4, h: 1e9, t: 99, c: '#f0b04a', l: [0.3, 0.12, 0.06] });
+tile(74, { n: 'Trial bowl', s: 4, h: 1e9, t: 99, c: '#ff7a4a', l: [1.2, 0.55, 0.28] });
+tile(75, { n: 'Cold bowl', s: 4, h: 1e9, t: 99, c: '#7c90b0' });
 tile(70, { n: 'The Taproot', s: 4, h: 1e9, t: 99, c: '#a9f060', l: [0.55, 0.85, 0.35] });
 tile(71, { n: 'Moonbell', s: 0, h: 0.05, d: 'herb', c: '#8cc0f0', l: [0.16, 0.3, 0.5], sn: 'soft' });
 /* what each young plant turns into; the last three only grow in wet ground */
@@ -263,6 +267,11 @@ const wand = (id, n, d, o) => item(id, n, Object.assign({ k: 'staff', dmg: d, ma
 wand('staff1', 'Glowcap staff', 12, { ray: [0.35, 1.5, 1.5] });
 wand('staff2', 'Star staff', 22, { ray: [1.7, 1.3, 0.4], seek: 1, d: '22 damage, its light finds its own way' });
 wand('staff3', 'Ember staff', 32, { ray: [2, 0.7, 0.15], blast: 1.5, d: '32 damage to everything where it lands' });
+/* one from each kind of sunken hall */
+swd('sword7', 'Hollow fang', 34, { sip: 3, d: '34 damage, and every cut gives you 3 health back' });
+item('bow5', 'Twin bow', { k: 'bow', dmg: 27, max: 1, twin: 1, d: '27 damage, two arrows for the price of one' });
+wand('staff4', 'Storm staff', 26, { ray: [0.9, 0.8, 2.2], chain: 2, d: '26 damage, and it jumps to two more' });
+item('chart', 'Old chart', { k: 'chart', d: 'Shows a sunken hall you have not found' });
 item('arrow', 'Arrow');
 item('horn', 'Mossy horn', { boss: 0, d: 'Calls Old Mossback in the hollow or moss' });
 item('lure', 'Moth lure', { boss: 1, d: 'Calls the Prism Moth in the violet deep' });
@@ -700,6 +709,7 @@ function makeWorld(sd) {
     if (r() < 0.7) P(i + w - 2, j + h - 2, 34);
   }
   vaults();
+  halls();
   /* the clearing */
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 2; b++) P(MID + a, MID + b, 32);
   for (const [a, b] of [
@@ -765,6 +775,84 @@ function vaults(shy) {
 
 /* ---------- saving: run lengths, then base64 ---------- */
 const KEY = 'tg-deeproot';
+/* sunken halls: a way in, a floor that bites, a fight behind shut gates, and what they were guarding.
+   built in brick nobody can dig, so the only way to the end is through it */
+const HW = 17,
+  HH = 27;
+function halls(shy) {
+  const r = rngOf(seed + 4242),
+    left = [0, 1, 1, 1, 1, 1, 1];
+  for (let k = 0; k < 14000 && left.some((n) => n); k++) {
+    const i = 8 + Math.floor(r() * (WW - 16 - HW)),
+      j = 8 + Math.floor(r() * (WW - 18 - HH)),
+      b = bioAt(i + 8, j + 13);
+    if (!left[b] || Math.hypot(i + 8 - MID, j + 13 - MID) < 44) continue;
+    let ok = 1;
+    for (let c = -2; c < HH + 3 && ok; c++)
+      for (let a = -2; a < HW + 2; a++) {
+        const q = (j + c) * WW + i + a;
+        if ([27, 32, 33, 52, 72].includes(tl[q]) || (shy && (seen[q] || under[q]))) {
+          ok = 0;
+          break;
+        }
+      }
+    if (!ok) continue;
+    left[b]--;
+    const put = (a, c, t) => (tl[(j + c) * WW + i + a] = t),
+      dig = (a0, c0, a1, c1) => {
+        for (let c = c0; c <= c1; c++) for (let a = a0; a <= a1; a++) put(a, c, 0);
+      };
+    for (let c = 0; c < HH; c++)
+      for (let a = 0; a < HW; a++) {
+        const q = (j + c) * WW + i + a;
+        tl[q] = 72;
+        fl[q] = 8;
+        lq[q] = 0;
+      }
+    /* the way in, with a clear step outside it */
+    dig(4, 21, 12, 25);
+    dig(7, 26, 9, 27);
+    put(7, 26, 72);
+    put(9, 26, 72);
+    for (const a of [4, 12]) put(a, 21, 31);
+    for (const [a, c] of [[4, 25], [5, 25], [12, 24], [11, 25]]) put(a, c, r() < 0.7 ? 34 : 45);
+    for (const a of [6, 8, 10]) put(a, 22 + Math.floor(r() * 3), 49);
+    /* the passage, and a store room on either side */
+    dig(7, 17, 9, 20);
+    for (let c = 17; c <= 20; c++) for (let a = 7; a <= 9; a++) if ((a + c) % 2) put(a, c, 50);
+    dig(1, 17, 5, 19);
+    dig(11, 17, 15, 19);
+    put(6, 18, 0);
+    put(10, 18, 52);
+    for (const [a, c] of [[1, 17], [2, 17], [1, 19]]) put(a, c, 34);
+    put(4, 17, 31);
+    put(3, 19, 45);
+    put(13, 17, 23);
+    put(15, 17, 34);
+    put(15, 19, 34);
+    put(11, 17, 31);
+    /* the fight */
+    dig(2, 8, 14, 15);
+    put(8, 16, 0);
+    for (const [a, c] of [[5, 10], [11, 10], [5, 13], [11, 13]]) put(a, c, 72);
+    for (const [a, c] of [[2, 8], [14, 8], [2, 15], [14, 15]]) put(a, c, 31);
+    put(8, 11, 74);
+    put(8, 7, 73);
+    /* what it was all for */
+    dig(4, 1, 12, 6);
+    put(8, 3, 51);
+    put(5, 4, 23);
+    put(11, 4, 23);
+    for (const a of [4, 12]) put(a, 1, 31);
+    for (const a of [6, 10]) put(a, 1, 34);
+  }
+}
+/* the halls still waiting, as [i, j] of the bowl */
+const unspent = () => {
+  const L = [];
+  for (let q = 0; q < N; q++) if (tl[q] === 74) L.push([q % WW, Math.floor(q / WW)]);
+  return L;
+};
 const pack = (a) => {
     const o = [];
     for (let i = 0; i < a.length;) {
@@ -970,6 +1058,7 @@ const ate = (k) => (meals && I[meals.id].fed[k]) || 0;
 /* everything that helps, added up: the meal and whatever is worn */
 const fed = (k) => {
   let n = ate(k);
+  if (k === 'dig' && known.perk1) n += 0.2;
   for (const id in own) if (I[id].fx) n += I[id].fx[k] || 0;
   for (const [, , fx, L] of SETS) if (fx[k] && L.filter((id) => own[id]).length > 2) n += fx[k];
   return n;
@@ -1152,6 +1241,9 @@ const LOOT = [
     ['ember', 2, 5],
     ['bow2', 1, 1],
   ];
+const ORE = ['copper', 'iron', 'sun', 'prism', 'ember', 'star'];
+let vein = 0,
+  veinT = -9;
 function breakTile(i, j, by = 1) {
   const t = at(i, j),
     d = D[t],
@@ -1163,7 +1255,22 @@ function breakTile(i, j, by = 1) {
   chips(x, d.s === 1 ? 0.6 : 0.3, z, d.c, d.s === 1 ? 16 : 9);
   sfx.brk(d.sn);
   if (!by) return;
-  if (t === 51) {
+  if (t === 51 && at(i, j - 3) === 72) {
+    sfx.chest();
+    const g = ['sword7', 'sword7', 'sword7', 'bow5', 'bow5', 'staff4', 'staff4'][b] || 'sword7';
+    if (has(g)) drop('bloom', 1, x, z);
+    else drop(g, 1, x, z);
+    drop('bloom', 1, x, z);
+    drop('coin', 15 + b * 5, x, z);
+    drop(b < 3 ? 'febar' : 'subar', 10, x, z);
+    drop('potion', 4, x, z);
+    known.hall = (known.hall || 0) + 1;
+    asked2('hall');
+    banner(has(g) ? 'The hall is yours' : I[g].n, 'It has been waiting a long time', 4);
+    sparks(x, 0.7, z, [2, 1.1, 0.5], 60, 5);
+    sfx.win();
+  } else if (t === 51) {
+    asked2('vault');
     sfx.chest();
     /* the first one always holds the gloves, the rest are worth the walk */
     if (!has('gloves')) drop('gloves', 1, x, z);
@@ -1210,7 +1317,7 @@ function breakTile(i, j, by = 1) {
     for (const b of boxes[j * WW + i] || []) if (b) drop(b.id, b.n, x, z);
     delete boxes[j * WW + i];
     drop('box', 1, x, z);
-  } else if (t === 55 || t === 57 || t === 59) drop(d.d, 2 + Math.floor(rnd(2.4)), x, z);
+  } else if (t === 55 || t === 57 || t === 59) drop(d.d, 2 + (known.perk2 ? 1 : 0) + Math.floor(rnd(2.4)), x, z);
   else if (t === 45) {
     if (Math.random() < 0.7) drop('cloth', 1, x, z);
     else drop('arrow', 3, x, z);
@@ -1224,6 +1331,18 @@ function breakTile(i, j, by = 1) {
   else if (t === 35 || t === 40) {
     if (Math.random() < 0.12) drop('seed', 1, x, z);
   } else if (d.d) drop(d.d, 1, x, z);
+  if (ORE.includes(d.d)) {
+    vein = time - veinT < 5 ? vein + 1 : 0;
+    veinT = time;
+    sfx.ore(Math.min(9, vein));
+    const c = cN(d.c).map((v) => v / 150);
+    sparks(x, 0.6, z, c, 10 + Math.min(14, vein * 2), 3);
+    /* follow the vein and it pays */
+    if (vein && vein % 5 === 4) {
+      drop(d.d, 2, x, z);
+      num(x, 1.4, z, 'Rich vein', 'good');
+    }
+  }
   xp('dig', d.s === 1 ? 0.5 + d.h * 0.5 : 0.2);
 }
 
@@ -1339,7 +1458,28 @@ function shoot(x, z, a, v, dmg, o) {
   shots.push(q);
   return q;
 }
+/* from one to the next, a little weaker each time */
+function leap(m, s) {
+  let from = m;
+  const been = new Set([m]);
+  for (let n = 0; n < s.chain; n++) {
+    let to = null,
+      d = 4.2;
+    for (const o of mobs) {
+      const r = Math.hypot(o.x - from.x, o.z - from.z);
+      if (o.hp > 0 && !been.has(o) && r < d) ((d = r), (to = o));
+    }
+    if (!to) return;
+    been.add(to);
+    for (let q = 0; q <= 1; q += 0.1) puff(lerp(from.x, to.x, q) + rnd(-0.1, 0.1), 0.6 + rnd(-0.15, 0.15), lerp(from.z, to.z, q) + rnd(-0.1, 0.1), { l: 0.22, s: 0.13, r: 0.9, gg: 0.8, b: 2.2, add: 1 });
+    hurtMob(to, s.dmg * 0.6 ** (n + 1), Math.atan2(to.x - from.x, to.z - from.z), 3, 'staff');
+    from = to;
+  }
+}
 const mark = (x, z, r, t, f) => marks.push({ x, z, r, t, T: t, f });
+/* a blink of stillness when something lands: the hand feels it before the eye does */
+let still = 0;
+const hold = (t) => (still = Math.max(still, t));
 function hurtMob(m, dmg, a, kb = 5, how = 'melee') {
   if (m.hp <= 0) return;
   const crit = Math.random() < 0.1;
@@ -1359,6 +1499,8 @@ function hurtMob(m, dmg, a, kb = 5, how = 'melee') {
   if (m.hp <= 0) die(m);
 }
 function die(m) {
+  if (m.boss) hold(0.3);
+  else if (Math.hypot(m.x - P.x, m.z - P.z) < 5) hold(0.055);
   const d = m.boss ? null : MD[m.k];
   sfx.die();
   chips(m.x, 0.5, m.z, m.c || d.c, m.boss ? 60 : 16, m.boss ? 6 : 3.5);
@@ -1367,6 +1509,10 @@ function die(m) {
       const n = Math.floor(rnd(a, b + 1));
       if (n) drop(id, n, m.x, m.z);
     }
+  if (d) asked2('slay', m.k);
+  if (m.gold) drop('coin', 14 + Math.floor(rnd(8)) + 6 * hearts.reduce((a, b) => a + b, 0), m.x, m.z);
+  if (m.big) drop('coin', 6, m.x, m.z);
+  if (d && ev && ev.k === 'dark') drop('coin', 1 + (Math.random() < 0.4 ? 1 : 0), m.x, m.z);
   if (d && Math.random() < 0.1) drop('berry', 1, m.x, m.z);
   if (m.boss) m.boss.end();
   else bye(m);
@@ -1456,7 +1602,8 @@ function stepMob(m, dt) {
     if (m.y <= 0 && m.t < 0) {
       m.t = on ? rnd(0.35, 0.7) : rnd(1, 2);
       m.vy = on ? 5.2 : 3.6;
-      m.ja = on ? a + rnd(-0.25, 0.25) : rnd(TAU);
+      m.ja = m.gold ? a + Math.PI + rnd(-0.7, 0.7) : on ? a + rnd(-0.25, 0.25) : rnd(TAU);
+      if (m.gold) m.t = 0.16;
     }
     if (m.y > 0 || m.vy > 0) {
       m.vy -= 17 * dt;
@@ -2330,7 +2477,8 @@ function stepBoss(m, dt) {
   if (!P.dead && m.st !== 'in' && r < m.r + 0.25 && m.y < 1.2 && m.y > -0.8) hurt([22, 34, 46, 24, 32, 66][k], m.x, m.z);
 }
 
-let endT = 0;
+let endT = 0,
+  gloom = 0;
 const rootLight = () => {
   const w = awake * 0.4;
   if (deep) return [MID + 0.5, MID + 0.9, 11, 0.6, 0.95, 0.5];
@@ -2446,12 +2594,17 @@ function useItem(dt) {
   const lance = k.k === 'spear';
   if (k.k === 'sword' || lance || !it || (!k.k && k.heal === undefined && !k.life && k.boss === undefined) || (k.k === 'pick' && !tg)) {
     if (P.cd <= 0) {
-      P.cd = k.k === 'sword' ? 0.36 : 0.44;
+      /* one, two, and the third with the whole body behind it */
+      P.combo = k.k === 'sword' && time - (P.swt || 0) < 0.8 ? ((P.combo || 0) + 1) % 3 : 0;
+      P.swt = time;
+      const big = P.combo === 2;
+      P.cd = big ? 0.5 : k.k === 'sword' ? 0.36 : 0.44;
       P.sw = 1;
       P.swd = k.k === 'sword' ? 1.18 : lance ? 1.35 : 0.9;
-      sfx.swing();
-      const R = k.k === 'sword' ? 1.75 : lance ? 2.75 : 1.25,
-        dm = (k.dmg || 3) * (1 + 0.05 * lvl('melee') + fed('dmg'));
+      big ? sfx.heavy() : sfx.swing();
+      const R = k.k === 'sword' ? (big ? 2.05 : 1.75) : lance ? 2.75 : 1.25,
+        dm = (k.dmg || 3) * (big ? 1.6 : 1) * (1 + 0.05 * lvl('melee') + fed('dmg'));
+      let cut = 0;
       for (const m of [...mobs]) {
         const pr = [[m.x, m.z, m.boss ? m.r : MD[m.k].r]];
         if (m.seg) for (const s of m.seg) pr.push([s.x, s.z, 0.6]);
@@ -2459,12 +2612,19 @@ function useItem(dt) {
           const a = Math.atan2(x - P.x, z - P.z),
             d = Math.hypot(x - P.x, z - P.z),
             q = Math.abs(Math.atan2(Math.sin(a - P.aim), Math.cos(a - P.aim)));
-          if (d < R + rr && (q < (lance ? 0.3 + rr * 0.35 : 1.05) || d < 0.5 + rr) && (!m.boss || (m.y < 2.4 && m.y > -1.5))) {
-            hurtMob(m, dm, a, lance ? 7 : 6);
+          if (d < R + rr && (q < (lance ? 0.3 + rr * 0.35 : big ? 1.5 : 1.05) || d < 0.5 + rr) && (!m.boss || (m.y < 2.4 && m.y > -1.5))) {
+            hurtMob(m, dm, a, lance ? 7 : big ? 11 : 6);
+            cut = 1;
             if (k.venom) m.ven = Math.max(m.ven || 0, dm * k.venom);
             break;
           }
         }
+      }
+      if (cut) hold(big ? 0.06 : 0.017);
+      if (cut && big) shake = Math.max(shake, 0.22);
+      if (cut && k.sip && P.hp < P.mhp) {
+        P.hp = Math.min(P.mhp, P.hp + k.sip);
+        num(P.x, 1.9, P.z, '+' + k.sip, 'good');
       }
       for (let r = 0.6; r < 1.5; r += 0.4) {
         const i = Math.floor(P.x + Math.sin(P.aim) * r),
@@ -2493,7 +2653,7 @@ function useItem(dt) {
           say(`${d.n} needs a ${['', '', 'copper', 'iron', 'sunsteel', 'prism'][d.t]} pick`, 'bad');
         }
       } else {
-        sfx.dig(d.sn);
+        sfx.dig(d.sn, P.dig && P.dig.q === q ? P.dig.p : 0);
         chips(i + 0.5, d.s === 1 ? 0.8 : 0.3, j + 0.5, d.c || '#a37046', 4, 2);
       }
     }
@@ -2530,7 +2690,7 @@ function useItem(dt) {
       P.sw = 1;
       P.swd = 0.2;
       sfx.bow();
-      shoot(P.x + Math.sin(P.aim) * 0.4, P.z + Math.cos(P.aim) * 0.4, P.aim, 15, k.dmg * (1 + 0.05 * lvl('bow') + fed('dmg') + fed('bow')), {
+      for (const o of k.twin ? [-0.06, 0.06] : [0]) shoot(P.x + Math.sin(P.aim + o * 8) * 0.4, P.z + Math.cos(P.aim + o * 8) * 0.4, P.aim + o, 15, k.dmg * (1 + 0.05 * lvl('bow') + fed('dmg') + fed('bow')), {
         mine: 1,
         arrow: 1,
         pierce: fed('pierce') > 0,
@@ -2552,6 +2712,7 @@ function useItem(dt) {
           mine: 1,
           how: 'staff',
           bolt: 1,
+          chain: o ? 0 : k.chain,
           c: k.ray,
           s: o ? 0.8 : 1.1,
           l: 0.95,
@@ -2562,6 +2723,11 @@ function useItem(dt) {
     return;
   }
   if (P.cd > 0) return;
+  if (it && it.id === 'chart') {
+    P.cd = 0.6;
+    if (fresh) readChart();
+    return;
+  }
   if (k.k === 'can') {
     P.cd = 0.4;
     if (!tg) return;
@@ -2580,7 +2746,7 @@ function useItem(dt) {
           const i = tg[0] + a,
             j = tg[1] + b;
           if (cube(i, j) || lqAt(i, j) || FL[flAt(i, j)].made) continue;
-          wet.set(j * WW + i, 80);
+          wet.set(j * WW + i, known.perk2 ? 160 : 80);
           for (let n = 0; n < 3; n++) puff(i + rnd(1), rnd(0.3, 0.9), j + rnd(1), { vy: -1, g: -5, l: 0.5, s: 0.06, r: 0.5, gg: 0.85, b: 1 });
         }
       known.watered = 1;
@@ -2728,7 +2894,7 @@ function angle(k, tg, fresh, dt) {
     if (q >= 1) {
       l.st = 'wait';
       l.t = 0;
-      l.w = rnd(1.6, 4.6) * (k.tier > 1 ? 0.75 : 1);
+      l.w = rnd(1.6, 4.6) * (k.tier > 1 ? 0.75 : 1) * (known.perk0 ? 0.5 : 1);
       l.nib = Math.random() < 0.5 ? l.w * rnd(0.4, 0.7) : 0;
       splash(l, 7);
       sfx.plop();
@@ -3051,7 +3217,370 @@ function stepFolk(dt) {
   }
 }
 /* who is standing about there, if anyone */
-const whoAt = (x, z, r) => folk.find((f) => f.rig && Math.hypot(f.x - x, f.z - z) < r && Math.hypot(f.x - P.x, f.z - P.z) < 3.2);
+const whoAt = (x, z, r) => (ev && ev.f ? [...folk, ev.f] : folk).find((f) => f.rig && Math.hypot(f.x - x, f.z - z) < r && Math.hypot(f.x - P.x, f.z - P.z) < 3.2);
+
+/* ---------- the trial in a sunken hall: gates shut, three waves, gates open ---------- */
+let trial = null;
+function startTrial(i, j) {
+  if (trial || boss) return say('One thing at a time', 'bad');
+  if (Math.hypot(P.x - i - 0.5, P.z - j - 0.5) > 4) return;
+  trial = { i, j, n: 0, t: 1.4, b: bioAt(i, j), due: 0, mobs: [] };
+  setTile(i, j + 5, 73);
+  sfx.roar(4);
+  shake = 0.6;
+  hold(0.12);
+  banner('The gates shut', 'Three waves. It wants to see what you can do', 3);
+}
+const inHall = (x, z) => trial && x > trial.i - 6 && x < trial.i + 7 && z > trial.j - 3 && z < trial.j + 5;
+function endTrial(won) {
+  const { i, j, b } = trial;
+  for (const m of mobs) if (trial.mobs.includes(m)) bye(m);
+  mobs = mobs.filter((m) => !trial.mobs.includes(m));
+  trial = null;
+  setTile(i, j + 5, 0);
+  if (!won) return;
+  setTile(i, j, 75);
+  setTile(i, j - 4, 0);
+  drop('coin', 8 + b * 3, i + 0.5, j + 1.6);
+  sparks(i + 0.5, 1, j - 3.5, [2, 1.3, 0.5], 40, 4);
+  shake = 0.5;
+  sfx.win();
+  banner('The gates open', 'Take what they were guarding', 4);
+}
+function stepTrial(dt) {
+  if (!trial) return;
+  const T = trial;
+  if (P.dead || Math.hypot(P.x - T.i, P.z - T.j) > 13) return endTrial(false);
+  /* nothing slips out through the brick */
+  for (const m of T.mobs) {
+    m.x = clamp(m.x, T.i - 5.6, T.i + 6.6);
+    m.z = clamp(m.z, T.j - 2.6, T.j + 4.6);
+    m.seen = 6;
+  }
+  T.mobs = T.mobs.filter((m) => m.hp > 0);
+  if (T.due || T.mobs.length) return;
+  if ((T.t -= dt) > 0) return;
+  if (T.n > 2) return endTrial(true);
+  T.n++;
+  T.t = 1.6;
+  const n = 2 + T.n + (T.b > 3 ? 1 : 0);
+  for (let k = 0; k < n; k++) {
+    let x = 0,
+      z = 0;
+    for (let q = 0; q < 40; q++) {
+      x = T.i + rnd(-5, 6);
+      z = T.j + rnd(-2, 4);
+      if (!D[at(Math.floor(x), Math.floor(z))].s && Math.hypot(x - P.x, z - P.z) > 2.6) break;
+    }
+    if (D[at(Math.floor(x), Math.floor(z))].s) continue;
+    const chief = T.n === 3 && !k;
+    T.due++;
+    mark(x, z, chief ? 1.2 : 0.7, 0.9 + k * 0.12, () => {
+      if (trial !== T) return;
+      T.due--;
+      const m = spawn(pick(SPAWN[T.b]), x, z);
+      sparks(x, 0.4, z, [2, 0.8, 0.4], 14, 2.5);
+      if (chief) crown2(m);
+      T.mobs.push(m);
+    });
+  }
+  say(T.n === 3 ? 'The last of them, and the biggest' : `Wave ${T.n} of 3`, 'bad');
+}
+/* one of its kind, only more so */
+function crown2(m) {
+  m.hp = m.mhp = m.hp * 4;
+  m.big = 1;
+  m.a.rig.root.scale.multiplyScalar(1.4);
+  m.a.rig.mat.color.setRGB(1.7, 0.85, 0.7);
+}
+
+/* ---------- what the neighbours want ---------- */
+/* [what they say, kind, what, how many, coins, a present, how many of it] */
+const ASKS = [
+  [
+    ['Supper first. Then we can talk business.', 'bring', 'glowfin', 3, 20, 'torch', 10],
+    ['Something under the caps keeps cutting my line.', 'slay', 'spore', 6, 25, 'potion', 3],
+    ['There is a fish that lives below the ice. I would like to meet three.', 'bring', 'char', 3, 40, 'bloom', 1],
+    ['The cold ones stamp on the lake and frighten everything away.', 'slay', 'rime', 6, 45, 'potion', 4],
+    ['The blind king. Just once. Just to look at him.', 'bring', 'king', 1, 90, 'bloom', 1],
+  ],
+  [
+    ['I need something that hums. Shards will do.', 'bring', 'shard', 12, 20, 'febar', 6],
+    ['Behind cracked brick there is always something good. Go and prove it.', 'vault', '', 1, 35, 'subar', 6],
+    ['Shardlings. They follow me home. Make them not.', 'slay', 'shardling', 6, 40, 'potion', 4],
+    ['Prism, for the lens. Do not breathe on it.', 'bring', 'prism', 8, 45, 'subar', 8],
+    ['The sunken halls lock from the inside. I want to know how. Get through one.', 'hall', '', 1, 90, 'bloom', 1],
+  ],
+  [
+    ['Oats, for the animals. They will not say so but they are hungry.', 'bring', 'oats', 6, 15, 'seed', 4],
+    ['Husks walk through my rows without even looking.', 'slay', 'husk', 6, 25, 'cloth', 8],
+    ['Ten moon turnips. I will tell you why when it works.', 'bring', 'turnip', 10, 35, 'pepper', 3],
+    ['Gloops. A few fewer, please.', 'slay', 'gloop', 12, 30, 'soup', 2],
+    ['Peppers, ten, the angry kind. This is the last thing, I promise.', 'bring', 'pepper', 10, 90, 'bloom', 1],
+  ],
+];
+/* what each of them leaves you with when all five are done */
+const THANKS = [
+  ['Fish find your line twice as fast', 'Bram shows you where they sleep'],
+  ['Your pick digs faster, for good', 'Ilse regrinds everything you own'],
+  ['Ground stays wet twice as long, and crops give more', 'Fenn tells you the secret. It was patience'],
+];
+const KINDS = { gloop: 'Gloops', husk: 'Husks', bat: 'Bats', spore: 'Spores', scarab: 'Scarabs', rime: 'Rimes', shardling: 'Shardlings', wisp: 'Wisps', cinder: 'Cinders', gnaw: 'Gnaws', shade: 'Shades', thorn: 'Thorns' };
+let asks = [];
+const newAsks = () => FOLK.map(() => ({ n: 0, on: 0, got: 0 }));
+/* after the five, small jobs that never run out */
+function askOf(k) {
+  const a = asks[k];
+  if (a.n < 5) return ASKS[k][a.n];
+  const r = rngOf(seed + k * 977 + a.n * 31),
+    any = (L) => L[Math.floor(r() * L.length)];
+  if (k !== 1 && r() < 0.5) {
+    const [m, c] = any(hearts[1] ? [['shardling', 6], ['cinder', 7], ['rime', 5]] : [['gloop', 2], ['husk', 3], ['spore', 4]]),
+      n = 5 + Math.floor(r() * 5);
+    return ['The usual trouble. You know what to do.', 'slay', m, n, n * c, null, 0];
+  }
+  const L = Object.entries(FOLK[k].buys).filter(([id, p]) => known[id] && p < 20),
+    [id, p] = L.length ? any(L) : Object.entries(FOLK[k].buys)[0],
+    n = 5 + Math.floor(r() * 8);
+  return ['If you happen to have some. No hurry.', 'bring', id, n, Math.round(n * p * 1.7), null, 0];
+}
+const askGot = (k) => {
+  const [, kind, id, n] = askOf(k);
+  return Math.min(n, kind === 'bring' ? count(id) : asks[k].got);
+};
+const askText = (k) => {
+  const [, kind, id, n] = askOf(k),
+    what = kind === 'bring' ? I[id].n : kind === 'slay' ? KINDS[id] : kind === 'vault' ? 'Old vault opened' : 'Sunken hall finished';
+  return `${what} ${askGot(k)}/${n}`;
+};
+/* something happened that somebody may have asked for */
+function asked2(kind, id = '') {
+  asks.forEach((a, k) => {
+    if (!a.on) return;
+    const q = askOf(k);
+    if (q[1] !== kind || q[2] !== id || a.got >= q[3]) return;
+    a.got++;
+    if (a.got === q[3]) {
+      say(`${FOLK[k].n} will want to hear about this`, 'good');
+      sfx.level();
+    }
+  });
+}
+function askClick(k) {
+  const a = asks[k],
+    q = askOf(k);
+  if (!a.on) {
+    a.on = 1;
+    a.got = 0;
+    sfx.ui();
+    return 'I will be here.';
+  }
+  if (askGot(k) < q[3]) return deal ? deal.line : '';
+  if (q[1] === 'bring') take(q[2], q[3]);
+  for (const [id, n] of [['coin', q[4]], [q[5], q[6]]])
+    if (id) {
+      const left = give(id, n);
+      if (left) drop(id, left, P.x, P.z);
+      known[id] = 1;
+    }
+  a.n++;
+  a.on = a.got = 0;
+  known.helped = 1;
+  sfx.win();
+  if (a.n === 5) {
+    known['perk' + k] = 1;
+    banner(THANKS[k][0], THANKS[k][1], 5);
+    return 'I will not forget this.';
+  }
+  return pick(['You are better at this than you look.', 'Just what I needed.', 'There is always one more thing, though.']);
+}
+function drawAsk(k) {
+  const e = $('ask');
+  e.hidden = k < 0;
+  if (k < 0) return;
+  const a = asks[k],
+    [line, , , n, c, id, m] = askOf(k),
+    ok = a.on && askGot(k) >= n;
+  e.innerHTML = `<div><h3>${a.n < 5 ? `Favour ${a.n + 1} of 5` : 'Small job'}</h3><p>${esc(line)}</p><p class="aw"><b>${esc(a.on ? askText(k) : askText(k).replace(/ \d+\/(\d+)$/, ' x$1'))}</b><span>For</span><img alt="" src="${icon('coin')}"><b>${c}</b>${id ? `<img alt="" src="${icon(id)}"><b>${esc(I[id].n)}${m > 1 ? ' x' + m : ''}</b>` : ''}</p></div><button class="btn${ok || !a.on ? '' : ' sec'}" data-ask="1"${a.on && !ok ? ' disabled' : ''}>${!a.on ? 'I will do it' : ok ? 'Here you are' : 'Not yet'}</button>`;
+}
+
+/* ---------- things that happen when nobody planned them ---------- */
+const ODA = {
+  n: 'Oda',
+  job: 'Peddler',
+  look: { suit: 7, dye: 4, scarf: 3, hat: 'hood' },
+  says: ['I never stay. Look quickly.', 'I found it. That is all you need to know.', 'The tunnels move when you are asleep. I like that about them.'],
+  buys: { gel: 1, wing: 3, cloth: 2, shard: 3, sun: 4, night: 40 },
+  sells: [],
+};
+let ev = null,
+  evT = 300;
+const EV = {
+  star: ['A star is falling', 'Follow the light before it goes out'],
+  oda: ['A bell, not far off', 'Somebody with a very large bag is passing through'],
+  gold: ['Something glitters', 'Catch the golden gloop'],
+  horde: ['The ground is humming', 'They are coming up. Hold on'],
+  dark: ['The dark leans in', 'Lamps burn low for a minute. What hunts now is worth more'],
+};
+/* somewhere to stand, so far off, that is not a wall or a lake */
+function openSpot(a, b) {
+  for (let n = 0; n < 300; n++) {
+    const w = rnd(TAU),
+      r = rnd(a, b),
+      i = Math.floor(P.x + Math.sin(w) * r),
+      j = Math.floor(P.z + Math.cos(w) * r);
+    if (i < 5 || j < 5 || i > WW - 6 || j > WW - 6 || at(i, j) || lqAt(i, j)) continue;
+    return [i + 0.5, j + 0.5];
+  }
+  return null;
+}
+function startEvent(k) {
+  if (ev || boss || trial || P.dead) return false;
+  const home = FL[flAt(Math.floor(P.x), Math.floor(P.z))].made || Math.hypot(P.x - MID, P.z - MID) < 16;
+  if (k === 'horde' && home) return false;
+  const p = k === 'star' ? openSpot(18, 30) : k === 'oda' ? openSpot(5, 9) : k === 'gold' ? openSpot(4, 7) : [P.x, P.z];
+  if (!p) return false;
+  ev = { k, x: p[0], z: p[1], t: { star: 150, oda: 150, gold: 40, horde: 60, dark: 60 }[k], n: 0, due: 0, mobs: [] };
+  if (k === 'oda') {
+    const all = [['bloom', 1, 70], ['potion', 3, 18], ['keg', 3, 16], ['sun', 6, 18], ['seed', 3, 5], ['cloth', 6, 9], ['shard', 8, 14], ['feast', 1, 30]];
+    if (hearts[1]) all.push(['prism', 5, 28], ['ember', 4, 26]);
+    if (known.deep) all.push(['star', 5, 40]);
+    const sells = [];
+    if (!deep && unspent().length) sells.push(['chart', 1, 25]);
+    while (sells.length < 5) sells.push(all.splice(Math.floor(Math.random() * all.length), 1)[0]);
+    ev.f = { k: -1, who: { ...ODA, sells }, x: p[0], z: p[1], yaw: 0, mob: 1, rig: stage.person(ODA.look) };
+  } else if (k === 'gold') {
+    const m = spawn('gloop', ...p);
+    m.gold = 1;
+    m.hp = m.mhp = 40 + 50 * hearts.reduce((a, b) => a + b, 0);
+    m.a.rig.mat.color.setRGB(2.4, 1.7, 0.35);
+    m.c = '#ffc83c';
+    ev.mobs.push(m);
+  }
+  banner(EV[k][0], EV[k][1], 4);
+  k === 'horde' || k === 'dark' ? sfx.roar(0) : sfx.level();
+  return true;
+}
+function endEvent() {
+  if (!ev) return;
+  if (ev.f) dwell(ev.f);
+  if (deal && ev.f && deal.f === ev.f) deal = null;
+  ev = null;
+  evT = rnd(260, 440);
+}
+function stepEvent(dt) {
+  if (!ev) {
+    if (boss || trial || !known.furnace || line) return;
+    if ((evT -= dt) > 0) return;
+    evT = 20;
+    startEvent(pick(['star', 'star', 'oda', 'oda', 'gold', 'gold', 'horde', 'dark']));
+    return;
+  }
+  const r = Math.hypot(P.x - ev.x, P.z - ev.z);
+  ev.t -= dt;
+  if (ev.k === 'star') {
+    for (let n = 0; n < 2; n++) if (Math.random() < dt * 40) puff(ev.x + rnd(-0.3, 0.3), rnd(0, 5), ev.z + rnd(-0.3, 0.3), { vy: 1.5, l: 1.2, s: rnd(0.08, 0.18), r: 1.2, gg: 1.6, b: 2.2, add: 1, sl: 1 });
+    dyn.push([ev.x, ev.z, 7, 0.8, 1.2, 1.8]);
+    if (r < 1.5 && !P.dead) {
+      const h = hearts.reduce((a, b) => a + b, 0);
+      drop('coin', 8 + h * 5, ev.x, ev.z);
+      drop(known.deep ? 'star' : h > 1 ? 'prism' : h ? 'sun' : 'febar', 5 + h, ev.x, ev.z);
+      drop('potion', 2, ev.x, ev.z);
+      if (Math.random() < 0.3) drop('bloom', 1, ev.x, ev.z);
+      sparks(ev.x, 0.5, ev.z, [1.2, 1.6, 2.2], 60, 5);
+      sfx.win();
+      say('Still warm', 'good');
+      return endEvent();
+    }
+  } else if (ev.k === 'oda') {
+    const f = ev.f;
+    if (r < 3) f.yaw = angTo(f.yaw, Math.atan2(P.x - f.x, P.z - f.z), Math.min(1, dt * 7));
+    f.rig.root.position.set(f.x, 0, f.z);
+    f.rig.root.rotation.y = f.yaw;
+    dyn.push([f.x, f.z, 4.5, 0.8, 0.55, 0.25]);
+    if (r > 60) return endEvent();
+  } else if (ev.k === 'gold') {
+    const m = ev.mobs[0];
+    ev.x = m.x;
+    ev.z = m.z;
+    dyn.push([m.x, m.z, 3.5, 0.9, 0.65, 0.12]);
+    if (Math.random() < dt * 14) puff(m.x + rnd(-0.4, 0.4), 0.3 + m.y, m.z + rnd(-0.4, 0.4), { vy: 1, l: 0.6, s: 0.07, r: 2.2, gg: 1.6, b: 0.4, add: 1 });
+    if (m.hp <= 0) return endEvent();
+    if (ev.t < 0 || r > 26) {
+      if (mobs.includes(m)) {
+        bye(m);
+        mobs = mobs.filter((q) => q !== m);
+      }
+      say('It got away');
+      return endEvent();
+    }
+  } else if (ev.k === 'horde') {
+    ev.mobs = ev.mobs.filter((m) => m.hp > 0 && mobs.includes(m));
+    if (!ev.due && !ev.mobs.length) {
+      if (ev.n > 2) {
+        drop('coin', 12 + 4 * bioAt(Math.floor(P.x), Math.floor(P.z)), P.x + 0.8, P.z);
+        drop('potion', 2, P.x - 0.8, P.z);
+        banner('Quiet again', 'They leave what they were carrying', 3);
+        sfx.win();
+        return endEvent();
+      }
+      ev.n++;
+      for (let k = 0; k < 2 + ev.n; k++) {
+        const p = openSpot(2.6, 5.5);
+        if (!p) continue;
+        const E = ev;
+        E.due++;
+        mark(p[0], p[1], 0.7, 1 + k * 0.15, () => {
+          if (ev !== E) return;
+          E.due--;
+          const m = spawn(pick(SPAWN[bioAt(Math.floor(p[0]), Math.floor(p[1]))]), p[0], p[1]);
+          m.seen = 9;
+          E.mobs.push(m);
+        });
+      }
+    }
+  }
+  if (ev && P.dead) return endEvent();
+  if (ev && ev.t < 0 && !(deal && deal.f === ev.f)) {
+    say({ star: 'The star went out', oda: 'The bell moves on', horde: 'The humming stops', dark: 'The lamps catch again' }[ev.k] || '');
+    endEvent();
+  }
+}
+const COMPASS = ['down', 'down and right', 'right', 'up and right', 'up', 'up and left', 'left', 'down and left'];
+/* one line under the goal: whatever is going on, or a favour somebody is waiting for */
+function chore() {
+  if (trial) return `Wave ${Math.max(1, trial.n)} of 3`;
+  if (ev && ev.k !== 'horde') {
+    const x = ev.x - P.x,
+      z = ev.z - P.z,
+      s = Math.ceil(ev.t),
+      far = Math.round(Math.hypot(x, z)),
+      way = COMPASS[Math.round((Math.atan2((x - z) * 0.7071, (x + z) * 0.7071) / TAU) * 8 + 8) % 8];
+    return `${{ star: 'Fallen star', oda: 'Peddler', gold: 'Golden gloop', dark: 'The dark' }[ev.k]}${ev.k === 'dark' || far < 3 ? '' : `, ${far} steps ${way}`}, ${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padStart(2, '0')}`;
+  }
+  const k = asks.findIndex((a) => a.on);
+  return k < 0 ? '' : `${FOLK[k].n}: ${askText(k)}`;
+}
+/* the chart: open one hall's surroundings on the map */
+function readChart() {
+  const L = deep ? [] : unspent().filter(([i, j]) => !seen[j * WW + i]);
+  if (!L.length) return say(deep ? 'It is a chart of the floor above' : 'You have found every hall there is', 'bad');
+  L.sort((a, b) => Math.hypot(a[0] - P.x, a[1] - P.z) - Math.hypot(b[0] - P.x, b[1] - P.z));
+  const [i, j] = L[0];
+  take('chart', 1);
+  for (let b = -16; b < 22; b++)
+    for (let a = -13; a < 14; a++) {
+      const x = i + a,
+        z = j + b;
+      if (x > 0 && z > 0 && x < WW && z < WW && Math.hypot(a, (b - 3) * 0.75) < 14) {
+        seen[z * WW + x] = 1;
+        mapDot(x, z);
+      }
+    }
+  sfx.level();
+  openPanel('map');
+  say(BIO[bioAt(i, j)].n, 'good');
+}
 
 /* ---------- walking between stones ---------- */
 const spots = () => [
@@ -3078,7 +3607,7 @@ function beside(i, j) {
 function travel(n) {
   const s = spots()[n];
   if (!s) return;
-  if (boss) return say('Not while something is awake', 'bad'), closePanel();
+  if (boss || trial) return say('Not while something is awake', 'bad'), closePanel();
   if (s[3]) climb();
   const b = beside(s[1], s[2]) || (s[3] && [MID + 0.5, MID + 4.5]);
   if (!b) return say('That stone is walled in', 'bad'), closePanel();
@@ -3104,6 +3633,9 @@ function interact(i, j) {
     breakTile(i, j);
     return true;
   }
+  if (t === 74) return (startTrial(i, j), true);
+  if (t === 75) return (say('It has seen enough'), true);
+  if (t === 73) return (say('Shut fast. Something else has to open it'), true);
   if (t === 48 || t === 70) {
     openPanel('map', true);
     return true;
@@ -3163,7 +3695,7 @@ function useNear() {
     for (let i = -2; i <= 2; i++) {
       const a = Math.floor(P.x) + i,
         c = Math.floor(P.z) + j;
-      if ([20, 21, 22, 23, 25, 32, 46, 47, 48, 51, 53, 70].includes(at(a, c))) {
+      if ([20, 21, 22, 23, 25, 32, 46, 47, 48, 51, 53, 70, 74].includes(at(a, c))) {
         const q = Math.hypot(a + 0.5 - P.x, c + 0.5 - P.z);
         if (q < d) {
           d = q;
@@ -3288,6 +3820,8 @@ function step(dt) {
   if (endT > 0 && (endT -= dt) <= 0) P.dead > 0 ? (endT = 1) : openPanel('end');
   traps(dt);
   stepFolk(dt);
+  stepTrial(dt);
+  stepEvent(dt);
   if (!P.dead) stepPet(dt);
   for (const k of kegs) {
     k.t += dt;
@@ -3377,6 +3911,7 @@ function step(dt) {
         if (!h && m.seg) h = m.seg.some((q) => Math.hypot(q.x - s.x, q.z - s.z) < 0.75);
         if (h && m.hp > 0) {
           hurtMob(m, s.dmg, s.a, 4, s.how || 'melee');
+          if (s.chain) leap(m, s);
           if (s.pierce) {
             (s.hitS = s.hitS || new Set()).add(m);
           } else {
@@ -3460,7 +3995,8 @@ function step(dt) {
   spawnT -= dt;
   if (spawnT < 0) {
     spawnT = rnd(0.8, 1.7);
-    if (mobs.length < (boss ? 3 : 9) && !P.dead)
+    if (ev && ev.k === 'dark') spawnT *= 0.45;
+    if (mobs.length < (boss ? 3 : 9) && !P.dead && !trial)
       for (let k = 0; k < 9; k++) {
         const a = rnd(TAU),
           r = rnd(9, 19),
@@ -3598,9 +4134,21 @@ function thud(t, f, v, d, dst = out) {
   o.stop(t + d + 0.02);
 }
 const S0 = {
-  dig(s) {
+  ore(n) {
     const t = now(),
-      k = rnd(0.85, 1.15);
+      f = note(523.25, [0, 2, 4, 7, 9], n);
+    tone(f, t, 0.003, 0.3, 0.09, 'triangle');
+    tone(f * 2, t + 0.03, 0.003, 0.2, 0.04);
+  },
+  heavy() {
+    const t = now();
+    noise(t, 0.22, 0.2, 500, 'bandpass', 2200);
+    thud(t + 0.02, 90, 0.2, 0.12);
+  },
+  /* the pitch climbs as the rock gives */
+  dig(s, p = 0) {
+    const t = now(),
+      k = rnd(0.92, 1.08) * (0.85 + p * 0.5);
     if (s === 'soft') noise(t, 0.1, 0.22, 650 * k);
     else if (s === 'wood') {
       noise(t, 0.05, 0.14, 1500 * k, 'bandpass');
@@ -3937,6 +4485,13 @@ function paintMap(x, n, cx, cz, k, s) {
   if (bed && (bed[2] || 0) === deep) dot(bed[0] + 0.5, bed[1] + 0.5, '#ff7a7a', s);
   if (boss) dot(boss.m.x, boss.m.z, '#ff5030', s + 1);
   for (const [i, j] of ways) dot(i + 0.5, j + 0.5, '#7cf0d8', s);
+  if (ev && ev.k !== 'horde' && ev.k !== 'dark') {
+    /* off the edge of the small map it waits at the rim */
+    const a = ev.x - cx,
+      b = ev.z - cz,
+      q = Math.min(1, (n * 0.44) / (k * (Math.max(Math.abs(a - b), Math.abs(a + b)) * 0.7071 || 1)));
+    dot(cx + a * q, cz + b * q, '#ffe08a', s + 1);
+  }
   dot(P.x, P.z, '#ffffff', s);
 }
 function drawMini() {
@@ -4001,6 +4556,7 @@ const GOALS = [
   ['Make an ember drum and beat it in the basalt', 'Ember ore burns at the rim of the world', () => bossDown[2]],
   ['Set the Emberheart by the Great Root', '', () => hearts[2]],
   ['Open an old vault', 'Cracked brick with light behind it. Mind the floor', () => known.vault],
+  ['Get through a sunken hall', 'Blue brick no pick can cut. A peddler may sell you a chart', () => known.hall],
   ['Ring an ice chime in the frostvault', 'The warden still keeps the door', () => bossDown[4]],
   ['Shake a pod rattle in the buried sands', 'One more of them is still down there', () => bossDown[3]],
   ['Go down below the Great Root', 'Touch it and choose the Underroot. Wear your best', () => known.deep],
@@ -4022,6 +4578,7 @@ function goals() {
   const [a, b] = GOALS[goal];
   txt('ga', a);
   txt('gb', b);
+  txt('gq', chore());
 }
 
 /* ---------- the bar, the bag and making things ---------- */
@@ -4312,17 +4869,18 @@ const closePanel = () => openPanel(null),
 /* ---------- buying and selling, and what a room still needs ---------- */
 let deal = null;
 function openTrade(f, i, j) {
-  deal = f ? { f, line: pick(FOLK[f.k].says) } : { bed: [i, j] };
+  deal = f ? { f, line: pick((f.who || FOLK[f.k]).says) } : { bed: [i, j] };
   openPanel('trade');
   drawTrade();
 }
 function drawTrade() {
   if (!deal) return;
-  const f = deal.f && FOLK[deal.f.k],
+  const f = deal.f && (deal.f.who || FOLK[deal.f.k]),
     pic = (id) => `<img alt="" src="${icon(id)}">`;
   $('purse').hidden = !f;
   $('sellc').hidden = $('buyc').hidden = !f;
   $('needs').hidden = !!f;
+  drawAsk(deal.f ? deal.f.k : -1);
   if (!f) {
     const who = folk.find((q) => q.i === deal.bed[0] && q.j === deal.bed[1]),
       r = room(...deal.bed),
@@ -4350,9 +4908,17 @@ function drawTrade() {
     }).join('') || '<p>Nothing you have found yet.</p>';
 }
 $('tradep').addEventListener('click', (e) => {
+  const w = e.target.closest('[data-ask]');
+  if (w && deal && deal.f && deal.f.k >= 0 && !w.disabled) {
+    deal.line = askClick(deal.f.k);
+    drawTrade();
+    const q = $('ask').querySelector('button:not(:disabled)');
+    if (q) q.focus({ preventScroll: true });
+    return;
+  }
   const b = e.target.closest('[data-b],[data-s]');
   if (!b || !deal || !deal.f || b.disabled) return;
-  const f = FOLK[deal.f.k];
+  const f = deal.f.who || FOLK[deal.f.k];
   if (b.dataset.b) {
     const [id, n, p] = f.sells[+b.dataset.b];
     if (count('coin') < p) return;
@@ -4403,6 +4969,9 @@ const layer = (o) => ({
 });
 function save() {
   if (mode !== 'play') return;
+  /* a world saved mid-fight wakes up with the way out open */
+  const shut = trial && (trial.j + 5) * WW + trial.i;
+  if (trial) tl[shut] = 0;
   const here = pocket(),
     top = deep ? other : here,
     low = deep ? here : other;
@@ -4427,8 +4996,10 @@ function save() {
         bed,
         deaths,
         known,
+        asks,
         meals,
         vt: 1,
+        ht: 1,
         pet,
         water,
         p: [P.x, P.z, Math.max(1, P.hp), P.mhp],
@@ -4441,10 +5012,13 @@ function save() {
       say('This browser will not let the game save', 'bad');
     }
   }
+  if (trial) tl[shut] = 73;
   saveT = 0;
 }
 /* everything that moves goes quiet */
 function hush() {
+  if (trial) endTrial(false);
+  endEvent();
   reelIn();
   if (boss) boss.gone();
   for (const m of mobs) bye(m);
@@ -4506,6 +5080,8 @@ function freshWorld(s) {
   bed = null;
   deaths = 0;
   known = {};
+  asks = newAsks();
+  evT = 300;
   P.x = MID + 0.5;
   P.z = MID + 4.5;
   P.hp = P.mhp = 100;
@@ -4557,6 +5133,10 @@ function loadWorld() {
     bed = o.bed;
     deaths = o.deaths || 0;
     known = o.known || {};
+    asks = newAsks().map((a, k) => {
+      const q = (o.asks || [])[k] || a;
+      return { n: q.n | 0, on: q.on | 0, got: q.got | 0 };
+    });
     [P.x, P.z, P.hp, P.mhp] = o.p.map(Number);
     /* older worlds kept every suit at once: the best stays on, the rest go in the bag */
     for (const q of WEAR.body.filter((q) => own[q]).slice(0, -1)) {
@@ -4566,6 +5146,7 @@ function loadWorld() {
     dress();
     if (hearts.every((v) => v)) awake = 1;
     if (!o.vt) vaults(true);
+    if (!o.ht) halls(true);
     if (o.low) other = unlayer(o.low);
     if (o.deep && other) {
       const top = pocket();
@@ -5320,6 +5901,12 @@ function posing(m) {
   }
   a.pose({ t, run, attack, style });
   if ((m.k === 'scarab' || m.k === 'shardling') && m.st && m.wt > 0.55) b.body.position.x += Math.sin(time * 60) * 0.05;
+  if (m.hit > 0) {
+    const q = m.hit / 0.16;
+    b.body.scale.x *= 1 + 0.24 * q;
+    b.body.scale.z *= 1 + 0.24 * q;
+    b.body.scale.y *= 1 - 0.22 * q;
+  }
   a.hit(clamp(m.hit * 7, 0, 1));
 }
 /* from the tip of the rod to the float, hanging loose unless something is on it */
@@ -5499,7 +6086,7 @@ function lighting() {
     on = mode === 'play' && P.dead <= 0;
   L.beam.set(P.x + Math.sin(P.yaw) * 0.3, P.z + Math.cos(P.yaw) * 0.3, P.yaw, fed('lamp') ? 9.5 : 7);
   L.beamPower = on ? (fed('lamp') ? 1 : 0.75) : 0;
-  stage.light(CA.x, CA.z, cellAt, lamps, bodies, time, 0.34 + awake * 0.12, SKY[Math.max(0, bio)]);
+  stage.light(CA.x, CA.z, cellAt, lamps, bodies, time, (0.34 + awake * 0.12) * (1 - 0.7 * gloom), SKY[Math.max(0, bio)]);
 }
 
 /* ---------- per frame ---------- */
@@ -5583,7 +6170,8 @@ function frame(dt) {
   if (live()) {
     readIn();
     const n = dt > 0.022 ? 2 : 1;
-    for (let i = 0; i < n; i++) step(dt / n);
+    if (still > 0) still -= dt;
+    else for (let i = 0; i < n; i++) step(dt / n);
     if (P.sw === 1 && P.swd === 0.8 && P.cd > 0.25) shake = Math.max(shake, 0.1);
   } else if (mode === 'menu') dyn = [rootLight()];
   camera(dt);
@@ -5617,6 +6205,7 @@ function frame(dt) {
     }
   } else bio = 0;
   music();
+  gloom += ((ev && ev.k === 'dark' ? 1 : 0) - gloom) * Math.min(1, dt * 1.5);
 }
 let eased = 0;
 function loop(t) {
@@ -5702,6 +6291,25 @@ if (location.hash === '#dev')
     fed,
     climb,
     spots,
+    halls,
+    unspent,
+    startTrial,
+    startEvent,
+    endEvent,
+    askOf,
+    askClick,
+    get asks() {
+      return asks;
+    },
+    get trial() {
+      return trial;
+    },
+    get ev() {
+      return ev;
+    },
+    set evT(v) {
+      evT = v;
+    },
     worlds,
     opt,
     MD,

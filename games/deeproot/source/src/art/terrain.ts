@@ -152,6 +152,8 @@ const WALLS: Record<number, Wall> = {
   67: wall('rock', [0xcabcac, 0xb8a898, 0xdccebe, 0x9c8c84, 0xc2b2a2], 0x4c3e4c, [0x5c4e5a, 0x544652, 0x665864], 0xfff4e2, { grow: { ink: inks(0x2f8c94, 0x5cc8c0, 0x1f6470, 0xa8fff0 + GLOW), much: 0.6, hang: 6 }, roots: ink(0xf0e4d0) }),
   68: NIGHT,
   69: { ...NIGHT, ore: inks(0x58a8f8 + GLOW, 0xd8f4ff + GLOW, 0x2c54a0), crystal: true },
+  // Laid by somebody who meant it to stay shut.
+  72: wall('brick', [0x4c5c78, 0x43526c, 0x5a6c8a, 0x38465e], 0x161c2c, [0x2c364a, 0x262f42, 0x343f56], 0xa8bcd8, { vein: inks(0xf0b04a, 0x94602c) }),
   // The same brick, but something behind it is lit.
   52: wall('brick', [0x5f8a84, 0x537a76, 0x6f9c94, 0x476a68], 0xd08a2a + GLOW, [0x3f5f5c, 0x385653, 0x476a66], 0x9cc8b8, { vein: inks(0xffb84a + GLOW, 0xb06e1c + GLOW), chip: { ink: inks(0xffe09a, 0x4a3a24), much: 0.03 } }),
 };
