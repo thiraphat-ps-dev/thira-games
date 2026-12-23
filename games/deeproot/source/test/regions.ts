@@ -1,0 +1,21 @@
+import * as THREE from 'three';
+import { PixelRenderer } from '../src/engine/pixel-renderer';
+import { Lamplight, shared } from '../src/engine/lamplight';
+import { rockMaterial } from '../src/engine/materials';
+import { Terrain } from '../src/art/terrain';
+const view = new PixelRenderer(document.getElementById('view') as HTMLCanvasElement);
+const M = [
+ '############','###o####o###','##........##','##........o#','#...~~....##','##..~~.....#','###.....####','#o......#o##','##..##......','###.##...###','############','############'];
+const W = [1,3,8,4,5,9,10], F=[1,2,3,4,5,6,7], O=[11,12,33,16,13,14,15];
+const S=12;
+const cell=(i:number,j:number)=>{const r=Math.floor(i/S);if(j<0||j>=12||r<0||r>6)return null;return [r,M[j][i-r*S]] as const};
+const plan={at(i:number,j:number){const c=cell(i,j);if(!c)return 27;return c[1]==='#'?W[c[0]]:c[1]==='o'?O[c[0]]:0},floor(i:number,j:number){const c=cell(i,j);return c?(c[0]===0&&(i%12)<5?10:F[c[0]]):1},liquid(i:number,j:number){const c=cell(i,j);return c&&c[1]==='~'?(c[0]===6?2:1):0},solid(i:number,j:number){return this.at(i,j)!==0}};
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0d0a14);
+const lamp=new Lamplight(8);const mat=rockMaterial();const T=new Terrain(plan,84,mat);scene.add(T.group);
+const hemi=new THREE.HemisphereLight(0x9ab0e8,0x4a3a50,.8);const sun=new THREE.DirectionalLight(0xffe6c8,.8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:60});sun.shadow.normalBias=.05;sun.shadow.bias=-.0008;scene.add(hemi,sun,sun.target);
+(window as any).go=(r:number,zoom=1)=>{const x=r*12+5.5,z=5;view.resize();const v=view as any;v.unit/=zoom;for(const k of['left','right','top','bottom'])v.camera[k]/=zoom;v.camera.updateProjectionMatrix();view.focus.set(x,0,z);sun.position.set(x+7,20,z-9);sun.target.position.set(x,0,z);sun.target.updateMatrixWorld();
+const t=performance.now();T.update(x-20,z-20,x+20,z+20,()=>1,1e9,true);const ms=performance.now()-t,n=T.count;
+lamp.spread(x,z,(i,j)=>({solid:plan.solid(i,j),clear:false,thing:false,liquid:plan.liquid(i,j),light:({8:[.02,.1,.1],13:[.2,.13,.03],14:[.22,.08,.24],15:[.34,.11,.02]} as any)[plan.at(i,j)]??null}),[{x:x-1.5,z:z+2.5,reach:9.5,r:1.5,g:.84,b:.36},{x:x+3,z:z-1.5,reach:9.5,r:1.5,g:.84,b:.36}],[],1);
+shared.uTime.value=1;lamp.render(view.gl);view.render(scene);let q=0;T.group.children.forEach((m:any)=>q+=m.geometry.index.count/6);
+const t2=performance.now();T.touch(x|0,z|0);T.update(x-20,z-20,x+20,z+20,()=>1,1e9,true);return{ms,n,quads:q,dig:performance.now()-t2}};
+(window as any).go(0);

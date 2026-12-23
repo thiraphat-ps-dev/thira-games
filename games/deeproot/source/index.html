@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Deeproot</title>
+<meta name="description" content="Dig, craft and build around a sleeping root, deep underground. Seven countries of rock, three guardians and one lamp.">
+<meta name="claude:search" content="Deeproot is a 3D underground sandbox game from Thira Games, seen from above. Dig through a new world every time, gather wood, copper, iron, sunstone, prism and ember, craft picks, swords, bows, mail and furniture, light the dark with torches, build a home, farm, and wake the Great Root by bringing it the hearts of three guardians. Plays with mouse and keyboard or touch. Worlds are saved in the browser.">
+<meta name="theme-color" content="#17100e">
+<meta property="og:title" content="Deeproot">
+<meta property="og:description" content="Dig, craft and build around a sleeping root, deep underground.">
+<meta property="og:image" content="https://thiraphat-ps-dev.github.io/thira-games/covers/deeproot.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%23231815' d='M0 0h16v16H0z'/%3E%3Cpath fill='%238a6244' d='M3 9h10v2H3zM2 11h3v3H2zM11 11h3v3h-3zM7 11h2v4H7z'/%3E%3Cpath fill='%23a9f060' d='M5 3h6v6H5z'/%3E%3Cpath fill='%23eaffc8' d='M6 4h2v2H6z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Jersey+25&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a note left by the last keeper. Plain, short, kind.
+   IDEA: one warm light in a dark place. The page stays dark earth; only what you hold, or can press, glows. */
+:root{--ink:#17100e;--earth:#2a1f1a;--clay:#4c392e;--bone:#f3e6cc;--dim:#c0ab90;--leaf:#a9f060;--torch:#ffb84a;--blood:#ff6a5a;--disp:"Jersey 25","Courier New",monospace;--ui:"Atkinson Hyperlegible","Segoe UI",sans-serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--bone);font:400 16px/1.4 var(--ui);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;padding:0}
+img{image-rendering:pixelated}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+[hidden]{display:none!important}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 18vmin 2vmin #e0281c}
+#nums{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#nums i{position:absolute;left:0;top:0;font:400 27px/1 var(--disp);color:var(--bone);text-shadow:2px 2px 0 var(--ink),-1px 0 0 var(--ink),0 -1px 0 var(--ink)}
+#nums .crit{color:var(--torch);font-size:36px}#nums .bad{color:var(--blood)}#nums .good{color:var(--leaf)}
+.hud{position:fixed;inset:0;pointer-events:none;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));text-shadow:0 1px 2px var(--ink),0 0 10px var(--ink)}
+.hud button,.hud canvas{pointer-events:auto}
+.tl{display:flex;gap:12px;align-items:flex-start;max-width:min(400px,60vw)}
+#healb{width:52px;height:52px;flex:none;background:var(--earth);position:relative;border:3px solid var(--clay)}
+#healb img{width:32px;height:32px;display:block;margin:auto}#healb.no img{opacity:.35;filter:grayscale(1)}
+#healb b{position:absolute;right:3px;bottom:0;font:400 18px/1 var(--disp)}
+.hp{width:min(230px,36vw)}
+.hp div{height:20px;background:var(--ink);border:3px solid var(--clay);overflow:hidden}
+.hp i{display:block;height:100%;transform-origin:0 50%;background:var(--blood);box-shadow:inset 0 4px #ff9c84}
+.hp span{font:400 22px/1 var(--disp);display:block;margin-top:5px}
+.goal{margin-top:16px;max-width:min(300px,46vw)}
+.goal b{display:block;font:400 25px/1.05 var(--disp);color:var(--leaf);text-wrap:balance}
+.goal span{font-size:15px;color:var(--bone)}
+.tr{position:absolute;right:max(18px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#mini{width:148px;height:148px;display:block;border:3px solid var(--clay);cursor:pointer;image-rendering:pixelated;background:var(--ink)}
+.icons{display:flex;gap:2px}.ico{width:46px;height:44px;display:grid;place-items:center}.ico:hover{color:var(--leaf)}
+.ico svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:square;filter:drop-shadow(0 1px 2px var(--ink))}
+#bar{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));translate:-50% 0;display:flex;gap:4px;pointer-events:auto}
+.sl{width:54px;height:54px;background:#2a1f1ae6;border:3px solid var(--clay);position:relative;display:grid;place-items:center;flex:none;text-shadow:none}
+.sl img{width:34px;height:34px;display:block}
+.sl b{position:absolute;right:3px;bottom:1px;font:400 19px/1 var(--disp);text-shadow:1px 1px 0 var(--ink),-1px -1px 0 var(--ink),1px -1px 0 var(--ink),-1px 1px 0 var(--ink)}
+.sl u{position:absolute;left:4px;top:1px;font:400 15px/1 var(--disp);text-decoration:none;color:var(--dim)}
+.sl.on{border-color:var(--torch);background:#5a3d22}.sl.gr{border-color:var(--leaf);background:#3c5226}.sl.no img{opacity:.38;filter:grayscale(.8)}
+.sl:hover{border-color:var(--dim)}.sl.on:hover{border-color:var(--torch)}
+#hn{position:absolute;left:0;right:0;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);text-align:center;font:400 24px/1 var(--disp);opacity:0;transition:opacity .25s}#hn.on{opacity:1}
+#say{position:absolute;left:50%;translate:-50% 0;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 96px);width:max-content;max-width:86vw;text-align:center;font:400 26px/1.05 var(--disp);opacity:0;transition:opacity .25s}
+#say.on{opacity:1}#say.bad{color:#ff9c84}#say.good{color:var(--leaf)}
+#feed{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;font-size:16px}
+#feed div{display:flex;gap:8px;align-items:center}#feed img{width:24px;height:24px}
+#ban{position:absolute;left:0;right:0;top:17%;text-align:center;opacity:0;transition:opacity .6s;padding:0 18px}#ban.on{opacity:1}
+#ban b{display:block;font:400 clamp(46px,7vw,92px)/.9 var(--disp)}#ban span{font-size:clamp(16px,1.6vw,20px)}
+#bossb{position:absolute;left:50%;translate:-50% 0;top:max(16px,env(safe-area-inset-top));width:min(440px,42vw);text-align:center;font:400 26px/1 var(--disp)}
+#bossb div{height:16px;margin-top:6px;background:var(--ink);border:3px solid var(--clay)}#bossb i{display:block;height:100%;background:var(--torch);transform-origin:0 50%}
+.tc{display:none}.touch .tc{display:block}
+.stk{position:absolute;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 74px);width:132px;height:132px;border-radius:50%;background:#2a1f1a80;border:3px solid #f3e6cc40;pointer-events:auto;touch-action:none}
+.stk i{position:absolute;inset:30%;border-radius:50%;background:#f3e6ccb0}
+#st1{left:max(18px,env(safe-area-inset-left))}#st2{right:max(18px,env(safe-area-inset-right))}#st2 i{background:var(--torch)}
+.tbt{position:absolute;width:58px;height:58px;border-radius:50%;background:#2a1f1acc;border:3px solid var(--clay);font:400 20px/1 var(--disp);touch-action:none}
+#tdash{right:calc(max(18px,env(safe-area-inset-right)) + 134px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 74px)}
+#tuse{right:calc(max(18px,env(safe-area-inset-right)) + 118px);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 146px)}
+.touch #feed{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 216px)}
+.open .tc,.open #bar,.open #feed,.open #say,.open #hn,.open .goal,.open #ban{display:none!important}
+.scr{scrollbar-width:none;position:fixed;inset:0;display:flex;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+#menu{flex-direction:column;justify-content:center;padding-left:clamp(24px,7vw,120px);background:linear-gradient(90deg,#17100ed0,#17100e00 60%);animation-duration:.6s}
+.brand{position:absolute;top:max(18px,env(safe-area-inset-top));color:inherit;text-decoration:none;font-weight:700;padding:6px 0}
+#menu h1{font:400 clamp(96px,16.5vw,250px)/.72 var(--disp);letter-spacing:-.01em;margin-left:-.03em;text-shadow:0 .035em 0 #6b4b35,0 .07em 0 var(--ink)}
+#menu p{font-size:clamp(17px,1.5vw,21px);max-width:32ch;margin:clamp(34px,4vw,60px) 0 24px;text-wrap:pretty}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{min-height:50px;padding:6px 24px 9px;font:400 28px/1 var(--disp);background:var(--leaf);color:var(--ink);box-shadow:inset 0 -5px #6aa838}
+.btn:hover{background:#c0ff80}.btn:active{box-shadow:inset 0 3px #6aa838}
+.btn.sec{background:var(--clay);color:var(--bone);box-shadow:inset 0 -5px #33251d}.btn.sec:hover{background:#624a3b}
+.btn:disabled{background:#3a2d26;color:#8f7d6a;box-shadow:none;cursor:default}
+#best{margin-top:18px;min-height:22px}
+.pan{margin:auto;background:var(--earth);border:4px solid var(--clay);padding:20px;position:relative;box-shadow:0 24px 80px #000a;max-width:100%}
+.pan h2{font:400 40px/1 var(--disp)}
+.x{position:absolute;right:8px;top:8px;width:44px;height:44px;font:400 34px/1 var(--disp)}.x:hover{color:var(--leaf)}
+#bagp .pan{display:grid;grid-template-columns:auto 330px;gap:22px 30px;width:max-content}
+#slots,#recs{display:grid;grid-template-columns:repeat(8,54px);gap:4px;margin-top:12px}
+#slots .sl:nth-child(n+9):nth-child(-n+16){margin-top:8px}
+#recs{grid-template-columns:repeat(5,54px);max-height:min(292px,38vh);overflow:auto;align-content:start;padding:3px;margin:9px -3px 0;scrollbar-width:thin;scrollbar-color:var(--clay) transparent}
+#bxs{display:grid;grid-template-columns:repeat(5,54px);gap:4px;margin:12px 0 16px}
+#recs p{grid-column:1/-1;width:300px}
+.sub{min-height:44px;margin-top:12px;max-width:460px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:15px;color:var(--dim)}
+.sub .btn{font-size:22px;min-height:44px;padding:4px 16px 8px}
+#worn{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;max-width:460px}#worn span{display:flex;gap:7px;align-items:center;font-size:15px}#worn img{width:26px;height:26px}
+#skl{margin-top:12px;font-size:15px;color:var(--dim);white-space:pre-wrap}
+#det{margin-top:14px;display:grid;grid-template-columns:52px 1fr;gap:8px 14px;min-height:196px;align-content:start}
+#det>img{width:52px;height:52px}#det h3{font:400 28px/1 var(--disp)}#det h3 small{font-size:19px;color:var(--dim)}#det p{font-size:15px;color:var(--dim)}
+#det ul{grid-column:1/-1;list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}#det li{display:flex;align-items:center;gap:6px}#det li img{width:22px;height:22px}#det li.no{color:#ff9c84}#det .row{grid-column:1/-1}
+#mapp .pan{display:flex;flex-direction:column;gap:12px}#mapc{width:min(78vh,90vw,820px);width:min(calc(100dvh - 150px),calc(100vw - 80px),820px);aspect-ratio:1;display:block}
+#pausep .pan,#sure .pan{width:min(500px,100%);padding:clamp(20px,4vw,34px)}
+#pausep dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:18px 0 24px}#pausep dt{font-weight:700;color:var(--torch)}#pausep dd{margin:0}
+#sure p{margin:12px 0 22px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);font:400 34px/1.1 var(--disp);text-align:center;padding:30px;transition:opacity .6s}
+.touch .ko,body:not(.touch) .to{display:none}
+@media(max-width:900px),(max-height:640px){#mini{width:96px;height:96px}.goal b{font-size:21px}.goal span{font-size:14px}}
+@media(max-width:900px){#bagp .pan{grid-template-columns:1fr;gap:16px;padding:14px;width:min(100%,440px)}#slots{grid-template-columns:repeat(8,1fr);gap:3px}#slots .sl{width:auto;height:auto;aspect-ratio:1;border-width:2px}#slots .sl img{width:72%;height:72%}#recs{grid-template-columns:repeat(auto-fill,minmax(48px,1fr));max-height:176px}#recs .sl{width:auto}#bxs{grid-template-columns:repeat(8,1fr);gap:3px}#bxs .sl{width:auto;height:auto;aspect-ratio:1;border-width:2px}#bxs .sl img{width:72%;height:72%}#det{min-height:176px}.bagside{order:-1}}
+@media(max-width:560px){#bar{gap:2px;width:calc(100vw - 20px);justify-content:center}#bar .sl{width:calc((100vw - 34px)/8);height:calc((100vw - 34px)/8);border-width:2px}#bar .sl img{width:28px;height:28px}#bossb{top:176px;width:80vw}.icons{gap:0}.ico{width:44px}#ban{top:24%}#healb{width:46px;height:46px}.hp span{font-size:19px}}
+@media(max-aspect-ratio:1/1){#menu{justify-content:space-between;padding-top:92px;padding-bottom:max(36px,env(safe-area-inset-bottom));background:linear-gradient(#17100ec0,#17100e00 42%,#17100e00 52%,#17100ed8)}#menu h1{font-size:clamp(100px,31vw,220px)}#menu p{margin:0 0 18px}}
+@media(max-height:480px){.stk{width:112px;height:112px;bottom:max(14px,env(safe-area-inset-bottom))}#tdash{bottom:max(14px,env(safe-area-inset-bottom))}#tdash{right:142px}#tuse{right:120px;bottom:88px}.sl{width:44px;height:44px}.sl img{width:28px;height:28px}#menu h1{font-size:110px}#menu p{margin:30px 0 14px}.touch #feed{bottom:140px}.goal{margin-top:8px}#ban{top:14%}#ban b{font-size:42px}.bagside{order:0}#bagp .pan{grid-template-columns:auto 270px;width:max-content;padding:12px;gap:14px 24px}#bxs{grid-template-columns:repeat(6,1fr)}#slots{grid-template-columns:repeat(8,44px)}#recs{max-height:110px}#det{min-height:0}}
+@media(prefers-reduced-motion:reduce){.scr{animation:none}#ban,#say,#hn{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Deeproot game view"></canvas>
+<div id="hurt"></div><div id="nums" aria-hidden="true"></div>
+<div class="hud" id="hud" hidden>
+  <div class="tl"><button id="healb" aria-label="Eat or drink to heal"><img alt=""><b></b></button><div class="hp"><div><i id="hpb"></i></div><span id="hpn"></span></div></div>
+  <div class="goal" role="status"><b id="ga"></b><span id="gb"></span></div>
+  <div id="bossb" hidden><span id="bn"></span><div><i id="bh"></i></div></div>
+  <div class="tr"><canvas id="mini" width="296" height="296" role="button" aria-label="Open the map"></canvas>
+    <div class="icons"><button class="ico" id="bagb" aria-label="Bag"><svg viewBox="0 0 24 24"><path d="M4 9h16v11H4zM8 9V5h8v4M4 14h16M12 13v3"/></svg></button><button class="ico" id="mute" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h4l5 4v-13l-5 4z"/><path id="mw" d=""/></svg></button><button class="ico" id="pauseb" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14"/></svg></button></div></div>
+  <div id="ban" role="status"></div><div id="feed" aria-hidden="true"></div>
+  <p id="say" role="status"></p><div id="hn" aria-hidden="true"></div>
+  <div class="tc"><div class="stk" id="st1"><i></i></div><div class="stk" id="st2"><i></i></div><button class="tbt" id="tdash">Dash</button><button class="tbt" id="tuse">Open</button></div>
+  <div id="bar"></div>
+</div>
+<section class="scr" id="menu" hidden>
+  <a class="brand" href="../../">Thira Games</a>
+  <h1>Deep<br>root</h1>
+  <div><p>Something enormous is asleep down here. Dig, build, keep the lights on, and bring back its three hearts.</p>
+  <div class="row"><button class="btn" id="cont">Go on</button><button class="btn" id="newg">Wake up</button></div><div id="best"></div></div>
+</section>
+<section class="scr" id="sure" hidden><div class="pan"><h2>Start a new world?</h2><p>The world you have now will be gone, along with everything in it.</p><div class="row"><button class="btn sec" id="syes">Start over</button><button class="btn" id="sno">Keep it</button></div></div></section>
+<section class="scr" id="bagp" hidden><div class="pan"><button class="x" aria-label="Close">×</button>
+  <div><h2>Bag</h2><div id="slots"></div><div class="sub"><span id="inf"></span><button class="btn sec" id="dropb" hidden>Drop</button></div><div id="worn"></div><div id="skl"></div></div>
+  <div class="bagside"><div id="mkp"><h2>Make</h2><div id="recs"></div><div id="det"></div></div><div id="bxp" hidden><h2>Storage box</h2><div id="bxs"></div><div class="row"><button class="btn sec" id="stk">Put away what matches</button></div></div></div></div></section>
+<section class="scr" id="mapp" hidden><div class="pan"><button class="x" aria-label="Close">×</button><h2 id="mapn"></h2><canvas id="mapc"></canvas></div></section>
+<section class="scr" id="pausep" hidden><div class="pan"><h2>Resting</h2>
+  <dl class="ko"><dt>WASD</dt><dd>Walk</dd><dt>Left mouse</dt><dd>Dig, swing, place</dd><dt>Right mouse, E</dt><dd>Open or use</dd><dt>Space</dt><dd>Dash</dd><dt>Q</dt><dd>Eat or drink</dd><dt>1 to 8, wheel</dt><dd>Change what you hold</dd><dt>Tab</dt><dd>Bag and making</dd><dt>M</dt><dd>Map</dd></dl>
+  <dl class="to"><dt>Left stick</dt><dd>Walk</dd><dt>Right stick</dt><dd>Aim, and use what you hold</dd><dt>Open</dt><dd>Chests, beds, benches</dd><dt>Heart at the top</dt><dd>Eat or drink</dd></dl>
+  <div class="row"><button class="btn" id="resume">Go on</button><button class="btn sec" id="quit">Save and leave</button></div></div></section>
+<div id="load">Lighting a torch</div>
+<script type="module" src="/src/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+import * as THREE from 'three';
+import { PixelRenderer } from '../src/engine/pixel-renderer';
+import { Lamplight, shared } from '../src/engine/lamplight';
+import { animate, assemble, partMesh, type Build, type Rig } from '../src/engine/rig';
+import * as K from '../src/art/creatures';
+import { minerRig } from '../src/art/miner';
+import { heldPart, Icons, LONG } from '../src/art/gear';
+import { THING_DRAW, Things, thingOn } from '../src/art/things';
+const view = new PixelRenderer(document.getElementById('view') as HTMLCanvasElement);
+const lamp = new Lamplight(8);
+const none = { solid: false, clear: false, thing: false, liquid: 0, light: [0.3, 0.29, 0.28] };
+let scene: THREE.Scene;
+function begin(zoom: number) {
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x4a5a48);
+  scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x4a4038, 0.9));
+  const sun = new THREE.DirectionalLight(0xffe2b8, 1.1); sun.position.set(3, 6, 5); scene.add(sun);
+  view.resize(); const v = view as any; v.unit /= zoom; for (const k of ['left', 'right', 'top', 'bottom']) v.camera[k] /= zoom; v.camera.updateProjectionMatrix();
+}
+const spot = (col: number, row: number): [number, number] => [col * 0.707 + row * 1.1, -col * 0.707 + row * 1.1];
+function end() { view.focus.set(0, 0.7, 0); lamp.spread(0, 0, () => none, [], [], 0); shared.uTime.value = 1; lamp.render(view.gl); view.render(scene); view.render(scene); }
+const F = Math.PI / 4;
+const cast: (() => Build)[] = [() => K.gloop('moss'), () => K.husk(), K.bat, K.spore, K.scarab, () => K.husk(true), K.shardling, K.wisp, K.cinder];
+const W = window as any;
+W.foes = (zoom = 1.5, pose = {}) => { begin(zoom); cast.forEach((b, i) => { const r = assemble(b()); const [x, z] = spot(((i % 5) - 2) * 2.1 + (i > 4 ? 1 : 0), i > 4 ? 1 : -1); r.root.position.set(x, r.kind === 'flyer' ? 0.7 : 0, z); r.root.rotation.y = F + 0.35; animate(r, { t: 2, run: 0, attack: -1, style: 'swing', roll: -1, ...pose }); scene.add(r.root); }); end(); };
+W.bosses = (zoom = 1, turn = 0.35) => { begin(zoom); const put = (r: Rig, x: number, z: number, y = 0) => { r.root.position.set(x, y, z); r.root.rotation.y = F + turn; animate(r, { t: 2, run: 0, attack: -1, style: 'swing', roll: -1 }); scene.add(r.root); };
+  put(assemble(K.mossback()), -3.5, 2.5); const m = assemble(K.moth()); for (const a of [m.armL!, m.armR!]) a.add(partMesh(K.mothTail(), m.mat)); m.armR!.children[1].scale.x = -1; m.armR!.children[1].position.x *= -1; put(m, 0.5, -3.5, 1.4); m.armL!.rotation.z = 0.4; m.armR!.rotation.z = -0.4;
+  const w = assemble(K.wyrm()); put(w, 5, 0); for (let i = 0; i < 6; i++) { const s = partMesh(K.wyrmSeg(i > 3), w.mat); const a = F + turn; s.position.set(5 - Math.sin(a) * (1.1 + i * 0.86), 0.1, 0 - Math.cos(a) * (1.1 + i * 0.86)); s.rotation.y = a; s.scale.setScalar(1.1 - i * 0.05); scene.add(s); } end(); };
+W.things = (zoom = 1.3) => { begin(zoom); const T = new Things(); const ids = [19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 34, 35, 36, 38, 39, 40, 41, 42, 43, 44, 45, 46]; const list: any[] = []; ids.forEach((t, i) => { const [x, z] = spot(((i % 8) - 3.5) * 1.7, (Math.floor(i / 8) - 1) * 1.3); thingOn(t, Math.round(x), Math.round(z), i % 8 === 0 ? 6 : 1, () => false).forEach((p) => list.push({ ...p, x, z })); }); T.rebuild(list); scene.add(T.group); end(); };
+void THING_DRAW;
+W.miners = (zoom = 1.6) => { begin(zoom); ([[0, 'pick1'], [1, 'sword2'], [2, 'pick3'], [3, 'bow2'], [4, 'sword5'], [0, 'torch'], [0, 'stone'], [0, 'pick5']] as any[]).forEach(([suit, id], i) => { const r = minerRig(suit, suit > 2, LONG.test(id) ? id.slice(0, -1) : 'thing', heldPart(id)); const [x, z] = spot(((i % 4) - 1.5) * 2.4, i > 3 ? 1 : -1); r.root.position.set(x, 0, z); r.root.rotation.y = F + (i % 2 ? 0.6 : -0.2); animate(r, { t: 2, run: 0, attack: -1, style: 'swing', roll: -1 }); scene.add(r.root); }); end(); };
+W.icons = () => { const I = new Icons(view.gl); const ids = 'soil stone sand snow plank brick moss slate basalt ice glass oldbrick torch bench furnace anvil door bed lantern glowlamp box seed platform path wood copper iron sun prism ember cubar febar subar gel herb cap shard cactus cloth wing berry potion bloom pick1 pick2 pick3 pick4 pick5 sword1 sword2 sword3 sword4 sword5 bow1 bow2 bow3 arrow horn lure drum heart0 heart1 heart2 arm1 arm2 arm3 arm4 boots lamp ring'.split(' '); const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#2a1f1c;display:flex;flex-wrap:wrap;gap:6px;padding:10px;align-content:flex-start'; const t = performance.now(); d.innerHTML = ids.map((i) => `<div style="background:#4a3428;width:76px;height:88px;color:#fff;font:10px sans-serif;text-align:center"><img src="${I.url(i)}" style="width:72px;image-rendering:pixelated">${i}</div>`).join(''); document.body.append(d); return performance.now() - t; };
+
+W.things();

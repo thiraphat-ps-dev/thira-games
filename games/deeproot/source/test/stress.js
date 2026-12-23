@@ -1,0 +1,20 @@
+// Paste into the console of a page opened with #dev, then call fuzz(60, 10000): 60 game seconds, or 10 real ones.
+window.F=(t)=>{for(let i=0;i<t*60;i++)DR.frame(1/60);DR.stage.render()};window.near=(f,min=0)=>{let b=null,bd=1e9;for(let j=2;j<298;j++)for(let i=2;i<298;i++){if(f(i,j)){const d=Math.hypot(i-150,j-150);if(d>min&&d<bd){bd=d;b=[i,j]}}}return b};window.region=(b,min=0)=>{const fr=(i,j)=>{for(let y=-3;y<4;y++)for(let x=-3;x<4;x++){if(DR.D[DR.at(i+x,j+y)].s||DR.lqAt(i+x,j+y)||DR.bioAt(i+x,j+y)!==b)return false}return true};const p=near(fr,min);if(!p)return null;DR.P.x=p[0]+.5;DR.P.z=p[1]+.5;DR.CA.snap=true;return p};window.snap=()=>{DR.stage.render();const u=document.getElementById('c').toDataURL('image/jpeg',.9);let im=document.getElementById('zz');if(!im){im=new Image();im.id='zz';im.style='position:fixed;inset:0;width:100%;height:100%;z-index:99';document.body.append(im)}im.src=u};window.G=t=>{for(let i=0;i<t*60;i++){DR.P.inv=99;DR.P.hp=100;DR.frame(1/60)}};
+/* a restless player: walks, swings, opens things, places, crafts, for `sec` seconds of game time or `ms` of real time */
+window.fuzz=(sec,ms)=>{const R=Math.random,t0=performance.now(),pick=a=>a[Math.floor(R()*a.length)],ks=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft'];let t=0,sum=0,max=0,n=0,log={};const say=(k)=>log[k]=(log[k]||0)+1;
+ while(t<sec&&performance.now()-t0<ms){if(R()<.04){for(const k of ks)DR.keys[k]=0;DR.keys[pick(ks)]=1;if(R()<.5)DR.keys[pick(ks)]=1}
+  if(R()<.05){DR.ptr.on=true;DR.ptr.x=R()*innerWidth;DR.ptr.y=R()*innerHeight;DR.ptr.down=R()<.75}
+  if(R()<.02)DR.select(Math.floor(R()*8));if(R()<.01){try{DR.interact()}catch(e){say('interact '+e.message)}}
+  if(R()<.004){const k=pick(['gloop','husk','bat','spore','scarab','shardling','wisp','cinder','rime']);DR.spawn(k,DR.P.x+R()*8-4,DR.P.z+R()*8-4);say('spawn')}
+  if(R()<.004)DR.give(pick(Object.keys(DR.I)),1+Math.floor(R()*5),1);
+  if(R()<.002){const b=Math.floor(R()*7);region(b,R()*60);say('region'+b)}
+  if(R()<.001&&!DR.boss){DR.summon(Math.floor(R()*3));if(DR.boss)say('boss')}
+  if(R()<.003){DR.openPanel(pick(['bag','map']));DR.frame(1/60);DR.closePanel()}
+  if(R()<.004){const r=pick(DR.REC);try{DR.make(r)}catch(e){say('make '+e.message)}}
+  if(R()<.0008){DR.save();if(!DR.loadWorld())say('load failed');say('save')}
+  if(DR.P.hp<30&&R()<.5)DR.P.hp=100;if(DR.P.dead>0)say('dead');
+  const a=performance.now();DR.frame(1/60);const d=performance.now()-a;sum+=d;n++;if(d>max)max=d;t+=1/60;
+  if(n%30===0)DR.stage.render();
+  const P=DR.P;if(![P.x,P.z,P.hp,P.vx].every(Number.isFinite)){say('NaN player');break}for(const m of DR.mobs)if(![m.x,m.z,m.hp,m.vx||0].every(Number.isFinite)){say('NaN '+m.k);m.x=P.x+5;m.z=P.z;m.vx=m.vz=0}
+ }return JSON.stringify({game:t.toFixed(0),avg:(sum/n).toFixed(2),max:max.toFixed(0),log,mobs:DR.mobs.length,parts:DR.parts.length,mode:DR.mode,geo:DR.stage.view.gl.info.memory,kids:DR.stage.scene.children.length})};
+window.addEventListener('error',e=>(window.ERR=window.ERR||[]).push(e.message));
