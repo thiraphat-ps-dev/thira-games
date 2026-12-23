@@ -1,5 +1,5 @@
 import type { Rng } from '../engine/rng';
-import type { HeroId } from './models';
+import type { HeroId } from './heroes';
 import { kindsOf, WEAPONS, type WeaponKind } from './weapons';
 
 export type Slot = 'weapon' | 'helm' | 'armor' | 'charm';

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lookOf } from '../src/game/heroes';
 import { Rng } from '../src/engine/rng';
 import { Dungeon, SIZE, T_FLOOR } from '../src/game/dungeon';
 import { fixKind, isJunk, RARITIES, rollItem, SLOTS, type Item } from '../src/game/items';
@@ -131,5 +132,19 @@ describe('weapons', () => {
   });
   it('keeps chance-on-hit effects per second equal across kinds, except where capped', () => {
     for (const k of ['hatchets', 'wand', 'censer'] as const) expect(procRate(k) / WEAPONS[k].rate).toBeCloseTo(1 / WEAPONS[kindsOf(WEAPONS[k].hero)[0]].rate);
+  });
+});
+
+describe('looks', () => {
+  it('reads the cut and colours of worn gear, for any item that can drop', () => {
+    const rng = new Rng(5);
+    for (const slot of ['helm', 'armor', 'charm'] as const)
+      for (let i = 0; i < 60; i++) {
+        const it = rollItem(rng, 'warden', 3, i % 5, slot);
+        const worn = lookOf('warden', { [slot]: it })[slot]!;
+        expect(it.name).toContain(worn.cut);
+        expect(worn.tier).toBe(it.rarity);
+      }
+    expect(lookOf('thornshot', {})).toMatchObject({ kind: 'bow', helm: undefined, armor: undefined, charm: undefined });
   });
 });

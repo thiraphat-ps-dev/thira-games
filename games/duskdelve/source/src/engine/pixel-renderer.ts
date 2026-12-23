@@ -1,7 +1,5 @@
 import * as THREE from 'three';
 
-/** World units covered by one low-resolution pixel. */
-export const UNITS_PER_PIXEL = 1 / 21;
 const PITCH = THREE.MathUtils.degToRad(40);
 const YAW = THREE.MathUtils.degToRad(45);
 const CAM_DIST = 40;
@@ -36,6 +34,8 @@ export class PixelRenderer {
   private fwd = new THREE.Vector3();
   private raycaster = new THREE.Raycaster();
   private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  /** World units covered by one low-resolution pixel. */
+  private unit = 1 / 32;
   private scale = 1;
   private lowW = 2;
   private lowH = 2;
@@ -140,8 +140,12 @@ export class PixelRenderer {
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const w = Math.max(2, Math.round(this.cssW * dpr));
     const h = Math.max(2, Math.round(this.cssH * dpr));
-    // Aim for ~300 pixel rows; on tall phones the width is what limits the view.
-    this.scale = Math.max(1, Math.round(Math.min(h / 290, w / 260)));
+    // How much of the world fits is fixed (the width limits it on tall phones);
+    // the pixels are then as fine as ~440 rows allow, in whole screen pixels.
+    const room = Math.min(h / 290, w / 260);
+    this.scale = Math.max(1, Math.round(room / 1.5));
+    // Upright phones see too little to the sides to come this close.
+    this.unit = this.scale / (room * (w > h ? 23.5 : 21));
     this.lowW = Math.ceil(w / this.scale) + 2;
     this.lowH = Math.ceil(h / this.scale) + 2;
     this.gl.setPixelRatio(1);
@@ -151,8 +155,8 @@ export class PixelRenderer {
     const bh = Math.ceil(this.lowH / 2);
     this.blurA.setSize(bw, bh);
     this.blurB.setSize(bw, bh);
-    const halfW = (this.lowW * UNITS_PER_PIXEL) / 2;
-    const halfH = (this.lowH * UNITS_PER_PIXEL) / 2;
+    const halfW = (this.lowW * this.unit) / 2;
+    const halfH = (this.lowH * this.unit) / 2;
     Object.assign(this.camera, { left: -halfW, right: halfW, top: halfH, bottom: -halfH });
     this.camera.updateProjectionMatrix();
     this.outMat.uniforms.lowSize.value.set(this.lowW, this.lowH);
@@ -163,16 +167,16 @@ export class PixelRenderer {
   private placeCamera() {
     const sx = (Math.random() - 0.5) * this.shake;
     const sy = (Math.random() - 0.5) * this.shake;
-    const rx = (this.focus.dot(this.right) + sx) / UNITS_PER_PIXEL;
-    const ry = (this.focus.dot(this.up) + sy) / UNITS_PER_PIXEL;
+    const rx = (this.focus.dot(this.right) + sx) / this.unit;
+    const ry = (this.focus.dot(this.up) + sy) / this.unit;
     const ix = Math.floor(rx);
     const iy = Math.floor(ry);
     this.offset.set(rx - ix, ry - iy);
     const depth = this.focus.dot(this.fwd);
     this.camera.position
       .copy(this.right)
-      .multiplyScalar(ix * UNITS_PER_PIXEL)
-      .addScaledVector(this.up, iy * UNITS_PER_PIXEL)
+      .multiplyScalar(ix * this.unit)
+      .addScaledVector(this.up, iy * this.unit)
       .addScaledVector(this.fwd, depth - CAM_DIST);
     this.camera.up.copy(this.up);
     this.camera.lookAt(
@@ -211,13 +215,13 @@ export class PixelRenderer {
   /** World position to CSS pixels, for damage numbers and labels. */
   toScreen(x: number, y: number, z: number): { x: number; y: number } {
     const v = tmp.set(x, y, z).sub(this.focus);
-    const k = (this.scale * this.cssW) / this.canvas.width / UNITS_PER_PIXEL;
+    const k = (this.scale * this.cssW) / this.canvas.width / this.unit;
     return { x: this.cssW / 2 + v.dot(this.right) * k, y: this.cssH / 2 - v.dot(this.up) * k };
   }
 
   /** CSS pixels to the point on the horizontal plane at `height`. */
   toGround(px: number, py: number, height: number, out: THREE.Vector3): THREE.Vector3 {
-    const k = UNITS_PER_PIXEL / ((this.scale * this.cssW) / this.canvas.width);
+    const k = this.unit / ((this.scale * this.cssW) / this.canvas.width);
     const ray = this.raycaster.ray;
     ray.direction.copy(this.fwd);
     ray.origin

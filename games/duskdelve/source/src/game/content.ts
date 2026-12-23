@@ -1,4 +1,5 @@
-import type { FoeId, HeroId } from './models';
+import type { HeroId } from './heroes';
+import type { FoeId } from './models';
 
 export interface SkillDef {
   name: string;
@@ -147,8 +148,8 @@ export const BIOMES: Biome[] = [
     sunPower: 1.5,
     torch: 0xff9450,
     tint: 0xfff4ec,
-    floor: ['#665a60', '#5d5057', '#716468', '#54484f'],
-    grout: '#38272b',
+    floor: ['#4a5470', '#434c67', '#545f7b', '#3b445d'],
+    grout: '#252738',
     wall: ['#584048', '#4b353d', '#664b51'],
     cap: ['#7a5a58', '#6b4c4d', '#8a6862'],
     accent: '#ff7a2a',

@@ -1,6 +1,6 @@
 import { FLOORS_PER_BIOME, HEROES, HERO_IDS, TALENTS, TALENT_IDS, type TalentId } from './content';
 import { fixKind, SLOTS, starterWeapon, type Item, type Slot } from './items';
-import type { HeroId } from './models';
+import type { HeroId } from './heroes';
 import { cleanPath, type NodeId } from './paths';
 import { kindsOf, type WeaponKind } from './weapons';
 

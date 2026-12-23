@@ -1,4 +1,4 @@
-import type { HeroId } from './models';
+import type { HeroId } from './heroes';
 
 export type NodeId =
   | 'plate' | 'return' | 'rooted' | 'grudge' | 'wall'

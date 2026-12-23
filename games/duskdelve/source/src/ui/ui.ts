@@ -3,7 +3,7 @@ import { audio } from '../engine/audio';
 import { biomeAt, FINAL_DEPTH, FOES, HEROES, HERO_IDS, MAX_RANK, TALENTS, TALENT_IDS, xpForLevel, type TalentId } from '../game/content';
 import { CELL } from '../game/dungeon';
 import { isJunk, itemScore, itemValue, RARITIES, SLOTS, STATS, UNIQUES, type Item, type Slot, type Stat } from '../game/items';
-import type { HeroId } from '../game/models';
+import type { HeroId } from '../game/heroes';
 import { kindsOf, WEAPONS } from '../game/weapons';
 import { canLearn, pathPoints, PATHS, type NodeId } from '../game/paths';
 import { BAG_SIZE, resetHero, respec, startFloors, type HeroSave, type Save } from '../game/save';

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { GLOW, Vox, voxelMaterial } from '../engine/voxel';
+import { voxelMaterial } from '../engine/voxel';
 import { Rng } from '../engine/rng';
 import { BIOMES, type Biome } from './content';
 import { Dungeon, SIZE, T_VOID, T_WALL, type Gate } from './dungeon';
-import { geo, VOXEL } from './models';
+import { gateGeo, propGeo, SCENERY, torchGeo } from './props';
 
 const TEX = 16;
 const COLS = 8;
@@ -83,46 +83,6 @@ function atlas(b: Biome, index: number): THREE.CanvasTexture {
   return t;
 }
 
-const PROPS: ((v?: number) => Vox)[][] = [
-  [
-    () => {
-      const v = new Vox(10, 24, 10).box(0, 0, 0, 9, 2, 9, 0x6d6b5b).box(1, 3, 1, 8, 19, 8, 0x8a8874).round();
-      return v.paint((x, y, z) => (y > 2 && (x === 3 || x === 6 || z === 3 || z === 6) ? 0x77755f : null)).box(0, 20, 0, 9, 22, 9, 0x7c7a68).box(0, 22, 0, 7, 22, 9, 0x5d8a45).box(0, 17, 7, 2, 21, 9, 0x6b9c4d).box(6, 0, 8, 9, 5, 9, 0x5d8a45);
-    },
-    () => new Vox(7, 7, 7).box(3, 0, 3, 3, 4, 3, 0x6fae4a).box(1, 0, 2, 1, 3, 2, 0x87b85a).box(5, 0, 4, 5, 5, 4, 0x5d9440).box(2, 0, 5, 2, 2, 5, 0x87b85a).box(4, 0, 1, 4, 3, 1, 0x6fae4a),
-    () => new Vox(7, 7, 7).box(3, 0, 3, 3, 3, 3, 0xe6d3a8).box(1, 4, 1, 5, 4, 5, 0x4fd0b0 + GLOW).box(2, 5, 2, 4, 5, 4, 0xa8ffd9 + GLOW).box(6, 0, 5, 6, 1, 5, 0xe6d3a8).set(6, 2, 5, 0x4fd0b0 + GLOW),
-    () => new Vox(8, 4, 7).ball(3, 0, 3, 3.6, 2.8, 3, 0x7c7a68).box(2, 2, 2, 4, 3, 4, 0x6b9c4d),
-  ],
-  [
-    () => {
-      const v = new Vox(11, 24, 11);
-      for (let y = 0; y < 24; y++) v.ball(5, y, 5, 5.4 - y * 0.18, 0.8, 5.4 - y * 0.18, 0x4b353d);
-      return v.paint((x, y, z) => ((x * 2 + y + z * 3) % 13 === 0 ? 0xff6a1f + GLOW : (x + y) % 5 === 0 ? 0x3a2930 : null));
-    },
-    () => new Vox(8, 3, 8).ball(3.5, 0, 3.5, 3.8, 1.4, 3.6, 0x3a2930).box(2, 1, 2, 5, 1, 5, 0xff7a22 + GLOW).set(3, 1, 3, 0xffc14a + GLOW),
-    () => new Vox(6, 9, 6).box(2, 0, 2, 3, 7, 3, 0x58a8a0).box(4, 0, 3, 5, 4, 3, 0x7fd0c4).box(0, 0, 1, 1, 3, 2, 0x7fd0c4).set(2, 8, 2, 0xc9fff2 + GLOW),
-    () => new Vox(8, 4, 7).ball(3, 0, 3, 3.6, 3, 3, 0x584048).box(2, 2, 2, 3, 3, 3, 0x6b4c4d),
-  ],
-  [
-    () => {
-      const v = new Vox(11, 26, 11);
-      for (let y = 0; y < 26; y++) v.ball(5, y, 5, 4.6 - y * 0.16, 0.8, 4.6 - y * 0.16, 0x7cc4ec);
-      for (let y = 0; y < 13; y++) v.ball(9 - y * 0.05, y, 8, 2.4 - y * 0.18, 0.8, 2.4 - y * 0.18, 0xa9e0fa);
-      return v.paint((x, y, z) => ((x + y * 2 + z) % 9 === 0 ? 0xdff6ff : null));
-    },
-    () => new Vox(9, 10, 5).box(1, 0, 1, 7, 7, 3, 0x7a88a6).box(2, 8, 1, 6, 8, 3, 0x7a88a6).box(4, 3, 3, 4, 7, 3, 0x49567a).box(3, 5, 3, 5, 5, 3, 0x49567a).box(1, 0, 0, 7, 0, 4, 0xdcebf7),
-    () => new Vox(6, 8, 6).box(1, 0, 1, 2, 4, 2, 0xe9e2d0).set(1, 5, 1, 0x8fe6ff + GLOW).set(1, 6, 1, 0xd8f6ff + GLOW).box(4, 0, 3, 5, 2, 4, 0xe9e2d0).set(4, 3, 3, 0x8fe6ff + GLOW),
-    () => new Vox(9, 4, 8).ball(4, 0, 3.5, 4.2, 2.4, 3.6, 0xdcebf7),
-  ],
-];
-
-const gateGeo = () =>
-  geo('gate', () => {
-    const v = new Vox(33, 17, 3);
-    for (let x = 1; x < 33; x += 4) v.box(x, 0, 1, x, 16, 1, 0x4a4f63).set(x, 16, 1, 0xd8b45a);
-    return v.box(0, 4, 0, 32, 5, 2, 0x2f3345).box(0, 11, 0, 32, 12, 2, 0x2f3345).box(15, 6, 0, 17, 10, 2, 0xff4a4a + GLOW).build(VOXEL, [16.5, 0, 1.5]);
-  });
-
 export class LevelMesh {
   readonly group = new THREE.Group();
   readonly gates = new Map<Gate, { mesh: THREE.Mesh; open: number; target: number }>();
@@ -144,20 +104,12 @@ export class LevelMesh {
 
     const vm = voxelMaterial();
     this.own.push(vm);
-    PROPS[biomeIndex].forEach((make, kind) => {
+    SCENERY[biomeIndex].forEach((draw, kind) => {
       const list = d.props.filter((p) => p.kind === kind);
-      if (!list.length) return;
-      const pg = geo(`prop-${biomeIndex}-${kind}`, () => {
-        const v = make();
-        return v.build(VOXEL, [v.w / 2, 0, v.d / 2]);
-      });
-      this.instances(pg, vm, list.map((p) => mat4(p.x, 0, p.z, kind === 0 ? (p.rot * Math.PI) / 2 : p.rot)));
+      if (list.length) this.instances(propGeo(`${biomeIndex}-${kind}`, draw), vm, list.map((p) => mat4(p.x, 0, p.z, kind === 0 ? (p.rot * Math.PI) / 2 : p.rot)));
     });
 
-    const hex = biome.torch;
-    const torch = geo(`torch-${biomeIndex}`, () =>
-      new Vox(5, 11, 5).box(2, 0, 1, 2, 4, 1, 0x4d3020).box(1, 5, 0, 3, 5, 3, 0xb98a3a).box(1, 6, 1, 3, 7, 2, hex + GLOW).box(2, 8, 1, 2, 9, 2, 0xffe6b0 + GLOW).build(VOXEL, [2.5, 0, 0]),
-    );
+    const torch = torchGeo(biomeIndex, biome.torch);
     this.instances(torch, vm, d.torches.map((t) => mat4(t.x + (t.alongX ? 0 : 0.5), 0.75, t.z + (t.alongX ? 0.5 : 0), t.alongX ? 0 : Math.PI / 2)));
     for (const t of d.torches) this.flames.push(new THREE.Vector3(t.x + (t.alongX ? 0 : 0.75), 1.5, t.z + (t.alongX ? 0.75 : 0)));
 

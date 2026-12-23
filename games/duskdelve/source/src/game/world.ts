@@ -3,13 +3,15 @@ import { audio } from '../engine/audio';
 import type { Input } from '../engine/input';
 import type { PixelRenderer } from '../engine/pixel-renderer';
 import { Rng } from '../engine/rng';
-import { GLOW, Vox, voxelMaterial } from '../engine/voxel';
+import { voxelMaterial } from '../engine/voxel';
+import { campfireGeo, candleGeo, chestGeo, coinGeo, crateGeo, heartGeo, LID_AT, lidGeo, lootGeo, manaGeo, peddlerGeo, portalGeo, potionGeo, rugGeo } from './props';
 import { BIOMES, biomeAt, biomeIndex, foeDmgScale, foeHpScale, FOES, HEROES, isBossFloor, xpForLevel, type FoeDef } from './content';
 import { Dungeon, T_CRATE, T_FLOOR, T_PROP, type Room } from './dungeon';
 import { Fx, type ShotView } from './fx';
 import { itemPrice, itemScore, RARITIES, rollItem, rollRarity, type Item } from './items';
 import { LevelMesh } from './level-mesh';
-import { animate, foeRig, geo, heroRig, VOXEL, weaponMesh, type FoeId, type HeroId, type Pose, type Rig } from './models';
+import { heroRig, lookOf, type HeroId } from './heroes';
+import { animate, foeRig, geo, SHOWOFF, weaponMesh, type FoeId, type Pose, type Rig } from './models';
 import type { NodeId } from './paths';
 import { kindsOf, procRate, WEAPONS, type WeaponKind } from './weapons';
 import { bossScript } from './bosses';
@@ -175,6 +177,7 @@ export class World {
   private torches: THREE.PointLight[] = [];
   private flow = { x0: 0, z0: 0, w: 0, h: 0, d: new Int16Array(0), t: 0 };
   private propMat = voxelMaterial();
+  private pickedAt = 0;
   private campRigs: { rig: Rig; id: HeroId }[] = [];
   private embers: { a: number }[] = [];
   private candles: { mesh: THREE.Mesh; cd: number }[] = [];
@@ -264,16 +267,7 @@ export class World {
     this.hero.x = r.x;
     this.hero.z = r.z;
     const fire = new THREE.Mesh(
-      geo('campfire', () =>
-        new Vox(13, 12, 13)
-          .ball(6, 0, 6, 6.4, 1, 6.4, 0x6d6b5b)
-          .box(3, 1, 5, 9, 2, 6, 0x5a3b25)
-          .box(5, 1, 3, 6, 3, 9, 0x6b4630)
-          .ball(6, 3, 6, 2.8, 3, 2.8, 0xff7a22 + GLOW)
-          .box(5, 5, 5, 7, 8, 7, 0xffa83a + GLOW)
-          .box(6, 8, 6, 6, 10, 6, 0xffe08a + GLOW)
-          .build(VOXEL, [6.5, 0, 6.5]),
-      ),
+      campfireGeo(),
       this.propMat,
     );
     fire.position.set(r.x, 0, r.z);
@@ -288,8 +282,7 @@ export class World {
     audio.setMusic(3);
   }
   private campRig(h: HeroSave, x: number, z: number): Rig {
-    const held = h.equip.weapon;
-    const rig = heroRig(h.id, RARITIES[held?.rarity ?? 0].hex, held?.kind);
+    const rig = heroRig(h.id, lookOf(h.id, h.equip));
     rig.root.position.set(x, 0, z);
     this.scene.add(rig.root);
     return rig;
@@ -308,6 +301,7 @@ export class World {
     return this.view.cssH > this.view.cssW ? 5 : 1.5;
   }
   selectCamp(id: HeroId) {
+    this.pickedAt = this.time;
     this.save = { ...this.save, id };
   }
 
@@ -331,7 +325,7 @@ export class World {
       this.rig.root.removeFromParent();
       this.rig.mat.dispose();
     }
-    this.rig = heroRig(this.save.id, RARITIES[this.save.equip.weapon?.rarity ?? 0].hex, this.kind);
+    this.rig = heroRig(this.save.id, lookOf(this.save.id, this.save.equip));
     if (!this.camp) this.scene.add(this.rig.root);
   }
   refreshStats() {
@@ -411,12 +405,20 @@ export class World {
       const p = c.rig.root.position;
       const face = 0.785 + (on ? 0 : Math.max(-0.7, Math.min(0.7, angleDiff(Math.atan2(x - p.x, z - p.z), 0.785))));
       c.rig.root.rotation.y += (face - c.rig.root.rotation.y) * Math.min(1, dt * 8);
-      animate(c.rig, { t, run: 0, attack: on ? Math.min(1, (t % 2.6) / 0.6) % 1 || -1 : -1, style: c.id === 'thornshot' ? 'shoot' : c.id === 'warden' ? 'swing' : 'cast', roll: -1 });
-      p.y = on ? Math.abs(Math.sin(t * 4)) * 0.1 : 0;
+      // The chosen hero hops once, then shows the weapon off now and then.
+      const s = t - this.pickedAt;
+      const show = on && s > 0.5 ? ((s - 0.5) % 3.4) / 0.6 : 1;
+      const own = t + p.x * 1.7;
+      animate(c.rig, { t: own, run: 0, attack: show < 1 ? show : -1, style: SHOWOFF[c.rig.carry!], roll: -1 });
+      p.y = on && s < 0.36 ? Math.sin((s / 0.36) * Math.PI) * 0.45 : 0;
     }
     if (Math.random() < dt * 14)
       this.fx.bit({ x: x + (Math.random() - 0.5) * 0.4, y: 0.8, z: z + (Math.random() - 0.5) * 0.4, vx: Math.random() - 0.5, vy: 1.6, vz: Math.random() - 0.5, size: 0.08, life: 1.4, max: 1.4, gravity: -0.4 }, 0xffa03a, 2);
-    this.view.focus.lerp(tmp.set(x + this.campShift, 0.7, z + this.campShift), Math.min(1, dt * 4));
+    // The panel leaves little room on a phone, so look at the chosen hero there.
+    const tall = this.view.cssH > this.view.cssW;
+    const at = tall ? this.campRigs.find((c) => c.id === this.save.id)?.rig.root.position : undefined;
+    const off = at ? 7 : this.campShift;
+    this.view.focus.lerp(tmp.set((at?.x ?? x) + off, 0.7, (at?.z ?? z) + off), Math.min(1, dt * 4));
   }
 
   private updateLights(dt: number) {
@@ -446,8 +448,8 @@ export class World {
     if (Math.random() < dt * 9)
       this.fx.bit({ x: f.x + (Math.random() - 0.5) * 22, y: 0.4 + Math.random() * 2.4, z: f.z + (Math.random() - 0.5) * 22, vx: 0.25, vy: 0.05, vz: 0.12, size: 0.055, life: 3.5, max: 3.5, gravity: 0 }, biome.torch, 0.9);
     this.lantern.position.set(this.hero.x + 1, 3.4, this.hero.z + 1);
-    this.lantern.intensity = this.camp ? 11 : 16;
-    if (this.camp) this.lantern.position.set(this.hero.x, 1.9, this.hero.z);
+    this.lantern.intensity = this.camp ? 6.5 : 16;
+    if (this.camp) this.lantern.position.set(this.hero.x + 0.5, 2.4, this.hero.z + 0.5);
   }
 
   // ---------------------------------------------------------------- hero
@@ -1830,16 +1832,9 @@ export class World {
 
   private addChest(x: number, z: number, tier: number) {
     const mesh = new THREE.Group();
-    const wood = [0x8a5c38, 0x4f6fa8, 0x7b4fa8][tier] ?? 0x8a5c38;
-    const base = new THREE.Mesh(
-      geo(`chest-${tier}`, () => new Vox(13, 6, 9).box(0, 0, 0, 12, 5, 8, wood).box(0, 0, 0, 0, 5, 8, 0xe0a53c).box(12, 0, 0, 12, 5, 8, 0xe0a53c).box(1, 5, 1, 11, 5, 7, 0x2a1a14).box(5, 3, 8, 7, 5, 8, 0xe0a53c).build(VOXEL, [6.5, 0, 4.5])),
-      this.propMat,
-    );
-    const lid = new THREE.Mesh(
-      geo(`lid-${tier}`, () => new Vox(13, 4, 9).box(0, 0, 0, 12, 2, 8, wood).box(0, 3, 1, 12, 3, 7, wood).box(0, 0, 0, 0, 3, 8, 0xe0a53c).box(12, 0, 0, 12, 3, 8, 0xe0a53c).box(6, 0, 8, 6, 1, 8, 0xffe08a + GLOW).build(VOXEL, [6.5, 0, 0])),
-      this.propMat,
-    );
-    lid.position.set(0, 6 * VOXEL, -4.5 * VOXEL);
+    const base = new THREE.Mesh(chestGeo(tier), this.propMat);
+    const lid = new THREE.Mesh(lidGeo(tier), this.propMat);
+    lid.position.set(0, LID_AT.y, LID_AT.z);
     base.castShadow = lid.castShadow = true;
     mesh.add(base, lid);
     mesh.position.set(x, 0, z);
@@ -1862,7 +1857,7 @@ export class World {
       const item = i < 3 ? this.roll(this.depth + 1, Math.max(1, rollRarity(this.rng, 1))) : undefined;
       const mesh = item ? lootMesh(item, this.propMat) : new THREE.Mesh(potionGeo(), this.propMat);
       mesh.position.set(x, 0.35, z);
-      const mat = new THREE.Mesh(geo('rug', () => new Vox(13, 1, 13).box(0, 0, 0, 12, 0, 12, 0x93381f).box(1, 0, 1, 11, 0, 11, 0xc4552d).box(3, 0, 3, 9, 0, 9, 0xe0a53c).build(VOXEL, [6.5, 0, 6.5])), this.propMat);
+      const mat = new THREE.Mesh(rugGeo(), this.propMat);
       mat.position.set(x, 0, z);
       this.extras.add(mesh, mat);
       this.wares.push({ x, z, item, price: item ? itemPrice(item) : 12 + 6 * this.depth, sold: false, mesh });
@@ -2020,21 +2015,7 @@ export class World {
     this.addChest(r.x + (end ? -2 : 0), r.z + (end ? -2 : 0), r.type === 'boss' ? 2 : r.type === 'elite' ? 1 : 0);
     if (end) {
       const mesh = new THREE.Group();
-      const ring = new THREE.Mesh(
-        geo('portal', () => {
-          const v = new Vox(27, 3, 27);
-          for (let z = 0; z < 27; z++)
-            for (let x = 0; x < 27; x++) {
-              const d = Math.hypot(x - 13, z - 13);
-              const a = Math.atan2(z - 13, x - 13);
-              if (d < 13.4 && d > 11) v.box(x, 0, z, x, 1, z, 0x8a8874);
-              else if (d <= 11 && Math.sin(a * 3 + d * 0.7) > 0.1) v.set(x, 0, z, (d < 5 ? 0xfff0b0 : 0xffb83a) + GLOW);
-              else if (d <= 11) v.set(x, 0, z, 0x2a1a38);
-            }
-          return v.build(VOXEL, [13.5, 0, 13.5]);
-        }),
-        this.propMat,
-      );
+      const ring = new THREE.Mesh(portalGeo(), this.propMat);
       mesh.add(ring);
       mesh.position.set(r.x, 0, r.z);
       mesh.scale.setScalar(0.05);
@@ -2058,65 +2039,12 @@ export function angleDiff(a: number, b: number): number {
   return d;
 }
 
-const crateGeo = () =>
-  geo('crate', () =>
-    new Vox(10, 10, 10)
-      .box(0, 0, 0, 9, 9, 9, 0xa8743f)
-      .paint((x, y, z) => {
-        const edge = +(x === 0 || x === 9) + +(y === 0 || y === 9) + +(z === 0 || z === 9);
-        return edge >= 2 ? 0x74492a : x === y || z === y ? 0x8a5c33 : null;
-      })
-      .build(VOXEL, [5, 0, 5]),
-  );
-const dropGeo = (k: DropKind) =>
-  geo(`drop-${k}`, () =>
-    k === 'coin'
-      ? new Vox(4, 4, 1).box(0, 0, 0, 3, 3, 0, 0xffc53a).box(1, 1, 0, 2, 2, 0, 0xfff0a0).build(VOXEL, [2, 0, 0.5])
-      : new Vox(4, 4, 4).box(0, 0, 0, 3, 3, 3, (k === 'hp' ? 0xff4a5a : 0x4a9cff) + GLOW).round().build(VOXEL, [2, 0, 2]),
-  );
-const candleGeo = () =>
-  geo('candle', () =>
-    new Vox(5, 11, 5)
-      .box(1, 0, 1, 3, 5, 3, 0xf5ead0)
-      .box(0, 0, 0, 4, 0, 4, 0xe0a53c)
-      .set(1, 3, 3, 0x2a1a30)
-      .set(3, 3, 3, 0x2a1a30)
-      .box(2, 6, 2, 2, 9, 2, 0xffc05a + GLOW)
-      .box(1, 7, 2, 3, 7, 2, 0xff8a2a + GLOW)
-      .build(VOXEL, [2.5, 3, 2.5]),
-  );
-const potionGeo = () =>
-  geo('potion', () => new Vox(6, 9, 6).ball(2.5, 2.5, 2.5, 3, 2.9, 3, 0xff4a5a).box(2, 5, 2, 3, 6, 3, 0xd8e6ee).box(2, 7, 2, 3, 8, 3, 0x8a5c38).build(VOXEL, [3, 0, 3]));
-const peddlerGeo = () =>
-  geo('peddler', () =>
-    new Vox(17, 25, 15)
-      // A mole with a pack bigger than itself.
-      .box(3, 0, 5, 13, 8, 12, 0x4f6fa8)
-      .box(4, 0, 12, 12, 7, 12, 0xe0c890)
-      .ball(8, 12, 9, 5, 4.8, 4.6, 0x5a4a52)
-      .box(7, 11, 13, 9, 12, 14, 0xff9aa0)
-      .box(5, 13, 12, 6, 14, 13, 0xe8f4ff + GLOW)
-      .box(10, 13, 12, 11, 14, 13, 0xe8f4ff + GLOW)
-      .box(4, 15, 5, 12, 16, 13, 0xc4552d)
-      .box(2, 3, 0, 14, 19, 4, 0x8a5c38)
-      .box(3, 20, 1, 13, 22, 3, 0xc7b183)
-      .box(0, 14, 1, 1, 17, 3, 0xffc53a + GLOW)
-      .build(VOXEL, [8.5, 0, 7.5]),
-  );
+const dropGeo = (k: DropKind) => (k === 'coin' ? coinGeo() : k === 'hp' ? heartGeo() : manaGeo());
 
 function lootMesh(it: Item, mat: THREE.Material): THREE.Object3D {
   const { hex } = RARITIES[it.rarity];
   const g = new THREE.Group();
-  const icon = it.kind ? weaponMesh(it.kind, hex, mat) : new THREE.Mesh(
-    geo(`loot-${it.slot}-${it.rarity}`, () => {
-      const v = new Vox(9, 9, 5);
-      if (it.slot === 'helm') v.box(1, 2, 0, 7, 7, 4, hex).box(2, 2, 4, 6, 4, 4, 0x1a2338).box(4, 8, 1, 4, 8, 3, 0xe0a53c);
-      else if (it.slot === 'armor') v.box(1, 1, 1, 7, 6, 3, hex).box(0, 5, 1, 8, 7, 3, hex).box(3, 7, 1, 5, 7, 3, 0x1a2338).box(4, 1, 3, 4, 6, 3, 0xe0a53c);
-      else v.box(2, 1, 1, 6, 5, 3, hex).box(3, 2, 0, 5, 4, 4, 0xfff0c0 + GLOW).box(3, 6, 2, 5, 8, 2, 0xe0a53c).set(4, 7, 2, -1);
-      return v.build(VOXEL, [4.5, 0, 2.5]);
-    }),
-    mat,
-  );
+  const icon = it.kind ? weaponMesh(it.kind, hex, mat) : new THREE.Mesh(lootGeo(it.slot as 'helm' | 'armor' | 'charm', it.rarity, hex), mat);
   if (it.kind) {
     icon.scale.setScalar(0.75);
     icon.position.y *= 0.75;

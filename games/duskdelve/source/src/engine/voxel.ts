@@ -4,7 +4,7 @@ import * as THREE from 'three';
 export const GLOW = 0x1000000;
 const EMPTY = -1;
 
-/** A small voxel grid with a few drawing helpers, turned into one culled mesh. */
+/** A dense voxel grid that turns into one culled mesh. Draw with `Carve`. */
 export class Vox {
   readonly data: Int32Array;
   constructor(
@@ -24,42 +24,6 @@ export class Vox {
     }
     return this;
   }
-  /** Fill a box; both corners included. */
-  box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, c: number): this {
-    for (let z = z0; z <= z1; z++)
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.set(x, y, z, c);
-    return this;
-  }
-  ball(cx: number, cy: number, cz: number, rx: number, ry: number, rz: number, c: number): this {
-    for (let z = 0; z < this.d; z++)
-      for (let y = 0; y < this.h; y++)
-        for (let x = 0; x < this.w; x++) {
-          const a = (x - cx) / rx;
-          const b = (y - cy) / ry;
-          const e = (z - cz) / rz;
-          if (a * a + b * b + e * e <= 1) this.set(x, y, z, c);
-        }
-    return this;
-  }
-  /** Repaint filled voxels; return null to leave one alone, -1 to carve it. */
-  paint(fn: (x: number, y: number, z: number, c: number) => number | null): this {
-    for (let z = 0; z < this.d; z++)
-      for (let y = 0; y < this.h; y++)
-        for (let x = 0; x < this.w; x++) {
-          const c = this.get(x, y, z);
-          if (c === EMPTY) continue;
-          const next = fn(x, y, z, c);
-          if (next !== null) this.set(x, y, z, next);
-        }
-    return this;
-  }
-  /** Cut the four vertical edges so boxes read as rounded. */
-  round(): this {
-    for (let y = 0; y < this.h; y++)
-      for (const [x, z] of [[0, 0], [this.w - 1, 0], [0, this.d - 1], [this.w - 1, this.d - 1]])
-        this.set(x, y, z, EMPTY);
-    return this;
-  }
 
   /** `pivot` is in voxels: the point that ends up at the mesh origin. */
   build(size: number, pivot: [number, number, number]): THREE.BufferGeometry {
@@ -76,8 +40,11 @@ export class Vox {
           const c = this.get(x, y, z);
           if (c === EMPTY) continue;
           const lit = c >= GLOW;
-          const grain = lit ? 1 : 0.94 + 0.12 * hash(x, y, z);
-          color.setHex(c & 0xffffff).multiplyScalar(grain);
+          color.setHex(c & 0xffffff);
+          // Painted edges: light along the top rims, dark underneath.
+          const open = (dx: number, dy: number, dz: number) => this.get(x + dx, y + dy, z + dz) === EMPTY;
+          const rim = open(0, 1, 0) && (open(1, 0, 0) || open(-1, 0, 0) || open(0, 0, 1) || open(0, 0, -1));
+          const edge = rim ? 1.22 : open(0, -1, 0) ? 0.84 : 1;
           for (let axis = 0; axis < 3; axis++)
             for (const dir of [1, -1]) {
               const n = [0, 0, 0];
@@ -105,7 +72,7 @@ export class Vox {
                 const b = solid(sv) ? 1 : 0;
                 const occ = a && b ? 3 : a + b + (solid(sc) ? 1 : 0);
                 ao.push(occ);
-                const k = lit ? 1 : 1 - occ * 0.15;
+                const k = lit ? 1 : edge * (1 - occ * 0.09);
                 col.push(color.r * k, color.g * k, color.b * k);
                 glow.push(lit ? 1 : 0);
               }
@@ -123,11 +90,6 @@ export class Vox {
     g.computeBoundingSphere();
     return g;
   }
-}
-
-function hash(x: number, y: number, z: number): number {
-  const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453;
-  return s - Math.floor(s);
 }
 
 /** Lambert with vertex colours, where `glow` voxels ignore the scene light. */

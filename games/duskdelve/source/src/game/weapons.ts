@@ -1,4 +1,4 @@
-import type { HeroId } from './models';
+import type { HeroId } from './heroes';
 
 export type WeaponKind = 'maul' | 'hatchets' | 'pike' | 'bow' | 'crossbow' | 'ringblade' | 'staff' | 'wand' | 'censer';
 

@@ -39,13 +39,16 @@ npm run build    # dist/index.html, one self-contained file
 | `src/game/content.ts` | Heroes, enemies, biomes, talents: most balance changes go here |
 | `src/game/paths.ts` | The two skill paths of each hero and the rules for learning them |
 | `src/game/weapons.ts` | Weapon types: speed, range and descriptions (the attacks are in `world.ts`) |
-| `src/game/models.ts` | Voxel models and the procedural animation |
+| `src/game/heroes.ts`, `src/game/heroes/` | The three heroes, drawn in fine voxels (`src/engine/carve.ts`) |
+| `src/game/armoury.ts` | Weapon models |
+| `src/game/models.ts` | Enemy models and the procedural animation |
 | `src/game/dungeon.ts` | Floor generator and collision |
 | `src/game/world.ts` | The simulation: combat, enemies, loot, rooms |
 | `src/game/bosses.ts` | Boss patterns, written as generators |
 | `src/ui/` | HUD and panels |
 | `test/bot.js` | Bot that plays the dev build at high speed, for finding stuck floors and checking balance |
 | `test/skill-check.js` | Plays one small scene per path skill, with and without it, and measures every weapon, and compares full runs |
+| `test/pose-sheet.js` | Contact sheet of every hero, weapon stance and move |
 
 ### How the pixel look works
 
