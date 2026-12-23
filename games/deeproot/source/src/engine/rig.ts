@@ -4,7 +4,7 @@ import { bodyMaterial } from './materials';
 
 /** Models are placed in steps of this size and carved in voxels two thirds of it. */
 export const VOXEL = 0.09;
-export type Held = 'pick' | 'sword' | 'bow' | 'thing' | 'none';
+export type Held = 'pick' | 'sword' | 'bow' | 'spear' | 'staff' | 'thing' | 'none';
 
 export type RigKind = 'biped' | 'hopper' | 'beast' | 'flyer';
 
@@ -135,6 +135,8 @@ const CARRY: Record<Held, [number, number, number, number, number, number]> = {
   pick: [-0.75, -0.12, -0.1, 0.3, -0.15, 0.18],
   sword: [-0.6, -0.3, 0.45, 0.2, -0.15, 0.2],
   bow: [-0.6, -0.2, 0.55, 0.1, -0.2, 0.15],
+  spear: [-0.7, -0.2, 0.35, 0.12, -0.45, 0.2],
+  staff: [-0.9, -0.22, 0.75, 0.05, -0.2, 0.2],
   thing: [-1.05, -0.15, 1.05, 0.1, -0.2, 0.2],
   none: [-0.15, -0.18, 0, 0, -0.15, 0.18],
 };

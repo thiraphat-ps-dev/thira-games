@@ -5,6 +5,7 @@ import { GLOW } from '../engine/voxel';
 import { FINE, grain } from './kit';
 import { LARDER } from './larder';
 import { THING_DRAW } from './things';
+import { WARDROBE } from './wardrobe';
 
 // What goes in the hand, lies on the ground and shows in the bag: one model for all three.
 
@@ -153,6 +154,7 @@ const WOOD_LOG: Draw = (c) => {
 };
 const DRAW: Record<string, Draw> = {
   ...LARDER,
+  ...WARDROBE,
   soil: block([0xa8693f, 0xb97a4a, 0x955a38], 0x54302c, 0x7cb84e), stone: block([0x7d8199, 0x8e93aa, 0x6c7088], 0x363850, 0x9ca0b4), sand: block([0xd8a860, 0xe8c078], 0xb8864c, 0xf0cc88, 'flat'), snow: block([0x94acd6, 0xb4c8e8, 0x7f98c8], 0x5e78aa, 0xf4faff),
   plank: block([0xb87c48, 0xa86e3e, 0xc88c54], 0x6b3f28, 0xd09a60, 'plank'), brick: block([0x9296ac, 0x8488a0, 0xa2a6ba], 0x4c4f66, 0xa8acc0, 'brick'), moss: block([0x35686c, 0x417a7a, 0x2c5a60], 0x163038, 0x4cb890, 'rock', 0x9affee + GLOW), slate: block([0x6a4f9e, 0x7c60b4, 0x5a4289], 0x2a1c4c, 0x8c70c8),
   basalt: block([0x564552, 0x655260, 0x4a3b48], 0x241a24, 0x75626e, 'rock', 0xff7a22 + GLOW), ice: block([0x86c4ee, 0xc4e8fc], 0x4a8cc4, 0xb8e2fa, 'flat'), oldbrick: block([0x5f8a84, 0x537a76, 0x6f9c94], 0x24403f, 0x6f9c80, 'brick'),
@@ -198,7 +200,7 @@ const PLACED: Record<string, number> = { torch: 19, bench: 20, furnace: 21, anvi
 export const drawOf = (id: string): Draw => DRAW[id] ?? THING_DRAW[PLACED[id]] ?? DRAW.stone;
 /** Shown from the side in the bag. */
 const FISH = /^(minnow|glowfin|char|king|moonray)$/;
-export const LONG = /^(pick|sword|bow|rod|arrow$)/;
+export const LONG = /^(pick|sword|bow|rod|spear|staff|arrow$)/;
 
 const geos = new Map<string, THREE.BufferGeometry>();
 export function itemGeo(id: string): THREE.BufferGeometry {

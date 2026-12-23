@@ -207,6 +207,15 @@ const bow = (id, n, d, l) => item(id, n, { k: 'bow', dmg: d, max: 1, glow: l, d:
 bow('bow1', 'Wooden bow', 10);
 bow('bow2', 'Iron bow', 19);
 bow('bow3', 'Prism bow', 38, 1);
+const spear = (id, n, d, o) => item(id, n, Object.assign({ k: 'spear', dmg: d, max: 1, d: `${d} damage, reaches far and goes through` }, o));
+spear('spear1', 'Copper spear', 13);
+spear('spear2', 'Iron spear', 20);
+spear('spear3', 'Sunsteel spear', 31);
+spear('spear4', 'Ember pike', 44, { venom: 0.4, d: '44 damage, reaches far and leaves a burn' });
+const wand = (id, n, d, o) => item(id, n, Object.assign({ k: 'staff', dmg: d, max: 1, d: `${d} damage, throws light and needs no arrows` }, o));
+wand('staff1', 'Glowcap staff', 12, { ray: [0.35, 1.5, 1.5] });
+wand('staff2', 'Star staff', 22, { ray: [1.7, 1.3, 0.4], seek: 1, d: '22 damage, its light finds its own way' });
+wand('staff3', 'Ember staff', 32, { ray: [2, 0.7, 0.15], blast: 1.5, d: '32 damage to everything where it lands' });
 item('arrow', 'Arrow');
 item('horn', 'Mossy horn', { boss: 0, d: 'Calls Old Mossback in the hollow or moss' });
 item('lure', 'Moth lure', { boss: 1, d: 'Calls the Prism Moth in the violet deep' });
@@ -250,6 +259,35 @@ gear('ring', 'Magnet ring', 'Pulls things from further', { fx: { pull: 1 } });
 gear('gloves', 'Vault gloves', 'Digs faster. Traps do not feel you', { fx: { dig: 0.25, sure: 1 } });
 gear('band', 'Sting band', 'What you hit keeps hurting', { fx: { venom: 0.35 } });
 gear('crown', 'Rime crown', 'Armour 5. Things close to you slow down', { arm: 5, fx: { chill: 1 } });
+gear('coat', 'Canvas coat', 'Armour 5, digs faster', { arm: 5, fx: { dig: 0.15 } });
+gear('cloak', 'Leaf cloak', 'Armour 9, walks faster', { arm: 9, fx: { run: 0.08 } });
+gear('robe', 'Night robe', 'Armour 13, stronger staffs', { arm: 13, fx: { staff: 0.2 } });
+gear('hood', 'Leaf hood', 'Armour 2, stronger bows', { arm: 2, fx: { bow: 0.15 } });
+gear('hat', 'Star hat', 'Armour 2, stronger staffs. The star is a lamp', { arm: 2, fx: { staff: 0.15, lamp: 1 } });
+gear('mitts', 'Rime mitts', 'Armour 4, hits harder', { arm: 4, fx: { dmg: 0.1 } });
+gear('toes', 'Steel toes', 'Armour 3. Floor spikes do not reach you', { arm: 3, fx: { toe: 1 } });
+gear('treads', 'Ice treads', 'Armour 4, walks faster', { arm: 4, fx: { run: 0.1 } });
+/* three from the same hand do more together: [name, what it says, what it does, the things] */
+const SETS = [
+  ['Prospector', 'digs much faster, and finds come to you', { dig: 0.4, pull: 1 }, ['coat', 'lamp', 'gloves', 'toes']],
+  ['Hunter', 'arrows hit harder and go through', { bow: 0.25, pierce: 1 }, ['cloak', 'hood', 'band', 'boots']],
+  ['Rime', 'armour 8, and wounds close', { arm: 8, mend: 2 }, ['crown', 'mitts', 'treads']],
+  ['Star', 'staffs hit harder and throw three lights', { staff: 0.25, fan: 1 }, ['robe', 'hat', 'ring']],
+];
+for (const [n, , , L] of SETS) for (const id of L) I[id].d += `. ${n} set`;
+/* cloth can be dyed: [name, what it is made of] in the order the pictures have them */
+const DYE = [
+  ['As it was sewn', null],
+  ['Copper red', 'copper'],
+  ['Sunherb yellow', 'herb'],
+  ['Cactus green', 'cactus'],
+  ['Glowcap teal', 'cap'],
+  ['Ice blue', 'ice'],
+  ['Crystal violet', 'shard'],
+  ['Prism pink', 'prism'],
+  ['Basalt black', 'basalt'],
+  ['Bone white', 'cloth'],
+];
 
 /* [makes, how many, station, needs] */
 const REC = [
@@ -290,6 +328,13 @@ const REC = [
   ['pick2', 1, 1, { cubar: 6, plank: 4 }],
   ['sword2', 1, 1, { cubar: 6, plank: 2 }],
   ['arm1', 1, 1, { cubar: 10 }],
+  ['spear1', 1, 1, { cubar: 5, plank: 6 }],
+  ['staff1', 1, 1, { plank: 8, cap: 6, shard: 2 }],
+  ['coat', 1, 1, { cloth: 8, cubar: 4 }],
+  ['toes', 1, 3, { febar: 4, cloth: 2 }],
+  ['spear2', 1, 3, { febar: 6, plank: 6 }],
+  ['cloak', 1, 3, { cloth: 12, cactus: 6, febar: 4 }],
+  ['hood', 1, 3, { cloth: 6, herb: 6, wing: 3 }],
   ['pick3', 1, 3, { febar: 7, plank: 4 }],
   ['sword3', 1, 3, { febar: 7, plank: 2 }],
   ['bow2', 1, 3, { febar: 6, cloth: 3 }],
@@ -299,6 +344,12 @@ const REC = [
   ['rod2', 1, 3, { febar: 4, cloth: 3 }],
   ['boots', 1, 3, { wing: 6, febar: 4 }],
   ['ring', 1, 3, { iron: 6, shard: 6 }],
+  ['mitts', 1, 3, { cloth: 6, ice: 12, febar: 3 }],
+  ['treads', 1, 3, { ice: 12, febar: 6 }],
+  ['spear3', 1, 3, { subar: 7, plank: 6 }],
+  ['staff2', 1, 3, { subar: 5, shard: 10 }],
+  ['robe', 1, 3, { cloth: 16, shard: 10, subar: 4 }],
+  ['hat', 1, 3, { cloth: 10, shard: 6, subar: 2 }],
   ['pick4', 1, 3, { subar: 7, febar: 2 }],
   ['sword4', 1, 3, { subar: 8 }],
   ['arm3', 1, 3, { subar: 13 }],
@@ -311,6 +362,8 @@ const REC = [
   ['sword5', 1, 3, { prism: 12, subar: 3 }],
   ['bow3', 1, 3, { prism: 10, cloth: 4 }],
   ['arm4', 1, 3, { prism: 16, subar: 4 }],
+  ['spear4', 1, 3, { ember: 8, subar: 5, prism: 3 }],
+  ['staff3', 1, 3, { ember: 10, prism: 6 }],
   ['drum', 1, 3, { ember: 8, cloth: 5, prism: 4 }],
 ];
 const STN = ['By hand', 'Workbench', 'Furnace', 'Anvil', 'Cooking pot'];
@@ -740,14 +793,16 @@ const ate = (k) => (meals && I[meals.id].fed[k]) || 0;
 const fed = (k) => {
   let n = ate(k);
   for (const id in own) if (I[id].fx) n += I[id].fx[k] || 0;
+  for (const [, , fx, L] of SETS) if (fx[k] && L.filter((id) => own[id]).length > 2) n += fx[k];
   return n;
 };
 let bag = new Array(NS).fill(null),
   sel = 0,
   own = {},
+  dyed = [0, 0],
   hearts = [0, 0, 0],
   bossDown = [0, 0, 0, 0, 0],
-  skill = { dig: 0, melee: 0, bow: 0, run: 0, fish: 0 },
+  skill = { dig: 0, melee: 0, bow: 0, staff: 0, run: 0, fish: 0 },
   under = {},
   boxes = {},
   goal = 0,
@@ -755,13 +810,14 @@ let bag = new Array(NS).fill(null),
   bed = null,
   deaths = 0;
 const hero = { on: true, hit: 0 };
+const SKILL = { dig: 'Digging', melee: 'Blade', bow: 'Bow', staff: 'Staff', run: 'Running', fish: 'Fishing' };
 const lvl = (k) => Math.floor(Math.sqrt(skill[k] / 14));
 function xp(k, n) {
   const a = lvl(k);
   skill[k] += n;
   const b = lvl(k);
   if (b > a) {
-    say(`${{ dig: 'Digging', melee: 'Blade', bow: 'Bow', run: 'Running', fish: 'Fishing' }[k]} ${b}`, 'good');
+    say(`${SKILL[k]} ${b}`, 'good');
     sfx.level();
   }
 }
@@ -787,7 +843,7 @@ function give(id, n = 1, quiet) {
   return k;
 }
 /* where each thing goes, and what is on now */
-const WEAR = { body: ['arm1', 'arm2', 'arm3', 'arm4'], head: ['lamp', 'crown'], hand: ['ring', 'gloves', 'band'], feet: ['boots'] },
+const WEAR = { body: ['arm1', 'arm2', 'arm3', 'arm4', 'coat', 'cloak', 'robe'], head: ['lamp', 'hood', 'crown', 'hat'], hand: ['ring', 'gloves', 'band', 'mitts'], feet: ['boots', 'toes', 'treads'] },
   PLACE = { body: 'Body', head: 'Head', hand: 'Hand', feet: 'Feet' },
   partOf = (id) => Object.keys(WEAR).find((w) => WEAR[w].includes(id)),
   wornOn = (w) => WEAR[w].find((id) => own[id]),
@@ -1369,7 +1425,7 @@ function traps(dt) {
     for (let i = x - 9; i <= x + 9; i++) {
       const t = at(i, j);
       if (t === 50 && beat(i, j) < UP) {
-        if (!P.dead && P.dt <= 0 && !fed('sure') && on(P, i, j)) hurt(12 + 4 * Math.min(4, bioAt(i, j)), i + 0.5, j + 0.5);
+        if (!P.dead && P.dt <= 0 && !fed('sure') && !fed('toe') && on(P, i, j)) hurt(12 + 4 * Math.min(4, bioAt(i, j)), i + 0.5, j + 0.5);
         for (const m of [...mobs]) if (on(m, i, j) && !(m.spk > time)) ((m.spk = time + 0.8), hurtMob(m, 18, m.yaw, 0, ''));
       } else if (t === 49) {
         const q = j * WW + i;
@@ -1976,13 +2032,14 @@ function useItem(dt) {
     P.dig = null;
     return;
   }
-  if (k.k === 'sword' || !it || (!k.k && k.heal === undefined && !k.life && k.boss === undefined) || (k.k === 'pick' && !tg)) {
+  const lance = k.k === 'spear';
+  if (k.k === 'sword' || lance || !it || (!k.k && k.heal === undefined && !k.life && k.boss === undefined) || (k.k === 'pick' && !tg)) {
     if (P.cd <= 0) {
-      P.cd = k.k === 'sword' ? 0.36 : 0.42;
+      P.cd = k.k === 'sword' ? 0.36 : 0.44;
       P.sw = 1;
-      P.swd = k.k === 'sword' ? 1.18 : 0.9;
+      P.swd = k.k === 'sword' ? 1.18 : lance ? 1.35 : 0.9;
       sfx.swing();
-      const R = k.k === 'sword' ? 1.75 : 1.25,
+      const R = k.k === 'sword' ? 1.75 : lance ? 2.75 : 1.25,
         dm = (k.dmg || 3) * (1 + 0.05 * lvl('melee') + fed('dmg'));
       for (const m of [...mobs]) {
         const pr = [[m.x, m.z, m.boss ? m.r : MD[m.k].r]];
@@ -1991,8 +2048,9 @@ function useItem(dt) {
           const a = Math.atan2(x - P.x, z - P.z),
             d = Math.hypot(x - P.x, z - P.z),
             q = Math.abs(Math.atan2(Math.sin(a - P.aim), Math.cos(a - P.aim)));
-          if (d < R + rr && (q < 1.05 || d < 0.5 + rr) && (!m.boss || (m.y < 2.4 && m.y > -1.5))) {
-            hurtMob(m, dm, a, 6);
+          if (d < R + rr && (q < (lance ? 0.3 + rr * 0.35 : 1.05) || d < 0.5 + rr) && (!m.boss || (m.y < 2.4 && m.y > -1.5))) {
+            hurtMob(m, dm, a, lance ? 7 : 6);
+            if (k.venom) m.ven = Math.max(m.ven || 0, dm * k.venom);
             break;
           }
         }
@@ -2061,13 +2119,34 @@ function useItem(dt) {
       P.sw = 1;
       P.swd = 0.2;
       sfx.bow();
-      shoot(P.x + Math.sin(P.aim) * 0.4, P.z + Math.cos(P.aim) * 0.4, P.aim, 15, k.dmg * (1 + 0.05 * lvl('bow') + fed('dmg')), {
+      shoot(P.x + Math.sin(P.aim) * 0.4, P.z + Math.cos(P.aim) * 0.4, P.aim, 15, k.dmg * (1 + 0.05 * lvl('bow') + fed('dmg') + fed('bow')), {
         mine: 1,
         arrow: 1,
+        pierce: fed('pierce') > 0,
         how: 'bow',
         c: k.glow ? [1.6, 0.6, 1.6] : null,
         l: 1.2,
       });
+    }
+    return;
+  }
+  if (k.k === 'staff') {
+    if (P.cd <= 0) {
+      P.cd = 0.62;
+      P.sw = 1;
+      P.swd = 1.5;
+      sfx.shot();
+      for (const o of fed('fan') ? [-0.2, 0, 0.2] : [0])
+        shoot(P.x + Math.sin(P.aim) * 0.6, P.z + Math.cos(P.aim) * 0.6, P.aim + o, 10.5, k.dmg * (o ? 0.3 : 1) * (1 + 0.05 * lvl('staff') + fed('dmg') + fed('staff')), {
+          mine: 1,
+          how: 'staff',
+          bolt: 1,
+          c: k.ray,
+          s: o ? 0.8 : 1.1,
+          l: 0.95,
+          seek: !o && k.seek,
+          blast: o ? 0 : k.blast,
+        });
     }
     return;
   }
@@ -2523,6 +2602,27 @@ function step(dt) {
   dyn2 = dyn2.filter((d) => d.t > 0);
   for (const s of shots) {
     s.l -= dt;
+    if (s.seek) {
+      /* bend towards whatever is nearest ahead */
+      let b = null,
+        bd = 5;
+      for (const m of mobs) {
+        const d = Math.hypot(m.x - s.x, m.z - s.z);
+        if (d < bd && m.hp > 0) ((bd = d), (b = m));
+      }
+      if (b) {
+        const w = Math.atan2(b.x - s.x, b.z - s.z),
+          v = Math.hypot(s.vx, s.vz);
+        let q = w - s.a;
+        q = Math.atan2(Math.sin(q), Math.cos(q));
+        if (Math.abs(q) < 1.6) {
+          s.a += clamp(q, -1, 1) * Math.min(1, dt * 7);
+          s.vx = Math.sin(s.a) * v;
+          s.vz = Math.cos(s.a) * v;
+          s.m.rotation.y = s.a;
+        }
+      }
+    }
     s.x += s.vx * dt;
     s.z += s.vz * dt;
     s.m.position.set(s.x, s.y, s.z);
@@ -2536,7 +2636,7 @@ function step(dt) {
     if (cube(i, j)) {
       s.l = 0;
       chips(s.x, 0.6, s.z, D[at(i, j)].c, 4, 2);
-      if (s.mine && s.how && Math.random() < 0.5) drop('arrow', 1, s.x - s.vx * 0.03, s.z - s.vz * 0.03);
+      if (s.arrow && s.mine && Math.random() < 0.5) drop('arrow', 1, s.x - s.vx * 0.03, s.z - s.vz * 0.03);
     }
     if (s.mine) {
       for (const m of mobs) {
@@ -2549,6 +2649,7 @@ function step(dt) {
             (s.hitS = s.hitS || new Set()).add(m);
           } else {
             s.l = 0;
+            s.on = m;
             break;
           }
         }
@@ -2564,6 +2665,16 @@ function step(dt) {
       if (hurt(s.dmg, s.x - s.vx, s.z - s.vz)) s.l = 0;
     }
   }
+  for (const s of shots)
+    if (s.blast && s.l <= 0) {
+      sparks(s.x, 0.4, s.z, s.c, 22, s.blast * 3);
+      dyn2.push({ x: s.x, z: s.z, t: 0.25, c: s.c });
+      sfx.boom();
+      for (const m of [...mobs]) {
+        const d = Math.hypot(m.x - s.x, m.z - s.z);
+        if (m.hp > 0 && m !== s.on && d < s.blast + (m.boss ? m.r : 0.3)) hurtMob(m, s.dmg * 0.7, Math.atan2(m.x - s.x, m.z - s.z), 5, 'staff');
+      }
+    }
   shots = shots.filter((s) => {
     if (s.l > 0) return true;
     s.m.removeFromParent();
@@ -3133,6 +3244,7 @@ const GOALS = [
   ['Blow it and put Old Mossback to sleep', 'Wear mail, carry tonics, dash through the charge', () => bossDown[0]],
   ['Set the Mossheart by the Great Root', 'The green square on your map', () => hearts[0]],
   ['Set a waystone somewhere far off', 'It takes you back to the Great Root. Glowcaps grow in the moss', () => known.way || made1('pick3')],
+  ['Find three things of one set', 'Look for the set name when you pick a thing in the bag', () => SETS.some((s) => s[3].filter((id) => own[id]).length > 2) || made1('pick4')],
   ['Make an anvil and an iron pick', 'Iron hides in the ring past the hollow', () => made1('pick3')],
   ['Find sunstone under the ice', 'Make a sunsteel pick', () => made1('pick4')],
   ['Shake a pod rattle in the buried sands', 'Cactus, cloth and copper. What comes up wears a good band', () => bossDown[3] || made1('pick4')],
@@ -3241,15 +3353,28 @@ function drawBag() {
     $('w-' + w).innerHTML =
       `<button class="sl${fits === w ? ' gr' : ''}" data-w="${w}" aria-label="${PLACE[w]}: ${id ? `${esc(I[id].n)}, take off` : 'nothing'}"${id ? ` title="${esc(I[id].n)}. ${esc(I[id].d)}"` : ''}>${id ? `<img alt="" src="${icon(id)}">` : `<em>${PLACE[w]}</em>`}</button>`;
   }
-  const face = stage.portrait(suitNo(), !!own.lamp, !!own.boots);
+  const face = stage.portrait(look());
   if ($('me').src !== face) $('me').src = face;
   const S = (n, v) => `<dt>${n}</dt><dd>${v}</dd>`;
   $('skl').innerHTML =
     S('Health', `${Math.ceil(P.hp)}/${P.mhp}`) +
     S('Armour', P.arm + fed('arm')) +
-    Object.entries({ dig: 'Digging', melee: 'Blade', bow: 'Bow', run: 'Running', fish: 'Fishing' })
+    Object.entries(SKILL)
       .map(([k, n]) => S(n, lvl(k)))
       .join('');
+  $('sets').innerHTML = SETS.map(([n, w, , L]) => [n, w, L.filter((id) => own[id]).length])
+    .filter((q) => q[2])
+    .map(([n, w, k]) => `<p class="${k > 2 ? 'on' : ''}"><b>${n} ${Math.min(3, k)}/3</b> ${w}</p>`)
+    .join('');
+  $('dye').innerHTML = ['Clothes', 'Scarf']
+    .map(
+      (n, r) =>
+        `<span>${n}</span>${DYE.map(([t, m], k) =>
+          !m || known[m] ? `<button class="${dyed[r] === k ? 'on' : ''}" data-d="${r}${k}" style="--c:${k ? SWATCH[k] : r ? '#2f9c96' : ['#e0682a', '#b08650', '#4f8648', '#40489c'][Math.max(0, suitNo() - 4)]}" aria-pressed="${dyed[r] === k}" aria-label="${n}: ${t}" title="${t}${m ? `, 1 ${I[m].n.toLowerCase()}` : ''}"></button>` : '',
+        ).join('')}`,
+    )
+    .map((h) => `<div>${h}</div>`)
+    .join('');
   const b = grab >= 0 && at2(grab);
   $('wearb').hidden = !fits;
   $('inf').textContent = tip
@@ -3262,6 +3387,26 @@ function drawBag() {
   tip = '';
   $('dropb').hidden = !b;
 }
+const SWATCH = ['', '#c23a34', '#e8b02e', '#5c9a44', '#2f9c96', '#4f8fd0', '#7c54c4', '#e07aa8', '#4c4858', '#e8dcc0'];
+$('dye').onclick = (e) => {
+  const b = e.target.closest('[data-d]');
+  if (!b) return;
+  const r = +b.dataset.d[0],
+    k = +b.dataset.d[1],
+    m = DYE[k][1];
+  if (dyed[r] === k) return;
+  if (m && !count(m)) tip = `That colour takes 1 ${I[m].n.toLowerCase()}`;
+  else {
+    if (m) take(m, 1);
+    dyed[r] = k;
+    known.dyed = 1;
+    sfx.wear();
+  }
+  uiDirty = true;
+  drawBag();
+  const q = $('dye').querySelector(`[data-d="${r}${k}"]`);
+  if (q) q.focus({ preventScroll: true });
+};
 function craft(n) {
   const id = rec[0];
   let k = 0;
@@ -3276,7 +3421,7 @@ function craft(n) {
 /* a better tool takes the place of the old one in the bar */
 function promote(id) {
   const k = I[id].k;
-  if (!['pick', 'sword', 'bow', 'rod'].includes(k)) return;
+  if (!['pick', 'sword', 'spear', 'staff', 'bow', 'rod'].includes(k)) return;
   const v = (q) => I[q].pow || I[q].dmg || I[q].tier,
     n = bag.findIndex((b) => b && b.id === id);
   let o = -1;
@@ -3413,6 +3558,7 @@ function save() {
         bag,
         sel,
         own,
+        dyed,
         hearts,
         bossDown,
         skill,
@@ -3471,9 +3617,10 @@ function freshWorld(s) {
   bag.fill(null);
   sel = 0;
   own = {};
+  dyed = [0, 0];
   hearts = [0, 0, 0];
   bossDown = [0, 0, 0, 0, 0];
-  skill = { dig: 0, melee: 0, bow: 0, run: 0, fish: 0 };
+  skill = { dig: 0, melee: 0, bow: 0, staff: 0, run: 0, fish: 0 };
   ways = [];
   under = {};
   boxes = {};
@@ -3514,7 +3661,8 @@ function loadWorld() {
     own = o.own || {};
     hearts = o.hearts;
     bossDown = [0, 1, 2, 3, 4].map((k) => o.bossDown[k] || 0);
-    skill = { fish: 0, ...o.skill };
+    skill = { fish: 0, staff: 0, ...o.skill };
+    dyed = [0, 1].map((k) => (o.dyed && DYE[o.dyed[k]] ? o.dyed[k] : 0));
     ways = (o.ways || []).filter(([i, j]) => at(i, j) === 48);
     meals = o.meals && I[o.meals.id] && I[o.meals.id].fed ? o.meals : null;
     goal = o.goal || 0;
@@ -3955,13 +4103,14 @@ const WET = [
   [8, 1, 0.6, 1.5],
   [15, 1.8, 0.6, 0.15],
 ];
-const suitNo = () => WEAR.body.indexOf(wornOn('body')) + 1;
+const suitNo = () => WEAR.body.indexOf(wornOn('body')) + 1,
+  look = () => ({ suit: suitNo(), hat: wornOn('head'), hand: wornOn('hand'), feet: wornOn('feet'), dye: dyed[0], scarf: dyed[1] });
 function keeper(dt) {
   P.sw = Math.max(0, (P.sw || 0) - dt / ((P.swd || 1) * 0.24));
   P.rv = (P.rv === undefined ? 9 : P.rv) + dt / 0.3;
   const h = bag[sel],
     kd = h && I[h.id].k,
-    rig = stage.miner(suitNo(), !!own.lamp, h ? h.id : null, !!own.boots),
+    rig = stage.miner(look(), h ? h.id : null),
     l = Math.hypot(P.vx, P.vz),
     mv = l > 0.6,
     use = P.sw > 0 || inp.use || !!line;
@@ -3972,7 +4121,7 @@ function keeper(dt) {
     t: time,
     run: Math.min(1, l / 4.5),
     attack: P.sw > 0 ? 1 - P.sw : line ? 0.62 : -1,
-    style: kd === 'sword' ? 'swing' : kd === 'bow' ? 'shoot' : kd === 'pick' ? 'chop' : h ? 'thrust' : 'chop',
+    style: kd === 'sword' ? 'swing' : kd === 'bow' ? 'shoot' : kd === 'pick' ? 'chop' : kd === 'staff' ? 'cast' : h ? 'thrust' : 'chop',
     roll: P.rv < 1 ? P.rv : -1,
   });
   rig.root.visible = hero.on && P.dead <= 0 && !(P.inv > 0 && P.rv >= 1 && P.last < 0.6 && Math.floor(time * 16) % 2);
@@ -4059,7 +4208,7 @@ function drawLine() {
 function visuals(dt) {
   const b = Math.max(0, bio);
   if (mode === 'play') keeper(dt);
-  else stage.miner(0, false, null).root.visible = false;
+  else stage.miner({ suit: 0 }, null).root.visible = false;
   if (mode !== 'play') stage.swing(0, 0, 0, 0, 0);
   if (line) drawLine();
   for (const m of mobs) posing(m);
@@ -4179,7 +4328,7 @@ function visuals(dt) {
     h = bag[sel],
     k = h && I[h.id],
     bl = k && k.k === 'block';
-  if (!tg || (k && k.k === 'sword') || (!bl && (!k || (k.k !== 'pick' && k.k !== 'rod'))) || line) return stage.aim(null);
+  if (!tg || (k && ['sword', 'spear', 'staff'].includes(k.k)) || (!bl && (!k || (k.k !== 'pick' && k.k !== 'rod'))) || line) return stage.aim(null);
   const q = tg[1] * WW + tg[0];
   stage.aim(
     tg,
@@ -4392,6 +4541,10 @@ if (location.hash === '#dev')
     travel,
     eat,
     fed,
+    SETS,
+    get dyed() {
+      return dyed;
+    },
     vaults,
     get bossDown() {
       return bossDown;

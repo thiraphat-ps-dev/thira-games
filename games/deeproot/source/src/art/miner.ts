@@ -1,5 +1,6 @@
 import { Carve } from '../engine/carve';
 import { GLOW } from '../engine/voxel';
+import { COAT, DYES, footwear, handwear, headwear, LEAF, NIGHT, overcoat, sleeve } from './wardrobe';
 import { assemble, part, type Held, type Part, type Rig } from '../engine/rig';
 
 const SKIN = 0xf6c8a0, SKIN_DIM = 0xdea27c, BLUSH = 0xf09a82, SOOT = 0xc08a70;
@@ -15,14 +16,30 @@ const GOLD = 0xf0b04a, PALE = 0xffe09a, IRON = 0x565b6c, STEEL = 0xa9b8c8, SLATE
 const LAMP = 0xffe9a0 + GLOW, BEAM = 0xfff8dc + GLOW;
 
 /** Mail over the shirt, by how good it is: base, lit, dim and trim. */
-export type Suit = 0 | 1 | 2 | 3 | 4;
+export type Suit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+/** Everything about how the miner looks, apart from what they hold. */
+export interface Look {
+  suit: Suit;
+  hat?: string;
+  hand?: string;
+  feet?: string;
+  /** Which dye is in the cloth, and which in the scarf. */
+  dye?: number;
+  scarf?: number;
+}
+export const lookKey = (l: Look) => [l.suit, l.hat, l.hand, l.feet, l.dye, l.scarf].map((v) => v || 0).join('.');
 const MAIL: Record<Suit, [number, number, number, number]> = {
   0: [0, 0, 0, 0],
   1: [0xd07a42, 0xf6a868, 0x8c4628, 0x5c8a80],
   2: [0x98a4b8, 0xdce4ee, 0x5e6a80, 0xd9432f],
   3: [0xf0b43a, 0xffe48c, 0xae6e1e, 0xfff4d0],
   4: [0x9a5cd6, 0xd8a0ff, 0x5c3496, 0xff8af0 + GLOW],
+  5: [0, 0, 0, 0],
+  6: [0, 0, 0, 0],
+  7: [0, 0, 0, 0],
 };
+const SEWN = [COAT, LEAF, NIGHT];
+const cloth = (l: Look) => (l.dye ? DYES[l.dye] : SEWN[l.suit - 5]);
 
 function lantern(c: Carve, [x, y, z]: [number, number, number]) {
   c.box(x, y - 2, z - 1, x + 2, y + 2, z + 1, 0xffb84a + GLOW).box(x, y + 2, z - 1, x + 2, y + 2, z + 1, GOLD).box(x, y - 2, z - 1, x + 2, y - 2, z + 1, GOLD).set(x + 1, y + 3, z, BARK);
@@ -31,7 +48,7 @@ function lantern(c: Carve, [x, y, z]: [number, number, number]) {
 
 /** Breastplate, shoulder guards and knee caps over the overalls. */
 function mail(c: Carve, suit: Suit) {
-  if (!suit) return;
+  if (!suit || suit > 4) return;
   const [B, L, D, T] = MAIL[suit];
   for (let y = 3; y <= 8; y++) for (let x = -5; x <= 5; x++) c.set(x, y, 6, y === 3 ? D : x === 0 ? L : (x + y) % 3 === 0 && suit === 1 ? D : B);
   c.box(-3, 5, 7, 3, 8, 7, B).box(-3, 8, 7, 3, 8, 7, L).box(-1, 5, 7, 1, 7, 7, D).box(0, 5, 8, 0, 7, 8, T).set(-1, 6, 8, T).set(1, 6, 8, T);
@@ -41,7 +58,8 @@ function mail(c: Carve, suit: Suit) {
   if (suit > 2) c.pair(4, 9, 5, 6, 9, 6, T);
 }
 
-function body(c: Carve, suit: Suit) {
+function body(c: Carve, look: Look) {
+  const { suit } = look;
   // Seat of the overalls, with side seams and hip pockets.
   for (let y = -2; y <= 1; y++) c.slab(y, 6, -4, 4, 2, y === -2 ? ORG_DIM : ORG);
   c.box(0, -2, 4, 0, 1, 4, ORG_DEEP).pair(3, -1, 5, 5, 1, 5, ORG).pair(3, 1, 5, 5, 1, 5, ORG_LIT).pair(3, -2, 5, 5, -2, 5, ORG_DEEP);
@@ -69,14 +87,27 @@ function body(c: Carve, suit: Suit) {
   c.box(-8, -1, 0, -6, 2, 4, HIDE).box(-8, 2, 0, -6, 2, 4, BARK).box(-9, 1, 1, -9, 1, 3, BARK).set(-9, 0, 2, GOLD).box(-7, 3, 1, -7, 5, 1, STEEL).box(-7, 3, 3, -7, 4, 3, 0xd9432f);
   lantern(c, [7, -1, 2]);
   mail(c, suit);
+  if (look.dye && suit < 5) {
+    const [B, L, D, K] = DYES[look.dye];
+    c.paint((_x, _y, _z, k) => (k === ORG ? B : k === ORG_LIT ? L : k === ORG_DIM ? D : k === ORG_DEEP ? K : null));
+  }
+  if (suit > 4) overcoat(c, suit, cloth(look));
   // Neckerchief: a roll, a point down the chest, and a knot at the back.
   c.slab(9, 6, -5, 5, 2, TEAL_DIM).slab(10, 6, -5, 6, 2, TEAL);
   c.stamp(9, ['.ttTtttt.', '...dtd...'], { t: TEAL, T: TEAL_LIT, d: TEAL_DIM }, 1, 0);
   c.paint((x, y, _z, k) => (k === TEAL && y === 10 && (x + 30) % 4 === 0 ? TEAL_LIT : null));
-  return c;
+  return scarf(c, look);
 }
 
-function head(c: Carve, suit: Suit, cap: boolean) {
+function scarf(c: Carve, look: Look) {
+  if (!look.scarf) return c;
+  const [B, L, D] = DYES[look.scarf];
+  return c.paint((_x, _y, _z, k) => (k === TEAL ? B : k === TEAL_LIT ? L : k === TEAL_DIM ? D : null));
+}
+
+function head(c: Carve, look: Look) {
+  const { suit, hat } = look;
+  const cap = hat === 'lamp';
   c.slab(0, 5, -5, 5, 2, SKIN_DIM);
   for (let y = 1; y <= 8; y++) c.slab(y, 6, -6, 6, 1, SKIN);
   // Hair: shaggy behind, sideburns before the ears.
@@ -97,6 +128,7 @@ function head(c: Carve, suit: Suit, cap: boolean) {
   c.box(0, 3, 7, 0, 3, 7, SKIN_DIM).set(4, 1, 6, SOOT).set(3, 1, 6, SOOT);
   c.stamp(8, ['hlhhhlhhhlh', 'hh.hh.lh.hd', 'd...h......'], { h: HAIR, l: HAIR_LIT, d: HAIR_DIM }, 1, 1);
 
+  if (hat && !cap) return headwear(c, hat);
   // Hard hat: a rolled brim, a stepped shell and three ribs.
   c.slab(9, 8, -8, 8, 3, YEL_DEEP).slab(10, 9, -9, 9, 4, YEL_DIM);
   c.box(-5, 10, 10, 5, 10, 10, YEL_DIM).box(-3, 10, 11, 3, 10, 11, YEL);
@@ -113,7 +145,7 @@ function head(c: Carve, suit: Suit, cap: boolean) {
   for (const x of [-2, 2]) for (const y of [12, 16]) c.set(x, y, 11, GOLD);
   c.box(-1, 13, 12, 1, 15, 12, LAMP).box(-2, 13, 11, 2, 15, 11, LAMP).box(-1, 12, 11, 1, 16, 11, LAMP).box(0, 14, 12, 0, 15, 12, BEAM).pair(3, 13, 11, 3, 15, 11, GOLD).box(-1, 17, 11, 1, 17, 11, GOLD).box(-1, 11, 11, 1, 11, 11, GOLD);
   if (cap) c.paint((x, y, z, k) => (z < 11 ? null : k === LAMP ? 0x74f0e0 + GLOW : k === BEAM ? 0xe0fffa + GLOW : null));
-  if (suit > 1) {
+  if (suit > 1 && suit < 5) {
     // Better mail comes with a better hat: a crest and cheek guards.
     const [B, L, D, T] = MAIL[suit];
     c.box(-1, 18, -6, 1, 18, 6, L).box(0, 19, -4, 0, 19, 4, T).pair(8, 11, -4, 9, 14, 2, B).pair(9, 14, -4, 9, 14, 2, L).pair(9, 11, -4, 9, 11, 2, D);
@@ -123,33 +155,33 @@ function head(c: Carve, suit: Suit, cap: boolean) {
   return c;
 }
 
-export function minerRig(suit: Suit = 0, cap = false, carry: Held = 'none', weapon?: Part, boots = false): Rig {
-  const v = `${suit}${cap ? 'c' : ''}`;
+export function minerRig(look: Look = { suit: 0 }, carry: Held = 'none', weapon?: Part): Rig {
+  const { suit, hat, hand, feet, dye = 0, scarf: wrap = 0 } = look;
+  const arm = (left: boolean) => part(`m-arm${left && hand === 'ring' ? 'L' : ''}${suit}.${suit > 4 ? dye : 0}.${hand || 0}`, [5, 9, 0], (c) => {
+    const [B, L, D, T] = MAIL[suit];
+    // Rolled sleeve, bare forearm, cuffed glove.
+    c.box(-2, -3, -2, 2, 0, 2, LINEN).box(-1, 1, -1, 1, 1, 1, SHADE).box(-2, -1, -2, -2, 0, 2, SHADE).box(-1, -2, 2, 0, -1, 2, SHADE);
+    c.box(-2, -4, -2, 3, -3, 2, SHADE).box(-2, -3, -2, 3, -3, 2, LINEN);
+    c.box(-1, -6, -1, 2, -5, 2, SKIN).set(2, -5, 2, SKIN_DIM);
+    if (suit > 4) sleeve(c, suit, cloth(look));
+    else if (suit) c.box(-3, -1, -3, 3, 1, 3, B).box(-2, 2, -2, 2, 2, 2, L).box(-3, -2, -3, 3, -2, 3, D).box(-1, 0, 4, 1, 0, 4, T).box(-2, -6, -2, 3, -4, 3, suit > 1 ? B : D);
+    c.box(-2, -7, -2, 3, -7, 3, HIDE_LIT).box(-1, -10, -1, 2, -8, 2, HIDE).box(-1, -9, 3, 2, -8, 3, HIDE).box(-1, -10, 2, 2, -10, 2, BARK).set(0, -8, 3, HIDE_LIT).set(2, -8, 3, HIDE_LIT);
+    return hand ? handwear(c, hand, left) : c;
+  });
   return assemble({
     kind: 'biped', fill: 0.16, scale: 0.84, carry, weapon,
-    body: part(`m-body${suit}`, [0, 10 / 3, 0], (c) => body(c, suit)),
-    head: part(`m-head${v}`, [0, 10, 0], (c) => head(c, suit, cap)),
+    body: part(`m-body${suit}.${dye}.${wrap}`, [0, 10 / 3, 0], (c) => body(c, look)),
+    head: part(`m-head${hat && hat !== 'lamp' ? hat : suit + (hat || '')}`, [0, 10, 0], (c) => head(c, look)),
     lids: part('m-lids', [0, 0, -0.55], (c) => c.pair(3, 2, 7, 4, 5, 7, SKIN).pair(3, 3, 7, 4, 3, 7, INK)),
-    arm: part(`m-arm${suit}`, [5, 9, 0], (c) => {
-      const [B, L, D, T] = MAIL[suit];
-      // Rolled sleeve, bare forearm, cuffed glove.
-      c.box(-2, -3, -2, 2, 0, 2, LINEN).box(-1, 1, -1, 1, 1, 1, SHADE).box(-2, -1, -2, -2, 0, 2, SHADE).box(-1, -2, 2, 0, -1, 2, SHADE);
-      c.box(-2, -4, -2, 3, -3, 2, SHADE).box(-2, -3, -2, 3, -3, 2, LINEN);
-      c.box(-1, -6, -1, 2, -5, 2, SKIN).set(2, -5, 2, SKIN_DIM);
-      if (suit) c.box(-3, -1, -3, 3, 1, 3, B).box(-2, 2, -2, 2, 2, 2, L).box(-3, -2, -3, 3, -2, 3, D).box(-1, 0, 4, 1, 0, 4, T).box(-2, -6, -2, 3, -4, 3, suit > 1 ? B : D);
-      return c.box(-2, -7, -2, 3, -7, 3, HIDE_LIT).box(-1, -10, -1, 2, -8, 2, HIDE).box(-1, -9, 3, 2, -8, 3, HIDE).box(-1, -10, 2, 2, -10, 2, BARK).set(0, -8, 3, HIDE_LIT).set(2, -8, 3, HIDE_LIT);
-    }),
-    legs: [1, -1].map((d) => part(boots ? 'm-legb' : 'm-leg', [2.1 * d, 10 / 3, 0], (c) => {
+    arm: arm(true),
+    armR: arm(false),
+    legs: [1, -1].map((d) => part(`m-leg${feet || ''}`, [2.1 * d, 10 / 3, 0], (c) => {
       c.box(-2, -2, -2, 2, 0, 2, NAVY).box(-1, -1, 3, 1, 0, 3, ORG_LIT).box(-2, -2, -2, 2, -2, 2, NAVY_DIM).set(-1, -1, 3, ORG_DIM);
-      if (boots) {
-        // Sky-blue, white at the cuff, a feather at each heel.
-        c.box(-2, -5, -2, 2, -3, 2, 0x4f8fc4).box(-3, -3, -3, 3, -2, 3, 0xfff4e0).box(-2, -5, 3, 2, -4, 5, 0x4f8fc4).box(-2, -5, -2, 2, -5, 5, 0x2c4a78);
-        return c.box(-1, -4, 5, 1, -4, 5, GOLD).pair(3, -4, -4, 3, -3, -1, 0xffffff).pair(3, -2, -5, 3, -2, -3, 0xd8ecff);
-      }
+      if (feet) return footwear(c, feet);
       // Boots: turned cuff, laces, steel toe.
       c.box(-2, -5, -2, 2, -3, 2, 0x6b3c26).box(-2, -3, -2, 2, -3, 3, HIDE_LIT).box(-2, -5, 3, 2, -4, 5, 0x6b3c26).box(-2, -5, -2, 2, -5, 5, 0x33201c);
       return c.box(-1, -4, 5, 1, -4, 5, STEEL).box(-1, -4, 4, 1, -4, 4, SLATE).set(0, -3, 4, PALE).set(0, -4, 3, PALE);
     })),
-    cloth: [{ lift: 0.7, rest: 0.25, wag: 0.3, parts: [part('m-tail', [1.6, 6.8, -3.2], (c) => c.box(0, -1, 0, 2, 0, 0, TEAL).box(-3, -1, 0, -1, 0, 0, TEAL_DIM).box(-1, 0, 0, 0, 1, 0, TEAL_LIT))] }],
+    cloth: [{ lift: 0.7, rest: 0.25, wag: 0.3, parts: [part(`m-tail${wrap}`, [1.6, 6.8, -3.2], (c) => scarf(c.box(0, -1, 0, 2, 0, 0, TEAL).box(-3, -1, 0, -1, 0, 0, TEAL_DIM).box(-1, 0, 0, 0, 1, 0, TEAL_LIT), look))] }],
   });
 }

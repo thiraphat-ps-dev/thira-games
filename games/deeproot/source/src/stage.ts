@@ -5,7 +5,7 @@ import * as foes from './art/creatures';
 import { stinger, warden } from './art/guardians';
 import { geo } from './art/kit';
 import { bobber } from './art/larder';
-import { minerRig, type Suit } from './art/miner';
+import { lookKey, minerRig, type Look } from './art/miner';
 import { N, Terrain, type Plan } from './art/terrain';
 import { LIVE, Things, thingOn, type Put } from './art/things';
 import { LAMP_GLSL, Lamplight, shared, type Cell, type Lamp } from './engine/lamplight';
@@ -418,12 +418,12 @@ export class Stage {
     return g;
   }
   /** The miner, dressed and holding whatever the bag says. */
-  miner(suit: number, cap: boolean, held: string | null, boots = false): Rig {
-    const key = `${suit}${cap}${boots}${held}`;
+  miner(look: Look, held: string | null): Rig {
+    const key = `${lookKey(look)}${held}`;
     let r = this.heroes.get(key);
     if (!r) {
       const how = !held ? 'none' : held.startsWith('rod') ? 'pick' : LONG.test(held) && held !== 'arrow' ? (held.slice(0, -1) as 'pick') : 'thing';
-      r = minerRig(suit as Suit, cap, how, held ? heldPart(held) : undefined, boots);
+      r = minerRig(look, how, held ? heldPart(held) : undefined);
       if (this.heroes.size > 24) {
         for (const o of this.heroes.values()) o.mat.dispose();
         this.heroes.clear();
@@ -438,9 +438,9 @@ export class Stage {
     return r;
   }
   /** The miner standing still, for the bag: a picture in the same style as the items. */
-  portrait(suit: number, cap: boolean, boots: boolean): string {
-    return this.icons.person(`${suit}${cap}${boots}`, () => {
-      const r = minerRig(suit as Suit, cap, 'none', undefined, boots);
+  portrait(look: Look): string {
+    return this.icons.person(lookKey(look), () => {
+      const r = minerRig(look);
       animate(r, still({ t: 1 }));
       r.root.rotation.y = Math.PI / 4 + 0.25;
       return r;
