@@ -404,7 +404,7 @@ vec3 skyBase(vec3 d){float h=max(d.y,0.);vec3 c=mix(uSkyH,uSkyT,1.-exp(-h*2.7));
 vec3 air(vec3 c,vec3 w){vec3 v=w-cameraPosition;float d=length(v);v/=d;float f=1.-exp(-d*uFog*(.35+d*uFog*.8));vec3 k=skyBase(normalize(vec3(v.x,max(v.y,0.)*.4+.02,v.z)));k=mix(k,mix(uCloD,uCloL,.22),smoothstep(-.02,-.34,v.y)*.85);c=mix(c,k,f);
  float n=n2(w.xz*.09+uTime*.05)*7.;float g=smoothstep(uSeaY+30.+n,uSeaY+5.+n,w.y);return mix(c,mix(uCloD,uCloL,(.55-.42*uStar)+.2*n2(w.xz*.05)),g);}
 `;
-const mk=(vs,fs,o={})=>{const u=Object.assign({},U,o.u||{});delete o.u;return new T.ShaderMaterial(Object.assign({uniforms:u,vertexShader:DECL+vs,fragmentShader:DECL+fs},o))};
+const MATS=[];const mk=(vs,fs,o={})=>{const u=Object.assign({},U,o.u||{});delete o.u;const m=new T.ShaderMaterial(Object.assign({uniforms:u,vertexShader:DECL+vs,fragmentShader:DECL+fs},o));MATS.push(m);return m};
 
 /* ---------- sky, cloud sea, and a dressed version of it for the brass to reflect ---------- */
 const sky=new T.Mesh(new T.SphereGeometry(50,32,20),mk('varying vec3 vD;void main(){vD=position;gl_Position=(projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.)).xyww;}',`varying vec3 vD;
@@ -791,7 +791,9 @@ const growT={};function growMenu(st,have,fresh,t){/* have: Set of seed ids; fres
 
 /* ---------- sound: all synthesised ---------- */
 let AC=null,out,mus,verb,rollN=[],ambN,windN,step16=0,nextT=0,motif=null;
-function audio(){if(AC){if(AC.state==='suspended'&&!document.hidden)AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
+/* built silent behind the loading screen, because opening it can take a tenth of a second or more; audio() wakes it on the first touch or key */
+let woke=false;function audio(){if(!AC)makeAudio();woke=true;if(AC&&AC.state==='suspended'&&!document.hidden)AC.resume()}
+function makeAudio(){try{AC=new(window.AudioContext||window.webkitAudioContext)();AC.suspend()}catch(e){return}
  out=AC.createGain();out.gain.value=sv.mute?0:1.35;const cmp=AC.createDynamicsCompressor();cmp.threshold.value=-14;cmp.ratio.value=12;cmp.attack.value=.002;cmp.release.value=.18;const lim=AC.createWaveShaper(),cv2=new Float32Array(1025);for(let i=0;i<1025;i++){const x=i/512-1;cv2[i]=Math.tanh(x*1.15)*.86}lim.curve=cv2;out.connect(cmp).connect(lim).connect(AC.destination);audio.end=lim;
  const n=Math.floor(AC.sampleRate*2.6),ir=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<n;i++){l=l*.45+(Math.random()*2-1)*.55;d[i]=l*Math.pow(1-i/n,2.6)}}verb=AC.createConvolver();verb.buffer=ir;const vg=AC.createGain();vg.gain.value=.55;verb.connect(vg).connect(out);
  mus=AC.createGain();mus.gain.value=.5;mus.connect(out);const ms=AC.createGain();ms.gain.value=.7;mus.connect(ms).connect(verb);
@@ -849,7 +851,9 @@ const packG=a=>{const b=new Uint8Array(new Int16Array(a.map(v=>Math.round(v*40))
 const unpackG=s=>{try{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return Array.from(new Int16Array(u.buffer),v=>v/40)}catch(e){return null}};
 
 /* ---------- loading ---------- */
-function load(i){if(stage){if(S.i===i&&!stage.isMenu&&course){resetVis();return}stage.dispose()}course=makeCourse(i);S.i=i;S.g=course.garden;light(S.g);stage=buildCourse(course);world=new World(course,sv.ball);resetVis();R.compile(scene,cam)}
+function load(i){if(stage){if(S.i===i&&!stage.isMenu&&course){resetVis();return}stage.dispose()}course=makeCourse(i);S.i=i;S.g=course.garden;light(S.g);stage=buildCourse(course);world=new World(course,sv.ball);resetVis();upload()}
+/* send the whole course to the graphics card now, not piece by piece as the camera finds it */
+function upload(){const L=[];stage.g.traverse(o=>{if(o.frustumCulled&&o.geometry){o.frustumCulled=false;L.push(o)}});cam.updateMatrixWorld();R.setRenderTarget(aoRT);R.render(scene,cam);R.setRenderTarget(null);for(const o of L)o.frustumCulled=true}
 function loadMenu(){if(stage&&stage.isMenu)return;if(stage)stage.dispose();course=null;world=null;S.g=0;light(0);stage=buildMenu();const have=new Set();sv.seeds.forEach((m,i)=>{for(let k=0;k<3;k++)if(m>>k&1)have.add(i*3+k)});stage.have=have;stage.fresh=new Set([...have].filter(k=>!sv.grown.includes(k)));sv.grown=[...have];save();stage.t0=0;growMenu(stage,have,stage.fresh,0);U.uPulse.value=0}
 function resetVis(){beaconM.uniforms.uA.value=.5;stage.seeds.forEach(s=>{s.got=false;s.m.visible=true;s.m.scale.setScalar(1)});stage.gates.forEach(g=>{g.lit=0;g.sw=0});stage.bloom=0;U.uPulse.value=0}
 function place(p){const b=world.b;b.x=p.x;b.y=p.y+BR+.6;b.z=p.z;b.vx=b.vy=b.vz=b.wx=b.wy=b.wz=0;b.air=0;b.gr=0;b.chg=0;b.winding=false;b.keyed=0}
@@ -961,7 +965,7 @@ addEventListener('pointermove',e=>{if(stick.on&&e.pointerId===stick.id)setStick(
 const lift=e=>{if(e.pointerId===stick.wid&&(e.pointerType!=='mouse'||e.button===2)){stick.wind=false;stick.wid=null}if(e.pointerId===stick.id){stick.on=false;stick.id=null;stick.x=stick.y=0;$('stk').classList.remove('on')}};addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
 addEventListener('pointerdown',()=>audio(),{passive:true});cv.addEventListener('contextmenu',e=>e.preventDefault());
 {const b=$('wind');b.addEventListener('pointerdown',e=>{e.preventDefault();audio();stick.wind=true;stick.wid=e.pointerId;try{b.setPointerCapture(e.pointerId)}catch(_){}});b.addEventListener('contextmenu',e=>e.preventDefault())}
-addEventListener('keydown',e=>{const live=S.mode==='play'&&!S.paused;if(live&&(e.code.startsWith('Arrow')||e.code==='Space'))e.preventDefault();if(e.repeat)return;audio();keys[e.code]=1;if(e.code==='Escape'||e.code==='KeyP'){if(S.mode==='play')S.paused?resume():pauseGame();else if(S.mode==='win'&&S.shown)toCourses();else if(S.scr!=='menu')toMenu()}if(e.code==='KeyM')$('mute').click();if(e.code==='KeyR'&&(S.mode==='play'||S.mode==='win'))start(S.i,{quiet:1});
+addEventListener('keydown',e=>{if(!S.ready)return;const live=S.mode==='play'&&!S.paused;if(live&&(e.code.startsWith('Arrow')||e.code==='Space'))e.preventDefault();if(e.repeat)return;audio();keys[e.code]=1;if(e.code==='Escape'||e.code==='KeyP'){if(S.mode==='play')S.paused?resume():pauseGame();else if(S.mode==='win'&&S.shown)toCourses();else if(S.scr!=='menu')toMenu()}if(e.code==='KeyM')$('mute').click();if(e.code==='KeyR'&&(S.mode==='play'||S.mode==='win'))start(S.i,{quiet:1});
  if(!live&&e.code.startsWith('Arrow')){const f=[...$(S.scr).querySelectorAll('button:not(:disabled):not([hidden]),a')].filter(q=>q.offsetParent),i=f.indexOf(document.activeElement);if(f.length){e.preventDefault();f[(i+(/Down|Right/.test(e.code)?1:-1)+f.length)%f.length].focus()}}});
 addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0;stick.on=false;stick.wind=false;$('stk').classList.remove('on')});
 const toCourses=()=>{S.sel=S.i;openCourses()};
@@ -970,7 +974,7 @@ $('mcourses').onclick=()=>{audio();sfx.ui();S.sel=clamp(S.sel??sv.last??0,0,14);
 [...$('tabs').children].forEach((b,i)=>b.onclick=()=>{S.tab=i;let k=i*5;for(let q=i*5;q<i*5+5;q++)if(open_(q))k=q;S.sel=k;sfx.ui();listCourses();S.pv=0;setTimeout(()=>{if(S.scr==='courses'){load(S.sel);CA.snap=true}},30)});
 $('rnext').onclick=()=>start(S.i+1);$('ragain').onclick=()=>start(S.i,{quiet:1});$('rlist').onclick=toCourses;$('rgarden').onclick=toMenu;$('resume').onclick=resume;$('prest').onclick=()=>start(S.i,{quiet:1});$('pquit').onclick=toCourses;$('pause').onclick=pauseGame;$('gh').onclick=()=>{sv.ghost=!sv.ghost;save();$('gh').setAttribute('aria-pressed',sv.ghost);if(!sv.ghost){ghostD=null;ghost.visible=false}};
 const muteSync=()=>{for(const p of document.querySelectorAll('.mw'))p.setAttribute('d',sv.mute?'M17 9.500l5 5M22 9.500l-5 5':'M16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11');for(const b of document.querySelectorAll('.mutebtn'))b.setAttribute('aria-label',sv.mute?'Sound off':'Sound on');if(AC)out.gain.setTargetAtTime(sv.mute?0:1.35,AC.currentTime,.05)};for(const b of document.querySelectorAll('.mutebtn'))b.onclick=()=>{sv.mute=!sv.mute;save();muteSync()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();if(AC)AC.suspend()}else{last=performance.now();if(AC)AC.resume()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();if(AC)AC.suspend()}else{last=performance.now();if(AC&&woke)AC.resume()}});
 let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{resize();CA.snap=true;if(S.paused){camera(.001);draw()}},80)});
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();pauseGame();$('load').style.opacity=1;$('load').hidden=false;$('load').textContent='The graphics card reset. Reload to play on.'});
 
@@ -981,9 +985,12 @@ function frame(dt){time+=dt;U.uTime.value=time;S.t+=dt;if(popT>0&&(popT-=dt)<=0)
   else{acc+=dt;const x=world.b.x,z=world.b.z;while(acc>=TICK&&S.mode==='play'&&!S.fall){tickPlay();acc-=TICK}S.moved+=Math.hypot(world.b.x-x,world.b.z-z)}}teach();hudSync()}
  if(S.mode==='menu')S.pv=(S.pv||0)+dt;visuals(dt);camera(dt);U.uCut.value=S.mode==='play'&&!S.fall?1:0;mOut.uniforms.tm.value=time%7;{const m=mOut.uniforms;S.iro=Math.max(0,(S.iro||0)-dt/.42);const cl=S.fall?ss(.36,.72,S.fall):0;m.fade.value=Math.max(cl,S.iro>0?1-Math.pow(1-S.iro,2):0);if(m.fade.value&&!(S.fall>.45)){m.asp.value=W/H;tv.copy(ball.position).project(cam);m.ic.value.set(clamp(tv.x*.5+.5,.12,.88),clamp(tv.y*.5+.5,.15,.85))}}music()}
 function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;if(S.paused||document.hidden)return;frame(clamp(raw,.001,.05));draw();if(raw<.2){slow+=raw;cnt++;if(cnt>=90){const a=slow/cnt;if(a>.0235&&qual>.5&&time>4){qual=Math.max(.5,qual-.16);dipT=time;resize()}slow=cnt=0}}}
-S.sel=clamp(sv.last||0,0,14);resize();toMenu();muteSync();
+S.sel=clamp(sv.last||0,0,14);resize();
 if(location.hash==='#dev')window.BG={S,U,CA,sv,cam,scene,R,PAL,load,start,toMenu,openCourses,openMarbles,frame,draw,win,light,results,save,COURSES,MEDAL,Bot,wearMarble,get world(){return world},get course(){return course},get stage(){return stage},get rt(){return rt},mOut,parts,AC:()=>AC,end:()=>audio.end,setBot(o){bot=o===null?null:new Bot(world,o||{});if(bot)bot.cp=0;return!!bot},hud(v){document.body.classList.toggle('nohud',!v)},q:()=>qual};
-R.compile(scene,cam);requestAnimationFrame(t=>{last=t;$('load').style.opacity=0;setTimeout(()=>$('load').hidden=true,650);loop(t)});
+/* every shader is linked side by side before the first picture, plain and instanced, so that no course has to stop for one */
+(async()=>{const g=new T.Scene(),q=new T.PlaneGeometry(1,1),I=new T.Matrix4();for(const m of[...MATS,mAO,mSoft,mDown,mUp])g.add(new T.Mesh(q,m));for(const m of[solid,solid2,depthM]){const n=new T.InstancedMesh(q,m,1);n.setMatrixAt(0,I);n.setColorAt(0,new T.Color());g.add(n)}
+R.setRenderTarget(aoRT);R.compile(g,cam);R.setRenderTarget(null);R.compile(new T.Mesh(q,mOut),cam);makeAudio();const t0=performance.now();while(performance.now()-t0<20000&&R.info.programs.some(p=>p.isReady&&!p.isReady()))await new Promise(r=>setTimeout(r,16));
+toMenu();muteSync();S.ready=true;frame(.001);draw();requestAnimationFrame(t=>{last=t;$('load').style.opacity=0;setTimeout(()=>$('load').hidden=true,650);loop(t)})})();
 </script>
 </body>
 </html>
