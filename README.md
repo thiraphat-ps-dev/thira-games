@@ -99,4 +99,6 @@ Then open http://localhost:8000.
 
 1. Create `games/<game-name>/index.html` (kebab-case folder).
 2. Link the brand in its header back to `../../`.
-3. Add a cover to `covers/<game-name>.webp` (720x450, a real frame from the game), a card to `index.html` and a row to the table above.
+3. Add a cover to `covers/<game-name>.webp` (720x450, a real frame from the game with the subject in the middle: the hub crops it to a square) and a row to the table above.
+4. In `index.html`, add an `<a class="game">` tile under the section it belongs to, and raise the two game counts (header text and meta descriptions).
+5. A big game gets a door instead of a tile: a 1050x1000 picture in `covers/doors/`, and a `<li class="door">` with its focal point (`--fx`, `--fy`), text colour, shade colour and typeface. Add the letters of its name to the `text=` list of the door fonts link.
