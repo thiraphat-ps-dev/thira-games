@@ -19,46 +19,50 @@
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&amp;family=Onest:wght@500;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=East+Sea+Dokdo&amp;family=IM+Fell+Double+Pica&amp;family=Rakkas&amp;family=Kaisei+Tokumin&amp;family=Caprasimo&amp;family=Federo&amp;family=Lilita+One&amp;family=Gloock&amp;family=Jersey+25&amp;family=Pixelify+Sans&amp;family=Corben&amp;family=Yeseva+One&amp;family=Bungee&amp;text=%20BDFGHJKLPSTWabcdeghiklmnoprstuv&amp;display=swap" rel="stylesheet">
 <style>
-/* IDEA: a corridor of doors. Each big game is a door into its own world, lettered in its own typeface; you push one open to look in.
-   Behind the corridor, the small games stand packed in one cabinet, sorted by what your hands and head will be doing.
+/* IDEA: a painted shopfront you can read at a glance. Search first, then the big games as whole pictures, each named in its own typeface,
+   then the small games on labelled shelves. One tap always plays. Nothing is hidden, turned sideways or cropped to a sliver.
    COLOUR: the games bring all the colour. The house is one flat yellow and one ink; at night they trade places. Red is only for play. */
 :root{color-scheme:light dark;--bg:light-dark(#ffcb1f,#1a1612);--ink:light-dark(#1a1612,#ffcb1f);--text:light-dark(#1a1612,#f7eedb);--red:#d92b1c;--pic:light-dark(#e0ab00,#2b251e);
 --display:'Dela Gothic One','Arial Black',Impact,sans-serif;--body:Onest,'Segoe UI',system-ui,sans-serif;--pad:max(20px,3vw)}
 *{box-sizing:border-box;min-width:0;margin:0}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:90px}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:96px}
 body{background:var(--bg);color:var(--text);font:500 16px/1.45 var(--body);overflow-x:clip}
 a{color:inherit}button,input{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .skip{position:absolute;left:12px;top:-80px;z-index:9;background:var(--ink);color:var(--bg);padding:12px 18px;font-weight:700}.skip:focus{top:12px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 40px;padding:clamp(16px,2.4vh,28px) var(--pad) clamp(14px,2.2vh,24px)}
-h1{font:400 clamp(46px,7.4vw,124px)/.92 var(--display);letter-spacing:-.035em;color:var(--ink);margin-left:-.04em}
-.deal{display:flex;align-items:center;gap:22px;padding-bottom:.4em}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 40px;padding:clamp(16px,2.4vh,28px) var(--pad) clamp(14px,2.2vh,24px)}
+h1{font:400 clamp(44px,5vw,80px)/.95 var(--display);letter-spacing:-.035em;color:var(--ink);margin-left:-.04em}
+.deal{display:flex;align-items:center;gap:22px}
 .deal p{font-size:17px;line-height:1.35;max-width:25ch}
 .btn{flex:none;border:0;cursor:pointer;background:var(--red);color:#fff;font-weight:700;font-size:17px;min-height:52px;padding:0 24px;white-space:nowrap;transition:background .15s}
 .btn:hover{background:#b81f12}
 
-/* ---------- the corridor ---------- */
-.doors{--n:13;--k:6;--u:calc(100vw/(var(--n) + var(--k) - 1));--open:calc(var(--u)*var(--k));list-style:none;padding:0;display:flex;height:clamp(440px,calc(100svh - 12.5vw - 40px),860px);overflow:hidden;background:#1a1612}
-.door{position:relative;flex:1 1 0;overflow:hidden;transition:flex-grow .55s cubic-bezier(.2,.8,.2,1);background:var(--sh)}
-.door.on{flex-grow:var(--k)}
-.door a{position:absolute;inset:0;color:var(--on);text-decoration:none;display:block}
-.door img{position:absolute;top:0;left:0;width:var(--open);max-width:none;height:100%;object-fit:cover;object-position:calc(var(--fx)*100%) calc(var(--fy)*100%);transform:translateX(calc(var(--u)/2 - var(--open)*var(--fx)));transition:transform .55s cubic-bezier(.2,.8,.2,1)}
-.door.on img{transform:none}
-.door a::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,color-mix(in srgb,var(--sh) 88%,transparent) 78%);pointer-events:none}
-.door b{position:absolute;z-index:1;left:50%;bottom:22px;font:400 calc(30px*var(--fs))/1 var(--ff),var(--display);white-space:nowrap;writing-mode:vertical-rl;rotate:180deg;translate:-50% 0;transition:opacity .2s}
-.say{position:absolute;z-index:1;left:clamp(18px,2vw,32px);bottom:clamp(18px,2vw,30px);width:calc(var(--open) - clamp(36px,4vw,64px));display:flex;align-items:end;justify-content:space-between;gap:20px;opacity:0;visibility:hidden;font-size:clamp(16px,1.25vw,19px);line-height:1.35}
+/* ---------- the big games: 13 of them, one twice the size, so 4 columns fill 4 rows and 3 or 2 columns come out even ---------- */
+.wrap{max-width:1640px;margin:auto;padding:0 var(--pad)}
+.doors{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.door{position:relative;overflow:hidden;aspect-ratio:16/10;background:var(--sh)}
+.door.on{grid-area:span 2/span 2;aspect-ratio:auto}
+.door a{position:absolute;inset:0;color:var(--on);text-decoration:none;display:flex;flex-direction:column;justify-content:end;gap:4px;padding:clamp(12px,1.1vw,18px)}
+.door img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.door a::after{content:"";position:absolute;inset:30% 0 0;background:linear-gradient(transparent,color-mix(in srgb,var(--sh) 92%,transparent) 82%)}
+.door b,.door small,.say{position:relative;z-index:1}
+.door b{font:400 calc(clamp(21px,2.1vw,34px)*var(--fs))/1.02 var(--ff),var(--display)}
+.door small{font-size:15px;font-weight:600;line-height:1.25}
+.say{display:none}
+.door.on img{object-position:calc(var(--fx)*100%) calc(var(--fy)*100%)}.door.on a{padding:clamp(18px,2vw,32px);gap:12px}.door.on small{display:none}
+.door.on b{font-size:calc(clamp(40px,5vw,84px)*var(--fs));line-height:.92}
+.door.on .say{display:flex;align-items:end;justify-content:space-between;gap:20px;font-size:clamp(16px,1.3vw,20px);line-height:1.35}
 .say>span{max-width:32ch;text-wrap:balance}
-.go{flex:none;font-style:normal;font-weight:700;font-size:17px;background:var(--red);color:#fff;min-height:52px;padding:0 28px;display:grid;place-items:center}
+.go{flex:none;font-style:normal;font-weight:700;font-size:18px;background:var(--red);color:#fff;min-height:52px;padding:0 32px;display:grid;place-items:center}
 .door a:hover .go{background:#b81f12}
-.door.on b{writing-mode:horizontal-tb;rotate:none;translate:none;left:clamp(18px,2vw,32px);bottom:clamp(92px,8.2vw,116px);font-size:calc(clamp(44px,5vw,92px)*var(--fs));line-height:.9;animation:in .45s .12s both}
-.door.on .say{opacity:1;visibility:visible;animation:in .45s .2s both}
-@keyframes in{from{opacity:0;transform:translateY(10px)}}
+@media(hover:hover){.door a:hover img{transform:scale(1.04)}}
 .door a:focus-visible{outline:4px solid var(--red);outline-offset:-4px;z-index:2}
+.door.done::after{content:"Played";position:absolute;z-index:1;left:0;top:0;background:var(--ink);color:var(--bg);font:700 13px/1 var(--body);padding:6px 8px}
 
-/* ---------- the cabinet ---------- */
+/* ---------- the small games, on shelves ---------- */
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px;padding:16px var(--pad)}
 .bar label{flex:1 1 260px;max-width:420px;position:relative}
 #q{width:100%;height:48px;border:0;border-bottom:3px solid var(--ink);background:none;font-size:18px;font-weight:700;border-radius:0;padding:0 44px 0 0}
@@ -70,20 +74,21 @@ h1{font:400 clamp(46px,7.4vw,124px)/.92 var(--display);letter-spacing:-.035em;co
 .kinds button:hover{box-shadow:inset 0 -3px var(--ink)}
 .kinds button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #status{margin-left:auto;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:22px 12px;padding:14px var(--pad) 72px;max-width:1900px;margin:auto}
-.sec{grid-column:span 2;aspect-ratio:auto;font:400 clamp(26px,2.35vw,44px)/1 var(--display);letter-spacing:-.02em;color:var(--ink);align-self:start;padding:2px 12px 0 0;text-wrap:balance}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 16px;padding:0 var(--pad) 72px;max-width:1640px;margin:auto}
+.sec{grid-column:1/-1;font:400 clamp(28px,2.6vw,42px)/1 var(--display);letter-spacing:-.02em;color:var(--ink);padding-top:34px}
+.finding{padding-top:14px}
+.more{display:none;grid-column:1/-1;min-height:48px;border:3px solid var(--ink);background:none;font-weight:700;cursor:pointer}
 .game{text-decoration:none;display:block;position:relative}
-.pic{display:block;position:relative;aspect-ratio:1;overflow:hidden;background:var(--pic);margin-bottom:8px}
+.pic{display:block;position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--pic);margin-bottom:8px}
 .pic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .pic i{position:absolute;inset:0;background:#d92b1c;color:#fff;font:700 14px/1.3 var(--body);padding:12px;display:flex;align-items:end;transform:translateY(101%);transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow:hidden}
-.game b{display:block;font-weight:700;font-size:15px;line-height:1.2}
-.game small{display:block;font-size:14px;line-height:1.3}
+.game b{display:block;font-weight:700;font-size:17px;line-height:1.2}
+.game small{display:block;font-size:15px;line-height:1.3}
 .game.done .pic::after{content:"Played";position:absolute;left:0;top:0;background:var(--ink);color:var(--bg);font:700 13px/1 var(--body);padding:6px 8px}
-@media(hover:hover){.game:hover .pic i{transform:none}.game:hover .pic img{transform:translateY(-22%)}}
+@media(hover:hover){.game:hover .pic i{transform:none}}
 .game:focus-visible .pic i{transform:none}
 #none{padding:20px var(--pad) 90px;font-size:20px;font-weight:700}
-.finding .sec{display:none}
-.luck{align-self:start;display:none;border:0;background:none;padding:0;text-align:left;cursor:pointer}.luck .pic{display:grid;place-items:center;background:var(--red);color:#fff;font:400 54px/1 var(--display)}
+.finding .sec,.finding .more{display:none!important}
 
 footer{background:var(--ink);color:var(--bg);padding:clamp(36px,5vw,72px) var(--pad);display:grid;grid-template-columns:1.5fr 1fr;gap:28px 60px;align-items:end}
 footer p{font-size:clamp(20px,2.1vw,32px);line-height:1.25;font-weight:700;max-width:30ch;text-wrap:balance}
@@ -91,25 +96,22 @@ footer a{text-underline-offset:.15em;text-decoration-thickness:2px}footer a:hove
 footer small{font-size:16px;line-height:1.5}
 footer :focus-visible{outline-color:var(--bg)}
 
-@media(max-width:1180px){.grid{grid-template-columns:repeat(8,minmax(0,1fr))}.sec{font-size:clamp(22px,2.9vw,34px)}}
-@media(max-width:920px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}.sec{font-size:clamp(24px,4.4vw,38px)}}
-/* phones and narrow panes: the corridor turns on its side, doors become shutters */
+@media(max-width:1180px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:900px){
- header{align-items:start;padding-block:max(16px,env(safe-area-inset-top)) 16px}h1{font-size:min(15.2vw,96px)}.deal{width:100%;justify-content:space-between;padding:0;gap:14px}.deal p{font-size:16px}.btn{padding:0 18px}
- .doors{--u:54px;--open:min(92vw,460px);display:block;height:auto}
- .door{height:var(--u);transition:height .5s cubic-bezier(.2,.8,.2,1)}.door.on{height:var(--open)}
- .door img{width:100%;height:var(--open);transform:translateY(calc(var(--u)/2 - var(--open)*var(--fy)))}
- .door a::after{inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--sh) 86%,transparent) 20%,transparent 78%)}
- .door.on a::after{inset:40% 0 0;background:linear-gradient(transparent,color-mix(in srgb,var(--sh) 90%,transparent) 75%)}
- .door b{writing-mode:horizontal-tb;rotate:none;translate:0 50%;left:20px;bottom:50%;font-size:calc(27px*var(--fs))}
- .door.on b{left:20px;bottom:92px;font-size:calc(min(13vw,60px)*var(--fs))}
- .say{left:20px;right:20px;bottom:20px;width:auto;gap:14px}
- .bar{padding-block:10px;gap:4px 10px}.bar label{flex-basis:100%;max-width:none}.kinds{margin-left:-12px}.kinds button{padding:0 12px}
+ header{padding-block:max(14px,env(safe-area-inset-top)) 10px}h1{font-size:min(11.4vw,72px)}.deal{width:100%;justify-content:space-between;gap:14px}.deal p{font-size:16px}.btn{padding:0 18px}
+ .doors{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.door.on{grid-area:auto/1/auto/-1;aspect-ratio:16/10}
+ .bar{padding-block:8px;gap:4px 10px}.bar label{flex-basis:100%;max-width:none}.kinds{margin-left:-12px}.kinds button{padding:0 12px}
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px}
  footer{grid-template-columns:1fr}
 }
-@media(max-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px}.sec{grid-column:1/-1;font-size:32px;padding-top:16px}.game b{font-size:14px;hyphens:auto}.game small{font-size:13px}.luck{display:block}}
-@media(min-width:901px) and (max-height:560px){.doors{height:78svh;min-height:300px}h1{font-size:44px}}
-@media(prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}}
+@media(max-width:620px){
+ .doors,.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .door{aspect-ratio:5/4}.door.on{aspect-ratio:1}.door b{font-size:calc(23px*var(--fs))}.door.on b{font-size:calc(min(13vw,60px)*var(--fs))}
+ .sec{font-size:30px;padding-top:22px}.game b{font-size:16px}
+ /* a shelf shows six on a phone until it is opened, so the page stays short */
+ .more{display:block}.shut{display:none}.finding .shut{display:block}
+}
+@media(prefers-reduced-motion:reduce){*,*::after{transition:none!important;animation:none!important}.door a:hover img{transform:none!important}}
 </style>
 </head>
 <body>
@@ -119,27 +121,29 @@ footer :focus-visible{outline-color:var(--bg)}
   <div class="deal"><p>81 games in your browser. Free, no ads, no accounts.</p><button class="btn" id="any" type="button" hidden>Pick for me</button></div>
 </header>
 <main>
-<h2 class="sr">The big ones</h2>
-<ul class="doors" id="doors">
-  <li class="door" style="--fx:0.54;--fy:0.55;--on:#17130f;--sh:#f3ecdc;--ff:'East Sea Dokdo';--fs:1.3"><a href="games/brushblade/" data-tags="3d arcade" data-kind="Ink action"><img src="covers/doors/brushblade.webp" width="1050" height="1000" alt=""><b>Brushblade</b><span class="say"><span>Draw one stroke and the sword follows it through an ink painting.</span><i class="go">Play</i></span></a></li>
-  <li class="door" style="--fx:0.46;--fy:0.6;--on:#fff;--sh:#10131c;--ff:'Bungee';--fs:.72"><a href="games/wall-pass/" data-tags="3d arcade" data-kind="Street football"><img src="covers/doors/wall-pass.webp" width="1050" height="1000" alt=""><b>Wall Pass</b><span class="say"><span>Five-a-side in a painted cage where the walls keep the ball in play.</span><i class="go">Play</i></span></a></li>
-  <li class="door" style="--fx:0.52;--fy:0.45;--on:#fff;--sh:#4a1f38;--ff:'Yeseva One';--fs:.8"><a href="games/starling-hour/" data-tags="3d arcade" data-kind="Flock flying"><img src="covers/doors/starling-hour.webp" width="1050" height="1000" alt=""><b>Starling Hour</b><span class="say"><span>Fly thousands of starlings home before dark.</span><i class="go">Play</i></span></a></li>
-  <li class="door" style="--fx:0.5;--fy:0.45;--on:#fff;--sh:#0c2147;--ff:'Corben';--fs:0.95"><a href="games/kilnside/" data-tags="3d" data-kind="Pottery"><img src="covers/doors/kilnside.webp" width="1050" height="1000" alt=""><b>Kilnside</b><span class="say"><span>Turn wet clay into pots, then glaze and fire them by eye.</span><i class="go">Play</i></span></a></li>
-  <li class="door" style="--fx:0.6;--fy:0.4;--on:#fff;--sh:#06141f;--ff:'IM Fell Double Pica';--fs:1.05"><a href="games/fathom-bell/" data-tags="3d arcade" data-kind="Deep sea"><img src="covers/doors/fathom-bell.webp" width="1050" height="1000" alt=""><b>Fathom Bell</b><span class="say"><span>Dive a dark trench and see by the sound of your bell.</span><i class="go">Play</i></span></a></li>
-  <li class="door" style="--fx:0.57;--fy:0.6;--on:#fff;--sh:#8a3524;--ff:'Rakkas';--fs:1.15"><a href="games/dune-sail/" data-tags="3d arcade" data-kind="Sand sailing"><img src="covers/doors/dune-sail.webp" width="1050" height="1000" alt=""><b>Dune Sail</b><span class="say"><span>Ride a sand skiff down the dunes with a storm behind you.</span><i class="go">Play</i></span></a></li>
-  <li class="door" style="--fx:0.62;--fy:0.42;--on:#fff;--sh:#152413;--ff:'Kaisei Tokumin';--fs:0.86"><a href="games/hundred-terraces/" data-tags="3d puzzle" data-kind="Strategy"><img src="covers/doors/hundred-terraces.webp" width="1050" height="1000" alt=""><b>Hundred Terraces</b><span class="say"><span>Lead a mountain spring down through rice terraces.</span><i class="go">Play</i></span></a></li>
-  <li class="door" style="--fx:0.6;--fy:0.55;--on:#fff;--sh:#1c0f26;--ff:'Caprasimo';--fs:0.95"><a href="games/little-junction/" data-tags="3d puzzle" data-kind="Model railway"><img src="covers/doors/little-junction.webp" width="1050" height="1000" alt=""><b>Little Junction</b><span class="say"><span>Run the signal box of a model railway and see every train home.</span><i class="go">Play</i></span></a></li>
-  <li class="door" style="--fx:0.5;--fy:0.7;--on:#fff;--sh:#0c4a57;--ff:'Federo';--fs:1.05"><a href="games/brass-garden/" data-tags="3d arcade" data-kind="Marble run"><img src="covers/doors/brass-garden.webp" width="1050" height="1000" alt=""><b>Brass Garden</b><span class="say"><span>Roll a glass marble through clockwork gardens in the sky.</span><i class="go">Play</i></span></a></li>
-  <li class="door" style="--fx:0.5;--fy:0.35;--on:#fff;--sh:#2a1d1c;--ff:'Lilita One';--fs:1"><a href="games/horde-breaker/" data-tags="3d arcade" data-kind="3D survival"><img src="covers/doors/horde-breaker.webp" width="1050" height="1000" alt=""><b>Horde Breaker</b><span class="say"><span>Hold a city lot against the horde with a nail gun.</span><i class="go">Play</i></span></a></li>
-  <li class="door" style="--fx:0.68;--fy:0.32;--on:#fff;--sh:#030b1a;--ff:'Gloock';--fs:0.95"><a href="games/harbour-light/" data-tags="3d arcade" data-kind="Lighthouse"><img src="covers/doors/harbour-light.webp" width="1050" height="1000" alt=""><b>Harbour Light</b><span class="say"><span>Turn the lighthouse beam and lead the ships in.</span><i class="go">Play</i></span></a></li>
-  <li class="door" style="--fx:0.64;--fy:0.43;--on:#fff;--sh:#0c1a08;--ff:'Jersey 25';--fs:1.15"><a href="games/deeproot/" data-tags="3d arcade" data-kind="Sandbox"><img src="covers/doors/deeproot.webp" width="1050" height="1000" alt=""><b>Deeproot</b><span class="say"><span>Dig, build and farm around a sleeping root, deep underground.</span><i class="go">Play</i></span></a></li>
-  <li class="door" style="--fx:0.5;--fy:0.4;--on:#fff;--sh:#0e130c;--ff:'Pixelify Sans';--fs:0.95"><a href="games/duskdelve/" data-tags="3d arcade" data-kind="Dungeon crawler"><img src="covers/doors/duskdelve.webp" width="1050" height="1000" alt=""><b>Duskdelve</b><span class="say"><span>Take a lantern and four heroes down the dungeon.</span><i class="go">Play</i></span></a></li>
-</ul>
 <section id="cabinet" aria-label="All games">
   <div class="bar" id="bar" hidden>
     <label><span class="sr">Find a game</span><input id="q" type="search" placeholder="Find a game" autocomplete="off" enterkeyhint="search"><button id="clear" type="button" aria-label="Clear search" hidden>&times;</button></label>
     <div class="kinds" id="kinds" role="group" aria-label="Kind of game"></div>
     <p id="status" role="status"></p>
+  </div>
+  <div class="wrap" id="big">
+<h2 class="sr">The big ones</h2>
+<ul class="doors" id="doors">
+  <li class="door" style="--fx:0.54;--fy:0.55;--on:#17130f;--sh:#f3ecdc;--ff:'East Sea Dokdo';--fs:1.3"><a href="games/brushblade/" data-tags="3d arcade" data-kind="Ink action"><img src="covers/brushblade.webp" data-l="covers/doors/brushblade.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Brushblade</b><small>Ink action</small><span class="say"><span>Draw one stroke and the sword follows it through an ink painting.</span><i class="go">Play</i></span></a></li>
+  <li class="door" style="--fx:0.46;--fy:0.6;--on:#fff;--sh:#10131c;--ff:'Bungee';--fs:.72"><a href="games/wall-pass/" data-tags="3d arcade" data-kind="Street football"><img src="covers/wall-pass.webp" data-l="covers/doors/wall-pass.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Wall Pass</b><small>Street football</small><span class="say"><span>Five-a-side in a painted cage where the walls keep the ball in play.</span><i class="go">Play</i></span></a></li>
+  <li class="door" style="--fx:0.52;--fy:0.45;--on:#fff;--sh:#4a1f38;--ff:'Yeseva One';--fs:.8"><a href="games/starling-hour/" data-tags="3d arcade" data-kind="Flock flying"><img src="covers/starling-hour.webp" data-l="covers/doors/starling-hour.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Starling Hour</b><small>Flock flying</small><span class="say"><span>Fly thousands of starlings home before dark.</span><i class="go">Play</i></span></a></li>
+  <li class="door" style="--fx:0.5;--fy:0.45;--on:#fff;--sh:#0c2147;--ff:'Corben';--fs:0.95"><a href="games/kilnside/" data-tags="3d" data-kind="Pottery"><img src="covers/kilnside.webp" data-l="covers/doors/kilnside.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Kilnside</b><small>Pottery</small><span class="say"><span>Turn wet clay into pots, then glaze and fire them by eye.</span><i class="go">Play</i></span></a></li>
+  <li class="door" style="--fx:0.6;--fy:0.4;--on:#fff;--sh:#06141f;--ff:'IM Fell Double Pica';--fs:1.05"><a href="games/fathom-bell/" data-tags="3d arcade" data-kind="Deep sea"><img src="covers/fathom-bell.webp" data-l="covers/doors/fathom-bell.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Fathom Bell</b><small>Deep sea</small><span class="say"><span>Dive a dark trench and see by the sound of your bell.</span><i class="go">Play</i></span></a></li>
+  <li class="door" style="--fx:0.57;--fy:0.6;--on:#fff;--sh:#8a3524;--ff:'Rakkas';--fs:1.15"><a href="games/dune-sail/" data-tags="3d arcade" data-kind="Sand sailing"><img src="covers/dune-sail.webp" data-l="covers/doors/dune-sail.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Dune Sail</b><small>Sand sailing</small><span class="say"><span>Ride a sand skiff down the dunes with a storm behind you.</span><i class="go">Play</i></span></a></li>
+  <li class="door" style="--fx:0.62;--fy:0.42;--on:#fff;--sh:#152413;--ff:'Kaisei Tokumin';--fs:0.86"><a href="games/hundred-terraces/" data-tags="3d puzzle" data-kind="Strategy"><img src="covers/hundred-terraces.webp" data-l="covers/doors/hundred-terraces.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Hundred Terraces</b><small>Strategy</small><span class="say"><span>Lead a mountain spring down through rice terraces.</span><i class="go">Play</i></span></a></li>
+  <li class="door" style="--fx:0.6;--fy:0.55;--on:#fff;--sh:#1c0f26;--ff:'Caprasimo';--fs:0.95"><a href="games/little-junction/" data-tags="3d puzzle" data-kind="Model railway"><img src="covers/little-junction.webp" data-l="covers/doors/little-junction.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Little Junction</b><small>Model railway</small><span class="say"><span>Run the signal box of a model railway and see every train home.</span><i class="go">Play</i></span></a></li>
+  <li class="door" style="--fx:0.5;--fy:0.7;--on:#fff;--sh:#0c4a57;--ff:'Federo';--fs:1.05"><a href="games/brass-garden/" data-tags="3d arcade" data-kind="Marble run"><img src="covers/brass-garden.webp" data-l="covers/doors/brass-garden.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Brass Garden</b><small>Marble run</small><span class="say"><span>Roll a glass marble through clockwork gardens in the sky.</span><i class="go">Play</i></span></a></li>
+  <li class="door" style="--fx:0.5;--fy:0.35;--on:#fff;--sh:#2a1d1c;--ff:'Lilita One';--fs:1"><a href="games/horde-breaker/" data-tags="3d arcade" data-kind="3D survival"><img src="covers/horde-breaker.webp" data-l="covers/doors/horde-breaker.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Horde Breaker</b><small>3D survival</small><span class="say"><span>Hold a city lot against the horde with a nail gun.</span><i class="go">Play</i></span></a></li>
+  <li class="door" style="--fx:0.68;--fy:0.32;--on:#fff;--sh:#030b1a;--ff:'Gloock';--fs:0.95"><a href="games/harbour-light/" data-tags="3d arcade" data-kind="Lighthouse"><img src="covers/harbour-light.webp" data-l="covers/doors/harbour-light.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Harbour Light</b><small>Lighthouse</small><span class="say"><span>Turn the lighthouse beam and lead the ships in.</span><i class="go">Play</i></span></a></li>
+  <li class="door" style="--fx:0.64;--fy:0.43;--on:#fff;--sh:#0c1a08;--ff:'Jersey 25';--fs:1.15"><a href="games/deeproot/" data-tags="3d arcade" data-kind="Sandbox"><img src="covers/deeproot.webp" data-l="covers/doors/deeproot.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Deeproot</b><small>Sandbox</small><span class="say"><span>Dig, build and farm around a sleeping root, deep underground.</span><i class="go">Play</i></span></a></li>
+  <li class="door" style="--fx:0.5;--fy:0.4;--on:#fff;--sh:#0e130c;--ff:'Pixelify Sans';--fs:0.95"><a href="games/duskdelve/" data-tags="3d arcade" data-kind="Dungeon crawler"><img src="covers/duskdelve.webp" data-l="covers/doors/duskdelve.webp" width="720" height="450" loading="lazy" decoding="async" alt=""><b>Duskdelve</b><small>Dungeon crawler</small><span class="say"><span>Take a lantern and four heroes down the dungeon.</span><i class="go">Play</i></span></a></li>
+</ul>
   </div>
   <div class="grid" id="grid">
     <h2 class="sec">Think it through</h2>
@@ -216,7 +220,6 @@ footer :focus-visible{outline-color:var(--bg)}
     <a class="game" href="games/snowman-factory/" data-tags="arcade"><span class="pic"><img src="covers/snowman-factory.webp" width="720" height="450" alt="" loading="lazy" decoding="async"><i>Tap snow, hire rollers, build floors and sell snowmen. Blizzard resets for a forever bonus.</i></span><b>Snowman Factory</b><small>Idle tycoon</small></a>
     <a class="game" href="games/frost-tower/" data-tags="3d arcade"><span class="pic"><img src="covers/frost-tower.webp" width="720" height="450" alt="" loading="lazy" decoding="async"><i>Tap to stack sliding ice blocks. Miss the edge and it gets sliced.</i></span><b>Frost Tower</b><small>Stacker</small></a>
     <a class="game" href="games/sky-crane/" data-tags="arcade"><span class="pic"><img src="covers/sky-crane.webp" width="720" height="450" alt="" loading="lazy" decoding="async"><i>The crane swings each floor. Tap to drop it on the tower. Perfect drops, more residents.</i></span><b>Sky Crane</b><small>Tower stack</small></a>
-    <button class="game luck" type="button" id="luck" hidden></button>
   </div>
   <p id="none" hidden>No game by that name. Try a shorter word.</p>
 </section>
@@ -228,33 +231,32 @@ footer :focus-visible{outline-color:var(--bg)}
 <script>
 {
 const $=i=>document.getElementById(i),doors=[...document.querySelectorAll('.door')],grid=$('grid');
-/* doors: point, tab or tap to open one; a different one stands open each day */
-const open=d=>{if(!d.classList.contains('on'))doors.forEach(x=>x.classList.toggle('on',x===d))};
-const now=new Date(),day=Math.floor((now-now.getTimezoneOffset()*6e4)/864e5);open(doors[day%doors.length]);
-let ptr='mouse',was=null;
-doors.forEach(d=>{const a=d.firstElementChild;
-  d.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')open(d)});
-  a.addEventListener('pointerdown',e=>{ptr=e.pointerType;was=d.classList.contains('on')});
-  a.addEventListener('focus',()=>{if(a.matches(':focus-visible'))open(d)});
-  a.addEventListener('click',e=>{if(e.detail&&ptr!=='mouse'&&!was){e.preventDefault();open(d)}})});
+/* a different big game takes the large spot each day */
+const now=new Date(),day=Math.floor((now-now.getTimezoneOffset()*6e4)/864e5),top=doors[day%doors.length];top.classList.add('on');top.parentNode.prepend(top);
+{const im=top.querySelector('img');im.loading='eager';im.src=im.dataset.l}
 
 /* what has been played: every game saves under tg-<name without dashes> */
 const slug=a=>a.getAttribute('href').replace(/^games\/|\/$/g,'');
 let keys=[];try{keys=Object.keys(localStorage).map(k=>k.toLowerCase())}catch(e){}
 const played=a=>keys.includes('tg-'+slug(a).replace(/-/g,''));
-/* the big games join the cabinet only while searching, so nothing is listed twice */
+/* while searching, the big games join the shelves and their own block steps aside, so nothing is listed twice */
 const big=doors.map(d=>{const a=d.firstElementChild,t=document.createElement('a');t.className='game';t.href=a.getAttribute('href');t.dataset.tags=a.dataset.tags;t.dataset.big=1;
-  const p=document.createElement('span'),im=new Image(),i=document.createElement('i'),b=document.createElement('b'),s=document.createElement('small');p.className='pic';im.loading='lazy';im.alt='';im.src=a.querySelector('img').getAttribute('src');i.textContent=a.querySelector('.say span').textContent;b.textContent=a.querySelector('b').textContent;s.textContent=a.dataset.kind;p.append(im,i);t.append(p,b,s);t.hidden=true;return t});
+  const p=document.createElement('span'),im=new Image(),i=document.createElement('i'),b=document.createElement('b'),s=document.createElement('small');p.className='pic';im.loading='lazy';im.alt='';im.src='covers/'+slug(a)+'.webp';d.classList.toggle('done',played(a));i.textContent=a.querySelector('.say span').textContent;b.textContent=a.querySelector('b').textContent;s.textContent=a.dataset.kind;p.append(im,i);t.append(p,b,s);t.hidden=true;return t});
 grid.prepend(...big);
 const all=[...grid.querySelectorAll('a.game')];
 all.forEach(a=>{a._t=a.textContent.toLowerCase();a._k=a.dataset.tags.split(' ');a._p=played(a);a.classList.toggle('done',a._p)});
+
+/* phones: six to a shelf, then a button for the rest */
+for(const h of grid.querySelectorAll('.sec')){const row=[];let e=h.nextElementSibling;while(e&&e.matches('a.game')){row.push(e);e=e.nextElementSibling}if(row.length<8)continue;
+  const rest=row.slice(6),b=document.createElement('button');b.type='button';b.className='more';b.textContent='Show '+rest.length+' more';rest.forEach(a=>a.classList.add('shut'));
+  b.onclick=()=>{rest.forEach(a=>a.classList.remove('shut'));b.remove();rest[0].focus({preventScroll:true})};row[row.length-1].after(b)}
 
 const kinds=[['','All'],['puzzle','Puzzle'],['arcade','Arcade'],['3d','3D']];if(all.some(a=>a._p))kinds.push(['played','Played']);
 const st={k:'',q:''},kb=$('kinds');
 for(const[k,n]of kinds){const b=document.createElement('button');b.type='button';b.textContent=n;b.dataset.k=k;b.onclick=()=>{st.k=k;show(true)};kb.append(b)}
 function show(push){const on=!!(st.k||st.q),w=st.q.split(/\s+/).filter(Boolean);let n=0;
   for(const a of all){const ok=on?(!st.k||(st.k==='played'?a._p:a._k.includes(st.k)))&&w.every(x=>a._t.includes(x)):!a.dataset.big;a.hidden=!ok;if(ok)n++}
-  grid.classList.toggle('finding',on);$('luck').hidden=on;$('none').hidden=n>0;$('clear').hidden=!$('q').value;$('status').textContent=on?n+(n===1?' game':' games'):'';
+  grid.classList.toggle('finding',on);$('big').hidden=on;$('none').hidden=n>0;$('clear').hidden=!$('q').value;$('status').textContent=on?n+(n===1?' game':' games'):'';
   for(const b of kb.children)b.setAttribute('aria-pressed',b.dataset.k===st.k);
   if(push){const u=new URL(location.href);u.hash=st.k;u.search='';if(st.q)u.searchParams.set('q',st.q);history.replaceState(null,'',u.pathname+u.search+u.hash);
     if($('bar').getBoundingClientRect().top<=0)$('cabinet').scrollIntoView()}}
@@ -268,7 +270,6 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&document.activeElement===$('
 /* pick for me: something not played yet, if there is any */
 const any=()=>{const f=all.filter(a=>!a._p),p=f.length?f:all;location.href=p[Math.floor(Math.random()*p.length)].href};
 $('any').hidden=false;$('any').onclick=any;
-$('luck').innerHTML='<span class="pic">?</span><b>Pick for me</b>';$('luck').onclick=any;
 }
 </script>
 </body>
