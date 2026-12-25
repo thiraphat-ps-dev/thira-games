@@ -1,7 +1,22 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<style data-lang>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style>
+<script data-lang>/* Thai */Lang([["Snow Snake","Snow Snake"],
+["SNOW SNAKE","SNOW SNAKE"],
+["Score","คะแนน"],
+["Best","ดีที่สุด"],
+["Swipe or use the arrow keys to steer. Eat berries to grow. Golden berries are worth more but melt away. Avoid walls, rocks and your own body. Ice makes you slide one extra tile.","ปัดหรือใช้ลูกศรเพื่อเลี้ยว กินเบอร์รี่ให้ตัวยาว เบอร์รี่ทองได้คะแนนมากกว่าแต่ละลายหายไป อย่าชนกำแพง หิน หรือตัวเอง บนน้ำแข็งจะไถลเกินไปหนึ่งช่อง"],
+["Glide!","เลื้อยเลย!"],
+["Glide again","เลื้อยอีกครั้ง"],
+["A snowball worm gliding around a snowy garden grid. Swipe or use the arrow keys to steer it to the berries.","หนอนลูกหิมะเลื้อยในสวนหิมะ ปัดหรือใช้ลูกศรเพื่อพาไปหาเบอร์รี่"],
+["Mute sound","ปิดเสียง"],
+["New best!","สถิติใหม่!"],
+["Brr, bumped!","หนาว ชนแล้ว!"],
+["You scored {0}. Best: {1}.","ได้ {0} คะแนน ดีที่สุด {1}"],
+["Unmute sound","เปิดเสียง"]])</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Snow Snake</title>
 <meta name="claude:search" content="Snow Snake is a grid-steering game from Thira Games, styled after mobile game ads. A scarf-wearing snowball worm glides through a snowy garden, one tile at a time. Swipe, or use the arrow keys or WASD, to eat red berries and grow longer. Golden berries are worth more but vanish on a timer. Later rocks and slippery ice patches appear, and the worm speeds up. Hitting a wall, a rock or your own body ends the run. Best score is saved.">
@@ -39,26 +54,26 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 </style>
-<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
+</head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Snow Snake</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="หนอนลูกหิมะเลื้อยในสวนหิมะ ปัดหรือใช้ลูกศรเพื่อพาไปหาเบอร์รี่"></canvas>
+  <canvas id="cv" aria-label="A snowball worm gliding around a snowy garden grid. Swipe or use the arrow keys to steer it to the berries."></canvas>
   <div class="hud">
-    <span class="pill"><b>คะแนน</b> <span id="hS">0</span></span>
-    <span class="pill"><b>ดีที่สุด</b> <span id="hB">0</span></span>
+    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
+    <span class="pill"><b>Best</b> <span id="hB">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
     <h2>Snow Snake</h2>
-    <p>ปัดหรือใช้ลูกศรเพื่อเลี้ยว กินเบอร์รี่ให้ตัวยาว เบอร์รี่ทองได้คะแนนมากกว่าแต่ละลายหายไป อย่าชนกำแพง หิน หรือตัวเอง บนน้ำแข็งจะไถลเกินไปหนึ่งช่อง</p>
-    <button class="play" id="go">เลื้อยเลย!</button>
+    <p>Swipe or use the arrow keys to steer. Eat berries to grow. Golden berries are worth more but melt away. Avoid walls, rocks and your own body. Ice makes you slide one extra tile.</p>
+    <button class="play" id="go">Glide!</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">เลื้อยอีกครั้ง</button>
+    <button class="play" id="next">Glide again</button>
   </div></div>
 </main>
 <script>
@@ -119,7 +134,7 @@ function step(){
   hud()}
 function crash(nh){G.hit=nh;state='dying';dieT=.9;shake=RM?0:12;tone(220,.5,'sawtooth',.06,50);puff(G.body[0],'#ffffff',22);
   const rec=G.score>save.best&&G.score>0;save.best=Math.max(save.best,G.score);persist();hud();
-  $('endTitle').textContent=rec?'สถิติใหม่!':'หนาว ชนแล้ว!';$('endTxt').textContent=`ได้ ${G.score} คะแนน ดีที่สุด ${save.best}`}
+  $('endTitle').textContent=rec?'New best!':'Brr, bumped!';$('endTxt').textContent=`You scored ${G.score}. Best: ${save.best}.`}
 function update(dt){
   if(state!=='play')return;
   G.acc+=dt;let n=0;while(G.acc>=stepT()&&state==='play'&&n++<4){G.acc-=stepT();step()}
@@ -135,7 +150,7 @@ cv.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;const d
 const endSw=()=>{sw=null};cv.addEventListener('pointerup',endSw);cv.addEventListener('pointercancel',endSw);
 cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 $('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',()=>{audio();start()});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}

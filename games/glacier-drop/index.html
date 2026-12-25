@@ -1,7 +1,44 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<style data-lang>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style>
+<script data-lang>/* Thai */Lang([["Glacier Drop","Glacier Drop"],
+["GLACIER DROP","GLACIER DROP"],
+["Score","คะแนน"],
+["Best","ดีที่สุด"],
+["Left","ซ้าย"],
+["Right","ขวา"],
+["Turn","หมุน"],
+["Soft","ลงช้า"],
+["Drop","ทิ้งลง"],
+["Hold","เก็บ"],
+["Seven ice crystals fall into the well. Fill a whole row and it shatters. Tap to turn, drag to move, swipe down to drop. On a keyboard use the arrows, Z, X, Space and C.","ผลึกน้ำแข็งเจ็ดแบบร่วงลงบ่อ เติมให้เต็มแถวแล้วจะแตก แตะเพื่อหมุน ลากเพื่อเลื่อน ปัดลงเพื่อทิ้ง บนคีย์บอร์ดใช้ลูกศร Z X Space และ C"],
+["Start","เริ่ม"],
+["Drop again","เล่นอีกครั้ง"],
+["A falling-block puzzle. Seven ice crystals drop into a well of 10 by 20 squares; fill whole rows to shatter them. Use the buttons, swipe and tap the well, or use the keyboard.","เกมต่อบล็อก ผลึกน้ำแข็งเจ็ดแบบร่วงลงบ่อขนาด 10 คูณ 20 ช่อง เติมเต็มแถวให้แตก ใช้ปุ่ม ปัดหน้าจอ หรือคีย์บอร์ดก็ได้"],
+["Restart","เริ่มใหม่"],
+["Mute sound","ปิดเสียง"],
+["Move left","เลื่อนซ้าย"],
+["Move right","เลื่อนขวา"],
+["Rotate","หมุน"],
+["Soft drop","เลื่อนลงช้าๆ"],
+["Hard drop","ทิ้งลงทันที"],
+["Hold piece","เก็บชิ้นนี้ไว้"],
+["Chip!","บิ่นแล้ว!"],
+["Crack!","ร้าวแล้ว!"],
+["Shatter!","แตกกระจาย!"],
+["Glacier!","ธารน้ำแข็งถล่ม!"],
+["Level","ด่าน"],
+["New best!","สถิติใหม่!"],
+["Game over","จบเกม"],
+["Score {0}. {1} lines, level {2}. Best {3}.","คะแนน {0} ได้ {1} แถว ด่าน {2} ดีที่สุด {3}"],
+["Unmute sound","เปิดเสียง"],
+["HOLD","เก็บ"],
+["LEVEL","ด่าน"],
+["LINES","แถว"],
+["NEXT","ถัดไป"]])</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Glacier Drop</title>
 <meta name="claude:search" content="Glacier Drop is a falling-block puzzle game from Thira Games, styled after mobile game ads. Seven ice-crystal shapes fall into a 10 by 20 well; move, rotate, hold and drop them to fill whole rows, which shatter and score. Includes a next-piece preview, hold slot, ghost piece, soft and hard drop, simple wall kicks and levels that speed up every 10 lines. On a phone use the on-screen buttons or swipe and tap the board; on desktop use the arrow keys, Z, X, Space and C. Best score is saved.">
@@ -43,34 +80,34 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 </style>
-<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
+</head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Glacier Drop</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="เกมต่อบล็อก ผลึกน้ำแข็งเจ็ดแบบร่วงลงบ่อขนาด 10 คูณ 20 ช่อง เติมเต็มแถวให้แตก ใช้ปุ่ม ปัดหน้าจอ หรือคีย์บอร์ดก็ได้"></canvas>
+  <canvas id="cv" aria-label="A falling-block puzzle. Seven ice crystals drop into a well of 10 by 20 squares; fill whole rows to shatter them. Use the buttons, swipe and tap the well, or use the keyboard."></canvas>
   <div class="hud">
-    <span class="pill"><b>คะแนน</b> <span id="hS">0</span></span>
-    <span class="pill"><b>ดีที่สุด</b> <span id="hB">0</span></span>
+    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
+    <span class="pill"><b>Best</b> <span id="hB">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="reset" aria-label="เริ่มใหม่">↻</button><button id="mute" aria-label="ปิดเสียง">♪</button></span>
+    <span class="btns"><button id="reset" aria-label="Restart">↻</button><button id="mute" aria-label="Mute sound">♪</button></span>
   </div>
   <div class="pad" id="pad">
-    <button data-a="l" aria-label="เลื่อนซ้าย"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg>ซ้าย</button>
-    <button data-a="r" aria-label="เลื่อนขวา"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>ขวา</button>
-    <button data-a="cw" aria-label="หมุน"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M19 4v5h-5"/></svg>หมุน</button>
-    <button data-a="d" aria-label="เลื่อนลงช้าๆ"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>ลงช้า</button>
-    <button data-a="hard" aria-label="ทิ้งลงทันที"><svg viewBox="0 0 24 24"><path d="m6 5 6 6 6-6M6 12l6 6 6-6"/></svg>ทิ้งลง</button>
-    <button data-a="hold" aria-label="เก็บชิ้นนี้ไว้"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 12h6"/></svg>เก็บ</button>
+    <button data-a="l" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg>Left</button>
+    <button data-a="r" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>Right</button>
+    <button data-a="cw" aria-label="Rotate"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M19 4v5h-5"/></svg>Turn</button>
+    <button data-a="d" aria-label="Soft drop"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>Soft</button>
+    <button data-a="hard" aria-label="Hard drop"><svg viewBox="0 0 24 24"><path d="m6 5 6 6 6-6M6 12l6 6 6-6"/></svg>Drop</button>
+    <button data-a="hold" aria-label="Hold piece"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 12h6"/></svg>Hold</button>
   </div>
   <div class="ov" id="intro"><div class="card">
     <h2>Glacier Drop</h2>
-    <p>ผลึกน้ำแข็งเจ็ดแบบร่วงลงบ่อ เติมให้เต็มแถวแล้วจะแตก แตะเพื่อหมุน ลากเพื่อเลื่อน ปัดลงเพื่อทิ้ง บนคีย์บอร์ดใช้ลูกศร Z X Space และ C</p>
-    <button class="play" id="go">เริ่ม</button>
+    <p>Seven ice crystals fall into the well. Fill a whole row and it shatters. Tap to turn, drag to move, swipe down to drop. On a keyboard use the arrows, Z, X, Space and C.</p>
+    <button class="play" id="go">Start</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">เล่นอีกครั้ง</button>
+    <button class="play" id="next">Drop again</button>
   </div></div>
 </main>
 <script>
@@ -86,7 +123,7 @@ const SH={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],O:[[1,1],[1,1]],T:[[0,1,0]
 // pastel ice palette, index = TYPES position + 1
 const RGB=[null,[176,160,255],[255,226,160],[255,160,200],[140,238,196],[150,196,255],[255,194,160],[226,244,255]];
 const PAL=RGB.map(c=>c&&(f=>`rgb(${c.map(v=>Math.round(f>0?v+(255-v)*f:v*(1+f))).join()})`)).map(f=>f&&{b:f(0),l:f(.6),d:f(-.3),m:f(.25)});
-const NAMES=['','บิ่นแล้ว!','ร้าวแล้ว!','แตกกระจาย!','ธารน้ำแข็งถล่ม!'],PTS=[0,100,300,500,800];
+const NAMES=['','Chip!','Crack!','Shatter!','Glacier!'],PTS=[0,100,300,500,800];
 let state='intro',G=null,held={l:0,r:0,d:0},das={dir:0,t:0,on:false},muted=false,endT=0,fx=[],txt=[],L={cell:20,bx:0,by:0,w:400,h:600},shake=0;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const hit=(m,x,y)=>{for(let r=0;r<m.length;r++)for(let c=0;c<m.length;c++)if(m[r][c]){const X=x+c,Y=y+r;if(X<0||X>=COLS||Y>=ROWS)return true;if(Y>=0&&G.board[Y][X])return true}return false};
@@ -117,11 +154,11 @@ function lock(){const c=G.cur;let topOut=false;
   for(const r of rows)for(let k=0;k<COLS;k++){const col=PAL[G.board[r][k]];for(let i=0;i<(RM?1:3);i++)fx.push({x:k+.5,y:r+.5,vx:rnd(-6,6),vy:rnd(-12,2),t:0,d:rnd(.5,.9),c:i?col.l:'#fff',s:rnd(.1,.2),g:30})}
   txt.push({s:NAMES[n],x:COLS/2,y:rows[0],t:0,d:1.1,c:n===4?'#ffc23d':'#fff'});
   [0,1,2,3].slice(0,n+1).forEach((i,j)=>tone(520*Math.pow(1.26,i),.18,'triangle',.05,null,j*.06));
-  if(lv>G.level){G.level=lv;txt.push({s:'ด่าน '+lv,x:COLS/2,y:9,t:0,d:1.4,c:'#8cf0c4'});tone(700,.3,'sine',.05,1400,.25)}
+  if(lv>G.level){G.level=lv;txt.push({s:'Level '+lv,x:COLS/2,y:9,t:0,d:1.4,c:'#8cf0c4'});tone(700,.3,'sine',.05,1400,.25)}
   hud()}
 function finishClear(){const keep=G.board.filter((_,r)=>!G.clearRows.includes(r));while(keep.length<ROWS)keep.unshift(Array(COLS).fill(0));G.board=keep;G.clearRows=[];state='play';spawn();hud()}
 function over(){if(state==='over')return;state='over';endT=1;held={l:0,r:0,d:0};das.dir=0;const rec=G.score>save.best;save.best=Math.max(save.best,G.score);persist();hud();
-  $('endTitle').textContent=rec&&G.score>0?'สถิติใหม่!':'จบเกม';$('endTxt').textContent=`คะแนน ${G.score} ได้ ${G.lines} แถว ด่าน ${G.level} ดีที่สุด ${save.best}`;tone(400,.7,'sawtooth',.04,70)}
+  $('endTitle').textContent=rec&&G.score>0?'New best!':'Game over';$('endTxt').textContent=`Score ${G.score}. ${G.lines} lines, level ${G.level}. Best ${save.best}.`;tone(400,.7,'sawtooth',.04,70)}
 function hud(){$('hS').textContent=G?G.score:0;$('hB').textContent=Math.max(save.best,G?G.score:0)}
 function start(){newGame();state='play';$('intro').hidden=true;$('end').hidden=true;spawn();hud()}
 function update(dt){
@@ -154,7 +191,7 @@ const gEnd=e=>{if(!gs||e.pointerId!==gs.id)return;const dx=e.clientX-gs.x0,dy=e.
   else if(g.m==='v'&&dy>cs*1.5)hard();else if(g.m==='v'&&dy<-cs*1.5)doHold()};
 cv.addEventListener('pointerup',gEnd);cv.addEventListener('pointercancel',gEnd);
 $('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);$('reset').addEventListener('click',()=>{audio();start()});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -203,11 +240,11 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   // side panels
   const sideW=bx-6-4,pw=Math.min(sideW-6,Math.max(54,cs*4+8)),pc=Math.min(cs*.72,(pw-8)/4);
   const lx=bx-6-4-pw,rx=bx+cs*COLS+6+4;
-  panel(lx,by,pw,pc*2+28,'เก็บ',dark);if(G&&G.hold){cx.globalAlpha=G.held?.4:1;mini(G.hold,lx+4,by+22,pc,pw-8);cx.globalAlpha=1}
+  panel(lx,by,pw,pc*2+28,'HOLD',dark);if(G&&G.hold){cx.globalAlpha=G.held?.4:1;mini(G.hold,lx+4,by+22,pc,pw-8);cx.globalAlpha=1}
   const sy=by+pc*2+40;panel(lx,sy,pw,pc*5.5+14,'',dark);
-  cx.textAlign='center';cx.fillStyle='#bfe0ff';cx.font="800 11px Nunito,system-ui";cx.fillText('ด่าน',lx+pw/2,sy+16);cx.fillText('แถว',lx+pw/2,sy+pc*2.9+14);
+  cx.textAlign='center';cx.fillStyle='#bfe0ff';cx.font="800 11px Nunito,system-ui";cx.fillText('LEVEL',lx+pw/2,sy+16);cx.fillText('LINES',lx+pw/2,sy+pc*2.9+14);
   cx.fillStyle='#fff';cx.font=`${Math.round(Math.min(22,pc*1.5))}px 'Lilita One',system-ui`;cx.fillText(G?G.level:1,lx+pw/2,sy+16+pc*1.4);cx.fillText(G?G.lines:0,lx+pw/2,sy+pc*2.9+14+pc*1.4);
-  const nh=pc*2.5*3+32;panel(rx,by,pw,nh,'ถัดไป',dark);if(G)for(let i=0;i<3;i++)mini(G.queue[i],rx+4,by+24+i*pc*2.5,pc,pw-8);
+  const nh=pc*2.5*3+32;panel(rx,by,pw,nh,'NEXT',dark);if(G)for(let i=0;i<3;i++)mini(G.queue[i],rx+4,by+24+i*pc*2.5,pc,pw-8);
 }
 function tick(dt){for(const q of fx){q.t+=dt;if(q.g){q.vy+=q.g*dt}q.x+=(q.vx||0)*dt;q.y+=q.trail?0:(q.vy||0)*dt}fx=fx.filter(q=>q.t<q.d);for(const q of txt)q.t+=dt;txt=txt.filter(q=>q.t<q.d);shake=Math.max(0,shake-dt*3)}
 let last=performance.now();

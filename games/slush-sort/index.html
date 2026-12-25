@@ -1,7 +1,31 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<style data-lang>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style>
+<script data-lang>/* Thai */Lang([["Slush Sort","Slush Sort"],
+["SLUSH SORT","SLUSH SORT"],
+["Level 1","ด่าน 1"],
+["0 moves","0 ตา"],
+["↶ Undo","↶ ย้อน"],
+["+ Cup","+ แก้ว"],
+["So satisfying","เพลินสุดๆ"],
+["Tap a cup, then tap another to pour the top slush across. You can only pour onto the same colour or into an empty cup. Make every cup one colour.","แตะแก้วหนึ่ง แล้วแตะอีกแก้วเพื่อเทน้ำแข็งไสชั้นบนไป เทได้เฉพาะบนสีเดียวกันหรือแก้วเปล่า ทำให้ทุกแก้วเหลือสีเดียว"],
+["Play level 1","เล่นด่าน 1"],
+["Sorted!","เรียงครบแล้ว!"],
+["Next level","ด่านถัดไป"],
+["Slush cups. Tap a cup, then tap another cup to pour.","แก้วน้ำแข็งไส แตะแก้วหนึ่งแล้วแตะอีกแก้วเพื่อเท"],
+["Mute sound","ปิดเสียง"],
+["Restart level","เริ่มด่านใหม่"],
+["Level {0}","ด่าน {0}"],
+["{0} move{1}","{0} ตา"],
+["So satisfying!","เพลินสุดๆ!"],
+["Perfect pour!","เทได้เป๊ะ!"],
+["Level {0} in {1} moves.","ผ่านด่าน {0} ใน {1} ตา"],
+["No moves left. Undo, add a cup or restart.","ไม่มีตาให้เดินแล้ว ย้อน เพิ่มแก้ว หรือเริ่มใหม่"],
+["Unmute sound","เปิดเสียง"],
+["Play level {0}","เล่นด่าน {0}"]])</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Slush Sort</title>
 <meta name="claude:search" content="Slush Sort is a colour-sorting pour puzzle from Thira Games, styled after mobile game ads. Tap a cup, then tap another to pour its top slush layer across; you can only pour onto the same colour or into an empty cup. Fill every cup with a single colour to win. Endless levels, each checked by a solver so it can always be finished, with undo and one extra cup per level.">
@@ -47,31 +71,31 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 @media(max-width:420px){.pill{padding:8px 10px;font-size:15px}.tool{padding:11px 14px;font-size:15px}}
 </style>
-<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
+</head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Slush Sort</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="แก้วน้ำแข็งไส แตะแก้วหนึ่งแล้วแตะอีกแก้วเพื่อเท"></canvas>
+  <canvas id="cv" aria-label="Slush cups. Tap a cup, then tap another cup to pour."></canvas>
   <div class="hud">
-    <span class="pill" id="hLv">ด่าน 1</span>
-    <span class="pill" id="hMoves">0 ตา</span>
+    <span class="pill" id="hLv">Level 1</span>
+    <span class="pill" id="hMoves">0 moves</span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
   </div>
   <div class="toast"><span id="toast"></span></div>
   <div class="tools">
-    <button class="tool" id="undo">↶ ย้อน <b id="undoN">5</b></button>
-    <button class="tool" id="extra">+ แก้ว <b id="extraN">1</b></button>
+    <button class="tool" id="undo">↶ Undo <b id="undoN">5</b></button>
+    <button class="tool" id="extra">+ Cup <b id="extraN">1</b></button>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>เพลินสุดๆ</h2>
-    <p>แตะแก้วหนึ่ง แล้วแตะอีกแก้วเพื่อเทน้ำแข็งไสชั้นบนไป เทได้เฉพาะบนสีเดียวกันหรือแก้วเปล่า ทำให้ทุกแก้วเหลือสีเดียว</p>
-    <button class="play" id="go">เล่นด่าน 1</button>
+    <h2>So satisfying</h2>
+    <p>Tap a cup, then tap another to pour the top slush across. You can only pour onto the same colour or into an empty cup. Make every cup one colour.</p>
+    <button class="play" id="go">Play level 1</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
-    <h2 id="endTitle">เรียงครบแล้ว!</h2>
+    <h2 id="endTitle">Sorted!</h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">ด่านถัดไป</button>
+    <button class="play" id="next">Next level</button>
   </div></div>
 </main>
 <script>
@@ -108,7 +132,7 @@ function gen(L){rs=L*6151+29;const n=Math.min(12,3+Math.floor((L+1)/2)),empty=L>
   const ts=[];for(let c=0;c<n;c++)ts.push([c,c,c,c]);ts.push([],[]);for(let k=0;k<n;k++){const a=k,b=(k+1)%n;const x=ts[a].pop(),y=ts[b].pop();ts[a].push(y);ts[b].push(x)}return ts}
 /* ---------- game flow ---------- */
 function start(L){level=L;tubes=gen(L);sel=-1;moves=0;hist=[];undos=5;extras=1;anim=null;fx=[];winT=-1;for(const o of [lidT,wob,liftA])for(const k in o)delete o[k];done=new Set(tubes.map((t,i)=>isDone(t)?i:-1));state='play';$('intro').hidden=true;$('end').hidden=true;hud()}
-function hud(){$('hLv').textContent=`ด่าน ${level}`;$('hMoves').textContent=`${moves} ตา`;$('undoN').textContent=undos;$('extraN').textContent=extras;
+function hud(){$('hLv').textContent=`Level ${level}`;$('hMoves').textContent=`${moves} move${moves===1?'':'s'}`;$('undoN').textContent=undos;$('extraN').textContent=extras;
   $('undo').disabled=!undos||!hist.length||state!=='play';$('extra').disabled=!extras||state!=='play'}
 function tap(i){if(state!=='play'||anim)return;audio();
   if(sel<0){if(tubes[i].length&&!isDone(tubes[i])){sel=i;sfx.pick()}return}
@@ -119,15 +143,15 @@ function pour(a,b){const A=tubes[a],B=tubes[b],c=A[A.length-1],n=Math.min(topRun
 function finishPour(){const {a,b,n}=anim;for(let i=0;i<n;i++)tubes[b].push(tubes[a].pop());anim=null;
   if(isDone(tubes[b])&&!done.has(b)){done.add(b);sfx.done();sparkle(b)}
   if(solved(tubes)){state='over';save.level=Math.max(save.level,level+1);persist();sfx.win();confetti();
-    $('endTitle').textContent=['เรียงครบแล้ว!','เพลินสุดๆ!','เทได้เป๊ะ!'][level%3];$('endTxt').textContent=`ผ่านด่าน ${level} ใน ${moves} ตา`;$('next').textContent=`ด่าน ${level+1}`;setTimeout(()=>$('end').hidden=false,900)}
-  else if(!anyMove())toastMsg('ไม่มีตาให้เดินแล้ว ย้อน เพิ่มแก้ว หรือเริ่มใหม่');
+    $('endTitle').textContent=['Sorted!','So satisfying!','Perfect pour!'][level%3];$('endTxt').textContent=`Level ${level} in ${moves} moves.`;$('next').textContent=`Level ${level+1}`;setTimeout(()=>$('end').hidden=false,900)}
+  else if(!anyMove())toastMsg('No moves left. Undo, add a cup or restart.');
   hud()}
 function anyMove(){for(let a=0;a<tubes.length;a++)for(let b=0;b<tubes.length;b++)if(canPour(a,b)&&!(isDone(tubes[a])))return true;return false}
 let toastT=0;function toastMsg(t){$('toast').textContent=t;$('toast').classList.add('on');toastT=2.4}
 $('undo').addEventListener('click',()=>{if(!undos||!hist.length||anim||state!=='play')return;tubes=hist.pop();undos--;moves=Math.max(0,moves-1);sel=-1;done=new Set(tubes.map((t,i)=>isDone(t)?i:-1));sfx.pick();hud()});
 $('extra').addEventListener('click',()=>{if(!extras||anim||state!=='play')return;extras--;tubes.push([]);hist=hist.map(h=>[...h,[]]);sfx.done();hud()});
 $('go').addEventListener('click',()=>start(level));$('next').addEventListener('click',()=>start(level+1));$('reset').addEventListener('click',()=>{if(state!=='intro')start(level)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
 /* ---------- layout and input ---------- */
 let L={};
 function layout(w,h){const n=tubes.length,top=70,bottom=100,availH=h-top-bottom;
@@ -332,7 +356,7 @@ function draw(dt,t){
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}}
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(dt,now/1000);requestAnimationFrame(loop)}
-$('go').textContent=`เล่นด่าน ${level}`;tubes=gen(level);hud();
+$('go').textContent=`Play level ${level}`;tubes=gen(level);hud();
 requestAnimationFrame(loop);
 }
 </script>

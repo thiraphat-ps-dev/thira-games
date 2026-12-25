@@ -1,7 +1,28 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<style data-lang>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style>
+<script data-lang>/* Thai */Lang([["Crowd Gates","Crowd Gates"],
+["CROWD GATES","CROWD GATES"],
+["Level","ด่าน"],
+["Score","คะแนน"],
+["Grow the crowd","เพิ่มฝูงคน"],
+["Drag left and right, or use the arrow keys, to steer. Run through the better gate to gain runners, dodge snowballs and ice saws, then win the clash at the end. Runners left over climb the bonus steps.","ลากซ้ายขวาหรือใช้ลูกศรเพื่อบังคับ วิ่งผ่านประตูที่ดีกว่าเพื่อเพิ่มคน หลบลูกหิมะกับเลื่อยน้ำแข็ง แล้วชนะศึกตอนท้าย คนที่เหลือจะปีนขั้นโบนัส"],
+["Run!","วิ่ง!"],
+["Next","ถัดไป"],
+["A crowd of runners on a snowy road. Drag left and right, or use the arrow keys, to steer through gates.","ฝูงคนวิ่งบนถนนหิมะ ลากซ้ายขวาหรือใช้ลูกศรเพื่อผ่านประตู"],
+["Mute sound","ปิดเสียง"],
+["Restart level","เริ่มด่านใหม่"],
+["Out of runners","ไม่เหลือใครแล้ว"],
+["Level {0} got the better of your crowd. Pick the bigger gates and try again.","ด่าน {0} เอาชนะฝูงของคุณไปได้ ลองเลือกประตูที่ตัวเลขมากกว่า"],
+["Try again","ลองอีกครั้ง"],
+["Level {0} clear!","ผ่านด่าน {0}!"],
+["{0} runners reached ×{1}: +{2} points. Score {3}.","ถึงเส้นชัย {0} คน ×{1}: +{2} คะแนน รวม {3}"],
+["Next level","ด่านถัดไป"],
+["Win!","ชนะ!"],
+["Unmute sound","เปิดเสียง"]])</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Crowd Gates</title>
 <meta name="claude:search" content="Crowd Gates is an endless crowd runner game from Thira Games, styled after mobile game ads. Drag left and right to steer a crowd of little runners down a snowy road. Pick the better gate in each pair (plus, times, minus, divide) to grow the crowd, dodge rolling snowballs and spinning ice saws that knock runners off, then fight the enemy crowd or a big frost brute at the end one for one. Runners left over climb bonus steps for a score multiplier. Levels get longer and harder; progress and score are saved.">
@@ -39,26 +60,26 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 </style>
-<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
+</head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Crowd Gates</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="ฝูงคนวิ่งบนถนนหิมะ ลากซ้ายขวาหรือใช้ลูกศรเพื่อผ่านประตู"></canvas>
+  <canvas id="cv" aria-label="A crowd of runners on a snowy road. Drag left and right, or use the arrow keys, to steer through gates."></canvas>
   <div class="hud">
-    <span class="pill"><b>ด่าน</b> <span id="hL">1</span></span>
-    <span class="pill"><b>คะแนน</b> <span id="hS">0</span></span>
+    <span class="pill"><b>Level</b> <span id="hL">1</span></span>
+    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>เพิ่มฝูงคน</h2>
-    <p>ลากซ้ายขวาหรือใช้ลูกศรเพื่อบังคับ วิ่งผ่านประตูที่ดีกว่าเพื่อเพิ่มคน หลบลูกหิมะกับเลื่อยน้ำแข็ง แล้วชนะศึกตอนท้าย คนที่เหลือจะปีนขั้นโบนัส</p>
-    <button class="play" id="go">วิ่ง!</button>
+    <h2>Grow the crowd</h2>
+    <p>Drag left and right, or use the arrow keys, to steer. Run through the better gate to gain runners, dodge snowballs and ice saws, then win the clash at the end. Runners left over climb the bonus steps.</p>
+    <button class="play" id="go">Run!</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">ถัดไป</button>
+    <button class="play" id="next">Next</button>
   </div></div>
 </main>
 <script>
@@ -113,10 +134,10 @@ const opTxt=g=>(g.o==='+'?'+':g.o==='-'?'−':g.o==='x'?'×':'÷')+g.v;
 /* ---------- rules ---------- */
 function setN(n){const up=n>C.n;C.n=n;sync(C,1);if(up)C.men.forEach(m=>{if(m.vy<=0&&Math.random()<.3)m.vy=rnd(40,80)});if(C.n<=0)lose()}
 function lose(){if(state!=='play')return;state='over';endT=1;won=false;
-  $('endTitle').textContent='ไม่เหลือใครแล้ว';$('endTxt').textContent=`ด่าน ${L} เอาชนะฝูงของคุณไปได้ ลองเลือกประตูที่ตัวเลขมากกว่า`;$('next').textContent='ลองอีกครั้ง';
+  $('endTitle').textContent='Out of runners';$('endTxt').textContent=`Level ${L} got the better of your crowd. Pick the bigger gates and try again.`;$('next').textContent='Try again';
   tone(420,.5,'sawtooth',.05,110)}
 function finish(m){if(C.done)return;C.done=1;state='clear';endT=1.2;won=true;const pts=C.arrive*m;save.score+=pts;save.best=Math.max(save.best,save.score);L++;save.level=L;persist();
-  $('endTitle').textContent=`ผ่านด่าน ${L-1}!`;$('endTxt').textContent=`ถึงเส้นชัย ${C.arrive} คน ×${m}: +${pts} คะแนน รวม ${save.score}`;$('next').textContent='ด่านถัดไป';
+  $('endTitle').textContent=`Level ${L-1} clear!`;$('endTxt').textContent=`${C.arrive} runners reached ×${m}: +${pts} points. Score ${save.score}.`;$('next').textContent='Next level';
   [523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.06,0,i*.09))}
 function front(o,dir){let bi=-1,bv=-1e9;for(let i=0;i<o.men.length;i++){const v=o.men[i].oz*dir;if(v>bv){bv=v;bi=i}}return bi}
 function drop(o,i,col){o.n=Math.max(0,o.n-1);if(i<0)return;const m=o.men[i];burst(o.x+m.ox,(o.y||0)+7,o.z+m.oz,col,4,90);if(o.men.length>Math.min(o.n,MAXD))o.men.splice(i,1)}
@@ -150,7 +171,7 @@ function update(dt){t+=dt;
         C.z+=((E.boss?E.z-28:C.M)-rad(C.n)-2-C.z)*Math.min(1,dt*8);
         if(!E.boss)E.z+=(C.M+rad(E.n)+2-E.z)*Math.min(1,dt*8);
         if(C.n<=0){lose();return}
-        if(E.n<=0){C.fight=0;E.dead=E.boss?1:0;if(E.boss)burst(E.x,40,E.z,'#dff3ff',40,200);say('ชนะ!','#ffc23d',C.x,30,C.z+40);[523,784,1047].forEach((f,i)=>tone(f,.15,'triangle',.06,0,i*.08))}}}
+        if(E.n<=0){C.fight=0;E.dead=E.boss?1:0;if(E.boss)burst(E.x,40,E.z,'#dff3ff',40,200);say('Win!','#ffc23d',C.x,30,C.z+40);[523,784,1047].forEach((f,i)=>tone(f,.15,'triangle',.06,0,i*.08))}}}
     // bonus steps
     while(C.step<STEPS-1&&C.z>=lv.sz+(C.step+1)*SD){C.step++;const k=C.step;if(k===0)C.arrive=C.n;const c=Math.min(C.n,lv.cost);lv.stack[k]=c;
       for(let j=0;j<c;j++)drop(C,front(C,1),['#ffc23d','#7fe0d6','#ff9fd0'][j%3]);sync(C,0);tone(400+k*70,.12,'triangle',.05);
@@ -173,7 +194,7 @@ addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.l=0;if(e.k
 function go(){audio();startLevel();state='play';$('intro').hidden=true}
 $('go').addEventListener('click',go);$('next').addEventListener('click',go);
 $('reset').addEventListener('click',()=>{if(state!=='intro')go()});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}

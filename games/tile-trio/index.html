@@ -1,7 +1,36 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<style data-lang>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style>
+<script data-lang>/* Thai */Lang([["Tile Trio","Tile Trio"],
+["TILE TRIO","TILE TRIO"],
+["Level 1","ด่าน 1"],
+["9 tiles","9 แผ่น"],
+["Undo","ย้อน"],
+["Shuffle","สลับ"],
+["Hint","ใบ้"],
+["Three of a kind","ครบสามเหมือนกัน"],
+["Tap a tile that nothing covers and it drops into the tray. Three of the same picture vanish. Clear the whole pile before all seven slots fill up.","แตะแผ่นที่ไม่มีอะไรทับ มันจะลงไปอยู่ในถาด ภาพเหมือนกันสามแผ่นจะหายไป เคลียร์ทั้งกองก่อนถาดเจ็ดช่องเต็ม"],
+["Play level 1","เล่นด่าน 1"],
+["Next level","ด่านถัดไป"],
+["A pile of picture tiles above a tray with seven slots. Tap a tile that nothing covers to move it to the tray.","กองแผ่นภาพเหนือถาดเจ็ดช่อง แตะแผ่นที่ไม่มีอะไรทับเพื่อย้ายลงถาด"],
+["Mute sound","ปิดเสียง"],
+["Restart level","เริ่มด่านใหม่"],
+["Tap three of the same picture.","แตะภาพเหมือนกันสามแผ่น"],
+["Level {0}","ด่าน {0}"],
+["{0} tile{1}","{0} แผ่น"],
+["One slot left!","เหลืออีกช่องเดียว!"],
+["All tidy!","เรียบร้อยหมดจด!"],
+["Pile cleared!","เคลียร์กองแล้ว!"],
+["Trio master!","เซียนจับสาม!"],
+["Level {0} done. The next pile is a little bigger.","ผ่านด่าน {0} กองหน้าจะใหญ่ขึ้นอีกนิด"],
+["Tray is full!","ถาดเต็มแล้ว!"],
+["Seven tiles and no trio. {0} tile{1} still in the pile.","เจ็ดแผ่นไม่มีครบสามเลย ในกองยังเหลือ {0} แผ่น"],
+["Try again","ลองอีกครั้ง"],
+["Unmute sound","เปิดเสียง"],
+["Play level {0}","เล่นด่าน {0}"]])</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tile Trio</title>
 <meta name="claude:search" content="Tile Trio is a triple tile matching puzzle from Thira Games, styled after mobile game ads. A pile of winter picture tiles lies in overlapping layers: tap a tile that nothing covers and it flies to a tray with seven slots, and three of the same picture vanish. Clear the whole pile before the tray fills up. Endless generated levels that can always be finished, with more pictures, more tiles and more layers over time, plus undo, shuffle and hint helpers.">
@@ -47,32 +76,32 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 @media(max-width:420px){.pill{padding:8px 10px;font-size:15px}.tools{gap:8px}.tool{padding:10px 11px;font-size:15px;gap:6px}}
 </style>
-<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
+</head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Tile Trio</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="กองแผ่นภาพเหนือถาดเจ็ดช่อง แตะแผ่นที่ไม่มีอะไรทับเพื่อย้ายลงถาด"></canvas>
+  <canvas id="cv" aria-label="A pile of picture tiles above a tray with seven slots. Tap a tile that nothing covers to move it to the tray."></canvas>
   <div class="hud">
-    <span class="pill" id="hLv">ด่าน 1</span>
-    <span class="pill" id="hLeft" role="status">9 แผ่น</span>
+    <span class="pill" id="hLv">Level 1</span>
+    <span class="pill" id="hLeft" role="status">9 tiles</span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
   </div>
   <div class="toast"><span id="toast"></span></div>
   <div class="tools">
-    <button class="tool" id="undo">ย้อน <b id="undoN">3</b></button>
-    <button class="tool" id="shuf">สลับ <b id="shufN">1</b></button>
-    <button class="tool" id="hint">ใบ้ <b id="hintN">3</b></button>
+    <button class="tool" id="undo">Undo <b id="undoN">3</b></button>
+    <button class="tool" id="shuf">Shuffle <b id="shufN">1</b></button>
+    <button class="tool" id="hint">Hint <b id="hintN">3</b></button>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>ครบสามเหมือนกัน</h2>
-    <p>แตะแผ่นที่ไม่มีอะไรทับ มันจะลงไปอยู่ในถาด ภาพเหมือนกันสามแผ่นจะหายไป เคลียร์ทั้งกองก่อนถาดเจ็ดช่องเต็ม</p>
-    <button class="play" id="go">เล่นด่าน 1</button>
+    <h2>Three of a kind</h2>
+    <p>Tap a tile that nothing covers and it drops into the tray. Three of the same picture vanish. Clear the whole pile before all seven slots fill up.</p>
+    <button class="play" id="go">Play level 1</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">ด่านถัดไป</button>
+    <button class="play" id="next">Next level</button>
   </div></div>
 </main>
 <script>
@@ -126,8 +155,8 @@ function refresh(){for(const t of tiles)t.cov=!t.w&&tiles.some(o=>!o.w&&o.z>t.z&
 function setup(L){level=L;const land=stage.clientWidth>stage.clientHeight*1.05,g=gen(L,land,tries);tiles=g.tiles;maxT=g.maxT;
   let x0=99,y0=99,x1=0,y1=0,zm=0;for(const t of tiles){x0=Math.min(x0,t.gx);y0=Math.min(y0,t.gy);x1=Math.max(x1,t.gx+2);y1=Math.max(y1,t.gy+2);zm=Math.max(zm,t.z)}
   B={x0,y0,w:x1-x0,h:y1-y0,zm};tray=[];hist=[];undoN=3;shufN=1;hintN=3;hintT=null;born=0;shufT=0;fx=[];rings=[];refresh()}
-function start(L){setup(L);state='play';$('intro').hidden=true;$('end').hidden=true;hud();if(L===1)toastMsg('แตะภาพเหมือนกันสามแผ่น',3.5)}
-function hud(){$('hLv').textContent=`ด่าน ${level}`;const n=pileN();$('hLeft').textContent=`${n} แผ่น`;
+function start(L){setup(L);state='play';$('intro').hidden=true;$('end').hidden=true;hud();if(L===1)toastMsg('Tap three of the same picture.',3.5)}
+function hud(){$('hLv').textContent=`Level ${level}`;const n=pileN();$('hLeft').textContent=`${n} tile${n===1?'':'s'}`;
   $('undoN').textContent=undoN;$('shufN').textContent=shufN;$('hintN').textContent=hintN;const off=state!=='play';
   $('undo').disabled=off||!undoN||!hist.length;$('shuf').disabled=off||!shufN||n<2;$('hint').disabled=off||!hintN||!!hintT}
 let toastT=0;function toastMsg(t,d=2.2){$('toast').textContent=t;$('toast').classList.add('on');toastT=d}
@@ -137,7 +166,7 @@ function pick(t){if(state!=='play'||t.w||t.cov)return;hintT=null;
   const same=tray.filter(o=>o.k===t.k&&!o.die);
   if(same.length===3){gid++;same.forEach(o=>{o.die=gid;o.pop=-1});hist=hist.filter(o=>!o.die)}
   sfx.pick();refresh();const n=live().length;
-  if(!pileN())win();else if(n>=SLOTS)lose();else if(n===SLOTS-1&&same.length<3)toastMsg('เหลืออีกช่องเดียว!',1.6)}
+  if(!pileN())win();else if(n>=SLOTS)lose();else if(n===SLOTS-1&&same.length<3)toastMsg('One slot left!',1.6)}
 function undo(){if(state!=='play'||!undoN||!hist.length)return;const t=hist.pop();tray.splice(tray.indexOf(t),1);
   t.w=0;t.sx=t.cx;t.sy=t.cy;t.ss=G.ts;t.ft=0;undoN--;hintT=null;sfx.undo();refresh()}
 function shuffle(){if(state!=='play'||!shufN||pileN()<2)return;const pile=tiles.filter(t=>!t.w),bag=new Array(KN).fill(0);
@@ -148,15 +177,15 @@ function hint(){if(state!=='play'||!hintN||hintT)return;const free=tiles.filter(
   for(const t of free){const s=c[t.k]===2?100:c[t.k]+f[t.k]>=3?50+c[t.k]*10:c[t.k]*5+f[t.k];if(s>bs){bs=s;best=t}}
   if(best){hintT=best;hintN--;sfx.hint();hud()}}
 function win(){state='won';toastT=.01;save.level=Math.max(save.level,level+1);persist();tries=0;sfx.win();
-  $('endTitle').textContent=['เรียบร้อยหมดจด!','เคลียร์กองแล้ว!','เซียนจับสาม!'][level%3];$('endTxt').textContent=`ผ่านด่าน ${level} กองหน้าจะใหญ่ขึ้นอีกนิด`;
-  $('next').textContent=`ด่าน ${level+1}`;$('next').dataset.go='next';setTimeout(()=>{if(state==='won'){confetti();$('end').hidden=false}},RM?500:1000);hud()}
+  $('endTitle').textContent=['All tidy!','Pile cleared!','Trio master!'][level%3];$('endTxt').textContent=`Level ${level} done. The next pile is a little bigger.`;
+  $('next').textContent=`Level ${level+1}`;$('next').dataset.go='next';setTimeout(()=>{if(state==='won'){confetti();$('end').hidden=false}},RM?500:1000);hud()}
 function lose(){state='lost';toastT=.01;sfx.lose();shake=.35;const n=pileN();
-  $('endTitle').textContent='ถาดเต็มแล้ว!';$('endTxt').textContent=`เจ็ดแผ่นไม่มีครบสามเลย ในกองยังเหลือ ${n} แผ่น`;
-  $('next').textContent='ลองอีกครั้ง';$('next').dataset.go='again';setTimeout(()=>{if(state==='lost')$('end').hidden=false},900);hud()}
+  $('endTitle').textContent='Tray is full!';$('endTxt').textContent=`Seven tiles and no trio. ${n} tile${n===1?' was':'s were'} still in the pile.`;
+  $('next').textContent='Try again';$('next').dataset.go='again';setTimeout(()=>{if(state==='lost')$('end').hidden=false},900);hud()}
 $('go').addEventListener('click',()=>{audio();start(level)});
 $('next').addEventListener('click',()=>{if($('next').dataset.go==='next')start(level+1);else{tries++;start(level)}});
 $('reset').addEventListener('click',()=>{if(state!=='intro'){tries++;start(level)}});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
 $('undo').addEventListener('click',()=>{audio();undo()});
 $('shuf').addEventListener('click',()=>{audio();shuffle()});
 $('hint').addEventListener('click',()=>{audio();hint()});
@@ -272,7 +301,7 @@ function draw(dt,t){
   fx=fx.filter(q=>q.t<q.d);cx.globalAlpha=1;cx.restore()}
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(dt,now/1000);requestAnimationFrame(loop)}
-$('go').textContent=`เล่นด่าน ${level}`;setup(level);
+$('go').textContent=`Play level ${level}`;setup(level);
 requestAnimationFrame(loop);
 }
 </script>

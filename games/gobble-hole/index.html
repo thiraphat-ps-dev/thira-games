@@ -1,7 +1,32 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<style data-lang>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style>
+<script data-lang>/* Thai */Lang([["Gobble Hole","Gobble Hole"],
+["GOBBLE HOLE","GOBBLE HOLE"],
+["Size 1","ขนาด 1"],
+["Size up!","ใหญ่ขึ้น!"],
+["Eat the whole town","กินให้หมดเมือง"],
+["Drag anywhere to steer the hole (or use WASD). Swallow small things to grow, then go for cars, cabins and houses. Swallow 60% of the town before time runs out.","ลากตรงไหนก็ได้เพื่อเลื่อนหลุม (หรือใช้ WASD) กลืนของเล็กให้ตัวโต แล้วค่อยไปกินรถ กระท่อม และบ้าน กลืนให้ได้ 60% ของเมืองก่อนหมดเวลา"],
+["Play town 1","เล่นเมือง 1"],
+["Town swallowed!","กลืนเมืองแล้ว!"],
+["Next town","เมืองถัดไป"],
+["Replay this town","เล่นเมืองนี้อีกครั้ง"],
+["Town swallowed","กลืนไปแล้วเท่าไร"],
+["Mute sound","ปิดเสียง"],
+["Size {0}","ขนาด {0}"],
+["Tasty town!","เมืองนี้อร่อย!"],
+["Still hungry...","ยังไม่อิ่มเลย..."],
+["You ate {0}% of town {1}.{2}","กินเมือง {1} ไป {0}%{2}"],
+["Eat 95% for 3 stars.","กินให้ได้ 95% เพื่อรับ 3 ดาว"],
+["Only {0}% eaten. You need 60%. Grow fast on cones and snowmen first.","กินไปแค่ {0}% ต้องได้ 60% รีบโตด้วยกรวยกับตุ๊กตาหิมะก่อน"],
+["Town {0}","เมือง {0}"],
+["Try again","ลองอีกครั้ง"],
+["Unmute sound","เปิดเสียง"],
+["MAX SIZE!","ใหญ่สุดแล้ว!"],
+["Play town {0}","เล่นเมือง {0}"]])</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gobble Hole</title>
 <meta name="claude:search" content="Gobble Hole is a 3D swallow-the-town game from Thira Games, styled after mobile game ads. Steer a hungry hole around a snowy town: traffic cones and snowmen first, then pine trees, cars, cabins, houses and the clock tower as the hole grows. Swallow as much of the town as you can before the timer runs out; stars at 60, 80 and 95 percent. Endless generated towns.">
@@ -64,31 +89,31 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media(max-width:480px){.pill{padding:8px 10px;font-size:15px}.banner{font-size:38px}}
 @media(prefers-reduced-motion:reduce){.pill.low,.pill.bump,.card{animation:none}.banner{transition:opacity .25s}}
 </style>
-<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
+</head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Gobble Hole</span></header>
 <main class="stage" id="stage">
   <div class="vig"></div>
   <div class="hud">
     <span class="pill" id="hTime">1:00</span>
-    <div class="bar" role="progressbar" aria-label="กลืนไปแล้วเท่าไร" aria-valuemin="0" aria-valuemax="100" id="hBar"><i id="hFill"></i><b style="left:60%" data-m="60"></b><b style="left:80%" data-m="80"></b><b style="left:95%" data-m="95"></b><span id="hPct">0%</span></div>
-    <span class="pill" id="hSize">ขนาด 1</span>
-    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></span>
+    <div class="bar" role="progressbar" aria-label="Town swallowed" aria-valuemin="0" aria-valuemax="100" id="hBar"><i id="hFill"></i><b style="left:60%" data-m="60"></b><b style="left:80%" data-m="80"></b><b style="left:95%" data-m="95"></b><span id="hPct">0%</span></div>
+    <span class="pill" id="hSize">Size 1</span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
   </div>
-  <div class="banner" id="banner">ใหญ่ขึ้น!</div>
+  <div class="banner" id="banner">Size up!</div>
   <div class="joy" id="joy"><i></i></div>
   <div class="ov" id="intro"><div class="card">
     <div class="ico" aria-hidden="true"></div>
-    <h2>กินให้หมดเมือง</h2>
-    <p>ลากตรงไหนก็ได้เพื่อเลื่อนหลุม (หรือใช้ WASD) กลืนของเล็กให้ตัวโต แล้วค่อยไปกินรถ กระท่อม และบ้าน กลืนให้ได้ 60% ของเมืองก่อนหมดเวลา</p>
-    <button class="play" id="go">เล่นเมือง 1</button>
+    <h2>Eat the whole town</h2>
+    <p>Drag anywhere to steer the hole (or use WASD). Swallow small things to grow, then go for cars, cabins and houses. Swallow 60% of the town before time runs out.</p>
+    <button class="play" id="go">Play town 1</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <div class="stars" id="stars" aria-hidden="true"></div>
-    <h2 id="endTitle">กลืนเมืองแล้ว!</h2>
+    <h2 id="endTitle">Town swallowed!</h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">เมืองถัดไป</button>
-    <button class="alt" id="replay" hidden>เล่นเมืองนี้อีกครั้ง</button>
+    <button class="play" id="next">Next town</button>
+    <button class="alt" id="replay" hidden>Replay this town</button>
   </div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -330,13 +355,13 @@ function start(L){level=L;town(L);hole={x:0,z:0,r:RAD[0],tier:0};
 const marks=[...document.querySelectorAll('#hBar b')];
 function hud(){const pct=Math.min(100,Math.round(pts/total*100));$('hFill').style.width=`calc(${pct}% - 8px)`;$('hPct').textContent=pct+'%';$('hBar').setAttribute('aria-valuenow',pct);
   for(const b of marks)b.classList.toggle('got',pct>=+b.dataset.m);
-  const t=Math.ceil(timeLeft);$('hTime').textContent=`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;$('hTime').classList.toggle('low',state==='play'&&timeLeft<=10);$('hSize').textContent=`ขนาด ${hole.tier+1}`}
+  const t=Math.ceil(timeLeft);$('hTime').textContent=`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;$('hTime').classList.toggle('low',state==='play'&&timeLeft<=10);$('hSize').textContent=`Size ${hole.tier+1}`}
 function finish(){if(state!=='play')return;state='over';const pct=pts/total*100,st=pct>=95?3:pct>=80?2:pct>=60?1:0;
   if(st){save.level=Math.max(save.level,level+1);save.stars+=st;persist();sfx.win()}else sfx.lose();
   $('stars').innerHTML=st?'<b>'+'★'.repeat(st)+'</b>'+'★'.repeat(3-st):'';$('stars').hidden=!st;
-  $('endTitle').textContent=st===3?'กลืนเมืองแล้ว!':st?'เมืองนี้อร่อย!':'ยังไม่อิ่มเลย...';
-  $('endTxt').textContent=st?`กินเมือง ${level} ไป ${Math.round(pct)}%${st<3?' กินให้ได้ 95% เพื่อรับ 3 ดาว':''}`:`กินไปแค่ ${Math.round(pct)}% ต้องได้ 60% รีบโตด้วยกรวยกับตุ๊กตาหิมะก่อน`;
-  $('next').textContent=st?`เมือง ${level+1}`:'ลองอีกครั้ง';$('next').dataset.go=st?level+1:level;$('replay').hidden=!st;$('hTime').classList.remove('low');setTimeout(()=>$('end').hidden=false,700)}
+  $('endTitle').textContent=st===3?'Town swallowed!':st?'Tasty town!':'Still hungry...';
+  $('endTxt').textContent=st?`You ate ${Math.round(pct)}% of town ${level}.${st<3?' Eat 95% for 3 stars.':''}`:`Only ${Math.round(pct)}% eaten. You need 60%. Grow fast on cones and snowmen first.`;
+  $('next').textContent=st?`Town ${level+1}`:'Try again';$('next').dataset.go=st?level+1:level;$('replay').hidden=!st;$('hTime').classList.remove('low');setTimeout(()=>$('end').hidden=false,700)}
 let bannerT=0;function banner(t){$('banner').textContent=t;$('banner').classList.add('on');bannerT=1.1;const s=$('hSize');s.classList.remove('bump');void s.offsetWidth;s.classList.add('bump')}
 /* ---------- input ---------- */
 const keys={},joy={on:false,sx:0,sy:0,dx:0,dy:0};
@@ -348,7 +373,7 @@ const up=()=>{joy.on=false;joy.dx=joy.dy=0;$('joy').style.display='none'};stage.
 $('go').addEventListener('click',()=>{audio();start(level)});
 $('next').addEventListener('click',()=>{audio();start(+$('next').dataset.go)});
 $('replay').addEventListener('click',()=>{audio();start(level)});
-let muted=false;$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
+let muted=false;$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
 /* ---------- audio ---------- */
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
@@ -368,7 +393,7 @@ function update(dt){
     // swallow anything small enough whose centre is over the hole
     for(let i=objs.length-1;i>=0;i--){const o=objs[i],d=Math.hypot(o.x-hole.x,o.z-hole.z);
       if(state==='play'&&o.r<hole.r*.92&&d<hole.r-o.r*.35){objs.splice(i,1);o.vy=0;o.spin=(rnd()-.5)*4;falling.push(o);pts+=o.p;sfx.gulp(o.p);gulpFx(o);
-        while(hole.tier<TIERS.length-1&&pts>=TIERS[hole.tier+1]){hole.tier++;banner(hole.tier>=RAD.length-1?'ใหญ่สุดแล้ว!':'ใหญ่ขึ้น!');sfx.grow();sizeFx()}}
+        while(hole.tier<TIERS.length-1&&pts>=TIERS[hole.tier+1]){hole.tier++;banner(hole.tier>=RAD.length-1?'MAX SIZE!':'Size up!');sfx.grow();sizeFx()}}
       else if(o.r<hole.r*1.6&&d<hole.r+o.r*.4){
         // things near the rim lean in toward the hole (small ones more) and tremble
         const near=1-Math.max(0,d-hole.r*.4)/(hole.r+o.r*.4),lean=(o.r<hole.r*.92?.26:.07)*near,w=Math.sin(now/60+i)*.04,nx=(hole.x-o.x)/(d||1),nz=(hole.z-o.z)/(d||1);
@@ -390,7 +415,7 @@ function update(dt){
 }
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);ren.render(scene,cam);requestAnimationFrame(loop)}
-$('go').textContent=`เล่นเมือง ${level}`;
+$('go').textContent=`Play town ${level}`;
 town(level);{const n=Math.round(W/46);hole.x=hole.z=-W/2+Math.floor(n/2)*46}buildGround();
 requestAnimationFrame(loop);
 }

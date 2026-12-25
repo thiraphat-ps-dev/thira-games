@@ -1,7 +1,29 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<style data-lang>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style>
+<script data-lang>/* Thai */Lang([["Bolt Jam","Bolt Jam"],
+["BOLT JAM","BOLT JAM"],
+["Level","ด่าน"],
+["Bolts","น็อต"],
+["Unscrew it all","ขันออกให้หมด"],
+["Tap a bolt to unscrew it. It flies to the box of its colour. No box for it? It waits in the tray. Fill all five tray slots and you lose. Dim bolts are under a plate.","แตะน็อตเพื่อขันออก มันจะลอยไปเข้ากล่องสีเดียวกัน ถ้ายังไม่มีกล่องจะไปรอในถาด ถาดเต็มห้าช่องคือแพ้ น็อตสีจางอยู่ใต้แผ่นไม้"],
+["Play","เล่น"],
+["Next level","ด่านถัดไป"],
+["A wooden board with coloured plates held by bolts. Tap a free bolt to unscrew it.","กระดานไม้มีแผ่นสียึดด้วยน็อต แตะน็อตที่ว่างเพื่อขันออก"],
+["Mute sound","ปิดเสียง"],
+["Restart level","เริ่มด่านใหม่"],
+["Boxed!","ลงกล่อง!"],
+["Nice!","เยี่ยม!"],
+["Tight!","แน่นเปรี๊ยะ!"],
+["Level cleared!","ผ่านด่าน!"],
+["All bolts boxed. Level {0} is next.","น็อตลงกล่องครบแล้ว ต่อไปด่าน {0}"],
+["Tray full!","ถาดเต็ม!"],
+["No room for one more bolt. Plan which bolt to pull next.","ไม่มีที่ให้น็อตอีกตัวแล้ว ลองวางแผนว่าจะขันตัวไหนก่อน"],
+["Try again","ลองอีกครั้ง"],
+["Unmute sound","เปิดเสียง"]])</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bolt Jam</title>
 <meta name="claude:search" content="Bolt Jam is a screw-pin puzzle from Thira Games, styled after mobile game ads. Coloured plates are stacked on a wooden board and held down by bolts. Tap a bolt to unscrew it and it flies into a box of the same colour; each box takes three bolts, then closes and the next box slides in. Bolts with no open box wait in a five-slot tray, and a full tray loses the level. A bolt under another plate is dimmed and stuck until that plate falls. Every level is solvable and grows with more plates and colours. Progress is saved.">
@@ -39,26 +61,26 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 </style>
-<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
+</head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Bolt Jam</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="กระดานไม้มีแผ่นสียึดด้วยน็อต แตะน็อตที่ว่างเพื่อขันออก"></canvas>
+  <canvas id="cv" aria-label="A wooden board with coloured plates held by bolts. Tap a free bolt to unscrew it."></canvas>
   <div class="hud">
-    <span class="pill"><b>ด่าน</b> <span id="hL">1</span></span>
-    <span class="pill"><b>น็อต</b> <span id="hN">0</span></span>
+    <span class="pill"><b>Level</b> <span id="hL">1</span></span>
+    <span class="pill"><b>Bolts</b> <span id="hN">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>ขันออกให้หมด</h2>
-    <p>แตะน็อตเพื่อขันออก มันจะลอยไปเข้ากล่องสีเดียวกัน ถ้ายังไม่มีกล่องจะไปรอในถาด ถาดเต็มห้าช่องคือแพ้ น็อตสีจางอยู่ใต้แผ่นไม้</p>
-    <button class="play" id="go">เล่น</button>
+    <h2>Unscrew it all</h2>
+    <p>Tap a bolt to unscrew it. It flies to the box of its colour. No box for it? It waits in the tray. Fill all five tray slots and you lose. Dim bolts are under a plate.</p>
+    <button class="play" id="go">Play</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">ด่านถัดไป</button>
+    <button class="play" id="next">Next level</button>
   </div></div>
 </main>
 <script>
@@ -148,15 +170,15 @@ function tap(wx,wy){if(state!=='play')return;let best=null,bd=30,blk=null,bbd=30
   hud()}
 function land(b){const d=b.dest;
   if(d.k==='box'){b.st='box';const S=slots[d.s];S.n++;tone(520+S.n*130,.09,'triangle',.06,0);
-    if(S.n===3){S.st='close';S.t=0;tone(660,.1,'sine',.06,0,.1);tone(990,.18,'sine',.06,0,.2);pop(slotPos(d.s).x,SY,COLS[S.c][0],16);msg={t:0,x:slotPos(d.s).x,y:SY-50,s:['ลงกล่อง!','เยี่ยม!','แน่นเปรี๊ยะ!'][Math.floor(Math.random()*3)]}}}
+    if(S.n===3){S.st='close';S.t=0;tone(660,.1,'sine',.06,0,.1);tone(990,.18,'sine',.06,0,.2);pop(slotPos(d.s).x,SY,COLS[S.c][0],16);msg={t:0,x:slotPos(d.s).x,y:SY-50,s:['Boxed!','Nice!','Tight!'][Math.floor(Math.random()*3)]}}}
   else{b.st='tray';tone(330,.08,'triangle',.05,0);if(route(b)){tray[d.i]=null;b.st='fly';b.t=0;b.fx=traySlotX(d.i);b.fy=TY}}}
 function pull(s){const S=slots[s];for(let i=0;i<TRAY;i++){const id=tray[i];if(id===null)continue;const b=bolts[id];if(b.st!=='tray'||b.c!==S.c||S.res>=3)continue;
   b.dest={k:'box',s,i:S.res++};tray[i]=null;b.st='fly';b.t=0;b.fx=traySlotX(i);b.fy=TY}}
 function pop(x,y,c,n){if(RM)n=Math.min(n,4);for(let k=0;k<n;k++){const a=Math.random()*6.283,v=80+Math.random()*180;fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,t:0,d:.7+Math.random()*.4,c:Math.random()<.3?'#fff':c,s:4+Math.random()*4})}}
 function finish(win){state='over';endT=win?1:.7;
-  if(win){save.level=level+1;persist();$('endTitle').textContent='ผ่านด่าน!';$('endTxt').textContent=`น็อตลงกล่องครบแล้ว ต่อไปด่าน ${level+1}`;$('next').textContent='ด่านถัดไป';
+  if(win){save.level=level+1;persist();$('endTitle').textContent='Level cleared!';$('endTxt').textContent=`All bolts boxed. Level ${level+1} is next.`;$('next').textContent='Next level';
     for(let i=0;i<5;i++)tone([523,659,784,1047,1319][i],.2,'triangle',.05,0,i*.09);if(!RM)for(let k=0;k<3;k++)pop(80+k*120,380,COLS[k][0],18)}
-  else{$('endTitle').textContent='ถาดเต็ม!';$('endTxt').textContent='ไม่มีที่ให้น็อตอีกตัวแล้ว ลองวางแผนว่าจะขันตัวไหนก่อน';$('next').textContent='ลองอีกครั้ง';tone(300,.5,'sawtooth',.04,90);shakeT=.4}}
+  else{$('endTitle').textContent='Tray full!';$('endTxt').textContent='No room for one more bolt. Plan which bolt to pull next.';$('next').textContent='Try again';tone(300,.5,'sawtooth',.04,90);shakeT=.4}}
 function update(dt){
   for(const b of bolts){if(b.shake)b.shake=Math.max(0,b.shake-dt);
     if(b.st==='spin'){b.t+=dt;b.rot+=dt*24;if(b.t>=SPIN){b.st='fly';b.t=0;b.fx=b.x;b.fy=b.y;const p=plates[b.p];
@@ -179,7 +201,7 @@ cv.addEventListener('pointerdown',e=>{audio();const r=cv.getBoundingClientRect()
 $('go').addEventListener('click',()=>{audio();load(level)});
 $('next').addEventListener('click',()=>load(save.level));
 $('reset').addEventListener('click',()=>{if(state!=='intro')load(level)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}

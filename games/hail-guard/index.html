@@ -1,7 +1,35 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<style data-lang>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style>
+<script data-lang>/* Thai */Lang([["Hail Guard","Hail Guard"],
+["HAIL GUARD","HAIL GUARD"],
+["Level","ด่าน"],
+["Time","เวลา"],
+["Shield the snowman","ปกป้องตุ๊กตาหิมะ"],
+["Draw one line with your finger or mouse. When you let go it turns to ice and hail falls for 8 seconds. Three hits and the snowman is done. Save ink for more stars.","ใช้นิ้วหรือเมาส์ลากเส้นหนึ่งเส้น ปล่อยแล้วเส้นจะกลายเป็นน้ำแข็ง จากนั้นลูกเห็บตก 8 วินาที โดนสามครั้งตุ๊กตาหิมะพัง ใช้หมึกน้อยยิ่งได้ดาวเยอะ"],
+["Draw!","วาดเลย!"],
+["Next","ถัดไป"],
+["A snowman under storm clouds. Draw one line with the pointer to shield it from the hail.","ตุ๊กตาหิมะอยู่ใต้เมฆพายุ ลากเส้นหนึ่งเส้นเพื่อกันลูกเห็บ"],
+["Mute sound","ปิดเสียง"],
+["Restart level","เริ่มด่านใหม่"],
+["Made it!","รอดแล้ว!"],
+["Safe!","ปลอดภัย!"],
+["Perfect shield!","กันได้หมดจด!"],
+["of 3 stars","จาก 3 ดาว"],
+["Level {0} done with {1}% ink left.","ผ่านด่าน {0} เหลือหมึก {1}%"],
+["Next level","ด่านถัดไป"],
+["Snowman down","ตุ๊กตาหิมะพังแล้ว"],
+["Three hits. Try a different shape, or cover more of the sky.","โดนไปสามครั้ง ลองเปลี่ยนรูปทรง หรือบังฟ้าให้กว้างขึ้น"],
+["Try again","ลองอีกครั้ง"],
+["Unmute sound","เปิดเสียง"],
+["Wind >>","ลม >>"],
+["<< Wind","<< ลม"],
+["Draw one line to shield me","ลากเส้นหนึ่งเส้นช่วยผมที"],
+["Ink","หมึก"],
+["Play level","เล่นด่าน"]])</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hail Guard</title>
 <meta name="claude:search" content="Hail Guard is a draw-to-save puzzle game from Thira Games, styled after mobile game ads. A little snowman stands below storm clouds. Draw one line with your finger or mouse, using limited ink, then let go: the line turns to solid ice and a hailstorm falls for eight seconds. Ice pellets bounce off your line, walls and the ground. If the snowman is hit three times you lose; survive the storm to win, with up to three stars for ink left over. Levels add moving clouds, more clouds, walls, ledges and heavier hail.">
@@ -42,27 +70,27 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 </style>
-<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
+</head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Hail Guard</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="ตุ๊กตาหิมะอยู่ใต้เมฆพายุ ลากเส้นหนึ่งเส้นเพื่อกันลูกเห็บ"></canvas>
+  <canvas id="cv" aria-label="A snowman under storm clouds. Draw one line with the pointer to shield it from the hail."></canvas>
   <div class="hud">
-    <span class="pill"><b>ด่าน</b> <span id="hL">1</span></span>
-    <span class="pill"><b>เวลา</b> <span id="hT">8.0</span></span>
+    <span class="pill"><b>Level</b> <span id="hL">1</span></span>
+    <span class="pill"><b>Time</b> <span id="hT">8.0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>ปกป้องตุ๊กตาหิมะ</h2>
-    <p>ใช้นิ้วหรือเมาส์ลากเส้นหนึ่งเส้น ปล่อยแล้วเส้นจะกลายเป็นน้ำแข็ง จากนั้นลูกเห็บตก 8 วินาที โดนสามครั้งตุ๊กตาหิมะพัง ใช้หมึกน้อยยิ่งได้ดาวเยอะ</p>
-    <button class="play" id="go">วาดเลย!</button>
+    <h2>Shield the snowman</h2>
+    <p>Draw one line with your finger or mouse. When you let go it turns to ice and hail falls for 8 seconds. Three hits and the snowman is done. Save ink for more stars.</p>
+    <button class="play" id="go">Draw!</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <div class="stars" id="endStars"></div>
     <p id="endTxt"></p>
-    <button class="play" id="next">ถัดไป</button>
+    <button class="play" id="next">Next</button>
   </div></div>
 </main>
 <script>
@@ -107,10 +135,10 @@ function hud(){$('hL').textContent=lvl;$('hT').textContent=(state==='storm'?Math
 const inkLeft=()=>Math.max(0,1-inkUsed/L.ink);
 function finish(win){if(state!=='storm')return;state=win?'won':'lost';endT=win?.9:1.3;
   if(win){const f=inkLeft(),st=f>=.45?3:f>=.2?2:1;save.stars[lvl]=Math.max(save.stars[lvl]||0,st);save.lvl=Math.max(save.lvl,lvl+1);persist();
-    $('endTitle').textContent=['','รอดแล้ว!','ปลอดภัย!','กันได้หมดจด!'][st];$('endStars').innerHTML=[1,2,3].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('');
-    $('endStars').setAttribute('role','img');$('endStars').setAttribute('aria-label',st+' จาก 3 ดาว');$('endTxt').textContent=`ผ่านด่าน ${lvl} เหลือหมึก ${Math.round(f*100)}%`;$('next').textContent='ด่านถัดไป';
+    $('endTitle').textContent=['','Made it!','Safe!','Perfect shield!'][st];$('endStars').innerHTML=[1,2,3].map(i=>`<i class="${i<=st?'on':''}"></i>`).join('');
+    $('endStars').setAttribute('role','img');$('endStars').setAttribute('aria-label',st+' of 3 stars');$('endTxt').textContent=`Level ${lvl} done with ${Math.round(f*100)}% ink left.`;$('next').textContent='Next level';
     [660,880,1100].forEach((f,i)=>tone(f,.18,'triangle',.05,f*1.2,i*.12));for(let i=0;i<30;i++)fx.push({x:L.man.x+rnd(-30,30),y:L.man.y-60,vx:rnd(-160,160),vy:rnd(-320,-120),t:0,d:1.2,c:['#ffc23d','#e8452f','#7fd4ff','#fff'][i%4],s:6,g:1})}
-  else{$('endTitle').textContent='ตุ๊กตาหิมะพังแล้ว';$('endStars').innerHTML='';$('endStars').removeAttribute('aria-label');$('endStars').removeAttribute('role');$('endTxt').textContent='โดนไปสามครั้ง ลองเปลี่ยนรูปทรง หรือบังฟ้าให้กว้างขึ้น';$('next').textContent='ลองอีกครั้ง';tone(300,.5,'sawtooth',.04,90)}}
+  else{$('endTitle').textContent='Snowman down';$('endStars').innerHTML='';$('endStars').removeAttribute('aria-label');$('endStars').removeAttribute('role');$('endTxt').textContent='Three hits. Try a different shape, or cover more of the sky.';$('next').textContent='Try again';tone(300,.5,'sawtooth',.04,90)}}
 /* ---------- geometry ---------- */
 function segDist2(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=t<0?0:t>1?1:t;const qx=ax+dx*t-px,qy=ay+dy*t-py;return qx*qx+qy*qy}
 const manC=()=>({x:L.man.x,y:L.man.y-36,r:44});
@@ -165,7 +193,7 @@ cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',rel
 $('go').addEventListener('click',()=>{audio();load(lvl)});
 $('next').addEventListener('click',()=>{audio();load(state==='won'?lvl+1:lvl)});
 $('reset').addEventListener('click',()=>{if(state!=='intro')load(lvl)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -214,7 +242,7 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   // falling background snow
   cx.fillStyle='#fff';for(const s of flakes){cx.globalAlpha=.5;const yy=((s.y*h+(RM?0:t*30*s.s))%h);cx.beginPath();cx.arc((s.x*w+(RM?0:Math.sin(t+s.y*9)*8)),yy,s.r,0,6.283);cx.fill()}cx.globalAlpha=1;
   if(L&&L.wind){const wd=Math.sign(L.wind);cx.strokeStyle='#ffffff70';cx.lineWidth=2;cx.lineCap='round';for(let i=0;i<7;i++){const ph=((RM?.5:t*.5*Math.abs(L.wind)/100)+i*.37)%1,yy=h*(.2+((i*.29)%1)*.6),xx=wd>0?ph*(w+160)-80:w+80-ph*(w+160);cx.globalAlpha=Math.sin(ph*Math.PI)*.8;cx.beginPath();cx.moveTo(xx,yy);cx.lineTo(xx-wd*60,yy);cx.stroke()}cx.globalAlpha=1;
-    cx.font="15px 'Lilita One',system-ui";cx.textAlign=wd>0?'right':'left';cx.fillStyle='#1f3346b0';cx.fillText(wd>0?'ลม  >>':'<<  ลม',wd>0?w-14:14,104)}
+    cx.font="15px 'Lilita One',system-ui";cx.textAlign=wd>0?'right':'left';cx.fillStyle='#1f3346b0';cx.fillText(wd>0?'Wind  >>':'<<  Wind',wd>0?w-14:14,104)}
   const sx=shake?rnd(-shake,shake)*.3:0;
   cx.save();cx.translate(ox+sx,oy);cx.scale(sc,sc);
   // extend ground to stage edges
@@ -241,14 +269,14 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
     for(const c of L.clouds)cloud(c,t,dark);
     for(const q of fx){cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=q.c;cx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}cx.globalAlpha=1;
     if(state==='draw'&&!drawing&&line.length<2){cx.font="20px 'Lilita One',system-ui";cx.textAlign='center';cx.fillStyle='#1f3346';cx.globalAlpha=.75+.25*Math.sin(t*4);
-      const hy=L.man.y-150;cx.fillText('ลากเส้นหนึ่งเส้นช่วยผมที',200,Math.max(200,hy));cx.globalAlpha=1;
+      const hy=L.man.y-150;cx.fillText('Draw one line to shield me',200,Math.max(200,hy));cx.globalAlpha=1;
       // ghost finger tracing an arc
       if(!RM&&lvl<=2){const k=(t*.6)%1,an=Math.PI*(1.15+k*.7),gx=L.man.x+Math.cos(an)*70,gy=L.man.y-30+Math.sin(an)*70-20;cx.fillStyle='#ffffffd0';cx.strokeStyle='#1f3346';cx.lineWidth=2;cx.beginPath();cx.arc(gx,gy,9,0,6.283);cx.fill();cx.stroke()}}
   }
   cx.restore();
   // ink bar and lives under the HUD (screen space)
   if(L&&state!=='intro'){const bw=Math.min(240,w-140),bx=12,by=62;cx.fillStyle='#0007';cx.beginPath();cx.roundRect(bx-4,by-4,bw+8+108,26,13);cx.fill();
-    cx.font="14px 'Lilita One',system-ui";cx.textAlign='left';cx.fillStyle='#ffc23d';cx.fillText('หมึก',bx+6,by+14);
+    cx.font="14px 'Lilita One',system-ui";cx.textAlign='left';cx.fillStyle='#ffc23d';cx.fillText('Ink',bx+6,by+14);
     const iw=bw-40,f=inkLeft();cx.fillStyle='#ffffff30';cx.beginPath();cx.roundRect(bx+36,by+3,iw,12,6);cx.fill();
     const ig=cx.createLinearGradient(bx+36,0,bx+36+iw,0);ig.addColorStop(0,'#7fd4ff');ig.addColorStop(1,'#e9f7ff');cx.fillStyle=f<.2?'#ff9a8a':ig;if(f>0){cx.beginPath();cx.roundRect(bx+36,by+3,Math.max(6,iw*f),12,6);cx.fill()}
     cx.fillStyle='#ffffff90';for(const m of[.2,.45])cx.fillRect(bx+36+iw*m-1,by+1,2,16);
@@ -256,7 +284,7 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
 }
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(L&&state!=='intro')update(dt);draw(now/1000);requestAnimationFrame(loop)}
-if(lvl>1)$('go').textContent='เล่นด่าน '+lvl;
+if(lvl>1)$('go').textContent='Play level '+lvl;
 L=makeLevel(lvl);hud();requestAnimationFrame(loop);
 }
 </script>

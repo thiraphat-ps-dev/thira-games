@@ -1,7 +1,36 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<style data-lang>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style>
+<script data-lang>/* Thai */Lang([["Snow Sweep","Snow Sweep"],
+["SNOW SWEEP","SNOW SWEEP"],
+["Time","เวลา"],
+["Flags","ธง"],
+["Dig","ขุด"],
+["Flag","ปักธง"],
+["Best","ดีที่สุด"],
+["Icicle traps are buried in the snow. Dig a tile to see how many traps touch it. Flag the traps with the Flag button or a long press.","มีกับดักแท่งน้ำแข็งซ่อนอยู่ใต้หิมะ ขุดช่องเพื่อดูว่ามีกับดักรอบๆ กี่อัน ปักธงที่กับดักด้วยปุ่มปักธงหรือแตะค้าง"],
+["Dig in","เริ่มขุด"],
+["Play again","เล่นอีกครั้ง"],
+["Change size","เปลี่ยนขนาด"],
+["A snowfield grid with hidden icicle traps. Tap a tile to dig it, or switch to Flag to mark traps.","ตารางทุ่งหิมะที่มีกับดักซ่อนอยู่ แตะเพื่อขุด หรือสลับเป็นปักธงเพื่อทำเครื่องหมาย"],
+["New field","สนามใหม่"],
+["Mute sound","ปิดเสียง"],
+["Tap mode","โหมดการแตะ"],
+["Easy","ง่าย"],
+["Medium","กลาง"],
+["Hard","ยาก"],
+["{0} x {1} · {2} traps","{0} x {1} · กับดัก {2}"],
+["Best {0} time: {1}","เวลาดีสุดระดับ{0}: {1}"],
+["No {0} time yet","ระดับ{0}ยังไม่มีเวลา"],
+["Unmute sound","เปิดเสียง"],
+["New best time!","เวลาดีที่สุด!"],
+["Field cleared!","เคลียร์ทุ่งแล้ว!"],
+["{0} cleared in {1}. Best: {2}.","ผ่านระดับ{0}ใน {1} ดีที่สุด {2}"],
+["Crack!","ร้าวแล้ว!"],
+["You dug up an icicle trap. {0} of {1} safe tiles dug in {2}.","คุณขุดโดนกับดัก ขุดช่องปลอดภัยไป {0} จาก {1} ช่องใน {2}"]])</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Snow Sweep</title>
 <meta name="claude:search" content="Snow Sweep is a logic puzzle from Thira Games, styled after mobile game ads. A snowfield hides buried icicle traps. Tap a tile to dig it and it shows how many traps touch it; zeros open their neighbours. Flag suspect tiles with the Flag button, a long press or a right click, and tap a satisfied number to dig around it. The first dig is always safe. Choose Easy 8 by 8, Medium 10 by 12 or Hard 12 by 16. A timer runs and the best time for each size is saved.">
@@ -50,33 +79,33 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 .link{display:block;margin:14px auto 0;border:0;background:none;color:var(--cink);font:800 15px/1 Nunito,system-ui;text-decoration:underline;cursor:pointer;padding:8px}
 </style>
-<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
+</head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Snow Sweep</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="ตารางทุ่งหิมะที่มีกับดักซ่อนอยู่ แตะเพื่อขุด หรือสลับเป็นปักธงเพื่อทำเครื่องหมาย"></canvas>
+  <canvas id="cv" aria-label="A snowfield grid with hidden icicle traps. Tap a tile to dig it, or switch to Flag to mark traps."></canvas>
   <div class="hud">
-    <span class="pill"><b>เวลา</b> <span id="hT">0:00</span></span>
-    <span class="pill"><b>ธง</b> <span id="hF">0</span></span>
+    <span class="pill"><b>Time</b> <span id="hT">0:00</span></span>
+    <span class="pill"><b>Flags</b> <span id="hF">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="reset" aria-label="สนามใหม่">&#8635;</button><button id="mute" aria-label="ปิดเสียง">♪</button></span>
+    <span class="btns"><button id="reset" aria-label="New field">&#8635;</button><button id="mute" aria-label="Mute sound">♪</button></span>
   </div>
   <div class="bar">
-    <div class="seg" role="group" aria-label="โหมดการแตะ"><button data-m="dig" aria-pressed="true">ขุด</button><button data-m="flag" aria-pressed="false">ปักธง</button></div>
-    <span class="pill"><b>ดีที่สุด</b> <span id="hB">-</span></span>
+    <div class="seg" role="group" aria-label="Tap mode"><button data-m="dig" aria-pressed="true">Dig</button><button data-m="flag" aria-pressed="false">Flag</button></div>
+    <span class="pill"><b>Best</b> <span id="hB">-</span></span>
   </div>
   <div class="ov" id="intro"><div class="card">
     <h2>Snow Sweep</h2>
-    <p>มีกับดักแท่งน้ำแข็งซ่อนอยู่ใต้หิมะ ขุดช่องเพื่อดูว่ามีกับดักรอบๆ กี่อัน ปักธงที่กับดักด้วยปุ่มปักธงหรือแตะค้าง</p>
+    <p>Icicle traps are buried in the snow. Dig a tile to see how many traps touch it. Flag the traps with the Flag button or a long press.</p>
     <div class="sizes" id="sizes"></div>
     <p class="best" id="introBest"></p>
-    <button class="play" id="go">เริ่มขุด</button>
+    <button class="play" id="go">Dig in</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">เล่นอีกครั้ง</button>
-    <button class="link" id="menu">เปลี่ยนขนาด</button>
+    <button class="play" id="next">Play again</button>
+    <button class="link" id="menu">Change size</button>
   </div></div>
 </main>
 <script>
@@ -88,7 +117,7 @@ if(!save.best||typeof save.best!=='object')save.best={};
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
 const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
-const SIZES={easy:{c:8,r:8,m:10,name:'ง่าย'},medium:{c:10,r:12,m:20,name:'กลาง'},hard:{c:12,r:16,m:35,name:'ยาก'}};
+const SIZES={easy:{c:8,r:8,m:10,name:'Easy'},medium:{c:10,r:12,m:20,name:'Medium'},hard:{c:12,r:16,m:35,name:'Hard'}};
 const NUMC=['','#2f6fe0','#2e9d4f','#e0443a','#7b3fc4','#d9791a','#14a0a0','#2b3550','#7c8798'],NUMD=['','#7db0ff','#6fdc98','#ff857a','#c39cff','#ffb455','#55dede','#e3ebff','#b4bdd0'];
 let state='intro',size=SIZES[save.size]?save.size:'easy',G=null,mode='dig',muted=false,T=0,endT=0,shake=0,fx=[],L={ts:30,ox:0,oy:0},press=null,rng=Math.random;
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -149,11 +178,11 @@ addEventListener('keydown',e=>{if(e.key==='f'||e.key==='F')setMode(mode==='dig'?
 function begin(sz){audio();newGame(sz||size);fx=[];state='play';$('intro').hidden=true;$('end').hidden=true}
 function showIntro(){state='intro';$('end').hidden=true;$('intro').hidden=false;fillIntro()}
 function fillIntro(){$('sizes').innerHTML='';for(const k in SIZES){const S=SIZES[k],b=document.createElement('button');b.className='chip';b.setAttribute('aria-pressed',k===size);b.dataset.s=k;
-    b.innerHTML=`${S.name}<small>${S.c} x ${S.r} &middot; กับดัก ${S.m}</small>`;b.addEventListener('click',()=>{audio();size=k;save.size=k;persist();fillIntro()});$('sizes').appendChild(b)}
-  const b=save.best[size];$('introBest').textContent=b?`เวลาดีสุดระดับ${SIZES[size].name}: ${fmt(b)}`:`ระดับ${SIZES[size].name}ยังไม่มีเวลา`}
+    b.innerHTML=`${S.name}<small>${S.c} x ${S.r} &middot; ${S.m} traps</small>`;b.addEventListener('click',()=>{audio();size=k;save.size=k;persist();fillIntro()});$('sizes').appendChild(b)}
+  const b=save.best[size];$('introBest').textContent=b?`Best ${SIZES[size].name} time: ${fmt(b)}`:`No ${SIZES[size].name} time yet`}
 $('go').addEventListener('click',()=>begin(size));$('next').addEventListener('click',()=>begin(size));$('menu').addEventListener('click',showIntro);
 $('reset').addEventListener('click',()=>{if(state==='play')begin(size)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -198,8 +227,8 @@ function step(dt){T+=dt;if(G&&G.running){G.t+=dt;const s=Math.floor(G.t);if(s!==
   for(const q of fx){q.t+=dt;if(q.t>0){q.vy+=(q.g||0)*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}}fx=fx.filter(q=>q.t<q.d);shake=Math.max(0,shake-dt);
   if(state==='end'&&endT>0){endT-=dt;if(endT<=0)showEnd()}}
 function showEnd(){const S=SIZES[size];
-  if(G.over===1){const s=Math.max(1,Math.floor(G.t));$('endTitle').textContent=G.rec?'เวลาดีที่สุด!':'เคลียร์ทุ่งแล้ว!';$('endTxt').textContent=`ผ่านระดับ${S.name}ใน ${fmt(s)} ดีที่สุด ${fmt(save.best[size])}`}
-  else{$('endTitle').textContent='ร้าวแล้ว!';$('endTxt').textContent=`คุณขุดโดนกับดัก ขุดช่องปลอดภัยไป ${G.opened} จาก ${G.n-G.m} ช่องใน ${fmt(G.t)}`}
+  if(G.over===1){const s=Math.max(1,Math.floor(G.t));$('endTitle').textContent=G.rec?'New best time!':'Field cleared!';$('endTxt').textContent=`${S.name} cleared in ${fmt(s)}. Best: ${fmt(save.best[size])}.`}
+  else{$('endTitle').textContent='Crack!';$('endTxt').textContent=`You dug up an icicle trap. ${G.opened} of ${G.n-G.m} safe tiles dug in ${fmt(G.t)}.`}
   $('end').hidden=false;hud()}
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;step(dt);draw(T,dt);requestAnimationFrame(loop)}

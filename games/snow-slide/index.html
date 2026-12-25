@@ -1,7 +1,29 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<style data-lang>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style>
+<script data-lang>/* Thai */Lang([["Snow Slide","Snow Slide"],
+["SNOW SLIDE","SNOW SLIDE"],
+["Score","คะแนน"],
+["Best","ดีที่สุด"],
+["Undo 3","ย้อน 3"],
+["Restart","เริ่มใหม่"],
+["Slide the snow","เลื่อนหิมะ"],
+["Swipe, or use the arrow keys, to slide every tile. Two matching pictures join into the next one: flake, snowball, snowman, igloo, all the way up to a star.","ปัดหรือใช้ลูกศรเพื่อเลื่อนทุกแผ่น ภาพเหมือนกันสองแผ่นจะรวมเป็นภาพถัดไป เกล็ดหิมะ ลูกหิมะ ตุ๊กตาหิมะ อิกลู ไปจนถึงดาว"],
+["Slide!","เลื่อนเลย!"],
+["Keep going","เล่นต่อ"],
+["Play again","เล่นอีกครั้ง"],
+["A four by four board of snow tiles. Swipe or use the arrow keys to slide them; matching pictures merge into the next one.","กระดานแผ่นหิมะสี่คูณสี่ ปัดหรือใช้ลูกศรเพื่อเลื่อน ภาพเหมือนกันจะรวมเป็นภาพถัดไป"],
+["Mute sound","ปิดเสียง"],
+["Undo","ย้อน"],
+["You made the star!","คุณทำดาวได้แล้ว!"],
+["Stuck!","ตันแล้ว!"],
+["Score {0}. Keep sliding to get even more, or start fresh.","คะแนน {0} เลื่อนต่อเพื่อเก็บเพิ่ม หรือเริ่มใหม่"],
+["No more moves. Score {0}. Best: {1}.","ไม่มีตาให้เลื่อนแล้ว คะแนน {0} ดีที่สุด {1}"],
+["New game","เกมใหม่"],
+["Unmute sound","เปิดเสียง"]])</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Snow Slide</title>
 <meta name="claude:search" content="Snow Slide is a sliding merge puzzle from Thira Games, styled after mobile game ads. Swipe, or use the arrow keys or WASD, to slide every snow tile on a 4 by 4 board. Two matching pictures join into the next one on an eleven step winter ladder: snowflake, snowball, small snowman, big snowman, igloo, sleigh, pine tree, cabin, castle, aurora and finally a star. A new snowflake drops in after every move. Undo up to three moves, restart any time, and keep going after the star. Best score is saved.">
@@ -46,32 +68,32 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play.alt{background:#2b7fd0;box-shadow:0 5px 0 #1c5a97}
 .play[hidden]{display:none}
 </style>
-<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
+</head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Snow Slide</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="กระดานแผ่นหิมะสี่คูณสี่ ปัดหรือใช้ลูกศรเพื่อเลื่อน ภาพเหมือนกันจะรวมเป็นภาพถัดไป"></canvas>
+  <canvas id="cv" aria-label="A four by four board of snow tiles. Swipe or use the arrow keys to slide them; matching pictures merge into the next one."></canvas>
   <div class="hud">
-    <span class="pill"><b>คะแนน</b> <span id="hS">0</span></span>
-    <span class="pill"><b>ดีที่สุด</b> <span id="hB">0</span></span>
+    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
+    <span class="pill"><b>Best</b> <span id="hB">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
   </div>
   <div class="dock">
-    <button class="pb" id="undo">ย้อน 3</button>
-    <button class="pb" id="restart">เริ่มใหม่</button>
+    <button class="pb" id="undo">Undo 3</button>
+    <button class="pb" id="restart">Restart</button>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>เลื่อนหิมะ</h2>
-    <p>ปัดหรือใช้ลูกศรเพื่อเลื่อนทุกแผ่น ภาพเหมือนกันสองแผ่นจะรวมเป็นภาพถัดไป เกล็ดหิมะ ลูกหิมะ ตุ๊กตาหิมะ อิกลู ไปจนถึงดาว</p>
-    <button class="play" id="go">เลื่อนเลย!</button>
+    <h2>Slide the snow</h2>
+    <p>Swipe, or use the arrow keys, to slide every tile. Two matching pictures join into the next one: flake, snowball, snowman, igloo, all the way up to a star.</p>
+    <button class="play" id="go">Slide!</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
     <div class="row">
-      <button class="play alt" id="keep" hidden>เล่นต่อ</button>
-      <button class="play" id="next">เล่นอีกครั้ง</button>
+      <button class="play alt" id="keep" hidden>Keep going</button>
+      <button class="play" id="next">Play again</button>
     </div>
   </div></div>
 </main>
@@ -105,7 +127,7 @@ const clone=b=>b.map(r=>r.slice());
 function spawn(){const e=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!board[r][c])e.push([r,c]);if(!e.length)return;const [r,c]=e[Math.floor(Math.random()*e.length)];board[r][c]=1;spawnCell=[r,c];spawnT=0}
 function start(){board=emptyBoard();score=0;snap=null;undoLeft=3;won=false;keep=false;anim=null;pops=emptyBoard();fx=[];spawnCell=null;spawn();spawn();state='play';
   $('intro').hidden=true;$('end').hidden=true;hud()}
-function hud(){$('hS').textContent=score;$('hB').textContent=Math.max(save.best,score||0);const u=$('undo');u.textContent='ย้อน '+undoLeft;u.disabled=!snap||undoLeft<1||state==='intro'}
+function hud(){$('hS').textContent=score;$('hB').textContent=Math.max(save.best,score||0);const u=$('undo');u.textContent='Undo '+undoLeft;u.disabled=!snap||undoLeft<1||state==='intro'}
 function move(d){if(state!=='play'||!board)return;const m=doMove(board,d);if(!m){shake=.18;tone(150,.08,'sine',.04,110);return}
   snap={b:clone(board),s:score};board=m.nb;score+=m.gain;spawnCell=null;spawn();pops=emptyBoard();
   anim={t:0,moves:m.moves,merges:m.merges,dir:d};hud();
@@ -114,9 +136,9 @@ function move(d){if(state!=='play'||!board)return;const m=doMove(board,d);if(!m)
   if(!won&&!keep&&board.some(r=>r.includes(MAX))){won=true;endT=.6;state='win'}
   else if(!canMove(board)){state='over';endT=.7}}
 function undo(){if(state!=='play'&&state!=='over'&&state!=='win')return;if(!snap||undoLeft<1)return;board=snap.b;score=snap.s;snap=null;undoLeft--;anim=null;pops=emptyBoard();spawnCell=null;fx=[];state='play';endT=0;$('end').hidden=true;hud();tone(420,.14,'sine',.05,260)}
-function showEnd(){const w=state==='win';$('endTitle').textContent=w?'คุณทำดาวได้แล้ว!':'ตันแล้ว!';
-  $('endTxt').textContent=w?`คะแนน ${score} เลื่อนต่อเพื่อเก็บเพิ่ม หรือเริ่มใหม่`:`ไม่มีตาให้เลื่อนแล้ว คะแนน ${score} ดีที่สุด ${save.best}`;
-  $('keep').hidden=!w;$('next').textContent=w?'เกมใหม่':'เล่นอีกครั้ง';$('end').hidden=false;
+function showEnd(){const w=state==='win';$('endTitle').textContent=w?'You made the star!':'Stuck!';
+  $('endTxt').textContent=w?`Score ${score}. Keep sliding to get even more, or start fresh.`:`No more moves. Score ${score}. Best: ${save.best}.`;
+  $('keep').hidden=!w;$('next').textContent=w?'New game':'Play again';$('end').hidden=false;
   tone(w?660:200,.5,w?'triangle':'sine',.06,w?1320:90)}
 /* ---------- input ---------- */
 const DIRK={ArrowLeft:0,a:0,A:0,ArrowRight:1,d:1,D:1,ArrowUp:2,w:2,W:2,ArrowDown:3,s:3,S:3};
@@ -130,7 +152,7 @@ cv.addEventListener('pointercancel',()=>{sw=null});
 $('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
 $('keep').addEventListener('click',()=>{keep=true;state='play';$('end').hidden=true;hud()});
 $('restart').addEventListener('click',()=>{audio();start()});$('undo').addEventListener('click',()=>{audio();undo()});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}

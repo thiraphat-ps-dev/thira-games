@@ -1,7 +1,35 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<style data-lang>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style>
+<script data-lang>/* Thai */Lang([["Hex Hop","Hex Hop"],
+["HEX HOP","HEX HOP"],
+["Level 1","ด่าน 1"],
+["Smash","ทุบ"],
+["Swap","สลับ"],
+["Stack, hop, pop","ซ้อน กระโดด แตก"],
+["Drag a stack onto an empty hexagon. Tiles that match the top of a neighbour hop across. Ten of one colour in a row pop off the board. Don't let it fill up.","ลากกองไปวางบนช่องหกเหลี่ยมที่ว่าง แผ่นที่สีตรงกับแผ่นบนของกองข้างๆ จะกระโดดไปหา สีเดียวกันซ้อนครบสิบจะหายไป อย่าให้กระดานเต็ม"],
+["Play level 1","เล่นด่าน 1"],
+["Next level","ด่านถัดไป"],
+["Hexagon board. Drag one of the three stacks at the bottom onto an empty hexagon.","กระดานหกเหลี่ยม ลากกองหนึ่งในสามกองด้านล่างไปวางบนช่องว่าง"],
+["Mute sound","ปิดเสียง"],
+["Restart level","เริ่มด่านใหม่"],
+["Level {0}","ด่าน {0}"],
+["Board is full. Smash a stack to make room.","กระดานเต็มแล้ว ทุบกองหนึ่งเพื่อเปิดที่ว่าง"],
+["Board cleared!","เคลียร์กระดานแล้ว!"],
+["So tidy!","เรียบร้อยมาก!"],
+["Popped the lot!","แตกหมดเลย!"],
+["Level {0} done: {1} tiles popped.","ผ่านด่าน {0} แตกไป {1} แผ่น"],
+["A new colour joins next.","ด่านหน้ามีสีใหม่เพิ่ม"],
+["Jammed!","ตันแล้ว!"],
+["No room left. You popped {0} of {1} tiles.","ไม่มีที่วางแล้ว แตกไป {0} จาก {1} แผ่น"],
+["Try again","ลองอีกครั้ง"],
+["Unmute sound","เปิดเสียง"],
+["Tap a stack to smash it.","แตะกองที่จะทุบ"],
+["Combo ×{0}!","คอมโบ ×{0}!"],
+["Play level {0}","เล่นด่าน {0}"]])</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hex Hop</title>
 <meta name="claude:search" content="Hex Hop is a hexagon stack sorting puzzle from Thira Games, styled after mobile game ads. Drag a stack of coloured tiles onto an empty hexagon; tiles that match the top colour of a neighbouring stack hop across and pile up, and ten of one colour in a row pop off the board. Clear enough tiles to finish the level before the board jams. Endless levels with more colours, plus a smash and a swap per level.">
@@ -51,31 +79,31 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 @media(max-width:420px){.pill{padding:8px 10px;font-size:15px}.tool{padding:10px 13px;font-size:15px}}
 </style>
-<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
+</head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Hex Hop</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="กระดานหกเหลี่ยม ลากกองหนึ่งในสามกองด้านล่างไปวางบนช่องว่าง"></canvas>
+  <canvas id="cv" aria-label="Hexagon board. Drag one of the three stacks at the bottom onto an empty hexagon."></canvas>
   <div class="hud">
-    <span class="pill" id="hLv">ด่าน 1</span>
+    <span class="pill" id="hLv">Level 1</span>
     <span class="goal" role="status"><i id="hBar"></i><span id="hGot">0 / 60</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
   </div>
   <div class="toast"><span id="toast"></span></div>
   <div class="tools">
-    <button class="tool" id="smash" aria-pressed="false">ทุบ <b id="smashN">1</b></button>
-    <button class="tool" id="swap">สลับ <b id="swapN">1</b></button>
+    <button class="tool" id="smash" aria-pressed="false">Smash <b id="smashN">1</b></button>
+    <button class="tool" id="swap">Swap <b id="swapN">1</b></button>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>ซ้อน กระโดด แตก</h2>
-    <p>ลากกองไปวางบนช่องหกเหลี่ยมที่ว่าง แผ่นที่สีตรงกับแผ่นบนของกองข้างๆ จะกระโดดไปหา สีเดียวกันซ้อนครบสิบจะหายไป อย่าให้กระดานเต็ม</p>
-    <button class="play" id="go">เล่นด่าน 1</button>
+    <h2>Stack, hop, pop</h2>
+    <p>Drag a stack onto an empty hexagon. Tiles that match the top of a neighbour hop across. Ten of one colour in a row pop off the board. Don't let it fill up.</p>
+    <button class="play" id="go">Play level 1</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">ด่านถัดไป</button>
+    <button class="play" id="next">Next level</button>
   </div></div>
 </main>
 <script>
@@ -110,7 +138,7 @@ function start(L){level=L;nC=Math.min(6,3+Math.floor((L-1)/2));goal=Math.min(240
   const corners=cells.map((c,i)=>Math.max(Math.abs(c.q),Math.abs(c.r),Math.abs(c.q+c.r))===2&&(c.q===0||c.r===0||c.q+c.r===0)?i:-1).filter(i=>i>=0);
   for(let k=0;k<3;k++){const i=corners.splice(rnd(corners.length),1)[0];cells[i].stack=newStack()}
   tray=[newStack(),newStack(),newStack()];trayPop=[0,.08,.16];state='play';$('intro').hidden=true;$('end').hidden=true;hud()}
-function hud(){$('hLv').textContent=`ด่าน ${level}`;$('hGot').textContent=`${Math.min(got,goal)} / ${goal}`;$('hBar').style.width=Math.min(100,got/goal*100)+'%';
+function hud(){$('hLv').textContent=`Level ${level}`;$('hGot').textContent=`${Math.min(got,goal)} / ${goal}`;$('hBar').style.width=Math.min(100,got/goal*100)+'%';
   $('smashN').textContent=smashN;$('swapN').textContent=swapN;const off=state!=='play'||!!op||fly.length>0;$('smash').disabled=!smashN||off||!cells.some(c=>c.stack.length);$('swap').disabled=!swapN||off}
 function setSmash(v){smashOn=v;$('smash').setAttribute('aria-pressed',v)}
 let toastT=0;function toastMsg(t,d=2.2){$('toast').textContent=t;$('toast').classList.add('on');toastT=d}
@@ -128,17 +156,17 @@ function place(ti,ci){cells[ci].stack=tray[ti];tray[ti]=null;active=ci;hot=[ci];
 function nextOp(){const p=findPair();if(p){op={type:'move',from:p.from,to:p.to,c:p.c,n:topRun(cells[p.from].stack),sent:0,timer:RM?0:.12};hud()}else{op=null;settle()}}
 function settle(){if(got>=goal)return win();
   if(tray.every(s=>!s)){tray=[newStack(),newStack(),newStack()];trayPop=[0,.08,.16]}
-  if(!cells.some(c=>!c.stack.length)){if(smashN>0)toastMsg('กระดานเต็มแล้ว ทุบกองหนึ่งเพื่อเปิดที่ว่าง',3.5);else return lose()}
+  if(!cells.some(c=>!c.stack.length)){if(smashN>0)toastMsg('Board is full. Smash a stack to make room.',3.5);else return lose()}
   hud()}
 function win(){state='won';save.level=Math.max(save.level,level+1);persist();sfx.win();confetti();
-  $('endTitle').textContent=['เคลียร์กระดานแล้ว!','เรียบร้อยมาก!','แตกหมดเลย!'][level%3];$('endTxt').textContent=`ผ่านด่าน ${level} แตกไป ${got} แผ่น`+(nC<Math.min(6,3+Math.floor(level/2))?' ด่านหน้ามีสีใหม่เพิ่ม':'');$('next').textContent=`ด่าน ${level+1}`;$('next').dataset.go='next';setTimeout(()=>{if(state==='won')$('end').hidden=false},1000);hud()}
-function lose(){state='lost';sfx.lose();$('endTitle').textContent='ตันแล้ว!';$('endTxt').textContent=`ไม่มีที่วางแล้ว แตกไป ${got} จาก ${goal} แผ่น`;$('next').textContent='ลองอีกครั้ง';$('next').dataset.go='again';setTimeout(()=>{if(state==='lost')$('end').hidden=false},700);hud()}
+  $('endTitle').textContent=['Board cleared!','So tidy!','Popped the lot!'][level%3];$('endTxt').textContent=`Level ${level} done: ${got} tiles popped.`+(nC<Math.min(6,3+Math.floor(level/2))?' A new colour joins next.':'');$('next').textContent=`Level ${level+1}`;$('next').dataset.go='next';setTimeout(()=>{if(state==='won')$('end').hidden=false},1000);hud()}
+function lose(){state='lost';sfx.lose();$('endTitle').textContent='Jammed!';$('endTxt').textContent=`No room left. You popped ${got} of ${goal} tiles.`;$('next').textContent='Try again';$('next').dataset.go='again';setTimeout(()=>{if(state==='lost')$('end').hidden=false},700);hud()}
 const busy=()=>!!op||fly.length>0;
 $('go').addEventListener('click',()=>{audio();start(level)});
 $('next').addEventListener('click',()=>start($('next').dataset.go==='next'?level+1:level));
 $('reset').addEventListener('click',()=>{if(state!=='intro')start(level)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
-$('smash').addEventListener('click',()=>{if(state!=='play'||busy()||!smashN)return;audio();setSmash(!smashOn);sel=-1;if(smashOn)toastMsg('แตะกองที่จะทุบ')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('smash').addEventListener('click',()=>{if(state!=='play'||busy()||!smashN)return;audio();setSmash(!smashOn);sel=-1;if(smashOn)toastMsg('Tap a stack to smash it.')});
 $('swap').addEventListener('click',()=>{if(state!=='play'||busy()||!swapN)return;audio();swapN--;tray=[newStack(),newStack(),newStack()];trayPop=[0,.08,.16];sel=-1;sfx.place();hud()});
 /* ---------- layout and input ---------- */
 let G={R:40,th:8,cx:0,cy:0,ty:0,tg:80,tr:30,w:0,h:0};
@@ -194,7 +222,7 @@ function update(dt){
   else if(op&&op.type==='clear'){op.timer-=dt;const c=cells[op.cell];
     while(op.done<op.n&&op.timer<=0){c.stack.pop();burst(c.x,c.y-(c.stack.length+1)*G.th,COLS[op.c][0],5);sfx.pop(op.done);op.done++;op.timer+=RM?.01:.04}
     if(op.done===op.n){got+=op.n;combo++;shake=.12;sfx.clear();texts.push({x:c.x,y:c.y-(c.stack.length+2)*G.th,s:'+'+op.n,c:COLS[op.c][0],t:0,d:1});
-      if(combo>1)toastMsg(`คอมโบ ×${combo}!`,1.4);hot=[op.cell];hud();nextOp()}}
+      if(combo>1)toastMsg(`Combo ×${combo}!`,1.4);hot=[op.cell];hud();nextOp()}}
   for(const k in wob)wob[k]=Math.max(0,wob[k]-dt*3);
   for(let i=0;i<3;i++)trayPop[i]=Math.max(0,trayPop[i]-dt);
   shake=Math.max(0,shake-dt);
@@ -237,7 +265,7 @@ function draw(dt,t){
   texts=texts.filter(q=>q.t<q.d);cx.globalAlpha=1;cx.restore()}
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(dt,now/1000);requestAnimationFrame(loop)}
-$('go').textContent=`เล่นด่าน ${level}`;hud();
+$('go').textContent=`Play level ${level}`;hud();
 requestAnimationFrame(loop);
 }
 </script>

@@ -1,7 +1,25 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<style data-lang>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style>
+<script data-lang>/* Thai */Lang([["Snow Invaders","Snow Invaders"],
+["SNOW INVADERS","SNOW INVADERS"],
+["Score","คะแนน"],
+["Best","ดีที่สุด"],
+["Slide your finger or mouse to move the cannon. It fires by itself. Stop the cheeky snow crowd before it lands, hide behind the ice, and shoot the sleigh for a bonus. Keys: arrows to move, hold Space to fire faster.","เลื่อนนิ้วหรือเมาส์เพื่อขยับปืนใหญ่ มันยิงเอง หยุดฝูงหิมะจอมป่วนก่อนลงถึงพื้น หลบหลังน้ำแข็ง และยิงเลื่อนเพื่อรับโบนัส คีย์บอร์ด: ลูกศรขยับ กด Space ค้างยิงเร็วขึ้น"],
+["Defend!","ป้องกัน!"],
+["Play again","เล่นอีกครั้ง"],
+["A snow cannon at the bottom shooting at rows of snow imps, goblins and bats. Drag or use the arrow keys to move; it fires by itself.","ปืนใหญ่หิมะด้านล่างยิงใส่แถวภูตหิมะ ก็อบลิน และค้างคาว ลากหรือใช้ลูกศรเพื่อขยับ ยิงเองอัตโนมัติ"],
+["Mute sound","ปิดเสียง"],
+["New best!","สถิติใหม่!"],
+["They landed!","พวกมันลงถึงพื้นแล้ว!"],
+["Overrun!","ล้นแล้ว!"],
+["You scored {0} and reached wave {1}. Best: {2}.","ได้ {0} คะแนน ถึงระลอก {1} ดีที่สุด {2}"],
+["Wave clear!","ผ่านระลอก!"],
+["Unmute sound","เปิดเสียง"],
+["Wave","ระลอก"]])</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Snow Invaders</title>
 <meta name="claude:search" content="Snow Invaders is a fixed-shooter from Thira Games, styled after mobile game ads. A snow cannon slides along the bottom of a night sky and fires by itself; drag a finger or the mouse, or use the arrow keys, to line up shots. A marching crowd of cheeky snow imps, ice goblins and frost bats steps down at the edges and speeds up as you thin it out, dropping icicle bombs. Hide behind four ice-block shields that chip away, and shoot the bonus sleigh that crosses the top for extra points. Three lives, waves get faster, best score is saved.">
@@ -39,26 +57,26 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 </style>
-<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
+</head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Snow Invaders</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="ปืนใหญ่หิมะด้านล่างยิงใส่แถวภูตหิมะ ก็อบลิน และค้างคาว ลากหรือใช้ลูกศรเพื่อขยับ ยิงเองอัตโนมัติ"></canvas>
+  <canvas id="cv" aria-label="A snow cannon at the bottom shooting at rows of snow imps, goblins and bats. Drag or use the arrow keys to move; it fires by itself."></canvas>
   <div class="hud">
-    <span class="pill"><b>คะแนน</b> <span id="hS">0</span></span>
-    <span class="pill"><b>ดีที่สุด</b> <span id="hB">0</span></span>
+    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
+    <span class="pill"><b>Best</b> <span id="hB">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></span>
+    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
     <h2>Snow Invaders</h2>
-    <p>เลื่อนนิ้วหรือเมาส์เพื่อขยับปืนใหญ่ มันยิงเอง หยุดฝูงหิมะจอมป่วนก่อนลงถึงพื้น หลบหลังน้ำแข็ง และยิงเลื่อนเพื่อรับโบนัส คีย์บอร์ด: ลูกศรขยับ กด Space ค้างยิงเร็วขึ้น</p>
-    <button class="play" id="go">ป้องกัน!</button>
+    <p>Slide your finger or mouse to move the cannon. It fires by itself. Stop the cheeky snow crowd before it lands, hide behind the ice, and shoot the sleigh for a bonus. Keys: arrows to move, hold Space to fire faster.</p>
+    <button class="play" id="go">Defend!</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">เล่นอีกครั้ง</button>
+    <button class="play" id="next">Play again</button>
   </div></div>
 </main>
 <script>
@@ -88,7 +106,7 @@ function reset(){score=0;lives=3;wave=1;P={x:WW/2,cd:.6,inv:0,rec:0};bul=[];bomb
 function start(){reset();state='play';waitT=1.3;banner=1.3;$('intro').hidden=true;$('end').hidden=true}
 function hud(){$('hS').textContent=score;$('hB').textContent=Math.max(save.best,score)}
 function over(r){if(state!=='play')return;state='over';why=r;endT=.9;const rec=score>save.best;save.best=Math.max(save.best,score);persist();hud();
-  $('endTitle').textContent=rec&&score>0?'สถิติใหม่!':r==='landed'?'พวกมันลงถึงพื้นแล้ว!':'ล้นแล้ว!';$('endTxt').textContent=`ได้ ${score} คะแนน ถึงระลอก ${wave} ดีที่สุด ${save.best}`;tone(420,.7,'sawtooth',.06,70)}
+  $('endTitle').textContent=rec&&score>0?'New best!':r==='landed'?'They landed!':'Overrun!';$('endTxt').textContent=`You scored ${score} and reached wave ${wave}. Best: ${save.best}.`;tone(420,.7,'sawtooth',.06,70)}
 /* ---------- effects ---------- */
 function burst(x,y,c,n,sp){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=rnd(sp*.3,sp);fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-sp*.3,t:0,d:rnd(.4,.8),c,s:rnd(2,4.5)})}}
 function chip(s,wx,wy,rad){let n=0;for(let r=0;r<SROWS;r++)for(let c=0;c<SCOLS;c++){const i=r*SCOLS+c;if(!s.cells[i])continue;const dx=s.x+c*CS+CS/2-wx,dy=s.y+r*CS+CS/2-wy;if(dx*dx+dy*dy<rad*rad){s.cells[i]=0;n++;if(n%2)fx.push({x:s.x+c*CS+2,y:s.y+r*CS+2,vx:rnd(-60,60),vy:rnd(-90,10),t:0,d:rnd(.4,.7),c:'#d4ecfb',s:3})}}return n}
@@ -105,7 +123,7 @@ function update(dt){
   if(waitT>0){waitT-=dt;bul=bul.filter(b=>b.y>-10);if(waitT<=0)spawnWave();return}
   // formation
   let alive=0,minC=99,maxC=-1,maxR=-1;for(const a of al)if(a.alive){alive++;if(a.c<minC)minC=a.c;if(a.c>maxC)maxC=a.c;if(a.r>maxR)maxR=a.r}
-  if(!alive){wave++;banner=waitT=1.8;bul=[];bomb=[];score+=wave*20;mkShields();tone(520,.12,'triangle',.06);tone(700,.12,'triangle',.06,undefined,.12);tone(920,.25,'triangle',.06,undefined,.24);pop.push({x:WW/2,y:TOP+120,t:0,txt:'ผ่านระลอก!',c:'#ffc23d'});hud();return}
+  if(!alive){wave++;banner=waitT=1.8;bul=[];bomb=[];score+=wave*20;mkShields();tone(520,.12,'triangle',.06);tone(700,.12,'triangle',.06,undefined,.12);tone(920,.25,'triangle',.06,undefined,.24);pop.push({x:WW/2,y:TOP+120,t:0,txt:'Wave clear!',c:'#ffc23d'});hud();return}
   const frac=alive/fm.tot,spd=Math.min(170,(22+4*(wave-1))*(1+2.6*Math.pow(1-frac,2)));
   fm.x+=fm.dir*spd*dt;fm.dist+=spd*dt;
   const L=fm.x+minC*CW-14,R=fm.x+maxC*CW+14;
@@ -143,7 +161,7 @@ const rel=e=>{if(e.pointerType!=='mouse'){tb=null;aim=null}};cv.addEventListener
 addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a'){keys.l=1;aim=null}if(k==='ArrowRight'||k==='d'){keys.r=1;aim=null}if(k===' '||k==='ArrowUp'){keys.f=1;if(state==='play')e.preventDefault()}if(k.startsWith('Arrow'))e.preventDefault()});
 addEventListener('keyup',e=>{const k=e.key;if(k==='ArrowLeft'||k==='a')keys.l=0;if(k==='ArrowRight'||k==='d')keys.r=0;if(k===' '||k==='ArrowUp')keys.f=0});
 $('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',()=>{audio();start()});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -218,8 +236,8 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   for(const p of pop){cx.globalAlpha=Math.max(0,1-p.t/1.2);cx.fillStyle=p.c;cx.fillText(p.txt,p.x,p.y-p.t*26)}cx.globalAlpha=1;
   // lives and wave on the snow
   for(let i=0;i<lives;i++){cx.save();cx.translate(22+i*26,WH-8);cx.scale(.5,.5);cx.fillStyle='#4a5568';cx.fillRect(-4.5,-27,9,22);cx.fillStyle='#e8452f';cx.beginPath();cx.roundRect(-18,-6,36,16,7);cx.fill();cx.fillStyle='#fff';cx.fillRect(-16,-8,32,5);cx.restore()}
-  cx.textAlign='right';cx.fillStyle='#35547f';cx.font="15px 'Lilita One',system-ui";cx.fillText('ระลอก '+wave,WW-14,WH-6);
-  if(banner>0&&state==='play'){cx.globalAlpha=Math.min(1,banner*1.6);cx.textAlign='center';cx.font="44px 'Lilita One',system-ui";cx.lineWidth=6;cx.strokeStyle='#0b1838';cx.strokeText('ระลอก '+wave,WW/2,WH*.42);cx.fillStyle='#ffc23d';cx.fillText('ระลอก '+wave,WW/2,WH*.42);cx.globalAlpha=1}
+  cx.textAlign='right';cx.fillStyle='#35547f';cx.font="15px 'Lilita One',system-ui";cx.fillText('Wave '+wave,WW-14,WH-6);
+  if(banner>0&&state==='play'){cx.globalAlpha=Math.min(1,banner*1.6);cx.textAlign='center';cx.font="44px 'Lilita One',system-ui";cx.lineWidth=6;cx.strokeStyle='#0b1838';cx.strokeText('Wave '+wave,WW/2,WH*.42);cx.fillStyle='#ffc23d';cx.fillText('Wave '+wave,WW/2,WH*.42);cx.globalAlpha=1}
 }
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;
