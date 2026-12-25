@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -44,28 +44,28 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 @media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Ice Blocks</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="Ice block board, 8 by 8. Drag one of the three pieces at the bottom onto the board."></canvas>
+  <canvas id="cv" aria-label="กระดานน้ำแข็ง 8 คูณ 8 ลากหนึ่งในสามชิ้นด้านล่างลงกระดาน"></canvas>
   <div class="hud">
     <span class="pill" id="hScore">0</span>
-    <span class="pill"><b>Best</b> <span id="hBest">0</span></span>
+    <span class="pill"><b>ดีที่สุด</b> <span id="hBest">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Start over">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มใหม่">↺</button></span>
   </div>
   <div class="toast"><span id="toast"></span></div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Fill a line, watch it shatter</h2>
-    <p>Drag the pieces onto the board. A full row or column breaks and scores. No timer, no gravity. It ends when nothing fits.</p>
-    <button class="play" id="go">Play</button>
+    <h2>เติมให้เต็มแถว แล้วดูมันแตก</h2>
+    <p>ลากชิ้นส่วนลงกระดาน เต็มแถวหรือเต็มคอลัมน์จะแตกและได้คะแนน ไม่จับเวลา ไม่มีการร่วง จบเมื่อวางไม่ได้แล้ว</p>
+    <button class="play" id="go">เล่น</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <div class="big" id="endScore">0</div>
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Play again</button>
+    <button class="play" id="next">เล่นอีกครั้ง</button>
   </div></div>
 </main>
 <script>
@@ -112,15 +112,15 @@ function place(ti,gx,gy){const p=tray[ti],L=linesWith(p,gx,gy);for(const [x,y] o
     const gain=n*10*n*Math.min(streak,5);score+=gain;
     for(const i of gone){const x=i%N,y=(i/N)|0,c=grid[i]-1;flash.push({x,y,c,t:-(Math.abs(x-gx)+Math.abs(y-gy))*.018});grid[i]=0}
     texts.push({gx:gx+p.w/2,gy:gy+p.h/2,s:'+'+gain,t:0,d:1.1});shake=Math.min(.3,.1+n*.05);sfx.clear(n);
-    toastMsg(n>=3?`${['','','','Triple','Quad','Penta','Mega'][Math.min(n,6)]} clear!`:streak>1?`Streak ×${Math.min(streak,5)}`:n===2?'Double clear!':'Line!',1.3)}
+    toastMsg(n>=3?`${['','','','แตกสามแถว','แตกสี่แถว','แตกห้าแถว','แตกกระจุย'][Math.min(n,6)]}!`:streak>1?`ต่อเนื่อง ×${Math.min(streak,5)}`:n===2?'แตกคู่!':'แตกหนึ่งแถว!',1.3)}
   else streak=0;
   if(score>save.best){save.best=score;persist()}
   if(tray.every(t=>!t))deal();
   if(!tray.some(t=>t&&anyFit(t))){state='over';overT=RM?.5:1.1;sfx.lose();
-    $('endScore').textContent=score.toLocaleString('en-US');$('endTitle').textContent=score>=save.best&&score>0?'New best!':'Nothing fits';$('endTxt').textContent=score>=save.best&&score>0?'Your highest score so far.':`Best: ${save.best.toLocaleString('en-US')}.`}}
+    $('endScore').textContent=score.toLocaleString('en-US');$('endTitle').textContent=score>=save.best&&score>0?'สถิติใหม่!':'วางอะไรไม่ได้แล้ว';$('endTxt').textContent=score>=save.best&&score>0?'คะแนนสูงสุดของคุณตั้งแต่เล่นมา':`ดีที่สุด ${save.best.toLocaleString('en-US')}`}}
 $('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
 $('reset').addEventListener('click',()=>{if(state!=='intro')start()});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 /* ---------- layout and input ---------- */
 let G={c:40,bx:0,by:0,S:320,ty:0,tc:20};
 function layout(w,h){const top=64,trayH=Math.max(110,Math.min(170,h*.22)),S=Math.max(240,Math.min(w-20,h-top-trayH-26,540)),c=S/N;

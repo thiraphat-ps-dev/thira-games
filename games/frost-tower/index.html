@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -47,26 +47,26 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Frost Tower</span></header>
-<main class="stage" id="stage" aria-label="Tap or press Space to drop the block">
+<main class="stage" id="stage" aria-label="แตะหรือกด Space เพื่อปล่อยก้อนน้ำแข็ง">
   <div class="sun" aria-hidden="true"></div><div class="far" id="far" aria-hidden="true"></div>
   <div class="score" id="score" aria-live="polite">0</div>
   <div class="best" id="best"></div>
-  <div class="btns"><button id="mute" aria-label="Mute sound">♪</button></div>
-  <div class="pop" id="pop">Perfect!</div>
-  <div class="tip" id="tip" hidden>Tap to drop</div>
+  <div class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></div>
+  <div class="pop" id="pop">เป๊ะ!</div>
+  <div class="tip" id="tip" hidden>แตะเพื่อปล่อย</div>
   <div class="ov" id="intro"><div class="card">
-    <h2>How high can you build?</h2>
-    <p>Tap (or press Space) to drop each sliding ice block onto the tower. Anything hanging over the edge gets sliced off. Land it perfectly to keep the full size; three perfects in a row grow it back.</p>
-    <button class="play" id="go">Build</button>
+    <h2>ต่อได้สูงแค่ไหน</h2>
+    <p>แตะ (หรือกด Space) เพื่อปล่อยก้อนน้ำแข็งที่เลื่อนไปมาลงบนหอ ส่วนที่เกินขอบจะถูกตัดทิ้ง วางเป๊ะจะได้ขนาดเต็ม เป๊ะสามครั้งติดก้อนจะใหญ่กลับมา</p>
+    <button class="play" id="go">เริ่มต่อ</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <div class="big" id="endScore">0</div>
-    <h2 id="endTitle">Nice tower!</h2>
+    <h2 id="endTitle">หอสวยมาก!</h2>
     <p id="endTxt"></p>
-    <button class="play" id="again">Build again</button>
+    <button class="play" id="again">ต่อใหม่อีกครั้ง</button>
   </div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -157,7 +157,7 @@ function drop(){if(state!=='play'||!moving)return;audio();$('tip').hidden=true;
   const delta=mv[ax]-top[ax],over=top[size]-Math.abs(delta);
   if(over<=0){moving=null;chip(mv.m,mv.w,mv.d,mv.x,mv.z,mv.i,ax,Math.sign(delta)||1);burst(mv.x,mv.i*H,mv.z,mv.m.material.color,26,mv.w,mv.d,0,0);drop3(mv.m);kick(.9);gameOver();return}
   if(Math.abs(delta)<TOL){mv[ax]=top[ax];combo++;
-    if(combo>=3&&(mv.w<START||mv.d<START)){mv.w=Math.min(START,mv.w+.8);mv.d=Math.min(START,mv.d+.8);pop(`Perfect ×${combo}  +size`)}else pop(combo>1?`Perfect ×${combo}`:'Perfect!');
+    if(combo>=3&&(mv.w<START||mv.d<START)){mv.w=Math.min(START,mv.w+.8);mv.d=Math.min(START,mv.d+.8);pop(`เป๊ะ ×${combo}  +ขนาด`)}else pop(combo>1?`เป๊ะ ×${combo}`:'เป๊ะมาก!');
     ripple(mv);sfx.perfect(combo);sparkle(mv.x,mv.i*H,mv.z,mv.w,mv.d,Math.min(28,10+combo*4),combo>2?'#ffe08a':'#e6f6ff');mv.m.userData.flash=1}
   else{combo=0;const cut=Math.abs(delta),keep=over,sgn=Math.sign(delta);
     // slice: the overhanging piece falls, the rest stays
@@ -168,7 +168,7 @@ function drop(){if(state!=='play'||!moving)return;audio();$('tip').hidden=true;
     mv[size]=keep;mv[ax]=keepC;sfx.place();kick(.25)}
   mv.m.scale.set(mv.w,H,mv.d);mv.m.position.set(mv.x,mv.i*H,mv.z);lands.push({m:mv.m,w:mv.w,d:mv.d,t:0});
   stack.push({w:mv.w,d:mv.d,x:mv.x,z:mv.z,i:mv.i,m:mv.m});moving=null;score++;$('score').textContent=score;bump();sky();
-  if(score%25===0){pop(`${score} high!`);sfx.milestone()}
+  if(score%25===0){pop(`สูง ${score} ชั้น!`);sfx.milestone()}
   spawn()}
 function chip(m0,w,d,x,z,i,ax,sgn){const m=m0?m0.clone():block(w,d,x,z,i);if(m0){m.material=m0.material.clone();scene.add(m)}m.scale.set(w,H,d);m.position.set(x,i*H,z);
   chips.push({m,vy:0,vx:ax==='x'?sgn*4:0,vz:ax==='z'?sgn*4:0,rx:ax==='z'?sgn*2.2:0,rz:ax==='x'?-sgn*2.2:0})}
@@ -181,16 +181,16 @@ function kick(a){if(!RM.matches)shake=Math.max(shake,a)}
 function gameOver(){state='over';save.plays++;const nb=score>save.best;if(nb)save.best=score;persist();sfx.over();
   // zoom out to show the whole tower
   zoomT=Math.max(34,stack.length*H*1.25+10);camYT=stack.length*H/2-4;
-  $('endScore').textContent=score;$('endTitle').textContent=nb&&score>0?'New best!':score>=50?'Sky high!':score>=20?'Nice tower!':'Wobbly start!';
-  $('endTxt').textContent=nb&&score>0?`${score} blocks: your highest ice tower yet.`:`${score} blocks. Your best is ${save.best}.`;
+  $('endScore').textContent=score;$('endTitle').textContent=nb&&score>0?'สถิติใหม่!':score>=50?'สูงเสียดฟ้า!':score>=20?'หอสวยมาก!':'เริ่มต้นแบบโยกเยก!';
+  $('endTxt').textContent=nb&&score>0?`${score} ก้อน หอน้ำแข็งสูงสุดของคุณเลย`:`${score} ก้อน ดีที่สุดของคุณคือ ${save.best}`;
   setTimeout(()=>{$('end').hidden=false;$('again').focus()},1100);bestTxt()}
-function bestTxt(){$('best').textContent=save.best?`Best ${save.best}`:''}
+function bestTxt(){$('best').textContent=save.best?`ดีที่สุด ${save.best}`:''}
 /* ---------- input ---------- */
 function start(){audio();$('intro').hidden=true;$('end').hidden=true;reset();state='play';$('tip').hidden=save.plays>1}
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,.ov'))return;drop()});
 addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='Enter'){if(state==='play'){e.preventDefault();drop()}}});
 $('go').addEventListener('click',start);$('again').addEventListener('click',start);
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 /* ---------- audio ---------- */
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}

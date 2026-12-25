@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -50,31 +50,31 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 .link{display:block;margin:12px auto 0;border:0;background:none;color:inherit;font:700 15px Nunito,system-ui;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 12px}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Jingle Beats</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="Four lanes of falling bells. Tap a lane when a bell reaches the line, or press D F J K, or 1 2 3 4."></canvas>
+  <canvas id="cv" aria-label="ระฆังตกลงมาสี่เลน แตะเลนเมื่อระฆังถึงเส้น หรือกด D F J K หรือ 1 2 3 4"></canvas>
   <div class="hud">
-    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
+    <span class="pill"><b>คะแนน</b> <span id="hS">0</span></span>
     <span class="pill" id="hMp"><b>x</b><span id="hM">1</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="redo" aria-label="Restart song">↺</button><button id="mute" aria-label="Mute sound">♪</button></span>
+    <span class="btns"><button id="redo" aria-label="เริ่มเพลงใหม่">↺</button><button id="mute" aria-label="ปิดเสียง">♪</button></span>
   </div>
-  <div class="hp" id="hp" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="hpf"></i></div>
+  <div class="hp" id="hp" role="progressbar" aria-label="พลังชีวิต" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="hpf"></i></div>
   <div class="ov" id="intro"><div class="card">
     <h2>Jingle Beats</h2>
-    <p>Tap each bell as it reaches the line. Tap the lane, or press D F J K. Stay on time to build a combo. Too many misses and the song stops.</p>
+    <p>แตะระฆังตอนมันถึงเส้น แตะที่เลน หรือกด D F J K ตรงจังหวะต่อเนื่องจะได้คอมโบ พลาดมากเกินไปเพลงจะหยุด</p>
     <div class="songs" id="songs"></div>
     <p class="sn" id="sn"></p>
-    <button class="play" id="go">Play</button>
+    <button class="play" id="go">เล่น</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <div class="est" id="endStars"></div>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next song</button>
-    <button class="link" id="menu">Song list</button>
+    <button class="play" id="next">เพลงถัดไป</button>
+    <button class="link" id="menu">รายชื่อเพลง</button>
   </div></div>
 </main>
 <script>
@@ -123,11 +123,11 @@ function begin(){if(state!=='wait')return;build();useA=!!ac&&ac.state==='running
 function hud(){$('hS').textContent=score;$('hM').textContent=mult();$('hpf').style.width=Math.max(0,hp)+'%';$('hp').classList.toggle('low',hp<30);$('hp').setAttribute('aria-valuenow',Math.round(hp))}
 const mult=()=>1+Math.min(3,Math.floor(combo/10));
 function hitNote(n,q){n.st=1;combo++;maxC=Math.max(maxC,combo);const m=mult();score+=(q?100:60)*m;hp=Math.min(100,hp+(q?1.6:.6));q?cnt.p++:cnt.g++;
-  const x=V.ox+(n.l+.5)*V.lw;pops.push({x,y:V.hitY-46,t:0,txt:q?'Perfect!':'Good',c:q?'#ffe27a':'#bfe6ff'});
+  const x=V.ox+(n.l+.5)*V.lw;pops.push({x,y:V.hitY-46,t:0,txt:q?'เป๊ะมาก!':'ดี',c:q?'#ffe27a':'#bfe6ff'});
   for(let i=0;i<(RM?4:(q?16:8));i++){const a=rnd(0,6.283),s=rnd(60,260);fx.push({x,y:V.hitY,vx:Math.cos(a)*s,vy:Math.sin(a)*s-80,t:0,d:rnd(.4,.8),c:q?'#fff3b0':LCOL[n.l],s:rnd(3,7)})}
   fx.push({x,y:V.hitY,ring:1,t:0,d:.35,c:LCOL[n.l]});
   tone(F(song.key+n.p+12),.12,'sine',.05);hud()}
-function missNote(n){n.st=2;combo=0;hp-=song.dmg;cnt.m++;shake=RM?0:.25;flash=.3;const x=V.ox+(n.l+.5)*V.lw;pops.push({x,y:V.hitY-46,t:0,txt:'Miss',c:'#ff8a8a'});tone(150,.2,'sawtooth',.05,60);hud();if(hp<=0)finish(false)}
+function missNote(n){n.st=2;combo=0;hp-=song.dmg;cnt.m++;shake=RM?0:.25;flash=.3;const x=V.ox+(n.l+.5)*V.lw;pops.push({x,y:V.hitY-46,t:0,txt:'พลาด',c:'#ff8a8a'});tone(150,.2,'sawtooth',.05,60);hud();if(hp<=0)finish(false)}
 function tap(l){if(state!=='play')return;press[l]=performance.now();const T=songT();let b=null;
   for(let i=lo;i<notes.length;i++){const n=notes[i];if(n.t>T+GOOD)break;if(n.l===l&&n.st===0){b=n;break}}
   if(!b){tone(300+l*40,.05,'sine',.015);return}
@@ -135,10 +135,10 @@ function tap(l){if(state!=='play')return;press[l]=performance.now();const T=song
 function finish(win){if(state!=='play')return;state='over';endT=.7;
   const acc=total()?(cnt.p+cnt.g*.6)/total():0,st=win?(acc>=.93?3:acc>=.8?2:1):0;
   if(win){save.stars[sel]=Math.max(save.stars[sel],st);save.score[sel]=Math.max(save.score[sel],score);persist()}
-  $('endTitle').textContent=win?(st===3?'Sing it loud!':'Song clear!'):'Out of steam';
+  $('endTitle').textContent=win?(st===3?'ร้องให้ดังลั่น!':'จบเพลงแล้ว!'):'หมดแรงแล้ว';
   $('endStars').innerHTML=win?starRow(st,38):'';
-  $('endTxt').textContent=`Accuracy ${Math.round(acc*100)}%. Perfect ${cnt.p}, Good ${cnt.g}, Miss ${cnt.m}. Best combo ${maxC}. Score ${score}.`;
-  $('next').textContent=win&&sel<3?'Next song':win?'Play again':'Try again';
+  $('endTxt').textContent=`แม่นยำ ${Math.round(acc*100)}% เป๊ะ ${cnt.p} ดี ${cnt.g} พลาด ${cnt.m} คอมโบสูงสุด ${maxC} คะแนน ${score}`;
+  $('next').textContent=win&&sel<3?'เพลงถัดไป':win?'เล่นอีกครั้ง':'ลองอีกครั้ง';
   if(win&&sel<3)sel++;
   win?[0,4,7,12,16].forEach((s,i)=>tone(F(s+12),.4,'triangle',.06,undefined,i*.09)):tone(300,.7,'sawtooth',.05,60);}
 function update(dt){if(state!=='play')return;if(!useA)fb+=dt;const T=songT();schedule(T);
@@ -167,7 +167,7 @@ cv.addEventListener('pointerdown',e=>{audio();const l=laneAt(e);if(l>=0)tap(l)})
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const l=KEYS[e.key.toLowerCase()];if(l!==undefined&&state==='play'){audio();tap(l)}});
 $('go').addEventListener('click',start);$('next').addEventListener('click',start);$('menu').addEventListener('click',()=>{menu()});
 $('redo').addEventListener('click',()=>{if(state!=='intro')start()});
-$('mute').addEventListener('click',()=>{muted=!muted;if(mg)mg.gain.value=muted?0:.8;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;if(mg)mg.gain.value=muted?0:.8;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else if(state==='play')ac.resume().catch(()=>{})});
 /* ---------- drawing ---------- */
 const flakes=Array.from({length:60},()=>({x:Math.random(),y:Math.random(),r:.8+Math.random()*2,s:.02+Math.random()*.05}));
@@ -217,8 +217,8 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   for(const p of pops){p.t+=1/60;const k=p.t/.6;if(k>=1)continue;cx.globalAlpha=1-k*k;cx.fillStyle=p.c;cx.strokeStyle='#10163a';cx.lineWidth=4;cx.font="24px 'Lilita One',system-ui";const yy=p.y-k*30;cx.strokeText(p.txt,p.x,yy);cx.fillText(p.txt,p.x,yy)}cx.globalAlpha=1;pops=pops.filter(p=>p.t<.6);
   // combo + song info
   if(state==='play'){const pr=Math.max(0,Math.min(1,T/song.end));cx.fillStyle='#ffc23d';cx.fillRect(0,0,w*pr,3);
-    cx.textAlign='left';cx.fillStyle='#ffffffcc';cx.font="15px 'Lilita One',system-ui";cx.fillText(`Song ${sel+1} · ${song.name}`,12,88);
-    if(combo>=2){cx.textAlign='center';cx.globalAlpha=.9;cx.fillStyle='#fff';cx.strokeStyle='#10163a';cx.lineWidth=6;const sz=44+(RM?0:pulse*6);cx.font=sz+"px 'Lilita One',system-ui";cx.strokeText(combo,ox+cw/2,h*.3);cx.fillText(combo,ox+cw/2,h*.3);cx.font="16px 'Lilita One',system-ui";cx.fillStyle='#ffe27a';cx.fillText('COMBO'+(mult()>1?'  x'+mult():''),ox+cw/2,h*.3+36);cx.globalAlpha=1}}
+    cx.textAlign='left';cx.fillStyle='#ffffffcc';cx.font="15px 'Lilita One',system-ui";cx.fillText(`เพลง ${sel+1} · ${song.name}`,12,88);
+    if(combo>=2){cx.textAlign='center';cx.globalAlpha=.9;cx.fillStyle='#fff';cx.strokeStyle='#10163a';cx.lineWidth=6;const sz=44+(RM?0:pulse*6);cx.font=sz+"px 'Lilita One',system-ui";cx.strokeText(combo,ox+cw/2,h*.3);cx.fillText(combo,ox+cw/2,h*.3);cx.font="16px 'Lilita One',system-ui";cx.fillStyle='#ffe27a';cx.fillText('คอมโบ'+(mult()>1?'  x'+mult():''),ox+cw/2,h*.3+36);cx.globalAlpha=1}}
   if(flash>0){cx.fillStyle='#ff3b3b';cx.globalAlpha=flash*.5;cx.fillRect(-10,-10,w+20,h+20);cx.globalAlpha=1;flash=Math.max(0,flash-1/60)}
   if(state==='play'&&hp<30&&!RM){cx.fillStyle='#ff3b3b';cx.globalAlpha=.08+.06*Math.sin(t*8);cx.fillRect(-10,-10,w+20,h+20);cx.globalAlpha=1}
   if(state==='over'&&endT>0){endT-=1/60;if(endT<=0){$('end').hidden=false;$('next').focus({preventScroll:true})}}}

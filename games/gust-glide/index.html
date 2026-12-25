@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -41,28 +41,28 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Gust Glide</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="A snow owl flying between icicle columns. Tap, click or press space to flap."></canvas>
+  <canvas id="cv" aria-label="นกฮูกหิมะบินระหว่างแท่งน้ำแข็ง แตะ คลิก หรือกด Space เพื่อกระพือปีก"></canvas>
   <div class="hud">
-    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
-    <span class="pill"><b>Best</b> <span id="hB">0</span></span>
-    <span class="pill"><b>Flakes</b> <span id="hF">0</span></span>
+    <span class="pill"><b>คะแนน</b> <span id="hS">0</span></span>
+    <span class="pill"><b>ดีที่สุด</b> <span id="hB">0</span></span>
+    <span class="pill"><b>เกล็ดหิมะ</b> <span id="hF">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Glide the gaps</h2>
-    <p>Tap, click or press space to flap. Fly through the gaps in the icicles. Don't touch the ice, the sky or the snow. Grab flakes, ride the wind.</p>
-    <button class="play" id="go">Fly!</button>
+    <h2>บินลอดช่อง</h2>
+    <p>แตะ คลิก หรือกด Space เพื่อกระพือปีก บินผ่านช่องระหว่างแท่งน้ำแข็ง อย่าแตะน้ำแข็ง ท้องฟ้า หรือหิมะ เก็บเกล็ดหิมะแล้วขี่ลมไป</p>
+    <button class="play" id="go">บินเลย!</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <canvas id="medal" width="220" height="220" aria-hidden="true"></canvas>
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Fly again</button>
+    <button class="play" id="next">บินอีกครั้ง</button>
   </div></div>
 </main>
 <script>
@@ -75,7 +75,7 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedi
 const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
 // world: 640 units tall, y grows downward, width follows the screen
 const WH=640,GROUND=592,CW=76,R=13,GRAV=1450,FLAP=-405,SPEED=165,SPACING=258,GUST=330;
-const MEDALS=[[40,'Gold','#ffcf3d','#c98a12'],[25,'Silver','#e4ecf3','#8ea3b5'],[10,'Bronze','#e59a5c','#9a5a2a']];
+const MEDALS=[[40,'ทอง','#ffcf3d','#c98a12'],[25,'เงิน','#e4ecf3','#8ea3b5'],[10,'ทองแดง','#e59a5c','#9a5a2a']];
 let state='intro',O=null,cols=[],coins=[],fx=[],score=0,flakes=0,shake=0,flash=0,endT=0,dist=0,colIdx=0,clock=0,inGust=0,muted=false,V={sc:1,w:400,h:640,W:360};
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const owlX=()=>Math.min(V.W*.3,230);
@@ -97,9 +97,9 @@ function crash(why){if(state!=='play')return;state='dying';shake=RM?0:.45;flash=
   tone(180,.35,'sawtooth',.06,60);tone(900,.15,'square',.03,300);
   for(let k=0;k<18;k++)fx.push({x:O.x,y:O.y,vx:rnd(-200,200),vy:rnd(-260,80),t:0,d:rnd(.6,1.1),c:k%3?'#ffffff':'#cfe2f2',s:rnd(4,7),g:1});
   const rec=score>save.best;save.best=Math.max(save.best,score);save.flakes+=flakes;persist();hud();endT=1.1;
-  $('endTitle').textContent=rec&&score>0?'New best!':['Bonk!','Brr, ouch!','Iced!'][Math.floor(Math.random()*3)];
+  $('endTitle').textContent=rec&&score>0?'สถิติใหม่!':['โป๊ก!','หนาว เจ็บด้วย!','แข็งไปแล้ว!'][Math.floor(Math.random()*3)];
   const m=MEDALS.find(m=>score>=m[0]);
-  $('endTxt').textContent=`Score ${score} · Best ${save.best} · Flakes ${flakes}. `+(m?`${m[1]} medal!`:`Reach 10 for bronze.`);drawMedal(m)}
+  $('endTxt').textContent=`คะแนน ${score} · ดีที่สุด ${save.best} · เกล็ดหิมะ ${flakes} `+(m?`ได้เหรียญ${m[1]}!`:`ทำให้ถึง 10 เพื่อรับทองแดง`);drawMedal(m)}
 function hitRect(x0,y0,x1,y1){const nx=clamp(O.x,x0,x1),ny=clamp(O.y,y0,y1);return (O.x-nx)**2+(O.y-ny)**2<R*R}
 function update(dt){clock+=dt;O.x=owlX();O.blink-=dt;if(O.blink<-.12)O.blink=rnd(1.5,4);
   if(state==='ready'){O.y=WH*.42+Math.sin(clock*3)*9;O.wp+=dt*9;dist+=SPEED*dt*.5;return}
@@ -119,7 +119,7 @@ function update(dt){clock+=dt;O.x=owlX();O.blink-=dt;if(O.blink<-.12)O.blink=rnd
   for(const c of cols){
     if(O.x+R>c.x&&O.x-R<c.x+CW&&(hitRect(c.x,-50,c.x+CW,c.c-c.gap/2)||hitRect(c.x,c.c+c.gap/2,c.x+CW,WH)))return crash('ice');
     if(!c.passed&&c.x+CW<O.x-R){c.passed=true;score++;hud();tone(880,.08,'square',.04);tone(1320,.12,'square',.035,0,.07);
-      fx.push({x:O.x,y:O.y-30,vx:0,vy:-50,t:0,d:.8,txt:'+1'});if(score===10||score===25||score===40)fx.push({x:O.x+40,y:O.y-60,vx:0,vy:-40,t:0,d:1.3,txt:score===10?'Bronze!':score===25?'Silver!':'Gold!'})}}
+      fx.push({x:O.x,y:O.y-30,vx:0,vy:-50,t:0,d:.8,txt:'+1'});if(score===10||score===25||score===40)fx.push({x:O.x+40,y:O.y-60,vx:0,vy:-40,t:0,d:1.3,txt:score===10?'ทองแดง!':score===25?'เงิน!':'ทอง!'})}}
   for(const k of coins)if(!k.got&&(k.x-O.x)**2+(k.y-O.y)**2<(R+15)**2){k.got=1;flakes++;hud();tone(1200,.1,'sine',.05,1800);tone(1600,.14,'sine',.04,2400,.06);
     for(let j=0;j<10;j++){const a=j/10*6.283;fx.push({x:k.x,y:k.y,vx:Math.cos(a)*140,vy:Math.sin(a)*140,t:0,d:.5,c:'#ffd86b',s:4})}}
   cols=cols.filter(c=>c.x>-CW-SPACING);coins=coins.filter(k=>k.x>-40&&!k.got);
@@ -130,7 +130,7 @@ function stepFx(dt){for(const q of fx){q.t+=dt;if(q.g)q.vy+=900*dt;q.x+=q.vx*dt;
 cv.addEventListener('pointerdown',e=>{audio();e.preventDefault();flap()});
 addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowUp'||e.key==='w'){if(state==='ready'||state==='play'){e.preventDefault();if(!e.repeat){audio();flap()}}}});
 $('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -221,7 +221,7 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   // big score and hint
   cx.textAlign='center';
   if(state==='play'||state==='dying'){cx.font="64px 'Lilita One',system-ui";cx.lineWidth=8;cx.strokeStyle='#1f3346';cx.strokeText(score,W/2,128);cx.fillStyle='#fff';cx.fillText(score,W/2,128)}
-  if(state==='ready'){cx.font="34px 'Lilita One',system-ui";const hy=WH*.42+70,txt='Tap to flap';cx.lineWidth=7;cx.strokeStyle='#1f3346';cx.strokeText(txt,O.x+Math.min(120,W/2-O.x-10),hy);cx.fillStyle='#fff';cx.fillText(txt,O.x+Math.min(120,W/2-O.x-10),hy);
+  if(state==='ready'){cx.font="34px 'Lilita One',system-ui";const hy=WH*.42+70,txt='แตะเพื่อกระพือปีก';cx.lineWidth=7;cx.strokeStyle='#1f3346';cx.strokeText(txt,O.x+Math.min(120,W/2-O.x-10),hy);cx.fillStyle='#fff';cx.fillText(txt,O.x+Math.min(120,W/2-O.x-10),hy);
     const p=(t*1.6)%1,fx2=O.x+Math.min(120,W/2-O.x-10),fy=hy+36+(p<.3?p*16:4.8);cx.fillStyle='#ffffffcc';cx.beginPath();cx.arc(fx2,fy+10,9,0,6.283);cx.fill();cx.fillRect(fx2-5,fy+10,10,22);
     if(p<.4){cx.strokeStyle='#ffc23d';cx.lineWidth=3;cx.beginPath();cx.arc(fx2,fy+6,14+p*30,0,6.283);cx.stroke()}}
   cx.textAlign='left';

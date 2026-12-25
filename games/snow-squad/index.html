@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -65,39 +65,39 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .up:disabled{opacity:.5;cursor:default}
 @media(prefers-reduced-motion:reduce){.hint i,.kids i,.card{animation:none}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Snow Squad</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="Game area. Drag left and right, or use the arrow keys, to steer the squad."></canvas>
+  <canvas id="cv" aria-label="พื้นที่เกม ลากซ้ายขวาหรือใช้ลูกศรเพื่อบังคับทีม"></canvas>
   <div class="vig"></div>
   <div id="fx"></div>
-  <div class="hint" id="hint" hidden><i></i>Drag to steer</div>
+  <div class="hint" id="hint" hidden><i></i>ลากเพื่อบังคับ</div>
   <div class="hud">
-    <span class="pill lv" id="hLv">Level 1</span>
+    <span class="pill lv" id="hLv">ด่าน 1</span>
     <span class="pill"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ffc23d" stroke="#c98a10" stroke-width="2"/><path d="M12 7v10M9.5 9.5h4a1.6 1.6 0 010 3h-3a1.6 1.6 0 000 3h4" stroke="#9a6a08" stroke-width="1.6" fill="none"/></svg><span id="hCoins">0</span></span>
-    <div class="goal" aria-label="Level progress"><div class="track"><i id="hBar"></i></div></div>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+    <div class="goal" aria-label="ความคืบหน้าของด่าน"><div class="track"><i id="hBar"></i></div></div>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
   </div>
   <div class="ov" id="menu"><div class="card">
     <div class="kids" aria-hidden="true"><i></i><i></i><i></i><i class="r"></i></div>
     <h2>Snow Squad</h2>
-    <p id="menuTxt">Lead your snow kids down the icy road. Pick the better gate, dodge the ice holes, out-number the red squads and topple the giant snowman.</p>
+    <p id="menuTxt">พาเด็กหิมะลงถนนน้ำแข็ง เลือกประตูที่ดีกว่า หลบหลุม เอาจำนวนชนะทีมแดง แล้วล้มตุ๊กตาหิมะยักษ์</p>
     <button class="up" id="upA"></button>
-    <button class="play" id="go">Play level 1</button>
+    <button class="play" id="go">เล่นด่าน 1</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
-    <h2 id="endTitle">Level cleared!</h2>
+    <h2 id="endTitle">ผ่านด่าน!</h2>
     <p id="endTxt"></p>
     <button class="up" id="upB"></button>
-    <button class="play" id="next">Next level</button>
+    <button class="play" id="next">ด่านถัดไป</button>
   </div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-if(!window.THREE){$('menuTxt').textContent='The 3D engine could not load. Check your connection and reload the page.';$('go').hidden=true;$('upA').hidden=true}
+if(!window.THREE){$('menuTxt').textContent='โหลดระบบภาพ 3 มิติไม่ได้ เช็กอินเทอร์เน็ตแล้วโหลดหน้าใหม่';$('go').hidden=true;$('upA').hidden=true}
 else{
 const T=THREE,cv=$('cv'),stage=$('stage'),fx=$('fx');
 const ROAD=150,HALF=75,MAXU=400,SP=4.6,SPEED=88;
@@ -298,17 +298,17 @@ addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 cv.addEventListener('pointerdown',e=>{audio();try{cv.setPointerCapture(e.pointerId)}catch(_){}drag={px:e.clientX,x:lead.x};if(state==='ready')state='run'});
 cv.addEventListener('pointermove',e=>{if(drag&&(state==='run'||state==='battle')){hint=false;lead.x=clamp(drag.x+(e.clientX-drag.px)*ROAD/(Math.min(stage.clientWidth,700)*.75),-HALF+6,HALF-6)}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,()=>drag=null));
-function upLabel(){const mx=save.start>=UPMAX,c=upCost();return {mx,c,html:mx?'Squad size maxed <b>Max</b>':`Bigger squad: start with ${startN()+3} <b>${c} coins</b>`}}
+function upLabel(){const mx=save.start>=UPMAX,c=upCost();return {mx,c,html:mx?'ทีมใหญ่สุดแล้ว <b>เต็ม</b>':`ทีมใหญ่ขึ้น: เริ่มด้วย ${startN()+3} คน <b>${c} เหรียญ</b>`}}
 function paintUp(){for(const id of ['upA','upB']){const u=upLabel(),b=$(id);b.innerHTML=u.html;b.disabled=u.mx||save.coins<u.c}}
 function buyUp(){const u=upLabel();if(u.mx||save.coins<u.c)return;save.coins-=u.c;save.start++;persist();sfx.good();paintUp();hud();if(state==='ready')cnt=startN()}
 $('upA').addEventListener('click',buyUp);$('upB').addEventListener('click',buyUp);
 $('go').addEventListener('click',()=>{audio();startLevel()});
 $('next').addEventListener('click',()=>{audio();startLevel()});
 $('reset').addEventListener('click',()=>{if(state!=='menu')startLevel()});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
-function showEnd(win,reward){$('endTitle').textContent=win?`Level ${save.level-1} cleared!`:'Squad melted!';
-  $('endTxt').textContent=win?`${cnt} snow kids made it. +${reward} coins.`:'Pick bigger gates and steer around the ice holes. Try again!';
-  $('next').textContent=win?`Play level ${save.level}`:'Try again';paintUp();$('end').hidden=false}
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
+function showEnd(win,reward){$('endTitle').textContent=win?`ผ่านด่าน ${save.level-1}!`:'ทีมละลายหมดแล้ว!';
+  $('endTxt').textContent=win?`เด็กหิมะรอด ${cnt} คน +${reward} เหรียญ`:'เลือกประตูที่ตัวเลขมากกว่าและอ้อมหลุมน้ำแข็ง ลองใหม่นะ!';
+  $('next').textContent=win?`เล่นด่าน ${save.level}`:'ลองอีกครั้ง';paintUp();$('end').hidden=false}
 /* ---------- update ---------- */
 function lose(){if(state==='lose')return;state='lose';cnt=0;syncUnits();sfx.lose();setTimeout(()=>showEnd(false,0),900)}
 function win(){state='win';const reward=cnt+10+save.level*5;save.coins+=reward;save.level++;persist();sfx.win();confetti(0,lvl.boss.z);lvl.boss.fall=.001;setTimeout(()=>showEnd(true,reward),1500)}
@@ -362,12 +362,12 @@ function render(dt){
   /* tags & pops */
   {const [x,y,ok]=screen(lead.x,40+Math.min(r,40)*.4,lead.z,w,h);const show=cnt>0&&state!=='menu'&&ok;meTag.style.display=show?'block':'none';if(show){meTag.textContent=cnt;meTag.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}
   for(const e of L.enemies){const vis=e.cnt>0&&e.z<lead.z+60&&e.z>lead.z-700;e.tag.style.display=vis?'block':'none';if(vis){const ex=e===foe?lead.x*.6:0,[x,y]=screen(ex,34+rad(e.cnt)*.3,e===foe?e.u[0]?.z??e.z:e.z,w,h);e.tag.textContent=e.cnt;e.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}
-  {const vis=b.hp>0&&b.z>lead.z-520&&state!=='menu';b.tag.style.display=vis?'block':'none';if(vis){const [x,y]=screen(0,165,b.z,w,h);b.tag.textContent='Boss '+b.hp;b.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}
+  {const vis=b.hp>0&&b.z>lead.z-520&&state!=='menu';b.tag.style.display=vis?'block':'none';if(vis){const [x,y]=screen(0,165,b.z,w,h);b.tag.textContent='บอส '+b.hp;b.tag.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`}}
   for(const p of pops){const [x,y]=screen(p.x,p.h+p.t*40,p.z,w,h),e=Math.min(1,p.t*7),o=e<1?1.35-.35*e:1;p.el.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) scale(${(.5+.5*e)*o}) rotate(${(1-e)*-12}deg)`;p.el.style.opacity=1-p.t*p.t}
   $('hint').hidden=!(hint&&state==='ready');
 }
-function hud(){$('hLv').textContent='Level '+save.level+(state==='win'?' ✓':'');$('hCoins').textContent=save.coins;
-  if(lvl)$('hBar').style.width=clamp(-lead.z/(-lvl.boss.z),0,1)*100+'%';$('go').textContent='Play level '+save.level}
+function hud(){$('hLv').textContent='ด่าน '+save.level+(state==='win'?' ✓':'');$('hCoins').textContent=save.coins;
+  if(lvl)$('hBar').style.width=clamp(-lead.z/(-lvl.boss.z),0,1)*100+'%';$('go').textContent='เล่นด่าน '+save.level}
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(lvl&&state!=='menu')update(dt);render(dt);hud();requestAnimationFrame(loop)}
 buildLevel(save.level);cnt=startN();syncUnits();paintUp();hud();

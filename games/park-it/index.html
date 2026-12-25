@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -42,27 +42,27 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 @media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Park It</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="Car park. Drag from a car to the parking bay of the same colour to draw its path."></canvas>
+  <canvas id="cv" aria-label="ลานจอดรถ ลากจากรถไปยังช่องจอดสีเดียวกันเพื่อวาดเส้นทาง"></canvas>
   <div class="hud">
-    <span class="pill" id="hLv">Level 1</span>
-    <span class="pill" id="hTry">Try 1</span>
+    <span class="pill" id="hLv">ด่าน 1</span>
+    <span class="pill" id="hTry">ครั้งที่ 1</span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Clear all paths">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="ล้างเส้นทั้งหมด">↺</button></span>
   </div>
   <div class="tip"><span id="tip"></span></div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Draw the way in</h2>
-    <p>Drag a line from each car to the bay of its colour. When every car has a path they all drive at once. Lines can cross. Cars can't.</p>
-    <button class="play" id="go">Play level 1</button>
+    <h2>วาดทางเข้าจอด</h2>
+    <p>ลากเส้นจากรถแต่ละคันไปยังช่องจอดสีเดียวกัน พอทุกคันมีเส้นแล้วจะออกพร้อมกัน เส้นตัดกันได้ แต่รถชนกันไม่ได้</p>
+    <button class="play" id="go">เล่นด่าน 1</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next level</button>
+    <button class="play" id="next">ด่านถัดไป</button>
   </div></div>
 </main>
 <script>
@@ -98,8 +98,8 @@ function gen(L){rs=L*9973+7;for(let i=0;i<3;i++)rnd();
 let level=save.level,lv=gen(level),state='intro',tries=1,muted=false,drawing=null,goT=0,T=0,fx=[],shake=0,endT=0,crashAt=null,parked=0;
 function resetCars(){for(const c of lv.cars){c.path=null;c.d=0;c.done=false;c.x=c.x0;c.y=c.y0;c.ang=-Math.PI/2;c.pop=0}drawing=null;T=0;crashAt=null;parked=0}
 function start(L,keepTries){if(L!==level||!keepTries)tries=1;level=L;lv=gen(L);resetCars();state='plan';fx=[];shake=0;$('intro').hidden=true;$('end').hidden=true;hud();
-  tip(L===1?'Drag from a car to the bay of its colour.':L===2?'Same length means they meet in the middle. Send one the long way.':L===3?'Paths can\'t go through snowmen or cones.':L===6?'The snowplough starts when the cars do.':'')}
-function hud(){$('hLv').textContent=`Level ${level}`;$('hTry').textContent=`Try ${tries}`}
+  tip(L===1?'ลากจากรถไปยังช่องสีเดียวกัน':L===2?'เส้นยาวเท่ากันจะไปเจอกันตรงกลาง ให้คันหนึ่งอ้อม':L===3?'ลากเส้นผ่านตุ๊กตาหิมะหรือกรวยไม่ได้':L===6?'รถกวาดหิมะจะออกพร้อมรถของคุณ':'')}
+function hud(){$('hLv').textContent=`ด่าน ${level}`;$('hTry').textContent=`ครั้งที่ ${tries}`}
 function tip(s){$('tip').textContent=s}
 const ploughX=(p,t)=>{const span=82,d=(t*PV)%(span*2),k=d<span?d:span*2-d;return p.x0+p.dir*k};
 function build(pts){ // one round of corner cutting, then cumulative lengths
@@ -109,13 +109,13 @@ function posAt(p,d){while(p.seg<p.len.length-2&&p.len[p.seg+1]<d)p.seg++;while(p
   const a=p.pts[p.seg],b=p.pts[p.seg+1],l=p.len[p.seg+1]-p.len[p.seg]||1,k=Math.max(0,Math.min(1,(d-p.len[p.seg])/l));return {x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,ang:Math.atan2(b.y-a.y,b.x-a.x)}}
 const segDist=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1,k=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l));return Math.hypot(p.x-a.x-dx*k,p.y-a.y-dy*k)};
 function crash(x,y,why){state='crash';crashAt={x,y};shake=.4;sfx.crash();burst(x,y,'#ffd23d',26);burst(x,y,'#ffffff',14);endT=.9;
-  $('endTitle').textContent=['Crunch!','Bonk!','Fender bender!'][tries%3];$('endTxt').textContent=why;$('next').textContent='Try again';$('next').dataset.go='again'}
+  $('endTitle').textContent=['โครม!','โป๊ก!','กันชนยุบ!'][tries%3];$('endTxt').textContent=why;$('next').textContent='ลองอีกครั้ง';$('next').dataset.go='again'}
 function win(){state='won';save.level=Math.max(save.level,level+1);persist();sfx.win();confetti();endT=1;tip('');
-  $('endTitle').textContent=tries===1?['First try!','Smooth!','Parked like a pro!'][level%3]:'All parked!';$('endTxt').textContent=tries===1?`Level ${level} done without a scratch.`:`Level ${level} done on try ${tries}.`;$('next').textContent=`Level ${level+1}`;$('next').dataset.go='next'}
+  $('endTitle').textContent=tries===1?['ครั้งเดียวผ่าน!','ลื่นไหล!','จอดอย่างมือโปร!'][level%3]:'จอดครบแล้ว!';$('endTxt').textContent=tries===1?`ผ่านด่าน ${level} แบบไร้รอยขีดข่วน`:`ผ่านด่าน ${level} ในครั้งที่ ${tries}`;$('next').textContent=`ด่าน ${level+1}`;$('next').dataset.go='next'}
 $('go').addEventListener('click',()=>{audio();start(level)});
 $('next').addEventListener('click',()=>{if($('next').dataset.go==='next')start(level+1);else{tries++;start(level,true)}});
 $('reset').addEventListener('click',()=>{if(state==='plan'||state==='go'){resetCars();state='plan'}else if(state==='drive'||state==='crash'){tries++;start(level,true)}});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 /* ---------- drawing a path ---------- */
 let G={s:4,ox:0,oy:0};
 const toWorld=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left-G.ox)/G.s,y:(e.clientY-r.top-G.oy)/G.s}};
@@ -127,7 +127,7 @@ cv.addEventListener('pointermove',e=>{if(!drawing)return;const d=drawing,c=lv.ca
   if(lv.obs.some(o=>segDist(o,a,p)<o.r+3.2))d.bad=true;d.pts.push(p);d.len+=l;
   if(!d.bad&&d.len>12&&Math.hypot(p.x-c.bay.x,p.y-c.bay.y)<7.5){d.pts.push({x:c.bay.x,y:c.bay.y});c.path=build(d.pts);drawing=null;sfx.done();
     if(lv.cars.every(k=>k.path)){state='go';goT=RM?.3:.7;tip('')}}});
-const endDraw=()=>{if(!drawing)return;const bad=drawing.bad;drawing=null;sfx.no();tip(bad?'Paths can\'t go through snowmen or cones.':'Finish inside the bay of the same colour.')};
+const endDraw=()=>{if(!drawing)return;const bad=drawing.bad;drawing=null;sfx.no();tip(bad?'ลากเส้นผ่านตุ๊กตาหิมะหรือกรวยไม่ได้':'ลากให้จบในช่องสีเดียวกัน')};
 cv.addEventListener('pointerup',endDraw);cv.addEventListener('pointercancel',endDraw);
 /* ---------- audio ---------- */
 let ac=null;
@@ -170,8 +170,8 @@ function update(dt){
     for(const c of lv.cars){if(c.done)continue;c.d=Math.min(c.path.total,V*T);const p=posAt(c.path,c.d);c.x=p.x;c.y=p.y;if(c.d>.5)c.ang=p.ang;
       if(c.d>=c.path.total){c.done=true;c.pop=1;parked++;c.x=c.bay.x;c.y=c.bay.y;sfx.park();burst(c.x,c.y,COL[c.col][0],10)}}
     const cs=lv.cars;
-    for(let i=0;i<cs.length&&state==='drive';i++){for(let j=i+1;j<cs.length;j++)if(Math.hypot(cs[i].x-cs[j].x,cs[i].y-cs[j].y)<HIT){crash((cs[i].x+cs[j].x)/2,(cs[i].y+cs[j].y)/2,cs[i].done||cs[j].done?'That bay was already taken when the other car drove through it.':'Two cars reached the same spot at the same time. Make one path longer.');break}
-      for(const p of lv.ploughs)if(state==='drive'&&Math.hypot(cs[i].x-ploughX(p,T),cs[i].y-p.y)<HIT+1.5)crash(cs[i].x,cs[i].y,'The snowplough got there first. Cross its lane earlier or later.')}
+    for(let i=0;i<cs.length&&state==='drive';i++){for(let j=i+1;j<cs.length;j++)if(Math.hypot(cs[i].x-cs[j].x,cs[i].y-cs[j].y)<HIT){crash((cs[i].x+cs[j].x)/2,(cs[i].y+cs[j].y)/2,cs[i].done||cs[j].done?'มีรถจอดในช่องนั้นอยู่แล้วตอนอีกคันขับผ่าน':'รถสองคันถึงจุดเดียวกันพร้อมกัน ทำเส้นหนึ่งให้ยาวขึ้น');break}
+      for(const p of lv.ploughs)if(state==='drive'&&Math.hypot(cs[i].x-ploughX(p,T),cs[i].y-p.y)<HIT+1.5)crash(cs[i].x,cs[i].y,'รถกวาดหิมะถึงก่อน ข้ามเลนมันให้เร็วหรือช้ากว่านี้')}
     if(state==='drive'&&parked===cs.length)win()}
   for(const c of lv.cars){c.pop=Math.max(0,c.pop-dt*3);if(c.done){let d=c.bay.ang-c.ang;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;c.ang+=d*Math.min(1,dt*10)}}
   if(endT>0&&(state==='crash'||state==='won')){endT-=dt;if(endT<=0)$('end').hidden=false}
@@ -200,14 +200,14 @@ function draw(dt,t){
   // a nudge on cars that still need a path
   if(state==='plan'&&!drawing)for(const c of lv.cars)if(!c.path){cx.strokeStyle=`rgba(255,255,255,${RM?.7:.4+.4*Math.sin(t*5)})`;cx.lineWidth=.7;cx.beginPath();cx.arc(c.x0,c.y0,8.6+(RM?0:Math.sin(t*5)*.6),0,7);cx.stroke()}
   for(const c of lv.cars)car(c,dark);
-  if(state==='go'){cx.fillStyle='#fff';cx.strokeStyle='#14203c';cx.lineWidth=1.6;cx.lineJoin='round';cx.font="16px 'Lilita One',system-ui";cx.textAlign='center';cx.textBaseline='middle';cx.strokeText('Go!',W/2,H*.48);cx.fillText('Go!',W/2,H*.48)}
+  if(state==='go'){cx.fillStyle='#fff';cx.strokeStyle='#14203c';cx.lineWidth=1.6;cx.lineJoin='round';cx.font="16px 'Lilita One',system-ui";cx.textAlign='center';cx.textBaseline='middle';cx.strokeText('ไปเลย!',W/2,H*.48);cx.fillText('ไปเลย!',W/2,H*.48)}
   if(crashAt){cx.fillStyle='#ffd23d';cx.strokeStyle='#a02a19';cx.lineWidth=.8;cx.beginPath();for(let k=0;k<16;k++){const a=k/16*6.283,r=k%2?4.5:8.5;cx.lineTo(crashAt.x+Math.cos(a)*r,crashAt.y+Math.sin(a)*r)}cx.closePath();cx.fill();cx.stroke()}
   for(const q of fx){q.t+=dt;cx.globalAlpha=Math.max(0,1-q.t/q.d);q.vx*=1-dt*2.5;q.vy*=1-dt*2.5;q.x+=q.vx*dt;q.y+=q.vy*dt;cx.fillStyle=q.c;
     if(q.sq){cx.save();cx.translate(q.x,q.y);cx.rotate(q.t*8);cx.fillRect(-q.r,-q.r/2,q.r*2,q.r);cx.restore()}else{cx.beginPath();cx.arc(q.x,q.y,q.r,0,7);cx.fill()}}
   fx=fx.filter(q=>q.t<q.d);cx.globalAlpha=1;cx.restore()}
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(dt,now/1000);requestAnimationFrame(loop)}
-resetCars();$('go').textContent=`Play level ${level}`;hud();
+resetCars();$('go').textContent=`เล่นด่าน ${level}`;hud();
 requestAnimationFrame(loop);
 }
 </script>

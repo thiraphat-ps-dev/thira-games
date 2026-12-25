@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -41,27 +41,27 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 @media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Treat Swap</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="An 8 by 8 tray of treats. Drag a treat onto a neighbour to swap them."></canvas>
+  <canvas id="cv" aria-label="ถาดขนม 8 คูณ 8 ลากขนมไปทับชิ้นข้างๆ เพื่อสลับ"></canvas>
   <div class="hud">
-    <span class="pill" id="hLv">Level 1</span>
-    <span class="pill"><b>Moves</b> <span id="hMv">20</span></span>
+    <span class="pill" id="hLv">ด่าน 1</span>
+    <span class="pill"><b>จำนวนตา</b> <span id="hMv">20</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Three makes a treat vanish</h2>
-    <p>Drag a treat onto its neighbour to swap. Line up three or more of a kind. Four makes a striped treat, five or an L makes a burst. Reach the goal before the moves run out.</p>
-    <button class="play" id="go">Play</button>
+    <h2>เรียงสามแล้วขนมหายไป</h2>
+    <p>ลากขนมไปสลับกับชิ้นข้างๆ เรียงเหมือนกันสามชิ้นขึ้นไป สี่ชิ้นได้ขนมลายทาง ห้าชิ้นหรือตัว L ได้ขนมระเบิด ทำให้ถึงเป้าก่อนหมดตา</p>
+    <button class="play" id="go">เล่น</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <div class="stars" id="endStars"></div>
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next</button>
+    <button class="play" id="next">ถัดไป</button>
   </div></div>
 </main>
 <script>
@@ -80,7 +80,7 @@ function fill(){grid=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++){let t;do t=rnd(
   if(!hasMove())fill()}
 function start(){L=save.level;nTypes=L<4?5:6;moves=Math.max(14,22-Math.floor(L/3));goal=Math.round((900+L*450)/50)*50;score=0;shown=0;sel=null;cascade=0;fx=[];texts=[];fill();
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const c=at(x,y);c.oy=-(N+2)+(RM?N+2:0)-y*.3;c.vy=0}phase='fall';state='play';$('intro').hidden=true;$('end').hidden=true;hud()}
-function hud(){$('hLv').textContent='Level '+L;$('hMv').textContent=moves}
+function hud(){$('hLv').textContent='ด่าน '+L;$('hMv').textContent=moves}
 /* ---------- matching ---------- */
 function runs(){const out=[];
   for(let y=0;y<N;y++){let x=0;while(x<N){let e=x+1;while(e<N&&at(e,y).t===at(x,y).t)e++;if(e-x>=3)out.push({dir:'h',cells:[...Array(e-x)].map((_,k)=>[x+k,y])});x=e}}
@@ -104,7 +104,7 @@ function resolve(){const rs=runs();if(!rs.length)return false;const kill=new Set
   let sx=0,sy=0;for(const k of kill){const x=k%N,y=(k/N)|0;sx+=x;sy+=y;burst(x,y,grid[k].t);grid[k]=null}
   for(const [k,sp] of make){grid[k].sp=sp;grid[k].pop=1}
   texts.push({x:sx/kill.size,y:sy/kill.size,s:'+'+gain,t:0});
-  if(cascade>=3&&said<cascade){said=cascade;sayIt(cascade>=5?'Delicious!':cascade>=4?'Sweet!':'Yum!')}
+  if(cascade>=3&&said<cascade){said=cascade;sayIt(cascade>=5?'อร่อยมาก!':cascade>=4?'หวานเจี๊ยบ!':'อร่อย!')}
   tone(500+cascade*90,.12,'triangle',.05,900+cascade*90);return true}
 function gravity(){for(let x=0;x<N;x++){let w=N-1;for(let y=N-1;y>=0;y--){const c=at(x,y);if(c){if(w!==y){grid[w*N+x]=c;grid[y*N+x]=null;c.oy-=w-y;c.vy=0}w--}}
   let k=0;for(let y=w;y>=0;y--){const c=tile(rnd(nTypes));k++;c.oy=-(w+1)-.3*k+(y-w)+0;c.oy=-(w+1)-k*.15;grid[y*N+x]=c}}}
@@ -133,10 +133,10 @@ function step(dt){if(state!=='play'&&state!=='over')return;
   else if(phase==='fall'&&grid.every(c=>c&&c.oy===0)){if(resolve()){phase='clear';timer=RM?.05:.22}else settle()}}
 function settle(){swapA=swapB=null;phase='idle';
   if(score>=goal){win();return}if(moves<=0){lose();return}
-  if(!hasMove()){sayIt('Shuffle!');let ts=grid.map(c=>c.t);for(let k=0;k<50;k++){ts.sort(()=>Math.random()-.5);grid.forEach((c,i)=>c.t=ts[i]);if(!runs().length&&hasMove())break}}}
-function win(){state='over';endT=1;const st=moves>=5?3:moves>=2?2:1;save.level=L+1;persist();$('endStars').textContent='★'.repeat(st)+'☆'.repeat(3-st);$('endTitle').textContent='Sweet win!';
-  $('endTxt').textContent=`${score.toLocaleString('en-US')} points with ${moves} moves to spare.`;$('next').textContent='Level '+(L+1);[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.05,0,i*.09))}
-function lose(){state='over';endT=1;$('endStars').textContent='';$('endTitle').textContent='Out of moves';$('endTxt').textContent=`${score.toLocaleString('en-US')} of ${goal.toLocaleString('en-US')} points. So close.`;$('next').textContent='Try again';tone(300,.6,'sawtooth',.05,80)}
+  if(!hasMove()){sayIt('สลับใหม่!');let ts=grid.map(c=>c.t);for(let k=0;k<50;k++){ts.sort(()=>Math.random()-.5);grid.forEach((c,i)=>c.t=ts[i]);if(!runs().length&&hasMove())break}}}
+function win(){state='over';endT=1;const st=moves>=5?3:moves>=2?2:1;save.level=L+1;persist();$('endStars').textContent='★'.repeat(st)+'☆'.repeat(3-st);$('endTitle').textContent='ชนะแบบหวานๆ!';
+  $('endTxt').textContent=`${score.toLocaleString('en-US')} คะแนน เหลืออีก ${moves} ตา`;$('next').textContent='ด่าน '+(L+1);[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.05,0,i*.09))}
+function lose(){state='over';endT=1;$('endStars').textContent='';$('endTitle').textContent='หมดตาแล้ว';$('endTxt').textContent=`${score.toLocaleString('en-US')} จาก ${goal.toLocaleString('en-US')} คะแนน อีกนิดเดียว`;$('next').textContent='ลองอีกครั้ง';tone(300,.6,'sawtooth',.05,80)}
 let sayS='',sayT=0;function sayIt(s){sayS=s;sayT=1.1}
 /* ---------- input ---------- */
 let B={x:0,y:0,c:40};
@@ -149,7 +149,7 @@ cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,
 cv.addEventListener('pointerup',()=>{drag=null});
 $('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
 $('reset').addEventListener('click',()=>{if(state!=='intro')start()});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at2=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at2;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}

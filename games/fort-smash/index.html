@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -52,29 +52,29 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @keyframes pop{from{transform:scale(0)}60%{transform:scale(1.3)}}
 @media(prefers-reduced-motion:reduce){.stars i.on{animation:none}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Fort Smash</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="A snowball catapult on the left and goblin forts on the right. Drag back from anywhere and let go to launch a snowball."></canvas>
+  <canvas id="cv" aria-label="เครื่องเหวี่ยงลูกหิมะอยู่ซ้าย ป้อมก็อบลินอยู่ขวา ลากถอยหลังแล้วปล่อยเพื่อยิง"></canvas>
   <div class="hud">
-    <span class="pill"><b>Lv</b> <span id="hL">1</span></span>
-    <span class="pill"><b>Goblins</b> <span id="hG">0</span></span>
-    <span class="pill"><b>Balls</b> <span id="hB">0</span></span>
+    <span class="pill"><b>ด่าน</b> <span id="hL">1</span></span>
+    <span class="pill"><b>ก็อบลิน</b> <span id="hG">0</span></span>
+    <span class="pill"><b>ลูกหิมะ</b> <span id="hB">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="reset" aria-label="Restart level">&#8635;</button><button id="mute" aria-label="Mute sound">♪</button></span>
+    <span class="btns"><button id="reset" aria-label="เริ่มด่านใหม่">&#8635;</button><button id="mute" aria-label="ปิดเสียง">♪</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
     <h2>Fort Smash</h2>
-    <p>Drag back from anywhere and let go to fling a snowball. Knock every goblin off its fort. Fewer snowballs, more stars.</p>
+    <p>ลากถอยหลังจากตรงไหนก็ได้แล้วปล่อย เพื่อเหวี่ยงลูกหิมะ ล้มก็อบลินให้หมดทุกตัว ใช้ลูกน้อยยิ่งได้ดาวเยอะ</p>
     <div class="lvls" id="lvls"></div>
-    <button class="play" id="go">Smash!</button>
+    <button class="play" id="go">ทลายเลย!</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <div class="stars" id="endStars"><i></i><i></i><i></i></div>
     <p id="endTxt"></p>
-    <div class="acts"><button class="play" id="next">Next level</button><button class="play alt" id="menu">All levels</button></div>
+    <div class="acts"><button class="play" id="next">ด่านถัดไป</button><button class="play alt" id="menu">ทุกด่าน</button></div>
   </div></div>
 </main>
 <script>
@@ -173,15 +173,15 @@ function stepWorld(){
 // t: ball types (n normal, b big, s splits on tap). f: 't' tower, 'b' bridge on two towers, 'p' stack on the last bridge.
 // pieces: i ice, s snow, w wood, g goblin; "i30" is a 30 square, "w90x12" is 90 wide and 12 tall
 const LV=[
-{t:'nnnn',h:'Drag back, then let go.',f:[['t',470,'i30','i30','g']]},
+{t:'nnnn',h:'ลากถอยหลัง แล้วปล่อย',f:[['t',470,'i30','i30','g']]},
 {t:'nnnn',f:[['t',420,'i30','g'],['t',540,'i30','i30','g']]},
 {t:'nnnn',f:[['t',440,'i24x44','i24x44'],['t',540,'i24x44','i24x44'],['t',490,'g'],['b',440,540,'w130x12','g']]},
 {t:'nnnnn',f:[['t',360,'i26','g'],['t',460,'i26','i26','g'],['t',560,'i26','i26','i26','g']]},
-{t:'bnbnn',h:'Big snowballs hit hard.',f:[['t',400,'s34','s34','s34','s34'],['t',520,'i30','i30','g'],['t',580,'i30','g']]},
+{t:'bnbnn',h:'ลูกใหญ่แรงกว่า',f:[['t',400,'s34','s34','s34','s34'],['t',520,'i30','i30','g'],['t',580,'i30','g']]},
 {t:'nnbnn',f:[['t',430,'i30','i30','i30','g'],['t',460,'i30','i30','g'],['t',490,'i30','g'],['t',570,'s30','g']]},
 {t:'nnbn',f:[['t',370,'g'],['t',500,'i26x34','i26x34','i26x34','i26x34','i26x34','g'],['t',580,'i30','g']]},
 {t:'nnbn',f:[['t',340,'i24x40','i24x40'],['t',410,'i24x40','i24x40'],['t',375,'g'],['b',340,410,'w100x12','g'],['t',500,'i24x40','i24x40'],['t',570,'i24x40','i24x40'],['t',535,'g'],['b',500,570,'w100x12','g']]},
-{t:'sssn',h:'Tap in mid-air to split.',f:[['t',340,'i26x34','g'],['t',400,'i26x34','g'],['t',460,'i26x34','g'],['t',520,'i26x34','g'],['t',580,'i26x34','g']]},
+{t:'sssn',h:'แตะกลางอากาศให้แตกตัว',f:[['t',340,'i26x34','g'],['t',400,'i26x34','g'],['t',460,'i26x34','g'],['t',520,'i26x34','g'],['t',580,'i26x34','g']]},
 {t:'bsnn',f:[['t',410,'s30','s30'],['t',560,'s30','s30'],['t',460,'g'],['t',510,'g'],['b',410,560,'w170x14','i30','i30','g']]},
 {t:'bsnn',f:[['t',320,'i28','i28','i28','g'],['t',390,'s34','s34'],['t',460,'i28','i28','i28','i28','g'],['t',530,'s34','s34'],['t',590,'i28','i28','g']]},
 {t:'nbsn',f:[['t',420,'i24x40'],['t',540,'i24x40'],['t',480,'g'],['b',420,540,'w150x12'],['p',440,'i24x40'],['p',520,'i24x40'],['p',480,'g'],['b',440,520,'w110x12','g']]},
@@ -220,7 +220,7 @@ function splitBall(){for(const b of bodies)if(b.ball&&b.type==='s'&&!b.dead){b.d
 const KC={i:['#cdeeff','#8fd0f2'],s:['#fff','#cdd9e8'],w:['#d9a066','#9c6a3a']};
 function consume(){let hits=0;for(const e of ev){
   if(e.t==='hit'){if(hits++<3){tone(110+Math.min(e.v,600)*.1,.08,'triangle',.06,60);shake=Math.min(8,shake+e.v/150);for(let k=0;k<3;k++)fx.push({x:e.x,y:e.y,vx:rnd(-80,80),vy:rnd(-120,-10),t:0,d:.45,c:'#f4f9ff',s:4})}}
-  else if(e.t==='gob'){for(let k=0;k<16;k++)fx.push({x:e.x,y:e.y,vx:rnd(-160,160),vy:rnd(-220,60),t:0,d:.8,c:k%3?'#7cc84f':'#ffd23d',s:5,g:600});pops.push({x:e.x,y:e.y-18,t:0,s:'Pop!'});tone(600,.2,'sine',.08,1100);tone(900,.15,'sine',.05,1500,.06);shake=Math.min(8,shake+3)}
+  else if(e.t==='gob'){for(let k=0;k<16;k++)fx.push({x:e.x,y:e.y,vx:rnd(-160,160),vy:rnd(-220,60),t:0,d:.8,c:k%3?'#7cc84f':'#ffd23d',s:5,g:600});pops.push({x:e.x,y:e.y-18,t:0,s:'โป๊ะ!'});tone(600,.2,'sine',.08,1100);tone(900,.15,'sine',.05,1500,.06);shake=Math.min(8,shake+3)}
   else if(e.t==='brk'){const c=KC[e.k]||KC.i;for(let k=0;k<12;k++)fx.push({x:e.x,y:e.y,vx:rnd(-200,200),vy:rnd(-240,40),t:0,d:.8,c:k%2?c[0]:c[1],s:5,g:700});for(let k=0;k<3;k++)tone(rnd(300,700),.07,'square',.04,rnd(100,300),k*.03);shake=Math.min(8,shake+2)}
   else if(e.t==='ball'){for(let k=0;k<6;k++)fx.push({x:e.x,y:e.y,vx:rnd(-50,50),vy:rnd(-80,0),t:0,d:.5,c:'#fff',s:5})}}
   ev.length=0}
@@ -234,10 +234,10 @@ function finish(win){status=win?'won':'lost';endT=.5;const left=ballsLeft(),st=w
   if(win){save.stars[lvl]=Math.max(save.stars[lvl]||0,st);save.lvl=Math.max(save.lvl,Math.min(lvl+1,NL-1));persist();tone(523,.14,'triangle',.08);tone(659,.14,'triangle',.08,0,.12);tone(784,.3,'triangle',.08,0,.24)}
   else{tone(300,.5,'sawtooth',.05,90)}
   const last=lvl===NL-1;
-  $('endTitle').textContent=win?(last?'Every fort smashed!':'Level clear!'):'Out of snowballs';
+  $('endTitle').textContent=win?(last?'ทลายครบทุกป้อม!':'ผ่านด่าน!'):'ลูกหิมะหมด';
   [...$('endStars').children].forEach((el,i)=>el.classList.toggle('on',i<st));$('endStars').hidden=!win;
-  $('endTxt').textContent=win?(st===3?'Perfect! Snowballs to spare.':st===2?'Nice. One more spare ball for three stars.':'Cleared. Use fewer balls for more stars.'):`${goblins} goblin${goblins===1?'':'s'} still standing. Try a different angle.`;
-  $('next').textContent=win?(last?'Play again':'Next level'):'Try again';$('menu').hidden=false}
+  $('endTxt').textContent=win?(st===3?'สุดยอด! ลูกหิมะยังเหลือ':st===2?'เยี่ยม เหลืออีกลูกเดียวก็ได้สามดาว':'ผ่านแล้ว ใช้ลูกน้อยกว่านี้จะได้ดาวเพิ่ม'):`ยังเหลือก็อบลิน ${goblins} ตัว ลองเปลี่ยนมุมดู`;
+  $('next').textContent=win?(last?'เล่นอีกครั้ง':'ด่านถัดไป'):'ลองอีกครั้ง';$('menu').hidden=false}
 /* ---------- input ---------- */
 let V={sc:1,x0:0,w:1,h:1,by:1};
 const toW=e=>{const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/V.sc+V.x0,y:400+(e.clientY-r.top-V.by)/V.sc}};
@@ -251,9 +251,9 @@ $('go').addEventListener('click',()=>start(Math.min(save.lvl,NL-1)));
 $('next').addEventListener('click',()=>{const won=status==='won';start(won?(lvl===NL-1?0:lvl+1):lvl)});
 $('menu').addEventListener('click',()=>{status='intro';$('end').hidden=true;menu()});
 $('reset').addEventListener('click',()=>{if(status==='run'||status==='lost'||status==='won')start(lvl)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 addEventListener('keydown',e=>{if(e.key==='r'&&status==='run')start(lvl)});
-function menu(){const box=$('lvls');box.textContent='';for(let i=0;i<NL;i++){const b=document.createElement('button'),s=save.stars[i]||0;b.className='lv'+(s===3?' gold':s?' done':'');b.textContent=i+1;b.disabled=i>save.lvl;b.setAttribute('aria-label','Level '+(i+1)+(s?', '+s+' stars':''));b.addEventListener('click',()=>start(i));box.appendChild(b)}
+function menu(){const box=$('lvls');box.textContent='';for(let i=0;i<NL;i++){const b=document.createElement('button'),s=save.stars[i]||0;b.className='lv'+(s===3?' gold':s?' done':'');b.textContent=i+1;b.disabled=i>save.lvl;b.setAttribute('aria-label','ด่าน '+(i+1)+(s?' ได้ '+s+' ดาว':''));b.addEventListener('click',()=>start(i));box.appendChild(b)}
   $('intro').hidden=false}
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}

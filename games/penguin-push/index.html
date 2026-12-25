@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -54,70 +54,70 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .lv span{display:flex;gap:2px}
 .lv u{width:11px;height:11px}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Penguin Push</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="A puzzle grid. A penguin pushes ice blocks onto glowing target tiles. Swipe, tap, or use the arrow keys to move."></canvas>
+  <canvas id="cv" aria-label="ตารางปริศนา เพนกวินดันก้อนน้ำแข็งไปวางบนแผ่นเรืองแสง ปัด แตะ หรือใช้ลูกศรเพื่อเดิน"></canvas>
   <div class="hud">
-    <span class="pill"><b>Level</b> <span id="hL">1</span></span>
-    <span class="pill"><b>Moves</b> <span id="hM">0</span> / <span id="hP">0</span></span>
+    <span class="pill"><b>ด่าน</b> <span id="hL">1</span></span>
+    <span class="pill"><b>จำนวนตา</b> <span id="hM">0</span> / <span id="hP">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></span>
   </div>
   <div class="bar">
-    <button id="undo" aria-label="Undo last move">Undo</button>
-    <button id="reset" aria-label="Restart level">Restart</button>
-    <button id="menuBtn" aria-label="Choose a level">Levels</button>
+    <button id="undo" aria-label="ย้อนตาล่าสุด">ย้อน</button>
+    <button id="reset" aria-label="เริ่มด่านใหม่">เริ่มใหม่</button>
+    <button id="menuBtn" aria-label="เลือกด่าน">ด่าน</button>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Push the ice</h2>
-    <p>Slide each ice block onto a glowing tile. Swipe, use the arrow keys, or tap a tile to walk there. You can push, never pull. Plan ahead, and use Undo.</p>
-    <button class="play" id="go">Play</button>
+    <h2>ดันน้ำแข็ง</h2>
+    <p>ดันก้อนน้ำแข็งไปวางบนแผ่นเรืองแสงให้ครบ ปัด ใช้ลูกศร หรือแตะช่องเพื่อเดินไป ดันได้อย่างเดียว ดึงไม่ได้ คิดล่วงหน้าแล้วใช้ปุ่มย้อนได้</p>
+    <button class="play" id="go">เล่น</button>
   </div></div>
   <div class="ov" id="menu" hidden><div class="card">
-    <h2>Levels</h2>
+    <h2>ด่าน</h2>
     <div class="grid" id="grid"></div>
-    <button class="alt" id="menuX">Back</button>
+    <button class="alt" id="menuX">กลับ</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <div class="stars" id="endStars"><i></i><i></i><i></i></div>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next level</button>
-    <button class="alt" id="retry">Try for more stars</button>
+    <button class="play" id="next">ด่านถัดไป</button>
+    <button class="alt" id="retry">ลองเก็บดาวเพิ่ม</button>
   </div></div>
 </main>
 <script>
 {
 /*LOGIC*/
 const LV=/*LV*/[
-{n:"First Push",par:3,m:["#######","#@$..T#","#######"]},
-{n:"Around the Corner",par:5,m:["#####","#...#","#.$.#","#@.T#","#####"]},
-{n:"Two for Two",par:10,m:["#######","#.$..T#","#@$..T#","#######"]},
-{n:"Mind the Gap",par:12,m:["########","#..#...#","#.$#...#","#@$o..T#","########"]},
-{n:"Slippery Start",par:1,m:["#########","#@$~~~~T#","#########"]},
-{n:"Down and Down",par:8,m:["#######","#.....#","#.$.$.#","#@T.T.#","#######"]},
-{n:"Cold Snap",par:9,m:["#########","#T~.....#","#~...@#~#","#..~$..##","##~..~..#","#########"]},
-{n:"Snow Drift",par:10,m:["#########","#..@.#..#","##.$$.T##","##......#","#....#.$#","#$ooT...#","#########"]},
-{n:"Pond Patrol",par:10,m:["#########","#..$.@T.#","#..$o...#","#..o#..##","#.....###","####$#..#","##..#.###","#########"]},
-{n:"Frost Fork",par:12,m:["#########","#....#.T#","#..@....#","#..$#...#","#.......#","#.......#","#...#...#","#########"]},
-{n:"Thin Ice",par:13,m:["#########","#.##.~$.#","#.#~..@~#","#..~..$$#","#.#.#...#","######.~#","#~#.oT.T#","#########"]},
-{n:"Igloo Door",par:14,m:["########","#..@...#","#..$.$o#","#T.##..#","#.#T$.##","########"]},
-{n:"Icicle Alley",par:15,m:["#########","#.#T..T.#","#..$....#","#.......#","#@....###","#...$#.##","#.#.....#","#########"]},
-{n:"Whiteout",par:16,m:["########","#T..~.$#","#....$~#","#T~.~.~#","#.$$$.##","##~@.o.#","#oT~.#.#","########"]},
-{n:"Snowshoe",par:17,m:["#######","#To.$.#","#.o.$.#","###.$.#","#$#T@.#","#######"]},
-{n:"Aurora",par:18,m:["#######","#T...~#","#.##..#","#.$.#T#","#...$$#","#T.~$T#","#.~@.~#","#######"]},
-{n:"Cold Feet",par:18,m:["########","#o~~T###","#.~##~.#","#$.#..o#","#@..$.##","#$.~.~##","########"]},
-{n:"Glacier Gate",par:20,m:["########","#o$.~T~#","##.....#","#..~#$.#","###$...#","#.#....#","#....@T#","########"]},
-{n:"Pack Ice",par:22,m:["########","#o.....#","#$.$@#.#","#.$...T#","#.#T.$.#","#T....##","########"]},
-{n:"Crevasse",par:23,m:["########","#~#~$.~#","#@$T.~.#","##~#$#.#","#o~.~#o#","#..T$~.#","########"]},
-{n:"Blizzard",par:24,m:["########","#.#....#","##.#..##","#.$....#","#.T@$..#","#.T.####","########"]},
-{n:"Floe Dance",par:26,m:["#########","##...T@o#","#T$~#$###","#$...#..#","#.~.##.~#","##T$~~.##","#...##~~#","#########"]},
-{n:"Deep Freeze",par:30,m:["########","#.o.~T.#","#T#....#","#..#$@~#","#.~.$.$#","#$$.T..#","#.~o#.##","########"]},
-{n:"Tundra",par:32,m:["#########","#.o..T.$#","#T..$#$##","#.....T$#","#$.#...o#","#.T.@$..#","#########"]},
-{n:"Cold Front",par:35,m:["########","#.T#~..#","#.$.$@~#","#.$.~###","#.##~###","#~~~T~T#","########"]},
-{n:"Summit",par:37,m:["########","#.o#~~T#","##.o...#","#....#.#","#~$@$~~#","#$~~####","########"]}
+{n:"ดันครั้งแรก",par:3,m:["#######","#@$..T#","#######"]},
+{n:"อ้อมมุม",par:5,m:["#####","#...#","#.$.#","#@.T#","#####"]},
+{n:"สองต่อสอง",par:10,m:["#######","#.$..T#","#@$..T#","#######"]},
+{n:"ระวังช่องว่าง",par:12,m:["########","#..#...#","#.$#...#","#@$o..T#","########"]},
+{n:"เริ่มแบบลื่นๆ",par:1,m:["#########","#@$~~~~T#","#########"]},
+{n:"ลงแล้วลงอีก",par:8,m:["#######","#.....#","#.$.$.#","#@T.T.#","#######"]},
+{n:"หนาวฉับพลัน",par:9,m:["#########","#T~.....#","#~...@#~#","#..~$..##","##~..~..#","#########"]},
+{n:"กองหิมะ",par:10,m:["#########","#..@.#..#","##.$$.T##","##......#","#....#.$#","#$ooT...#","#########"]},
+{n:"ลาดตระเวนสระ",par:10,m:["#########","#..$.@T.#","#..$o...#","#..o#..##","#.....###","####$#..#","##..#.###","#########"]},
+{n:"ทางแยกน้ำแข็ง",par:12,m:["#########","#....#.T#","#..@....#","#..$#...#","#.......#","#.......#","#...#...#","#########"]},
+{n:"น้ำแข็งบาง",par:13,m:["#########","#.##.~$.#","#.#~..@~#","#..~..$$#","#.#.#...#","######.~#","#~#.oT.T#","#########"]},
+{n:"ประตูอิกลู",par:14,m:["########","#..@...#","#..$.$o#","#T.##..#","#.#T$.##","########"]},
+{n:"ตรอกแท่งน้ำแข็ง",par:15,m:["#########","#.#T..T.#","#..$....#","#.......#","#@....###","#...$#.##","#.#.....#","#########"]},
+{n:"ขาวโพลน",par:16,m:["########","#T..~.$#","#....$~#","#T~.~.~#","#.$$$.##","##~@.o.#","#oT~.#.#","########"]},
+{n:"รองเท้าหิมะ",par:17,m:["#######","#To.$.#","#.o.$.#","###.$.#","#$#T@.#","#######"]},
+{n:"แสงเหนือ",par:18,m:["#######","#T...~#","#.##..#","#.$.#T#","#...$$#","#T.~$T#","#.~@.~#","#######"]},
+{n:"เท้าเย็น",par:18,m:["########","#o~~T###","#.~##~.#","#$.#..o#","#@..$.##","#$.~.~##","########"]},
+{n:"ประตูธารน้ำแข็ง",par:20,m:["########","#o$.~T~#","##.....#","#..~#$.#","###$...#","#.#....#","#....@T#","########"]},
+{n:"แพน้ำแข็ง",par:22,m:["########","#o.....#","#$.$@#.#","#.$...T#","#.#T.$.#","#T....##","########"]},
+{n:"รอยแยก",par:23,m:["########","#~#~$.~#","#@$T.~.#","##~#$#.#","#o~.~#o#","#..T$~.#","########"]},
+{n:"พายุหิมะ",par:24,m:["########","#.#....#","##.#..##","#.$....#","#.T@$..#","#.T.####","########"]},
+{n:"เต้นรำบนแพ",par:26,m:["#########","##...T@o#","#T$~#$###","#$...#..#","#.~.##.~#","##T$~~.##","#...##~~#","#########"]},
+{n:"แช่แข็งลึก",par:30,m:["########","#.o.~T.#","#T#....#","#..#$@~#","#.~.$.$#","#$$.T..#","#.~o#.##","########"]},
+{n:"ทุนดรา",par:32,m:["#########","#.o..T.$#","#T..$#$##","#.....T$#","#$.#...o#","#.T.@$..#","#########"]},
+{n:"แนวลมหนาว",par:35,m:["########","#.T#~..#","#.$.$@~#","#.$.~###","#.##~###","#~~~T~T#","########"]},
+{n:"ยอดเขา",par:37,m:["########","#.o#~~T#","##.o...#","#....#.#","#~$@$~~#","#$~~####","########"]}
 ]/*ENDLV*/;
 const DX=[0,1,0,-1],DY=[-1,0,1,0];
 function parse(m){const h=m.length,w=Math.max(...m.map(r=>r.length)),g=[],t=[],b=[];let p=0;
@@ -155,7 +155,7 @@ const KEY='tg-penguinpush';let save={un:1,bm:{},st:{}};try{const s=JSON.parse(lo
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedia('(prefers-color-scheme: dark)');
 const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
-const HINTS={0:'Walk into the block to push it.',1:'You can only push. Walk around to get behind it.',2:'Every block needs its own glowing tile.',3:'Push a block into a hole to fill it.',4:'Ice makes a block slide until it hits something.'};
+const HINTS={0:'เดินชนก้อนน้ำแข็งเพื่อดัน',1:'ดันได้อย่างเดียว เดินอ้อมไปอยู่ข้างหลังมัน',2:'หนึ่งก้อนต่อหนึ่งแผ่นเรืองแสง',3:'ดันก้อนลงหลุมเพื่อถมหลุม',4:'บนน้ำแข็ง ก้อนจะไถลไปจนชนอะไรสักอย่าง'};
 const rnd=(a,b)=>a+Math.random()*(b-a);
 let state='intro',idx=0,L=null,S=null,hist=[],moves=0,bv=[],dying=[],pv={x:0,y:0,tx:0,ty:0},face=1,fx=[],walk=[],walkT=0,muted=false,G={w:0,h:0,ts:40,ox:0,oy:0},bump=null,winT=0,flash=0,openH=[];
 const snow=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),r:.8+Math.random()*1.8,v:.02+Math.random()*.04}));
@@ -187,15 +187,15 @@ function win(){state='won';walk=[];winT=.8;const st=starsFor(moves,LV[idx].par),
   save.un=Math.max(save.un,Math.min(LV.length,i+2));persist();
   for(const t of L.t){const[x,y]=xy(t);for(let k=0;k<(RM?3:14);k++)fx.push({x:x+.5,y:y+.5,vx:rnd(-3,3),vy:rnd(-5,-1),t:0,d:rnd(.6,1.2),c:k%2?'#ffd54a':'#fff',s:.12,u:1,g:8})}
   [523,659,784,1047].forEach((f,k)=>tone(f,.22,'triangle',.06,0,k*.09));
-  $('endTitle').textContent=i===LV.length-1?'All levels clear!':`Level ${i+1} clear!`;
+  $('endTitle').textContent=i===LV.length-1?'ผ่านครบทุกด่าน!':`ผ่านด่าน ${i+1}!`;
   [...$('endStars').children].forEach((e,k)=>e.className=k<st?'on':'');
-  $('endTxt').textContent=`${moves} moves. Par is ${LV[i].par}.${st<3?' Beat par for three stars.':' Perfect!'}`;
-  $('next').textContent=i===LV.length-1?'Pick a level':'Next level';$('retry').hidden=st===3;hud()}
+  $('endTxt').textContent=`ใช้ ${moves} ตา เกณฑ์คือ ${LV[i].par}${st<3?' ทำให้น้อยกว่าเกณฑ์เพื่อรับสามดาว':' ยอดเยี่ยม!'}`;
+  $('next').textContent=i===LV.length-1?'เลือกด่าน':'ด่านถัดไป';$('retry').hidden=st===3;hud()}
 function showEnd(){$('end').hidden=false;$('next').focus({preventScroll:true})}
 function dust(x,y,n,c){if(RM)n=Math.min(n,2);for(let k=0;k<n;k++)fx.push({x,y,vx:rnd(-1.5,1.5),vy:rnd(-2,-.4),t:0,d:rnd(.3,.6),c,s:.08,u:1,g:5})}
 let menuPrev='play';
 function openMenu(){menuPrev=state==='menu'?menuPrev:state;state='menu';const g=$('grid');g.textContent='';
-  LV.forEach((_,i)=>{const b=document.createElement('button');b.className='lv'+(i===idx&&state!=='intro'?' cur':'');b.disabled=i>=save.un;b.setAttribute('aria-label','Level '+(i+1));
+  LV.forEach((_,i)=>{const b=document.createElement('button');b.className='lv'+(i===idx&&state!=='intro'?' cur':'');b.disabled=i>=save.un;b.setAttribute('aria-label','ด่าน '+(i+1));
     b.append(String(i+1));const s=document.createElement('span');for(let k=0;k<3;k++){const u=document.createElement('u');if(k<(save.st[i]||0))u.className='on';s.append(u)}b.append(s);
     b.addEventListener('click',()=>{audio();load(i)});g.append(b)});
   $('menu').hidden=false;$('end').hidden=true}
@@ -229,7 +229,7 @@ $('retry').addEventListener('click',()=>{audio();load(idx)});
 $('undo').addEventListener('click',undo);$('reset').addEventListener('click',restart);
 $('menuBtn').addEventListener('click',()=>{if(state!=='play'&&state!=='wonshown')return;audio();walk=[];openMenu()});
 $('menuX').addEventListener('click',()=>{$('menu').hidden=true;state=menuPrev;if(state==='wonshown')$('end').hidden=false});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -320,7 +320,7 @@ let last=performance.now();
 function loop(now){const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;if(L)update(dt);draw(now/1000);requestAnimationFrame(loop)}
 if(!LV.length)LV.push({n:'x',par:1,m:['#####','#@$T#','#####']});
 L=parse(LV[0].m);S=L.s0;bv=S.b.map(b=>{const[x,y]=xy(b);return{x,y,tx:x,ty:y,sc:1}});{const[px,py]=xy(S.p);pv={x:px,y:py,tx:px,ty:py}}
-if(save.un>1)$('go').textContent='Continue';
+if(save.un>1)$('go').textContent='เล่นต่อ';
 hud();requestAnimationFrame(loop);
 }
 </script>

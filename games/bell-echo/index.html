@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -45,31 +45,31 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .mode:disabled{opacity:.5;cursor:not-allowed}
 .link{display:block;margin:14px auto 0;border:0;background:none;color:inherit;font:700 15px/1 Nunito,system-ui;text-decoration:underline;cursor:pointer;opacity:.8;padding:8px}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Bell Echo</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="A ring of glowing sleigh bells. Watch the order they ring, then tap them in the same order. Keys 1 to 6 also work."></canvas>
+  <canvas id="cv" aria-label="ระฆังเรืองแสงเรียงเป็นวง ดูลำดับที่ดังแล้วแตะตาม ใช้ปุ่ม 1 ถึง 6 ได้"></canvas>
   <div class="hud">
-    <span class="pill"><b>Round</b> <span id="hR">0</span></span>
-    <span class="pill"><b>Best</b> <span id="hB">0</span></span>
+    <span class="pill"><b>รอบ</b> <span id="hR">0</span></span>
+    <span class="pill"><b>ดีที่สุด</b> <span id="hB">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Echo the bells</h2>
-    <p>Watch the bells ring, then tap them in the same order. Every round adds one more. Each bell has its own symbol, so sound is optional.</p>
+    <h2>ตีระฆังตามเสียง</h2>
+    <p>ดูว่าระฆังใบไหนดัง แล้วแตะตามลำดับเดิม แต่ละรอบเพิ่มอีกหนึ่งใบ ระฆังมีสัญลักษณ์ประจำใบ ปิดเสียงก็เล่นได้</p>
     <div class="modes">
-      <button class="mode" id="m4" aria-pressed="true">Classic<small>4 bells</small></button>
-      <button class="mode" id="m6" aria-pressed="false" disabled>Six Bells<small id="m6s">Reach 8 in Classic</small></button>
+      <button class="mode" id="m4" aria-pressed="true">ปกติ<small>ระฆัง 4 ใบ</small></button>
+      <button class="mode" id="m6" aria-pressed="false" disabled>หกใบ<small id="m6s">ทำให้ถึง 8 ในโหมดปกติ</small></button>
     </div>
-    <button class="play" id="go">Ring!</button>
+    <button class="play" id="go">ตีเลย!</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Play again</button>
-    <button class="link" id="menu">Change mode</button>
+    <button class="play" id="next">เล่นอีกครั้ง</button>
+    <button class="link" id="menu">เปลี่ยนโหมด</button>
   </div></div>
 </main>
 <script>
@@ -93,28 +93,28 @@ const rgb=(c,a=1,k=1)=>`rgba(${Math.min(255,Math.round(c[0]*k))},${Math.min(255,
 function pos_(i){const a=mode===4?-Math.PI/2+i*Math.PI/2:-Math.PI/2+i*Math.PI/3;return{x:V.cx+Math.cos(a)*V.R,y:V.cy+Math.sin(a)*V.R}}
 function layout(){const w=stage.clientWidth,h=stage.clientHeight;const R=Math.min(w*.3,h*.26,190),r=R*(mode===4?.52:.44);V={w,h,cx:w/2,cy:h*.54,R,r}}
 function setMode(m){mode=m;$('m4').setAttribute('aria-pressed',m===4);$('m6').setAttribute('aria-pressed',m===6);layout();$('hB').textContent=bestOf(m)}
-function refreshMenu(){const u=unlocked();$('m6').disabled=!u;$('m6s').textContent=u?'6 bells':'Reach 8 in Classic';if(!u&&mode===6)setMode(4);$('hB').textContent=bestOf(mode)}
-function start(){seq=[];pos=0;lit.fill(0);shake.fill(0);press.fill(0);fx=[];wrong=-1;state='gap';t=.7;msg='Listen';msgT=1;$('intro').hidden=true;$('end').hidden=true;layout();addStep();$('hR').textContent=seq.length;$('hB').textContent=bestOf(mode)}
+function refreshMenu(){const u=unlocked();$('m6').disabled=!u;$('m6s').textContent=u?'ระฆัง 6 ใบ':'ทำให้ถึง 8 ในโหมดปกติ';if(!u&&mode===6)setMode(4);$('hB').textContent=bestOf(mode)}
+function start(){seq=[];pos=0;lit.fill(0);shake.fill(0);press.fill(0);fx=[];wrong=-1;state='gap';t=.7;msg='ตั้งใจฟัง';msgT=1;$('intro').hidden=true;$('end').hidden=true;layout();addStep();$('hR').textContent=seq.length;$('hB').textContent=bestOf(mode)}
 function addStep(){seq.push(Math.floor(Math.random()*mode));$('hR').textContent=seq.length}
 const interval=()=>Math.max(.3,.72-(seq.length-1)*.03);
 function ring(i,d){lit[i]=litMax[i]=d;chime(i);const p=pos_(i);if(!RM)for(let k=0;k<10;k++){const a=Math.random()*6.283,s=rnd(60,200);fx.push({x:p.x,y:p.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,t:0,d:rnd(.5,.9),c:COLS[i],s:rnd(3,6)})}}
 function chime(i){const f=NOTES[mode][i];tone(f,1,'sine',.13);tone(f*2.76,.35,'sine',.035);tone(f*4.1,.15,'sine',.015)}
 function over(bad){if(state==='over')return;state='over';wrong=seq[pos];shake[bad]=.5;const n=seq.length-1,rec=n>bestOf(mode),wasU=unlocked();
   if(mode===4)save.b4=Math.max(save.b4,n);else save.b6=Math.max(save.b6,n);const nowU=unlocked();persist();endT=1.1;tone(110,.45,'sawtooth',.06,60);
-  $('endTitle').textContent=rec&&n>0?'New best!':'Off beat';
-  $('endTxt').textContent=`Longest sequence: ${n} ${n===1?'bell':'bells'}. Best in ${mode===4?'Classic':'Six Bells'}: ${bestOf(mode)}.`+(nowU&&!wasU?' Six Bells unlocked!':'');
-  $('next').textContent='Play again';$('hB').textContent=bestOf(mode);refreshMenu()}
+  $('endTitle').textContent=rec&&n>0?'สถิติใหม่!':'ผิดจังหวะ';
+  $('endTxt').textContent=`จำได้ยาวสุด ${n} ใบ ดีที่สุดในโหมด${mode===4?'ปกติ':'หกใบ'} ${bestOf(mode)}`+(nowU&&!wasU?' ปลดล็อกโหมดหกใบแล้ว!':'');
+  $('next').textContent='เล่นอีกครั้ง';$('hB').textContent=bestOf(mode);refreshMenu()}
 function tap(i){if(state!=='input')return;press[i]=.18;
   if(seq[pos]!==i){ring(i,.3);over(i);return}
   ring(i,.45);pos++;
-  if(pos>=seq.length){state='gap';t=.85;pos=0;pulse=1;const nn=seq.length;msg='Nice';msgT=.8;tone(784,.25,'triangle',.05,1046);if(!RM)for(let k=0;k<26;k++)fx.push({x:V.cx,y:V.cy,vx:rnd(-260,260),vy:rnd(-260,260),t:0,d:rnd(.6,1),c:[255,194,61],s:rnd(3,6)});$('hB').textContent=Math.max(bestOf(mode),nn);addStep()}}
+  if(pos>=seq.length){state='gap';t=.85;pos=0;pulse=1;const nn=seq.length;msg='เยี่ยม';msgT=.8;tone(784,.25,'triangle',.05,1046);if(!RM)for(let k=0;k<26;k++)fx.push({x:V.cx,y:V.cy,vx:rnd(-260,260),vy:rnd(-260,260),t:0,d:rnd(.6,1),c:[255,194,61],s:rnd(3,6)});$('hB').textContent=Math.max(bestOf(mode),nn);addStep()}}
 function update(dt){
   for(let i=0;i<6;i++){lit[i]=Math.max(0,lit[i]-dt);shake[i]=Math.max(0,shake[i]-dt);press[i]=Math.max(0,press[i]-dt)}
   pulse=Math.max(0,pulse-dt*2);msgT=Math.max(0,msgT-dt);
-  if(state==='gap'){t-=dt;if(t<=0){state='show';t=0;shown=-1;msg='Listen';msgT=9}}
+  if(state==='gap'){t-=dt;if(t<=0){state='show';t=0;shown=-1;msg='ตั้งใจฟัง';msgT=9}}
   else if(state==='show'){t+=dt;const iv=interval(),idx=Math.floor(t/iv);
     while(shown<idx&&shown<seq.length-1){shown++;ring(seq[shown],iv*.78)}
-    if(t>=seq.length*iv+.15){state='input';pos=0;msg='Your turn';msgT=9}}
+    if(t>=seq.length*iv+.15){state='input';pos=0;msg='ตาคุณแล้ว';msgT=9}}
   for(const q of fx){q.t+=dt;q.vy+=260*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}fx=fx.filter(q=>q.t<q.d);
   if(state==='over'&&endT>0){endT-=dt;if(endT<=0)$('end').hidden=false}}
 /* ---------- input ---------- */
@@ -124,7 +124,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const i=
 $('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
 $('menu').addEventListener('click',()=>{$('end').hidden=true;$('intro').hidden=false;state='intro';seq=[];$('hR').textContent=0;refreshMenu()});
 $('m4').addEventListener('click',()=>setMode(4));$('m6').addEventListener('click',()=>{if(unlocked())setMode(6)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -174,7 +174,7 @@ function draw(tm){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,
   const n=seq.length;cx.textAlign='center';cx.textBaseline='middle';
   const pr=1+pulse*.25;cx.save();cx.translate(V.cx,V.cy-V.R*.24);cx.scale(pr,pr);cx.fillStyle='#ffc23d';cx.font=`${Math.round(V.R*.38)}px 'Lilita One',system-ui`;if(state!=='intro')cx.fillText(n,0,0);cx.restore();
   if(msgT>0&&state!=='over'&&state!=='intro'){cx.fillStyle=state==='input'?'#9ff0b8':'#dfe9ff';cx.font=`${Math.round(Math.max(14,V.R*.16))}px 'Lilita One',system-ui`;cx.fillText(msg,V.cx,V.cy+V.R*.02)}
-  if(state==='input'){cx.fillStyle='#ffffff99';cx.font=`${Math.round(Math.max(12,V.R*.12))}px Nunito,system-ui`;cx.fillText(`${pos} of ${n}`,V.cx,V.cy+V.R*.19)}
+  if(state==='input'){cx.fillStyle='#ffffff99';cx.font=`${Math.round(Math.max(12,V.R*.12))}px Nunito,system-ui`;cx.fillText(`${pos} / ${n}`,V.cx,V.cy+V.R*.19)}
   // progress dots along the bottom
   if(state!=='intro'&&n<=24){const sz=6,gp=14,x0=w/2-(n-1)*gp/2,y0=Math.min(h-24,V.cy+V.R+V.r+34);for(let i=0;i<n;i++){cx.fillStyle=(state==='input'||state==='over')&&i<pos?'#ffc23d':'#ffffff44';cx.beginPath();cx.arc(x0+i*gp,y0,sz/2,0,6.283);cx.fill()}}
   for(const q of fx){cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=rgb(q.c);cx.beginPath();cx.arc(q.x,q.y,q.s*(1-q.t/q.d*.5),0,6.283);cx.fill()}cx.globalAlpha=1}

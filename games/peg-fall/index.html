@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -40,26 +40,26 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 @media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Peg Fall</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="A board of ice beads with a launcher on top. Move the pointer to aim and tap to drop a ball. Arrow keys aim, space drops."></canvas>
+  <canvas id="cv" aria-label="กระดานลูกปัดน้ำแข็ง มีเครื่องปล่อยลูกอยู่ด้านบน เลื่อนเมาส์เพื่อเล็ง แตะเพื่อปล่อย ลูกศรใช้เล็ง Space ปล่อย"></canvas>
   <div class="hud">
-    <span class="pill" id="hLv">Level 1</span>
-    <span class="pill" role="status"><b>Score</b> <span id="hSc">0</span></span>
+    <span class="pill" id="hLv">ด่าน 1</span>
+    <span class="pill" role="status"><b>คะแนน</b> <span id="hSc">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Light the lanterns</h2>
-    <p>Aim with your finger or mouse and tap to drop a ball. Every bead it touches lights up. Light all the amber beads with 10 balls. Catch the ball in the sled to get it back.</p>
-    <button class="play" id="go">Drop!</button>
+    <h2>จุดโคมให้สว่าง</h2>
+    <p>เล็งด้วยนิ้วหรือเมาส์แล้วแตะเพื่อปล่อยลูก โดนลูกปัดไหนลูกนั้นจะสว่าง ทำให้ลูกปัดสีอำพันสว่างครบด้วย 10 ลูก รับลูกด้วยเลื่อนจะได้ลูกคืน</p>
+    <button class="play" id="go">ปล่อยเลย!</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next</button>
+    <button class="play" id="next">ถัดไป</button>
   </div></div>
 </main>
 <script>
@@ -141,8 +141,8 @@ function preview(){const b=muzzle(aimA),pts=[];let hit=0,after=0;
 /* ---------- game flow ---------- */
 function start(n){lv=n;pegs=build(n);balls=10;ball=null;won=0;fx=[];txt=[];banner=null;popQ=[];ts=1;zoom=1;shots=0;lvScore=score;
   orangeLeft=pegs.filter(p=>p.o).length;state='aim';$('intro').hidden=true;$('end').hidden=true;save.lv=n;persist();hud();
-  say(n===1?'Level 1':`Level ${n}`,'#ffc23d')}
-function hud(){$('hLv').textContent='Level '+lv;$('hSc').textContent=score}
+  say(n===1?'ด่าน 1':`ด่าน ${n}`,'#ffc23d')}
+function hud(){$('hLv').textContent='ด่าน '+lv;$('hSc').textContent=score}
 function say(s,c='#fff',big=1){banner={s,c,t:0,big}}
 function fire(){if(state!=='aim'||balls<=0)return;balls--;shots++;ball=muzzle(aimA);shotHits=0;lastHit=null;longDone=0;stuck={t:0,x:ball.x,y:ball.y};trail=[];state='fly';
   tone(180,.18,'triangle',.08,90);for(let i=0;i<8;i++)fx.push({x:ball.x,y:ball.y,vx:rnd(-60,60)+ball.vx*.3,vy:rnd(-60,60)+ball.vy*.3,t:0,d:.5,c:'#fff3c8',s:4});kick=1}
@@ -152,18 +152,18 @@ function onHit(p,imp){if(p.rim){if(imp>60)tone(900,.05,'square',.03);return}
   p.lit=1;p.hitT=t;shotHits++;const m=1+Math.min(4,Math.floor(shotHits/10)),v=(p.o?100:10)*m;score+=v;
   txt.push({x:p.x,y:p.y-12,s:'+'+v,c:p.o?'#ffd27a':'#bfeaff',t:0});
   tone(330*Math.pow(2,Math.min(shotHits,30)/12),.12,'sine',.06);
-  if(lastHit&&!longDone&&Math.hypot(lastHit.x-p.x,lastHit.y-p.y)>170){longDone=1;score+=250;say('Long shot! +250','#7df0ff');tone(660,.25,'triangle',.05,1320,.05)}
+  if(lastHit&&!longDone&&Math.hypot(lastHit.x-p.x,lastHit.y-p.y)>170){longDone=1;score+=250;say('ยิงไกล! +250','#7df0ff');tone(660,.25,'triangle',.05,1320,.05)}
   lastHit=p;
-  if(p.o){orangeLeft--;burst(p.x,p.y,'#ffb347',10);if(orangeLeft===0){won=1;wonT=t;say('All lit!','#ffc23d');for(let i=0;i<40;i++)fx.push({x:p.x,y:p.y,vx:rnd(-260,260),vy:rnd(-320,60),t:0,d:rnd(.8,1.5),c:['#ffc23d','#7df0ff','#ff7a59','#fff'][i%4],s:rnd(3,6),g:1});[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.06,0,i*.09))}}
+  if(p.o){orangeLeft--;burst(p.x,p.y,'#ffb347',10);if(orangeLeft===0){won=1;wonT=t;say('สว่างหมดแล้ว!','#ffc23d');for(let i=0;i<40;i++)fx.push({x:p.x,y:p.y,vx:rnd(-260,260),vy:rnd(-320,60),t:0,d:rnd(.8,1.5),c:['#ffc23d','#7df0ff','#ff7a59','#fff'][i%4],s:rnd(3,6),g:1});[523,659,784,1047].forEach((f,i)=>tone(f,.3,'triangle',.06,0,i*.09))}}
   hud()}
 function burst(x,y,c,n){for(let i=0;i<n;i++){const a=rnd(0,TAU),s=rnd(40,160);fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,d:rnd(.3,.6),c,s:rnd(2,4)})}}
 function endShot(caught){state='clear';ball=null;popT=.15;popQ=pegs.filter(p=>p.lit&&!p.gone).sort((a,b)=>a.hitT-b.hitT);
-  if(caught){balls++;say('Free ball!','#9dff8a');[523,784].forEach((f,i)=>tone(f,.2,'triangle',.06,0,i*.08));caughtT=1}
-  if(shotHits>=10){const b=shotHits*25;score+=b;setTimeout(()=>say(`Big chain ${shotHits}! +${b}`,'#ff9ad5'),caught?600:0)}hud()}
+  if(caught){balls++;say('ได้ลูกฟรี!','#9dff8a');[523,784].forEach((f,i)=>tone(f,.2,'triangle',.06,0,i*.08));caughtT=1}
+  if(shotHits>=10){const b=shotHits*25;score+=b;setTimeout(()=>say(`ต่อเนื่อง ${shotHits}! +${b}`,'#ff9ad5'),caught?600:0)}hud()}
 function resolve(){if(won){state='win';const bonus=balls*500;score+=bonus;save.best=Math.max(save.best,score);save.lv=lv+1;persist();hud();endT=.5;
-    $('endTitle').textContent=`Level ${lv} clear!`;$('endTxt').textContent=`${balls} spare ball${balls===1?'':'s'}: +${bonus}. Score ${score}. Best ${save.best}.`;$('next').textContent='Next level'}
+    $('endTitle').textContent=`ผ่านด่าน ${lv}!`;$('endTxt').textContent=`เหลือ ${balls} ลูก: +${bonus} คะแนน ${score} ดีที่สุด ${save.best}`;$('next').textContent='ด่านถัดไป'}
   else if(balls<=0){state='lose';save.best=Math.max(save.best,score);persist();endT=.5;tone(300,.5,'sine',.06,120);
-    $('endTitle').textContent='Out of balls';$('endTxt').textContent=`${orangeLeft} amber bead${orangeLeft===1?'':'s'} still dark. Try the level again.`;$('next').textContent='Try again'}
+    $('endTitle').textContent='ลูกหมดแล้ว';$('endTxt').textContent=`ลูกปัดอำพันยังมืดอยู่ ${orangeLeft} ลูก ลองด่านนี้อีกครั้ง`;$('next').textContent='ลองอีกครั้ง'}
   else state='aim'}
 function update(dt){t+=dt;bx=200+Math.sin(t*.85)*148;rims[0].x=bx-BW/2;rims[1].x=bx+BW/2;caughtT=Math.max(0,caughtT-dt*2);kick=Math.max(0,kick-dt*5);
   let sdt=dt;
@@ -198,7 +198,7 @@ addEventListener('keydown',e=>{if(state!=='aim')return;if(e.key==='ArrowLeft'){a
 $('go').addEventListener('click',()=>{audio();score=0;start(lv)});
 $('next').addEventListener('click',()=>{if(state==='win')start(lv+1);else{score=lvScore;start(lv)}});
 $('reset').addEventListener('click',()=>{if(state!=='intro'){score=lvScore;start(lv)}});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),tt=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,tt);if(f2)o.frequency.exponentialRampToValueAtTime(f2,tt+d);g.gain.setValueAtTime(v,tt);g.gain.exponentialRampToValueAtTime(.0001,tt+d);o.connect(g).connect(ac.destination);o.start(tt);o.stop(tt+d)}
@@ -254,8 +254,8 @@ function draw(T){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   cx.strokeStyle='#ffc23d';cx.lineWidth=3;cx.stroke();if(state==='aim'&&balls>0)drawBall(LX,LY);
   // counters near launcher
   cx.font="18px 'Lilita One',system-ui";cx.textAlign='left';drawBall(40,LY);cx.fillStyle='#fff';cx.fillText('× '+balls,54,LY+6);
-  cx.textAlign='right';cx.fillText(orangeLeft+' left',348,LY+6);peg({x:362,y:LY,r:8,o:1,lit:0,in:1,fl:0,pop:0});
-  if(state==='aim'&&lv===1&&shots===0){cx.textAlign='center';cx.font="16px 'Lilita One',system-ui";cx.globalAlpha=.6+.4*Math.sin(T*4);cx.fillStyle='#fff';cx.fillText('Aim, then tap to drop',200,BY-36);cx.globalAlpha=1}
+  cx.textAlign='right';cx.fillText('เหลือ '+orangeLeft,348,LY+6);peg({x:362,y:LY,r:8,o:1,lit:0,in:1,fl:0,pop:0});
+  if(state==='aim'&&lv===1&&shots===0){cx.textAlign='center';cx.font="16px 'Lilita One',system-ui";cx.globalAlpha=.6+.4*Math.sin(T*4);cx.fillStyle='#fff';cx.fillText('เล็งแล้วแตะเพื่อปล่อย',200,BY-36);cx.globalAlpha=1}
   if(banner){const k=banner.t,a=Math.min(1,(1.6-k)*3),s=RM?1:1+Math.max(0,.4-k)*1.2;cx.globalAlpha=a;cx.save();cx.translate(200,250);cx.scale(s,s);cx.textAlign='center';cx.font="34px 'Lilita One',system-ui";
     cx.lineWidth=7;cx.strokeStyle='#0b1430';cx.lineJoin='round';cx.strokeText(banner.s,0,0);cx.fillStyle=banner.c;cx.fillText(banner.s,0,0);cx.restore();cx.globalAlpha=1}
   cx.restore();

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -49,31 +49,31 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .dr .hit{background:#1f78ff}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Frost Words</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="Frost Words board and keyboard. Type a five-letter word, press Enter to freeze it."></canvas>
+  <canvas id="cv" aria-label="กระดานและแป้นพิมพ์ Frost Words พิมพ์คำห้าตัวอักษรแล้วกด Enter"></canvas>
   <div class="hud">
-    <span class="pill"><b>Streak</b> <span id="hS">0</span></span>
-    <span class="pill"><b>Wins</b> <span id="hW">0</span></span>
+    <span class="pill"><b>ชนะติดกัน</b> <span id="hS">0</span></span>
+    <span class="pill"><b>ชนะ</b> <span id="hW">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></span>
   </div>
   <div class="sr" id="sr" aria-live="polite"></div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Melt the word</h2>
-    <p>Find the hidden five-letter word in six guesses. Every guess freezes into ice.</p>
+    <h2>ละลายหาคำ</h2>
+    <p>หาคำภาษาอังกฤษห้าตัวอักษรที่ซ่อนอยู่ ทายได้หกครั้ง ทุกคำที่ทายจะกลายเป็นน้ำแข็ง</p>
     <div class="leg"><i class="t-c">A</i><i class="t-p">B</i><i class="t-a">C</i></div>
-    <p>Blue: right place. Gold: wrong place. Frost: not in the word.</p>
-    <button class="play" id="go">Play</button>
+    <p>น้ำเงิน: ถูกที่ ทอง: มีแต่ผิดที่ น้ำแข็งขาว: ไม่มีในคำ</p>
+    <button class="play" id="go">เล่น</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
     <div class="ans" id="endAns"></div>
     <div class="dist" id="dist"></div>
-    <button class="play" id="next">Next word</button>
+    <button class="play" id="next">คำถัดไป</button>
   </div></div>
 </main>
 <script>
@@ -101,12 +101,12 @@ const flakes=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),v:rnd(
 function pick(){let w,n=0;do{w=ANS[Math.floor(Math.random()*ANS.length)]}while(save.recent.includes(w)&&++n<30);save.recent.push(w);if(save.recent.length>60)save.recent.shift();return w}
 function hud(){$('hS').textContent=save.streak;$('hW').textContent=save.wins}
 function say(s){$('sr').textContent=s}
-function start(){ans=pick();rows=[];cur='';keySt={};fx=[];endAt=0;shakeT=-9;state='play';persist();$('intro').hidden=true;$('end').hidden=true;hud();say('New word. Six guesses.')}
+function start(){ans=pick();rows=[];cur='';keySt={};fx=[];endAt=0;shakeT=-9;state='play';persist();$('intro').hidden=true;$('end').hidden=true;hud();say('คำใหม่ ทายได้หกครั้ง')}
 const busy=()=>rows.length>0&&T<rows[rows.length-1].t0+REV;
 function bad(m){shakeT=T;toast={m,t:T};tone(170,.18,'square',.05,120);say(m)}
 function submit(){
-  if(cur.length<5)return bad('Need 5 letters');
-  if(!ACC.has(cur))return bad('Not in word list');
+  if(cur.length<5)return bad('ต้องมี 5 ตัวอักษร');
+  if(!ACC.has(cur))return bad('ไม่มีคำนี้ในรายการ');
   rows.push({w:cur,st:evaluate(cur,ans),t0:T,fired:0,done:false});cur='';tone(330,.08,'sine',.04,440)}
 function inp(k){
   if(state!=='play'||busy())return;press={k,t:T};
@@ -123,12 +123,12 @@ function win(){const n=rows.length;save.played++;save.wins++;save.streak++;save.
   card(true,n)}
 function lose(){save.played++;save.streak=0;persist();hud();state='over';endAt=T+(RM?.3:.9);tone(300,.5,'sine',.06,90);card(false,0)}
 function card(won,n){
-  $('endTitle').textContent=won?['Frozen solid!','Ice cold!','Chilly work!','Nicely done!','Close one!','Just in time!'][n-1]:'Thawed out!';
-  $('endTxt').textContent=won?`Solved in ${n} of 6. Streak: ${save.streak}. Best streak: ${save.best}.`:`The word was below. Streak reset to 0. Best streak: ${save.best}.`;
+  $('endTitle').textContent=won?['แข็งโป๊ก!','เย็นเฉียบ!','เก่งจนหนาว!','ทำได้ดีมาก!','เฉียดฉิว!','ทันพอดี!'][n-1]:'ละลายหมดแล้ว!';
+  $('endTxt').textContent=won?`ทายถูกในครั้งที่ ${n} จาก 6 ชนะติดกัน ${save.streak} สูงสุด ${save.best}`:`คำตอบอยู่ด้านล่าง เริ่มนับชนะติดกันใหม่ สูงสุด ${save.best}`;
   const a=$('endAns');a.textContent='';for(const ch of ans){const i=document.createElement('i');i.textContent=ch;a.appendChild(i)}
   const d=$('dist');d.textContent='';const mx=Math.max(1,...save.dist);
   save.dist.forEach((v,i)=>{const r=document.createElement('div'),e=document.createElement('em'),s=document.createElement('span');r.className='dr';e.textContent=i+1;s.textContent=v;s.style.width=(8+v/mx*84)+'%';if(won&&i===n-1)s.className='hit';r.append(e,s);d.appendChild(r)});
-  say(won?`Solved in ${n}.`:`The word was ${ans}.`)}
+  say(won?`ทายถูกในครั้งที่ ${n}`:`คำตอบคือ ${ans}`)}
 function update(dt){T+=dt;
   for(let r=0;r<rows.length;r++){const row=rows[r];if(row.done)continue;
     for(let i=0;i<5;i++)if(!(row.fired>>i&1)&&T>=row.t0+i*ST+FL/2){row.fired|=1<<i;if(L)flipFx(row,i,r)}
@@ -143,7 +143,7 @@ cv.addEventListener('pointerdown',e=>{audio();if(!L)return;const r=cv.getBoundin
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||state!=='play')return;
   if(e.key==='Enter'){e.preventDefault();inp('ENTER')}else if(e.key==='Backspace'){e.preventDefault();inp('DEL')}else if(/^[a-zA-Z]$/.test(e.key))inp(e.key.toLowerCase())});
 $('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound');$('mute').blur()});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง');$('mute').blur()});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -169,7 +169,7 @@ function tile(x,y,s,ch,face,sy,sc){
   if(ch){cx.font=`${Math.round(s*.58)}px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=face==='p'?'#3b2a00':face==='a'?'#4f6173':'#fff';cx.fillText(ch.toUpperCase(),0,s*.04)}
   cx.restore()}
 function key(k,st,prs){
-  const lab=k.k==='ENTER'?'Enter':k.k;cx.save();cx.translate(k.x+k.w/2,k.y+k.h/2);const sc=prs?.92:1;cx.scale(sc,sc);const w=k.w,h=k.h;
+  const lab=k.k==='ENTER'?'ตกลง':k.k;cx.save();cx.translate(k.x+k.w/2,k.y+k.h/2);const sc=prs?.92:1;cx.scale(sc,sc);const w=k.w,h=k.h;
   rr(-w/2,-h/2,w,h,Math.min(9,h*.2));
   if(st===3){const g=cx.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,'#7fd8ff');g.addColorStop(1,'#1f78ff');cx.fillStyle=g}
   else if(st===2){const g=cx.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,'#ffe08a');g.addColorStop(1,'#f2a516');cx.fillStyle=g}

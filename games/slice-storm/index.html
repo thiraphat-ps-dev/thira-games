@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -41,27 +41,27 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Slice Storm</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="Winter treats fly up from the bottom. Swipe across them to slice them. Avoid the lit fireworks."></canvas>
+  <canvas id="cv" aria-label="ขนมฤดูหนาวลอยขึ้นจากด้านล่าง ปัดผ่านเพื่อฟัน หลบพลุที่จุดแล้ว"></canvas>
   <div class="hud">
-    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
-    <span class="pill"><b>Best</b> <span id="hB">0</span></span>
-    <span class="pill" id="hM" aria-label="Misses 0 of 3"><span class="x">✕</span><span class="x">✕</span><span class="x">✕</span></span>
+    <span class="pill"><b>คะแนน</b> <span id="hS">0</span></span>
+    <span class="pill"><b>ดีที่สุด</b> <span id="hB">0</span></span>
+    <span class="pill" id="hM" aria-label="พลาด 0 จาก 3"><span class="x">✕</span><span class="x">✕</span><span class="x">✕</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Slice the treats</h2>
-    <p>Swipe across the flying treats to cut them. Hit several in one swipe for a combo. Never cut a lit firework, and don't let three treats drop. Frozen orbs slow time.</p>
-    <button class="play" id="go">Slice!</button>
+    <h2>ฟันขนม</h2>
+    <p>ปัดผ่านขนมที่ลอยขึ้นมาเพื่อฟัน ฟันหลายชิ้นในครั้งเดียวได้คอมโบ ห้ามฟันพลุที่จุดแล้ว และอย่าปล่อยขนมตกสามชิ้น ลูกแก้วเย็นทำให้เวลาช้าลง</p>
+    <button class="play" id="go">ฟันเลย!</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Slice again</button>
+    <button class="play" id="next">ฟันอีกครั้ง</button>
   </div></div>
 </main>
 <script>
@@ -83,11 +83,11 @@ let score=0,misses=0,T=0,nextToss=0,slow=0,flash=0,shake=0,endT=0,muted=false,st
 function start(){items=[];halves=[];fx=[];splats=[];pops=[];trail=[];queue=[];score=0;misses=0;T=0;nextToss=.5;slow=0;flash=0;shake=0;combo=0;stroke=null;
   state='play';$('intro').hidden=true;$('end').hidden=true;hud()}
 function hud(){$('hS').textContent=score;$('hB').textContent=Math.max(save.best,score);
-  const xs=$('hM').children;for(let i=0;i<3;i++)xs[i].classList.toggle('on',i<misses);$('hM').setAttribute('aria-label',`Misses ${misses} of 3`)}
+  const xs=$('hM').children;for(let i=0;i<3;i++)xs[i].classList.toggle('on',i<misses);$('hM').setAttribute('aria-label',`พลาด ${misses} จาก 3`)}
 function finish(w){if(state!=='play')return;state='over';why=w;endT=w==='bomb'?1.3:1;stroke=null;
   const rec=score>save.best&&score>0;save.best=Math.max(save.best,score);persist();hud();
-  $('endTitle').textContent=rec?'New best!':w==='bomb'?'Kaboom!':'Three dropped';
-  $('endTxt').textContent=`${w==='bomb'?'You cut a firework.':'Three treats hit the snow.'} Score: ${score}. Best: ${save.best}.`}
+  $('endTitle').textContent=rec?'สถิติใหม่!':w==='bomb'?'ตู้ม!':'ตกไปสามชิ้น';
+  $('endTxt').textContent=`${w==='bomb'?'คุณฟันโดนพลุ':'ขนมตกหิมะไปสามชิ้น'} คะแนน ${score} ดีที่สุด ${save.best}`}
 /* ---------- tossing ---------- */
 function launch(k){const sp=1+Math.min(.6,T/140),g=H*1.15*sp*sp,rise=Math.min(H-90-R,H*rnd(.52,.82)),vy=-Math.sqrt(2*g*rise),fl=2*-vy/g;
   const x0=W*rnd(.14,.86),x1=clamp(x0+W*rnd(-.35,.35),W*.1,W*.9);
@@ -110,7 +110,7 @@ function slice(it,ang){it.dead=1;const kd=K[it.k],nx=-Math.sin(ang),ny=Math.cos(
   if(!kd.shard||it.k==='bauble')splats.push({x:it.x,y:it.y,c:it.k==='bauble'?it.col[1]:jc,r:it.r*rnd(.8,1.1),t:0,b:Array.from({length:6},()=>[rnd(0,TAU),rnd(.9,1.6),rnd(.12,.3)])});
   if(splats.length>14)splats.shift();
   combo++;comboT=.32;comboX=it.x;comboY=it.y;score++;
-  if(it.k==='frost'){slow=4;pops.push({x:it.x,y:it.y-30,s:'Slow time!',c:'#bdf0ff',t:0,z:1.2});tone(1200,.5,'sine',.05,1800);tone(1600,.6,'triangle',.03,2400,.08)}
+  if(it.k==='frost'){slow=4;pops.push({x:it.x,y:it.y-30,s:'เวลาช้าลง!',c:'#bdf0ff',t:0,z:1.2});tone(1200,.5,'sine',.05,1800);tone(1600,.6,'triangle',.03,2400,.08)}
   else pops.push({x:it.x,y:it.y-10,s:'+1',c:'#fff',t:0,z:.8});
   tone(420+combo*90,.09,'triangle',.05,220);tone(160,.14,'sawtooth',.025,60);if(!RM)shake=Math.max(shake,.06);hud()}
 function boom(it){it.dead=1;flash=1;shake=RM?0:.55;
@@ -121,7 +121,7 @@ function update(dt){clock+=dt;const gd=dt*(slow>0?.4:1);
   if(state==='play'){T+=gd;slow=Math.max(0,slow-dt);
     if(T>=nextToss){toss();nextToss=T+Math.max(.95,2.1-T*.016)}
     for(const q of queue)if(T>=q.at){launch(q.k);q.done=1}queue=queue.filter(q=>!q.done);
-    if(combo>0){comboT-=dt;if(comboT<=0){if(combo>=3){score+=combo;pops.push({x:comboX,y:comboY-40,s:`Combo x${combo}  +${combo}`,c:'#ffc23d',t:0,z:1.4});
+    if(combo>0){comboT-=dt;if(comboT<=0){if(combo>=3){score+=combo;pops.push({x:comboX,y:comboY-40,s:`คอมโบ x${combo}  +${combo}`,c:'#ffc23d',t:0,z:1.4});
       tone(660,.12,'square',.04,0);tone(880,.12,'square',.04,0,.08);tone(1320,.2,'square',.04,0,.16);hud()}combo=0}}}
   for(const it of items){it.vy+=it.g*gd;it.x+=it.vx*gd;it.y+=it.vy*gd;it.rot+=it.spin*gd;if(it.vy<0)it.up=1;
     if(it.k==='bomb'&&!RM&&Math.random()<.7){const a=it.rot-Math.PI/2+.5,tx=it.x+Math.cos(a)*it.r*1.25,ty=it.y+Math.sin(a)*it.r*1.25;
@@ -142,7 +142,7 @@ cv.addEventListener('pointermove',e=>{if(!stroke||e.pointerId!==stroke.id)return
 const end=e=>{if(stroke&&e.pointerId===stroke.id)stroke=null};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 $('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}

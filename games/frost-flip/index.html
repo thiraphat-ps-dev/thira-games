@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -54,43 +54,43 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .lv .st{fill:#ffffff30;stroke:none}.lv .st.on{fill:var(--gold)}
 @media(prefers-reduced-motion:reduce){.play:active{transform:none}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Frost Flip</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="A grid of ice tiles. Tap a tile to flip it and its neighbours between frozen and thawed. Thaw every tile."></canvas>
+  <canvas id="cv" aria-label="ตารางแผ่นน้ำแข็ง แตะเพื่อสลับแผ่นนั้นกับแผ่นข้างเคียงระหว่างแข็งกับละลาย ละลายให้ครบ"></canvas>
   <div class="hud">
-    <span class="pill"><b>Level</b> <span id="hL">1</span></span>
-    <span class="pill"><b>Moves</b> <span id="hM">0</span></span>
-    <span class="pill"><b>Par</b> <span id="hP">0</span></span>
+    <span class="pill"><b>ด่าน</b> <span id="hL">1</span></span>
+    <span class="pill"><b>จำนวนตา</b> <span id="hM">0</span></span>
+    <span class="pill"><b>เกณฑ์</b> <span id="hP">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></span>
   </div>
   <div class="tip" id="tip"></div>
   <div class="bar">
-    <button id="undo" aria-label="Undo last move">Undo</button>
-    <button id="hint" aria-label="Show a hint">Hint 3</button>
-    <button id="reset" aria-label="Restart level">Reset</button>
-    <button id="lvls" aria-label="Choose a level">Levels</button>
+    <button id="undo" aria-label="ย้อนตาล่าสุด">ย้อน</button>
+    <button id="hint" aria-label="ขอคำใบ้">ใบ้ 3</button>
+    <button id="reset" aria-label="เริ่มด่านใหม่">เริ่มใหม่</button>
+    <button id="lvls" aria-label="เลือกด่าน">ด่าน</button>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Thaw the ice</h2>
-    <p>Tap a tile and it flips, with its neighbours, between frozen and glowing. Warm up every tile in as few moves as you can.</p>
-    <button class="play" id="go">Play</button><br>
-    <button class="ghost" id="introLv">Levels</button>
+    <h2>ละลายน้ำแข็ง</h2>
+    <p>แตะแผ่นไหน แผ่นนั้นกับแผ่นรอบข้างจะสลับระหว่างแข็งกับอุ่น ทำให้อุ่นครบทุกแผ่นโดยแตะให้น้อยที่สุด</p>
+    <button class="play" id="go">เล่น</button><br>
+    <button class="ghost" id="introLv">ด่าน</button>
   </div></div>
   <div class="ov" id="sel" hidden><div class="card">
-    <h2>Levels</h2>
+    <h2>ด่าน</h2>
     <div class="grid" id="grid"></div>
     <p id="selTxt"></p>
-    <button class="ghost" id="selBack" style="margin-top:0">Back</button>
+    <button class="ghost" id="selBack" style="margin-top:0">กลับ</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <div class="stars" id="endStars"></div>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next level</button><br>
-    <button class="ghost" id="retry">Retry</button><button class="ghost" id="endLv">Levels</button>
+    <button class="play" id="next">ด่านถัดไป</button><br>
+    <button class="ghost" id="retry">ลองใหม่</button><button class="ghost" id="endLv">ด่าน</button>
   </div></div>
 </main>
 <script>
@@ -130,7 +130,7 @@ const SPEC=[[3,3,0,0,[],0,2],[3,3,0,0,[],0,3],[3,3,0,0,[],0,4],[4,4,0,0,[],0,3],
  [4,4,0,0,[[1,1]],0,4],[4,4,0,0,[[0,0],[3,3]],0,5],[5,5,0,0,[[2,2]],0,6],[5,5,0,0,[[1,1],[3,3],[1,3]],0,7],[5,5,0,1,[[0,2],[4,2]],0,6],
  [3,3,1,0,[],0,3],[4,4,1,0,[],0,4],[4,5,1,0,[],0,5],[5,5,1,0,[],0,6],[5,5,1,0,[[2,2]],0,6],
  [4,4,0,0,[],1,5],[5,5,0,0,[],1,6],[6,6,0,0,[],0,6],[6,6,0,1,[[0,0],[5,5],[2,3]],0,7],[6,6,1,0,[[1,1]],1,8]];
-const TIPS=['Thaw every tile. A tap flips the tile and its 4 neighbours.','Edges wrap around: the far side counts as a neighbour.','Padlocked tiles cannot be tapped, but neighbours still flip them.','Diagonal taps: the tile and its 4 corners flip.','Match the outlines: warm ring = thawed, icy ring = frozen.'];
+const TIPS=['ละลายให้ครบทุกแผ่น แตะหนึ่งครั้งสลับแผ่นนั้นกับ 4 แผ่นข้างๆ','ขอบต่อถึงกัน ฝั่งตรงข้ามนับเป็นแผ่นข้างๆ ด้วย','แผ่นที่ล็อกแตะไม่ได้ แต่แผ่นข้างๆ ยังทำให้สลับได้','แตะแบบทแยง: สลับแผ่นนั้นกับ 4 มุม','ทำให้ตรงกรอบ: กรอบอุ่น = ละลาย กรอบเย็น = แข็ง'];
 const variant=i=>{const s=SPEC[i];return s[5]?'t':s[2]?'x':s[4].length?'l':s[3]?'w':'p'};
 const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const LV=[];
@@ -150,9 +150,9 @@ const starsSvg=(n,z)=>[0,1,2].map(k=>`<svg width="${z}" height="${z}" viewBox="0
 function marks(){return Array.from({length:7},()=>({x:rnd(-.4,.4),y:rnd(-.4,.4),l:rnd(.06,.16),a:rnd(0,6.3)}))}
 function loadLevel(i){L=mk(i);cells=L.start.slice();T=cells.map(v=>({a:v,pop:0,shake:0,w:0,m:marks()}));hist=[];hints=3;hintIdx=-1;win=false;winT=0;endShown=false;fx=[];state='play';save.last=i;persist();
   ['intro','sel','end'].forEach(k=>$(k).hidden=true);hud();
-  $('tip').textContent=(L.hasT?TIPS[4]:L.xm?TIPS[3]:L.lock.some(v=>v)?TIPS[2]:L.wrap?TIPS[1]:TIPS[0])+(L.wrap&&(L.xm||L.hasT||L.lock.some(v=>v))?' Edges wrap.':'')}
+  $('tip').textContent=(L.hasT?TIPS[4]:L.xm?TIPS[3]:L.lock.some(v=>v)?TIPS[2]:L.wrap?TIPS[1]:TIPS[0])+(L.wrap&&(L.xm||L.hasT||L.lock.some(v=>v))?' ขอบต่อถึงกัน':'')}
 function hud(){$('hL').textContent=L.i+1;$('hM').textContent=hist.length;$('hP').textContent=L.par;$('undo').disabled=!hist.length||win;
-  $('hint').textContent='Hint '+hints;$('hint').disabled=win;$('reset').disabled=win}
+  $('hint').textContent='ใบ้ '+hints;$('hint').disabled=win;$('reset').disabled=win}
 const done=()=>cells.every((v,i)=>v===L.tgt[i]);
 function tap(i){if(state!=='play'||win)return;
   if(L.lock[i]){T[i].shake=1;tone(150,.14,'square',.05,100);return}
@@ -164,17 +164,17 @@ function hint(){if(state!=='play'||win)return;if(hints<=0){tone(150,.12,'square'
   const s=solve(L,cells);if(!s||!s.length)return;hintIdx=s[0];hints--;tone(880,.2,'sine',.05,1320);hud()}
 function finish(){win=true;winT=0;const m=hist.length,p=L.par,st=m<=p?3:m<=p+Math.max(2,Math.round(p*.5))?2:1;
   const rec=st>(save.stars[L.i]||0);save.stars[L.i]=Math.max(save.stars[L.i]||0,st);persist();hud();
-  $('endTitle').textContent=st===3?'Perfect!':st===2?'Nicely thawed!':'Cleared!';$('endStars').innerHTML=starsSvg(st,44);
-  $('endTxt').textContent=`${m} moves. Par is ${p}.`+(rec&&st<3?' Beat par for a better score.':'');
-  $('next').textContent=L.i<SPEC.length-1?'Next level':'Play again';
+  $('endTitle').textContent=st===3?'เป๊ะมาก!':st===2?'ละลายสวยมาก!':'ผ่านแล้ว!';$('endStars').innerHTML=starsSvg(st,44);
+  $('endTxt').textContent=`ใช้ ${m} ตา เกณฑ์คือ ${p}`+(rec&&st<3?' ใช้น้อยกว่าเกณฑ์จะได้คะแนนดีขึ้น':'');
+  $('next').textContent=L.i<SPEC.length-1?'ด่านถัดไป':'เล่นอีกครั้ง';
   if(!RM){for(let k=0;k<50;k++)fx.push({k:'c',x:G.w/2,y:G.gy+G.gh/2,vx:rnd(-260,260),vy:rnd(-420,-80),t:0,d:rnd(1,1.7),c:['#ffd36b','#ff9a3d','#fff','#9fd6ff'][k%4],s:rnd(5,9),r:rnd(0,6)})}
   for(let k=0;k<4;k++)tone(523*[1,1.25,1.5,2][k],.22,'triangle',.06,0,k*.11)}
 function showEnd(){endShown=true;$('end').hidden=false}
 function openSel(){buildSel();$('sel').hidden=false}
 function buildSel(){const g=$('grid');g.innerHTML='';let tot=0;
-  for(let i=0;i<SPEC.length;i++){const s=save.stars[i]||0;tot+=s;const b=document.createElement('button');b.className='lv';b.dataset.v=variant(i);b.setAttribute('aria-label',`Level ${i+1}, ${s} of 3 stars`);
+  for(let i=0;i<SPEC.length;i++){const s=save.stars[i]||0;tot+=s;const b=document.createElement('button');b.className='lv';b.dataset.v=variant(i);b.setAttribute('aria-label',`ด่าน ${i+1} ได้ ${s} จาก 3 ดาว`);
     b.innerHTML=`<span>${i+1}</span><i>${starsSvg(s,11)}</i>`;b.addEventListener('click',()=>{audio();loadLevel(i)});g.appendChild(b)}
-  $('selTxt').textContent=`Stars ${tot} / ${SPEC.length*3}`}
+  $('selTxt').textContent=`ดาว ${tot} / ${SPEC.length*3}`}
 const nextOpen=()=>{for(let i=0;i<SPEC.length;i++)if(!save.stars[i])return i;return 0};
 /* ---------- input ---------- */
 function layout(){const w=stage.clientWidth,h=stage.clientHeight,top=112,bot=84,aw=Math.min(w-52,700),ah=h-top-bot,cell=Math.max(30,Math.min(aw/L.c,ah/L.r,130)),gw=cell*L.c,gh=cell*L.r;
@@ -197,7 +197,7 @@ $('next').addEventListener('click',()=>loadLevel(L.i<SPEC.length-1?L.i+1:0));
 $('retry').addEventListener('click',()=>loadLevel(L.i));
 $('endLv').addEventListener('click',()=>{$('end').hidden=true;openSel()});
 $('undo').addEventListener('click',undo);$('hint').addEventListener('click',()=>{audio();hint()});$('reset').addEventListener('click',()=>{if(!win)loadLevel(L.i)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -258,7 +258,7 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   for(const q of fx){const u=q.t/q.d;if(q.k==='m'){cx.globalAlpha=.35*(1-u);cx.fillStyle='#fff';cx.beginPath();cx.arc(q.x,q.y,q.s*(1+u*1.5),0,6.283);cx.fill()}
     else{cx.globalAlpha=1-u*u;cx.fillStyle=q.c;cx.save();cx.translate(q.x,q.y);cx.rotate(q.r+u*4);cx.fillRect(-q.s/2,-q.s/2,q.s,q.s*(q.k==='c'?.6:1));cx.restore()}}cx.globalAlpha=1;
   cx.fillStyle='#fff';for(const s of snow){cx.globalAlpha=.7;cx.beginPath();cx.arc((s.x+Math.sin(s.p)*.02)*w,s.y*h,s.r,0,6.283);cx.fill()}cx.globalAlpha=1;
-  if(win&&winT<1.4&&!RM){const u=Math.min(1,winT*3);cx.save();cx.translate(w/2,g.gy-16);cx.scale(.6+.4*u,.6+.4*u);cx.globalAlpha=Math.min(1,(1.4-winT)*3);cx.font="44px 'Lilita One',system-ui";cx.textAlign='center';cx.fillStyle='#ffd36b';cx.strokeStyle='#7a3a10';cx.lineWidth=6;cx.lineJoin='round';cx.strokeText('Thawed!',0,0);cx.fillText('Thawed!',0,0);cx.restore()}}
+  if(win&&winT<1.4&&!RM){const u=Math.min(1,winT*3);cx.save();cx.translate(w/2,g.gy-16);cx.scale(.6+.4*u,.6+.4*u);cx.globalAlpha=Math.min(1,(1.4-winT)*3);cx.font="44px 'Lilita One',system-ui";cx.textAlign='center';cx.fillStyle='#ffd36b';cx.strokeStyle='#7a3a10';cx.lineWidth=6;cx.lineJoin='round';cx.strokeText('ละลายแล้ว!',0,0);cx.fillText('ละลายแล้ว!',0,0);cx.restore()}}
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw(now/1000);requestAnimationFrame(loop)}
 loadLevel(0);state='intro';$('intro').hidden=false;

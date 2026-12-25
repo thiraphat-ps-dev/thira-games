@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -40,26 +40,26 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play{border:0;border-radius:999px;background:var(--red);color:#fff;font:22px/1 'Lilita One',system-ui;padding:14px 40px;cursor:pointer;box-shadow:0 5px 0 #a02a19}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Ice Breaker</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="A brick-breaker game. Slide the sled with the pointer or arrow keys to bounce the snowball into ice bricks. Tap to launch."></canvas>
+  <canvas id="cv" aria-label="เกมทุบอิฐ เลื่อนด้วยเมาส์หรือลูกศรเพื่อเด้งลูกหิมะไปโดนอิฐน้ำแข็ง แตะเพื่อปล่อยลูก"></canvas>
   <div class="hud">
-    <span class="pill"><b>Lv</b> <span id="hL">1</span></span>
-    <span class="pill"><b>Score</b> <span id="hS">0</span></span>
+    <span class="pill"><b>ด่าน</b> <span id="hL">1</span></span>
+    <span class="pill"><b>คะแนน</b> <span id="hS">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="reset" aria-label="Restart from level 1">&#8635;</button><button id="mute" aria-label="Mute sound">♪</button></span>
+    <span class="btns"><button id="reset" aria-label="เริ่มใหม่จากด่าน 1">&#8635;</button><button id="mute" aria-label="ปิดเสียง">♪</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Break the ice</h2>
-    <p>Slide the sled with your finger, mouse or arrow keys. Tap to launch the snowball and smash every ice brick. Hit with the sled's edge to steer. Gold-marked bricks drop power-ups. Three lives.</p>
-    <button class="play" id="go">Start</button>
+    <h2>ทุบน้ำแข็ง</h2>
+    <p>เลื่อนเลื่อนหิมะด้วยนิ้ว เมาส์ หรือลูกศร แตะเพื่อปล่อยลูกหิมะไปทุบอิฐน้ำแข็งให้หมด ใช้ขอบเลื่อนตีเพื่อบังคับทิศ อิฐที่มีลายทองให้ของช่วย มีสามชีวิต</p>
+    <button class="play" id="go">เริ่ม</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next level</button>
+    <button class="play" id="next">ด่านถัดไป</button>
   </div></div>
 </main>
 <script>
@@ -72,7 +72,7 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedi
 const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
 // world: 400 x 640 units, scaled to fit and centred; y grows downward
 const WW=400,WH=640,PY=584,PH=14,R=7,TOP=30,COLS=8,BW=44,BH=20,GAP=3,BX=(WW-(COLS*BW+(COLS-1)*GAP))/2,BY=70;
-const PU={W:{c:'#4aa8ff',t:12,n:'Wide'},S:{c:'#a779ff',t:9,n:'Slow'},M:{c:'#ffc23d',t:0,n:'x3'},G:{c:'#4ad07a',t:14,n:'Glue'}};
+const PU={W:{c:'#4aa8ff',t:12,n:'กว้าง'},S:{c:'#a779ff',t:9,n:'ช้าลง'},M:{c:'#ffc23d',t:0,n:'x3'},G:{c:'#4ad07a',t:14,n:'กาว'}};
 let state='intro',lvl=1,score=0,lives=3,bricks=[],balls=[],drops=[],fx=[],pops=[],combo=1,broke=0,total=1,shake=0,endT=0,muted=false,keys={l:0,r:0},tt=0,V={sc:1,ox:0,oy:0,w:400,h:640};
 const P={x:WW/2,tx:WW/2,bw:84,cw:84,wide:0,slow:0,glue:0,bump:0};
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -107,8 +107,8 @@ function launch(){let any=0;for(const b of balls)if(b.stuck){const a=clamp(b.off
 function startGame(){lvl=1;score=0;lives=3;P.x=P.tx=WW/2;newLevel()}
 function hud(){$('hL').textContent=lvl;$('hS').textContent=score}
 function finish(){save.best=Math.max(save.best,score);persist()}
-function lose(){state='over';endT=.7;finish();hud();$('endTitle').textContent='Game over';$('endTxt').textContent=`You reached level ${lvl} with ${score} points. Best: ${save.best}.`;$('next').textContent='Play again';tone(380,.7,'sawtooth',.05,70)}
-function win(){state='won';endT=.7;score+=lives*50;finish();hud();$('endTitle').textContent=`Level ${lvl} clear!`;$('endTxt').textContent=`Score ${score}. Spare lives gave a bonus. The next wall is denser.`;$('next').textContent='Next level';[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.06,0,i*.1))}
+function lose(){state='over';endT=.7;finish();hud();$('endTitle').textContent='จบเกม';$('endTxt').textContent=`ถึงด่าน ${lvl} ได้ ${score} คะแนน ดีที่สุด ${save.best}`;$('next').textContent='เล่นอีกครั้ง';tone(380,.7,'sawtooth',.05,70)}
+function win(){state='won';endT=.7;score+=lives*50;finish();hud();$('endTitle').textContent=`ผ่านด่าน ${lvl}!`;$('endTxt').textContent=`คะแนน ${score} ชีวิตที่เหลือกลายเป็นโบนัส กำแพงถัดไปจะหนากว่านี้`;$('next').textContent='ด่านถัดไป';[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.06,0,i*.1))}
 /* ---------- simulation ---------- */
 function burst(x,y,n,cols,sp){for(let i=0;i<n;i++){const a=rnd(0,6.283),s=rnd(.3,1)*sp;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,t:0,d:rnd(.4,.9),c:cols[i%cols.length],s:rnd(2.5,5.5)})}}
 function hitBrick(b,bl){
@@ -181,7 +181,7 @@ addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.l=0;if(e.k
 $('go').addEventListener('click',()=>{audio();startGame()});
 $('next').addEventListener('click',()=>{audio();if(state==='won'){lvl++;newLevel()}else startGame()});
 $('reset').addEventListener('click',()=>{audio();startGame()});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -229,7 +229,7 @@ function draw(t){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2,d
   sled();for(const b of balls)ball(b);
   cx.textAlign='center';cx.font="16px 'Lilita One',system-ui";
   for(const q of pops){cx.globalAlpha=1-q.t/.8;cx.fillStyle='#fff';cx.strokeStyle='#1f3346';cx.lineWidth=3;const py=q.y-q.t*40;cx.strokeText(q.v,q.x,py);cx.fillText(q.v,q.x,py)}cx.globalAlpha=1;
-  if(state==='play'&&balls.some(b=>b.stuck)){cx.globalAlpha=.6+.4*Math.sin(t*5);cx.font="20px 'Lilita One',system-ui";cx.fillStyle='#fff';cx.strokeStyle='#1f3346';cx.lineWidth=4;cx.strokeText('Tap to launch',WW/2,PY-48);cx.fillText('Tap to launch',WW/2,PY-48);cx.globalAlpha=1}
+  if(state==='play'&&balls.some(b=>b.stuck)){cx.globalAlpha=.6+.4*Math.sin(t*5);cx.font="20px 'Lilita One',system-ui";cx.fillStyle='#fff';cx.strokeStyle='#1f3346';cx.lineWidth=4;cx.strokeText('แตะเพื่อปล่อยลูก',WW/2,PY-48);cx.fillText('แตะเพื่อปล่อยลูก',WW/2,PY-48);cx.globalAlpha=1}
   // lives and power-up timers
   for(let i=0;i<lives;i++){cx.fillStyle='#fff';cx.beginPath();cx.arc(16+i*17,WH-13,5.5,0,6.283);cx.fill();cx.strokeStyle='#8fc3e6';cx.lineWidth=1.5;cx.stroke()}
   let ix=WW-12;for(const k of[['wide','W'],['slow','S'],['glue','G']]){if(P[k[0]]>0){const f=P[k[0]]/PU[k[1]].t;ix-=44;cx.fillStyle='#0004';rr(ix,WH-19,38,12,6);cx.fill();cx.fillStyle=PU[k[1]].c;rr(ix,WH-19,Math.max(8,38*f),12,6);cx.fill()}}

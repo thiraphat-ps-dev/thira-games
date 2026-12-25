@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -40,27 +40,27 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 @media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Sky Crane</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="A crane swings a building floor. Tap or press space to drop it onto the tower."></canvas>
+  <canvas id="cv" aria-label="เครนแกว่งชั้นของตึก แตะหรือกด Space เพื่อปล่อยลงบนตึก"></canvas>
   <div class="hud">
-    <span class="pill"><b>Floors</b> <span id="hF">0</span></span>
-    <span class="pill"><b>Residents</b> <span id="hP">0</span></span>
+    <span class="pill"><b>ชั้น</b> <span id="hF">0</span></span>
+    <span class="pill"><b>ผู้อยู่อาศัย</b> <span id="hP">0</span></span>
     <span class="sp"></span>
-    <span class="pill" id="hL" aria-label="Lives">♥♥♥</span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button></span>
+    <span class="pill" id="hL" aria-label="ชีวิต">♥♥♥</span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Build it to the clouds</h2>
-    <p>The crane swings each floor. Tap to drop it on the tower. Perfect drops bring more residents. Three misses and the site closes.</p>
-    <button class="play" id="go">Start building</button>
+    <h2>สร้างให้ถึงเมฆ</h2>
+    <p>เครนจะแกว่งทีละชั้น แตะเพื่อปล่อยลงบนตึก วางเป๊ะจะมีคนย้ายเข้ามาเพิ่ม พลาดสามครั้งไซต์งานปิด</p>
+    <button class="play" id="go">เริ่มสร้าง</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Build again</button>
+    <button class="play" id="next">ต่อใหม่อีกครั้ง</button>
   </div></div>
 </main>
 <script>
@@ -90,26 +90,26 @@ function hook(){const p=t*om()+load.ph,A=W*Math.min(1.5,.95+floors*.015),R=rope(
   return {x,y:pivY-Math.sqrt(Math.max(0,R*R-x*x)),a,vx:A*om()*Math.cos(p)*.75}}
 function drop(){if(state!=='play'||!load||load.in<1)return;const h=hook();falling.push({x:h.x,y:h.y-H,vx:h.vx,vy:0,rot:h.a*.5,s:load.s,done:false});load=null;tone(300,.08,'triangle',.05,200);setTimeout(()=>{if(state==='play')newLoad()},450)}
 function land(b){const tx=topX(),off=b.x-tx;
-  if(Math.abs(off)>W*.72){b.miss=true;b.vx+=Math.sign(off||1)*120;lives--;combo=0;hud();say('Missed!','#ff8a7a');tone(180,.3,'sawtooth',.05,80);shake=.3;if(lives<=0)finish();return}
+  if(Math.abs(off)>W*.72){b.miss=true;b.vx+=Math.sign(off||1)*120;lives--;combo=0;hud();say('พลาด!','#ff8a7a');tone(180,.3,'sawtooth',.05,80);shake=.3;if(lives<=0)finish();return}
   b.done=true;let x=b.x-swayAt(tower.length+1);let perfect=Math.abs(off)<W*.07;
   if(perfect){x=tower[tower.length-1].x;combo++}else combo=0;
   tower.push({x,s:b.s});floors++;
   const gain=perfect?2+Math.min(combo,5):Math.abs(off)<W*.3?2:1;pop+=gain*3;
   swayV+=off*.9;shake=.12;
-  if(perfect){say(combo>1?`Perfect ×${combo}`:'Perfect!','#ffe07a');for(let k=0;k<(RM?4:14);k++)fx.push({x:tx+(Math.random()-.5)*W,y:topY(),vx:(Math.random()-.5)*160,vy:Math.random()*220,t:0,d:.7,c:'#ffe07a'});[660,880,1100].slice(0,1+Math.min(2,combo-1)).forEach((f,i)=>tone(f,.12,'sine',.06,0,i*.06))}
-  else{say(Math.abs(off)>W*.45?'Steady...':'+'+gain*3,'#fff');tone(140,.15,'sine',.09,90)}
+  if(perfect){say(combo>1?`เป๊ะ ×${combo}`:'เป๊ะมาก!','#ffe07a');for(let k=0;k<(RM?4:14);k++)fx.push({x:tx+(Math.random()-.5)*W,y:topY(),vx:(Math.random()-.5)*160,vy:Math.random()*220,t:0,d:.7,c:'#ffe07a'});[660,880,1100].slice(0,1+Math.min(2,combo-1)).forEach((f,i)=>tone(f,.12,'sine',.06,0,i*.06))}
+  else{say(Math.abs(off)>W*.45?'นิ่งไว้...':'+'+gain*3,'#fff');tone(140,.15,'sine',.09,90)}
   texts.push({x:b.x,y:topY(),s:'+'+gain*3,t:0});
   // a tower leaning too far tips over
   const lean=tower.slice(1).reduce((a,q)=>a+q.x,0)/Math.max(1,tower.length-1);
-  if(Math.abs(lean)>W*.5){say('It tipped over!','#ff8a7a');lives=0;hud();finish()}
+  if(Math.abs(lean)>W*.5){say('เอียงตกไปแล้ว!','#ff8a7a');lives=0;hud();finish()}
   camT=Math.max(0,topY()-stage.clientHeight*.31);hud()}
 let sayT=0,sayS='',sayC='#fff';function say(s,c){sayS=s;sayC=c;sayT=1.1}
 function finish(){if(state!=='play')return;state='over';endT=1.2;const best=floors>save.best;save.best=Math.max(save.best,floors);save.bestPop=Math.max(save.bestPop,pop);persist();
-  $('endTitle').textContent=best&&floors>0?'New record!':'Site closed';$('endTxt').textContent=`${floors} floors, ${pop} residents. Best: ${save.best} floors.`;tone(240,.6,'sawtooth',.05,70)}
+  $('endTitle').textContent=best&&floors>0?'สถิติใหม่!':'ไซต์งานปิด';$('endTxt').textContent=`${floors} ชั้น ผู้อยู่อาศัย ${pop} คน ดีที่สุด ${save.best} ชั้น`;tone(240,.6,'sawtooth',.05,70)}
 cv.addEventListener('pointerdown',e=>{audio();drop()});
 addEventListener('keydown',e=>{if(e.code==='Space'||e.key==='Enter'){if(state==='play'){e.preventDefault();audio();drop()}}});
 $('go').addEventListener('click',()=>{audio();start()});$('next').addEventListener('click',start);
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),tt=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,tt);if(f2)o.frequency.exponentialRampToValueAtTime(f2,tt+d);g.gain.setValueAtTime(v,tt);g.gain.exponentialRampToValueAtTime(.0001,tt+d);o.connect(g).connect(ac.destination);o.start(tt);o.stop(tt+d)}
@@ -174,7 +174,7 @@ function draw(){const tNow=RM?0:performance.now()/1000;
   cx.restore();
   if(sayT>0){cx.globalAlpha=Math.min(1,sayT*3);cx.font=`${Math.min(44,w*.1)}px 'Lilita One',system-ui`;cx.textAlign='center';cx.lineWidth=8;cx.strokeStyle='#1f3346';cx.strokeText(sayS,w/2,h*.3);cx.fillStyle=sayC;cx.fillText(sayS,w/2,h*.3);cx.globalAlpha=1}
   // height meter
-  if(state!=='intro'){cx.font="15px 'Lilita One',system-ui";cx.textAlign='left';cx.fillStyle='#ffffffcc';cx.fillText(`Best ${save.best}`,12,h-16)}
+  if(state!=='intro'){cx.font="15px 'Lilita One',system-ui";cx.textAlign='left';cx.fillStyle='#ffffffcc';cx.fillText(`ดีที่สุด ${save.best}`,12,h-16)}
 }
 size();
 let last=performance.now();

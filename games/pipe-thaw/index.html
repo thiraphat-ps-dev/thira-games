@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -45,29 +45,29 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .link[hidden]{display:none}
 @media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Pipe Thaw</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" tabindex="0" aria-label="A grid of pipe tiles between a hot boiler and frozen houses. Tap a tile to turn it. Keyboard: arrow keys pick a tile, Enter or Space turns it."></canvas>
+  <canvas id="cv" tabindex="0" aria-label="ตารางท่อระหว่างหม้อต้มน้ำกับบ้านที่แข็ง แตะเพื่อหมุน บนคีย์บอร์ดใช้ลูกศรเลือกช่อง Enter หรือ Space เพื่อหมุน"></canvas>
   <div class="hud">
-    <span class="pill" id="hLv">Level 1</span>
-    <span class="pill"><b>Homes</b> <span id="hHm">0/1</span></span>
+    <span class="pill" id="hLv">ด่าน 1</span>
+    <span class="pill"><b>บ้าน</b> <span id="hHm">0/1</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart this level">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านนี้ใหม่">↺</button></span>
   </div>
-  <div class="foot"><span class="pill"><b>Taps</b> <span id="hTp">0</span> · par <span id="hPr">0</span></span></div>
+  <div class="foot"><span class="pill"><b>จำนวนแตะ</b> <span id="hTp">0</span> · เกณฑ์ <span id="hPr">0</span></span></div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Thaw the town</h2>
-    <p>Tap a pipe to turn it. Link the hot boiler to every frozen house and watch the warm water flow. Fewer taps, more stars.</p>
-    <button class="play" id="go">Play level 1</button>
+    <h2>ละลายทั้งเมือง</h2>
+    <p>แตะท่อเพื่อหมุน ต่อหม้อต้มน้ำร้อนไปให้ถึงบ้านที่แข็งทุกหลัง แล้วดูน้ำอุ่นไหล แตะน้อยยิ่งได้ดาวเยอะ</p>
+    <button class="play" id="go">เล่นด่าน 1</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <div class="stars" id="endStars"></div>
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next level</button>
-    <button class="link" id="again" hidden>Replay for three stars</button>
+    <button class="play" id="next">ด่านถัดไป</button>
+    <button class="link" id="again" hidden>เล่นใหม่เพื่อสามดาว</button>
   </div></div>
 </main>
 <script>
@@ -125,7 +125,7 @@ function flow(g,dry){const n=g.n,seen=new Array(n*n).fill(0),dist=[],inD=[],q=[]
 function start(L){level=L;G=gen(L);for(const c of G.cells)c.va=c.rc*Math.PI/2;fx=[];winT=0;state='play';kc=-1;flow(G);
   $('intro').hidden=true;$('end').hidden=true;hud()}
 function restart(){if(!G||state==='intro')return;G.cells.forEach((c,i)=>{c.rc=G.init[i];c.va=c.rc*Math.PI/2;c.f=0;c.wetAt=null});for(const t of G.tg){t.th=0;t.lit=0}G.taps=0;fx=[];winT=0;state='play';$('end').hidden=true;flow(G);hud()}
-function hud(){$('hLv').textContent=`Level ${level}`;if(!G)return;$('hHm').textContent=`${G.tg.filter(t=>t.lit).length}/${G.tg.length}`;$('hTp').textContent=G.taps;$('hPr').textContent=G.par}
+function hud(){$('hLv').textContent=`ด่าน ${level}`;if(!G)return;$('hHm').textContent=`${G.tg.filter(t=>t.lit).length}/${G.tg.length}`;$('hTp').textContent=G.taps;$('hPr').textContent=G.par}
 function tap(i){if(state!=='play')return;const c=G.cells[i];audio();
   if(c.lock){c.sh=.35;tone(130,.12,'square',.04,90);return}
   c.rc++;G.taps++;if(RM)c.va=c.rc*Math.PI/2;tone(380+ri(60),.06,'triangle',.05,260);
@@ -134,9 +134,9 @@ function tap(i){if(state!=='play')return;const c=G.cells[i];audio();
   hud()}
 function stars(){return G.taps<=G.par?3:G.taps<=G.par+Math.max(2,Math.ceil(G.par*.5))?2:1}
 function showEnd(){const st=stars();$('endStars').innerHTML='<b>★</b>'.repeat(st)+'★'.repeat(3-st);
-  $('endTitle').textContent=st===3?'Toasty!':st===2?'Nice and warm':'Thawed out';
-  $('endTxt').textContent=`Level ${level} warmed up in ${G.taps} tap${G.taps===1?'':'s'}. Par is ${G.par}.`;
-  $('next').textContent=`Level ${level+1}`;$('again').hidden=st===3;$('end').hidden=false;tone(660,.12,'sine',.05,880);tone(880,.2,'sine',.05,1320,.12)}
+  $('endTitle').textContent=st===3?'อุ่นปุย!':st===2?'อุ่นกำลังดี':'ละลายแล้ว';
+  $('endTxt').textContent=`ด่าน ${level} อุ่นแล้ว แตะไป ${G.taps} ครั้ง เกณฑ์คือ ${G.par}`;
+  $('next').textContent=`ด่าน ${level+1}`;$('again').hidden=st===3;$('end').hidden=false;tone(660,.12,'sine',.05,880);tone(880,.2,'sine',.05,1320,.12)}
 function update(dt){T+=dt;
   for(const c of G.cells){const tv=c.rc*Math.PI/2;c.va=RM?tv:c.va+(tv-c.va)*Math.min(1,dt*16);if(Math.abs(tv-c.va)<.002)c.va=tv;
     if(c.wetAt!==null&&T>=c.wetAt)c.f=Math.min(1,c.f+dt*(RM?99:9));else c.f=Math.max(0,c.f-dt*3);c.sh=Math.max(0,c.sh-dt)}
@@ -159,7 +159,7 @@ cv.addEventListener('keydown',e=>{if(!G||state!=='play')return;const n=G.n;if(kc
   else if(e.key===' '||e.key==='Enter'){tap(kc);e.preventDefault()}});
 $('go').addEventListener('click',()=>{audio();start(level)});$('next').addEventListener('click',()=>start(level+1));$('again').addEventListener('click',()=>start(level));
 $('reset').addEventListener('click',restart);
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -254,7 +254,7 @@ function draw(now){const w=stage.clientWidth,h=stage.clientHeight,dpr=Math.min(2
 function drawFx(){for(const q of fx){cx.globalAlpha=Math.max(0,1-q.t/q.d);cx.fillStyle=q.c;if(q.g){cx.save();cx.translate(q.x,q.y);cx.rotate(q.t*6+q.s);cx.fillRect(-q.s/2,-q.s/4,q.s,q.s/2);cx.restore()}else{cx.beginPath();cx.arc(q.x,q.y,q.s/2,0,TAU);cx.fill()}}cx.globalAlpha=1}
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(G&&state!=='intro')update(dt);draw(now);requestAnimationFrame(loop)}
-$('go').textContent=`Play level ${level}`;hud();requestAnimationFrame(loop);
+$('go').textContent=`เล่นด่าน ${level}`;hud();requestAnimationFrame(loop);
 }
 </script>
 <script src="../../shared/scene.js"></script><script src="../../shared/fx.js"></script>

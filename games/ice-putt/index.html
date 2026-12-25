@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -44,28 +44,28 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .sc th{font-weight:800;opacity:.6}
 .sc td.lo{background:#ffc23d;color:#1f3346}.sc td.hi{background:light-dark(#f6d3cc,#5a2a2a)}.sc td.ace{background:#e8452f;color:#fff}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Ice Putt</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="A top-down mini golf hole on ice. Drag back from the ball and let go to putt."></canvas>
+  <canvas id="cv" aria-label="หลุมมินิกอล์ฟบนน้ำแข็งมองจากด้านบน ลากถอยจากลูกแล้วปล่อยเพื่อพัตต์"></canvas>
   <div class="hud">
-    <span class="pill"><b>Hole</b> <span id="hH">1</span></span>
-    <span class="pill"><b>Par</b> <span id="hP">2</span></span>
-    <span class="pill"><b>Shot</b> <span id="hS">0</span></span>
+    <span class="pill"><b>หลุม</b> <span id="hH">1</span></span>
+    <span class="pill"><b>เกณฑ์</b> <span id="hP">2</span></span>
+    <span class="pill"><b>ช็อต</b> <span id="hS">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart this hole">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มหลุมนี้ใหม่">↺</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Putt on ice</h2>
-    <p>Drag back from the ball and let go to putt. Ice is slippery, snow is slow. Roll in gently: a fast ball skips over the cup. 18 holes, try to beat par.</p>
-    <button class="play" id="go">Tee off</button>
+    <h2>พัตต์บนน้ำแข็ง</h2>
+    <p>ลากถอยจากลูกแล้วปล่อยเพื่อพัตต์ น้ำแข็งลื่น หิมะหนืด ค่อยๆ กลิ้งลงหลุม ลูกแรงไปจะกระโดดข้าม มี 18 หลุม ลองทำให้ต่ำกว่าพาร์</p>
+    <button class="play" id="go">เริ่มตี</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
     <div id="card"></div>
-    <button class="play" id="next">Play again</button>
+    <button class="play" id="next">เล่นอีกครั้ง</button>
   </div></div>
 </main>
 <script>
@@ -79,24 +79,24 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,darkMQ=matchMedi
 const isDark=()=>{const d=document.documentElement.dataset.theme;return d?d==='dark':darkMQ.matches};
 /* ---------- course: world units, y down. snow/slope [x,y,w,h(,ax,ay)], bump [x,y,r], mov [ax,ay,bx,by,len,ang,speed,phase], mill [x,y,len,arms,spin], port [ax,ay,bx,by] ---------- */
 const HOLES=[
-{n:'First Glide',par:2,poly:[120,40,280,40,280,560,120,560],tee:[200,500],cup:[200,120],snow:[[120,60,160,110]]},
-{n:'Dogleg',par:3,poly:[70,120,140,50,330,50,330,200,190,200,190,570,70,570],tee:[130,510],cup:[280,125]},
-{n:'Snow Belt',par:3,poly:[100,40,300,40,300,560,100,560],tee:[200,510],cup:[200,100],snow:[[100,260,200,80],[100,40,40,40],[260,40,40,40]]},
-{n:'Angles',par:3,poly:[60,110,130,40,340,40,340,490,270,560,60,560],tee:[120,500],cup:[130,135],walls:[[60,330,250,270]],blocks:[[270,40,340,40,340,110]]},
-{n:'Bumper Alley',par:3,poly:[70,40,330,40,330,560,70,560],tee:[200,510],cup:[200,95],bump:[[200,320,24],[130,230,18],[270,230,18],[200,165,14]]},
-{n:'Zigzag',par:4,poly:[70,40,330,40,330,560,70,560],tee:[120,500],cup:[260,115],walls:[[70,410,250,410],[150,250,330,250]],bump:[[110,330,13]]},
-{n:'Slide Door',par:2,poly:[100,40,300,40,300,560,100,560],tee:[200,510],cup:[200,110],mov:[[150,300,250,300,70,0,1.6,0]],snow:[[100,40,200,30]]},
-{n:'Twin Sliders',par:3,poly:[80,40,320,40,320,560,80,560],tee:[200,515],cup:[200,100],mov:[[140,390,260,390,60,0,1.4,0],[260,220,140,220,60,0,1.9,1]],bump:[[200,305,13]]},
-{n:'Ice Ring',par:3,poly:[130,40,270,40,360,130,360,470,270,560,130,560,40,470,40,130],tee:[200,500],cup:[200,210],snow:[[150,160,100,100]],mov:[[110,370,290,370,60,0,1.2,0]],bump:[[90,250,16],[310,250,16]]},
-{n:'Windmill',par:3,poly:[90,40,310,40,310,560,90,560],tee:[200,510],cup:[200,110],walls:[[90,310,160,310],[240,310,310,310]],mill:[[200,310,34,2,1.5]]},
-{n:'Mill Bank',par:3,poly:[60,40,340,40,340,560,60,560],tee:[110,510],cup:[285,150],blocks:[[260,40,340,40,340,120]],mill:[[200,320,62,2,-1.2]],bump:[[110,180,16]]},
-{n:'Double Mill',par:4,poly:[80,40,320,40,320,570,80,570],tee:[200,540],cup:[200,72],mill:[[200,420,100,2,1.3],[200,200,100,2,-1.7]],snow:[[80,40,50,50],[270,40,50,50]]},
-{n:'Downhill',par:2,poly:[120,40,280,40,280,560,120,560],tee:[200,510],cup:[200,110],slope:[[120,190,160,250,0,-150]],snow:[[120,60,160,100]]},
-{n:'Crosswind',par:3,poly:[80,40,320,40,320,560,80,560],tee:[200,515],cup:[130,100],slope:[[80,220,240,170,180,0]],bump:[[250,140,14]]},
-{n:'Uphill',par:3,poly:[100,40,300,40,300,560,100,560],tee:[200,510],cup:[200,92],slope:[[100,150,200,110,0,170]],blocks:[[100,330,140,370,100,410],[300,330,260,370,300,410]]},
-{n:'Portal',par:2,poly:[80,40,320,40,320,560,80,560],tee:[200,515],cup:[200,85],walls:[[130,40,130,210],[130,210,270,210],[270,210,270,40]],port:[[200,390,200,170]]},
-{n:'Mill Portal',par:3,poly:[60,40,340,40,340,560,60,560],tee:[130,510],cup:[250,105],walls:[[200,40,200,560]],port:[[130,260,245,470]],mill:[[285,290,45,2,1.8]]},
-{n:'Grand Finale',par:4,poly:[60,110,130,40,340,40,340,560,60,560],tee:[270,515],cup:[270,90],walls:[[200,300,340,300]],slope:[[60,330,140,120,0,-130]],mov:[[95,220,185,220,50,0,1.5,0]],bump:[[255,410,15],[110,150,13]],port:[[300,360,300,190]]}
+{n:'ไถลครั้งแรก',par:2,poly:[120,40,280,40,280,560,120,560],tee:[200,500],cup:[200,120],snow:[[120,60,160,110]]},
+{n:'ทางหักศอก',par:3,poly:[70,120,140,50,330,50,330,200,190,200,190,570,70,570],tee:[130,510],cup:[280,125]},
+{n:'แถบหิมะ',par:3,poly:[100,40,300,40,300,560,100,560],tee:[200,510],cup:[200,100],snow:[[100,260,200,80],[100,40,40,40],[260,40,40,40]]},
+{n:'ชิ่งมุม',par:3,poly:[60,110,130,40,340,40,340,490,270,560,60,560],tee:[120,500],cup:[130,135],walls:[[60,330,250,270]],blocks:[[270,40,340,40,340,110]]},
+{n:'ตรอกตัวเด้ง',par:3,poly:[70,40,330,40,330,560,70,560],tee:[200,510],cup:[200,95],bump:[[200,320,24],[130,230,18],[270,230,18],[200,165,14]]},
+{n:'ซิกแซก',par:4,poly:[70,40,330,40,330,560,70,560],tee:[120,500],cup:[260,115],walls:[[70,410,250,410],[150,250,330,250]],bump:[[110,330,13]]},
+{n:'ประตูเลื่อน',par:2,poly:[100,40,300,40,300,560,100,560],tee:[200,510],cup:[200,110],mov:[[150,300,250,300,70,0,1.6,0]],snow:[[100,40,200,30]]},
+{n:'ประตูเลื่อนคู่',par:3,poly:[80,40,320,40,320,560,80,560],tee:[200,515],cup:[200,100],mov:[[140,390,260,390,60,0,1.4,0],[260,220,140,220,60,0,1.9,1]],bump:[[200,305,13]]},
+{n:'วงแหวนน้ำแข็ง',par:3,poly:[130,40,270,40,360,130,360,470,270,560,130,560,40,470,40,130],tee:[200,500],cup:[200,210],snow:[[150,160,100,100]],mov:[[110,370,290,370,60,0,1.2,0]],bump:[[90,250,16],[310,250,16]]},
+{n:'กังหันลม',par:3,poly:[90,40,310,40,310,560,90,560],tee:[200,510],cup:[200,110],walls:[[90,310,160,310],[240,310,310,310]],mill:[[200,310,34,2,1.5]]},
+{n:'กังหันริมเนิน',par:3,poly:[60,40,340,40,340,560,60,560],tee:[110,510],cup:[285,150],blocks:[[260,40,340,40,340,120]],mill:[[200,320,62,2,-1.2]],bump:[[110,180,16]]},
+{n:'กังหันคู่',par:4,poly:[80,40,320,40,320,570,80,570],tee:[200,540],cup:[200,72],mill:[[200,420,100,2,1.3],[200,200,100,2,-1.7]],snow:[[80,40,50,50],[270,40,50,50]]},
+{n:'ทางลง',par:2,poly:[120,40,280,40,280,560,120,560],tee:[200,510],cup:[200,110],slope:[[120,190,160,250,0,-150]],snow:[[120,60,160,100]]},
+{n:'ลมขวาง',par:3,poly:[80,40,320,40,320,560,80,560],tee:[200,515],cup:[130,100],slope:[[80,220,240,170,180,0]],bump:[[250,140,14]]},
+{n:'ทางขึ้น',par:3,poly:[100,40,300,40,300,560,100,560],tee:[200,510],cup:[200,92],slope:[[100,150,200,110,0,170]],blocks:[[100,330,140,370,100,410],[300,330,260,370,300,410]]},
+{n:'ประตูวาร์ป',par:2,poly:[80,40,320,40,320,560,80,560],tee:[200,515],cup:[200,85],walls:[[130,40,130,210],[130,210,270,210],[270,210,270,40]],port:[[200,390,200,170]]},
+{n:'กังหันวาร์ป',par:3,poly:[60,40,340,40,340,560,60,560],tee:[130,510],cup:[250,105],walls:[[200,40,200,560]],port:[[130,260,245,470]],mill:[[285,290,45,2,1.8]]},
+{n:'หลุมส่งท้าย',par:4,poly:[60,110,130,40,340,40,340,560,60,560],tee:[270,515],cup:[270,90],walls:[[200,300,340,300]],slope:[[60,330,140,120,0,-130]],mov:[[95,220,185,220,50,0,1.5,0]],bump:[[255,410,15],[110,150,13]],port:[[300,360,300,190]]}
 ];
 const BR=6,CR=11,SINKV=330,MAXV=950,WR=4,ICE=[.35,30],SNOW=[3,240],PULL=130,CAP=10,TAU=Math.PI*2;
 let state='intro',hi=0,H=null,ball=null,T=0,shots=0,drag=null,fx=[],trail=[],muted=false,banner=null,V={sc:1,ox:0,oy:0},nextT=0,sndT=0,flakes=[];
@@ -136,20 +136,20 @@ function step(b,h,t,live){let k=ICE[0],c=ICE[1];
   return imp}
 /* ---------- flow ---------- */
 function startHole(i){hi=i;H=buildHole(i);ball={x:H.tee[0],y:H.tee[1],vx:0,vy:0,pc:0,still:0,in:0,sx:H.tee[0],sy:H.tee[1]};shots=0;T=0;drag=null;trail=[];fx=[];
-  state='aim';banner={t:0,d:2.2,a:`Hole ${i+1}`,b:`${H.n} · Par ${H.par}`};$('intro').hidden=true;$('end').hidden=true;hud()}
+  state='aim';banner={t:0,d:2.2,a:`หลุม ${i+1}`,b:`${H.n} · พาร์ ${H.par}`};$('intro').hidden=true;$('end').hidden=true;hud()}
 function hud(){$('hH').textContent=`${hi+1}/18`;$('hP').textContent=H?H.par:2;$('hS').textContent=shots}
 const tot=a=>a.reduce((s,v)=>s+v,0),parOf=n=>tot(HOLES.slice(0,n).map(h=>h.par));
-const vsPar=d=>d===0?'even par':d<0?`${-d} under par`:`${d} over par`;
+const vsPar=d=>d===0?'เท่าพาร์':d<0?`ต่ำกว่าพาร์ ${-d}`:`เกินพาร์ ${d}`;
 const sgn=d=>d===0?'E':d>0?'+'+d:''+d;
 function holeDone(picked){save.sc[hi]=shots;persist();state='sunk';nextT=picked?1.6:2.1;const d=shots-H.par;
-  const word=picked?'Picked up':shots===1?'Hole in one!':d<=-3?'Albatross!':d===-2?'Eagle!':d===-1?'Birdie!':d===0?'Par':d===1?'Bogey':d===2?'Double bogey':`+${d}`;
-  banner={t:0,d:2.1,a:word,b:`Round: ${sgn(tot(save.sc)-parOf(save.sc.length))}`,big:1};
+  const word=picked?'ยกลูกขึ้น':shots===1?'โฮลอินวัน!':d<=-3?'อัลบาทรอส!':d===-2?'อีเกิล!':d===-1?'เบอร์ดี้!':d===0?'พาร์':d===1?'โบกี้':d===2?'ดับเบิลโบกี้':`+${d}`;
+  banner={t:0,d:2.1,a:word,b:`รอบนี้: ${sgn(tot(save.sc)-parOf(save.sc.length))}`,big:1};
   if(!picked){sfx.sink(d);confetti(d<=-1?90:40)}else tone(220,.4,'sine',.05,140)}
 function roundDone(){state='done';const s=tot(save.sc),p=parOf(18),d=s-p,rec=!save.best||s<save.best;if(rec)save.best=s;const sc=save.sc.slice();save.sc=[];persist();
-  $('endTitle').textContent=rec?'New best round!':d<=0?'Great round!':'Round done';
-  $('endTxt').textContent=`You took ${s} shots, ${vsPar(d)}. Best: ${save.best}.`;
-  let h='';for(const half of [0,9]){h+='<table class="sc"><tr><th>Hole</th>';for(let i=half;i<half+9;i++)h+=`<th>${i+1}</th>`;h+='</tr><tr><th>Par</th>';
-    for(let i=half;i<half+9;i++)h+=`<td>${HOLES[i].par}</td>`;h+='</tr><tr><th>You</th>';
+  $('endTitle').textContent=rec?'รอบที่ดีที่สุด!':d<=0?'รอบนี้เยี่ยมมาก!':'จบรอบ';
+  $('endTxt').textContent=`ตีไป ${s} ช็อต ${vsPar(d)} ดีที่สุด ${save.best}`;
+  let h='';for(const half of [0,9]){h+='<table class="sc"><tr><th>หลุม</th>';for(let i=half;i<half+9;i++)h+=`<th>${i+1}</th>`;h+='</tr><tr><th>พาร์</th>';
+    for(let i=half;i<half+9;i++)h+=`<td>${HOLES[i].par}</td>`;h+='</tr><tr><th>คุณ</th>';
     for(let i=half;i<half+9;i++){const v=sc[i],c=v===1?'ace':v<HOLES[i].par?'lo':v>HOLES[i].par?'hi':'';h+=`<td class="${c}">${v}</td>`}h+='</tr></table>'}
   $('card').innerHTML=h;$('end').hidden=false;sfx.fanfare()}
 function shoot(px,py,pw){if(state!=='aim')return;const L=Math.hypot(px,py);if(pw<.06||!L)return;audio();
@@ -179,7 +179,7 @@ function aimOf(){if(!drag)return null;const dx=drag.x0-drag.x,dy=drag.y0-drag.y,
 $('go').addEventListener('click',()=>{audio();startHole(Math.min(17,save.sc.length))});
 $('next').addEventListener('click',()=>{audio();save.sc=[];persist();startHole(0)});
 $('reset').addEventListener('click',()=>{if(state==='aim'||state==='roll')startHole(hi)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
 function tone(f,d,type='square',v=.05,f2,at=0){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
@@ -187,7 +187,7 @@ const sfx={wall:i=>tone(620+Math.random()*80,.06,'sine',Math.min(.08,.015+i/6000
   portal:()=>tone(300,.3,'sine',.06,1400),sink:d=>{tone(330,.1,'sine',.07,220);[523,659,784,d<0?1047:0].forEach((f,i)=>f&&tone(f,.18,'triangle',.06,0,.12+i*.09))},
   fanfare:()=>[392,523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.06,0,i*.11))};
 if(location.hash==='#reset'){save={sc:[],best:0};persist()}
-if(save.sc.length)$('go').textContent=`Continue hole ${save.sc.length+1}`;
+if(save.sc.length)$('go').textContent=`ต่อที่หลุม ${save.sc.length+1}`;
 /* ---------- drawing ---------- */
 const sparks=Array.from({length:60},()=>[Math.random(),Math.random(),.5+Math.random()*1.5]);
 for(let k=0;k<50;k++)flakes.push({x:Math.random(),y:Math.random(),s:.6+Math.random()*1.8,v:.02+Math.random()*.04});

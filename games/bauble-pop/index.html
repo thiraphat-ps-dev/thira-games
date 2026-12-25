@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -43,27 +43,27 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 @media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Bauble Pop</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="Baubles hanging from a garland. Move the pointer to aim and tap to fire. Arrow keys aim, space fires, S swaps."></canvas>
+  <canvas id="cv" aria-label="ลูกบอลห้อยอยู่บนพวงประดับ เลื่อนเมาส์เพื่อเล็ง แตะเพื่อยิง ลูกศรใช้เล็ง Space ยิง S สลับลูก"></canvas>
   <div class="hud">
-    <span class="pill" id="hLv">Level 1</span>
+    <span class="pill" id="hLv">ด่าน 1</span>
     <span class="pill" role="status"><b>★</b> <span id="hSc">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Pop the baubles</h2>
-    <p>Aim and fire. Three or more of one colour pop, and anything left hanging falls. Too many misses and the garland drops, so clear it before a bauble reaches the line.</p>
-    <button class="play" id="go">Play level 1</button>
+    <h2>ยิงลูกบอลให้แตก</h2>
+    <p>เล็งแล้วยิง สีเดียวกันติดกันสามลูกขึ้นไปจะแตก ลูกที่ห้อยอยู่ข้างล่างจะร่วงตาม พลาดบ่อยพวงจะเลื่อนลงมา ต้องเคลียร์ให้หมดก่อนลูกบอลถึงเส้น</p>
+    <button class="play" id="go">เล่นด่าน 1</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <div class="stars" id="endStars"></div>
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next level</button>
+    <button class="play" id="next">ด่านถัดไป</button>
   </div></div>
 </main>
 <script>
@@ -101,7 +101,7 @@ function gen(L){nC=Math.min(6,3+((L-1)>>1));missMax=Math.max(3,6-Math.floor((L-1
   for(const [r,c] of loose())grid[r][c]=-1;ver++}
 function start(L){level=L;gen(L);drop=drops=dropA=0;miss=missMax;score=0;shots=0;cur=pick();nxt=pick();aim=0;shot=null;pops=[];falls=[];fx=[];texts=[];snapA=null;shake=0;
   state='play';$('intro').hidden=true;$('end').hidden=true;hud()}
-function hud(){$('hLv').textContent=`Level ${level}`;$('hSc').textContent=fmt(score)}
+function hud(){$('hLv').textContent=`ด่าน ${level}`;$('hSc').textContent=fmt(score)}
 /* ---------- geometry and the shot ---------- */
 let G={R:20,rh:34,fx0:0,fx1:360,top:62,Lx:180,Ly:600,Dy:500,w:360,h:660};
 function layout(w,h){const top=62,R=Math.max(10,Math.min((Math.min(w,540)-16)/(2*COLS),(h-top-50)/(4.4+(ROWS-1)*H3),(h-top)/(6.4+(ROWS-1)*H3))),rh=R*H3,fw=R*2*COLS;
@@ -126,21 +126,21 @@ function land(){const s=shot,[r,c]=s.cell,p=pos(r,c);shot=null;grid[r][c]=s.ci;s
   if(g.length>=3){let sx=0,sy=0;g.forEach(([a,b],i)=>{const q=pos(a,b);sx+=q.x;sy+=q.y;pops.push({x:q.x,y:q.y,ci:grid[a][b],d:i*.045});grid[a][b]=-1;sfx.pop(i)});
     const l=loose();l.forEach(([a,b],i)=>{const q=pos(a,b);falls.push({x:q.x,y:q.y,vx:(Math.random()-.5)*170,vy:-40-Math.random()*130,ci:grid[a][b],rot:0,vr:(Math.random()-.5)*9,d:.12+i*.015});grid[a][b]=-1});
     const pts=g.length*10+(g.length-3)*10+l.length*20;score+=pts;if(l.length)sfx.fall();
-    texts.push({x:sx/g.length,y:sy/g.length,s:'+'+pts,c:PAL[s.ci][0],t:0,d:1.1});if(l.length>=4)texts.push({x:G.Lx,y:G.Dy-G.rh*2,s:`${l.length} dropped!`,c:'#ffc23d',t:-.25,d:1.3})}
+    texts.push({x:sx/g.length,y:sy/g.length,s:'+'+pts,c:PAL[s.ci][0],t:0,d:1.1});if(l.length>=4)texts.push({x:G.Lx,y:G.Dy-G.rh*2,s:`ร่วง ${l.length} ลูก!`,c:'#ffc23d',t:-.25,d:1.3})}
   else{sfx.stick();if(--miss<=0){miss=missMax;drop++;drops++;dropA=RM?0:1;shake=.18;sfx.thud()}}
   const lv=live();hud();if(!lv.length)return win();if(maxRow()+drop>=ROWS)return lose();
   if(!lv.includes(cur))cur=pick();if(!lv.includes(nxt))nxt=pick()}
 function end(won,title,txt){save.best=Math.max(save.best,score);persist();const st=drops===0?3:drops<=2?2:1;
   $('endStars').hidden=!won;$('endStars').innerHTML=won?'<b>'+'★'.repeat(st)+'</b>'+'★'.repeat(3-st):'';
-  $('endTitle').textContent=title;$('endTxt').textContent=`${txt} Score ${fmt(score)}. Best ${fmt(save.best)}.`;
-  $('next').textContent=won?`Level ${level+1}`:'Try again';$('next').dataset.go=won?'next':'again';const s=state;setTimeout(()=>{if(state===s)$('end').hidden=false},won?1100:800)}
+  $('endTitle').textContent=title;$('endTxt').textContent=`${txt} คะแนน ${fmt(score)} ดีที่สุด ${fmt(save.best)}`;
+  $('next').textContent=won?`ด่าน ${level+1}`:'ลองอีกครั้ง';$('next').dataset.go=won?'next':'again';const s=state;setTimeout(()=>{if(state===s)$('end').hidden=false},won?1100:800)}
 function win(){state='won';save.level=Math.max(save.level,level+1);sfx.win();confetti();
-  end(true,['Clean sweep!','All popped!','Sparkling!'][level%3],`Level ${level} cleared in ${shots} shot${shots===1?'':'s'}${drops?'':', and the garland never dropped'}.`)}
-function lose(){state='lost';sfx.lose();end(false,'Too low!','A bauble reached the line.')}
+  end(true,['เกลี้ยงเลย!','แตกหมดแล้ว!','วิบวับ!'][level%3],`ผ่านด่าน ${level} ด้วย ${shots} ลูก${drops?'':' และพวงไม่เลื่อนลงเลย'}`)}
+function lose(){state='lost';sfx.lose();end(false,'ลงมาต่ำเกินไป!','มีลูกบอลถึงเส้นแล้ว')}
 $('go').addEventListener('click',()=>{audio();start(level)});
 $('next').addEventListener('click',()=>start($('next').dataset.go==='next'?level+1:level));
 $('reset').addEventListener('click',()=>{if(state!=='intro')start(level)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 /* ---------- input ---------- */
 const pt=e=>{const r=cv.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}};
 const nextPos=()=>({x:G.Lx-G.R*3.6,y:G.Ly+G.R*.2});
@@ -252,11 +252,11 @@ function draw(dt,t){
   g=cx.createRadialGradient(Lx-R*.4,Ly-R*.4,R*.2,Lx,Ly,R*1.4);g.addColorStop(0,'#6f93d6');g.addColorStop(1,'#22376a');cx.fillStyle=g;el(Lx,Ly,R*1.36,R*1.36);cx.strokeStyle='#ffc23d';cx.lineWidth=R*.12;cx.beginPath();cx.arc(Lx,Ly,R*1.3,0,7);cx.stroke();
   cx.fillStyle='#eef7ff';el(Lx-R*1.5,Ly+R*1.3,R*.9,R*.42);el(Lx+R*1.5,Ly+R*1.3,R*.9,R*.42);
   const np=nextPos(),sw=swapA*swapA;
-  if(state==='intro'||state==='play'||shot){ball(Lx+(np.x-Lx)*sw,Ly+(np.y-Ly)*sw,cur);penguin(np.x-R*1.75,Ly+R*1.25,R*.92,sw);ball(np.x+(Lx-np.x)*sw,np.y+(Ly-np.y)*sw,nxt,.8);label('Swap',np.x,np.y+R*1.28,Math.max(10,R*.56))}
+  if(state==='intro'||state==='play'||shot){ball(Lx+(np.x-Lx)*sw,Ly+(np.y-Ly)*sw,cur);penguin(np.x-R*1.75,Ly+R*1.25,R*.92,sw);ball(np.x+(Lx-np.x)*sw,np.y+(Ly-np.y)*sw,nxt,.8);label('สลับ',np.x,np.y+R*1.28,Math.max(10,R*.56))}
   else penguin(np.x-R*1.75,Ly+R*1.25,R*.92,state==='won'&&!RM?.5+.5*Math.sin(t*9):0);
   // misses left before the garland drops
   for(let i=0;i<missMax;i++){const x=Lx+R*2.7+i*R*.72,y=Ly+R*.2;cx.fillStyle=i<miss?'#fff':'#ffffff33';el(x,y,R*.24,R*.24);if(i<miss){cx.fillStyle='#bcd3f5';el(x+R*.05,y+R*.06,R*.13,R*.13);cx.fillStyle='#fff';el(x-R*.04,y-R*.05,R*.15,R*.15)}}
-  label(miss===1?'Last miss!':'Misses left',Lx+R*2.7+(missMax-1)*R*.36,Ly+R*1.28,Math.max(10,R*.56));
+  label(miss===1?'พลาดได้อีกครั้งเดียว!':'พลาดได้อีก',Lx+R*2.7+(missMax-1)*R*.36,Ly+R*1.28,Math.max(10,R*.56));
   if(shot)ball(shot.x,shot.y,shot.ci);
   for(const f of falls){if((f.d-=dt)>0){ball(f.x,f.y,f.ci);continue}f.vy+=1900*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.rot+=f.vr*dt;ball(f.x,f.y,f.ci,1,f.rot);if(f.y>Ly+R&&!f.hit){f.hit=1;burst(f.x,f.y,PAL[f.ci][0],RM?3:7)}}
   falls=falls.filter(f=>!f.hit);
@@ -268,7 +268,7 @@ function draw(dt,t){
   texts=texts.filter(q=>q.t<q.d);cx.globalAlpha=1}
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(dt,now/1000);requestAnimationFrame(loop)}
-gen(level);cur=pick();nxt=pick();$('go').textContent=`Play level ${level}`;hud();
+gen(level);cur=pick();nxt=pick();$('go').textContent=`เล่นด่าน ${level}`;hud();
 requestAnimationFrame(loop);
 }
 </script>

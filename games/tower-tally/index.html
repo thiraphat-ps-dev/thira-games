@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -50,33 +50,33 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .rules b{display:inline-block;min-width:38px;text-align:center;border-radius:999px;padding:1px 8px;margin-right:8px;color:#fff;font:15px/1.5 'Lilita One',system-ui}
 @media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Tower Tally</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="Goblin towers. Tap a room in the lit tower to send the knight in."></canvas>
+  <canvas id="cv" aria-label="หอก็อบลิน แตะห้องในหอที่สว่างเพื่อส่งอัศวินเข้าไป"></canvas>
   <div class="hud">
-    <span class="pill" id="hLv">Level 1</span>
+    <span class="pill" id="hLv">ด่าน 1</span>
     <span class="pill"><b>★</b> <span id="hStars">0</span></span>
     <span class="sp"></span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
   </div>
   <div class="tip"><span id="tip"></span></div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Bigger number wins</h2>
+    <h2>เลขมากกว่าชนะ</h2>
     <ul class="rules">
-      <li><b style="background:#e8452f">12</b>Tap a room. Beat a smaller number and its power is yours.</li>
-      <li><b style="background:#2fa866">+5</b>Potions add. <b style="background:#8a55d8;margin-left:6px">×2</b>Crystals double.</li>
-      <li><b style="background:#5d6f8a">÷2</b>Ghosts cost you power. Pick your moment.</li>
+      <li><b style="background:#e8452f">12</b>แตะห้อง ชนะเลขที่น้อยกว่าแล้วพลังนั้นเป็นของคุณ</li>
+      <li><b style="background:#2fa866">+5</b>ยาเพิ่มพลัง <b style="background:#8a55d8;margin-left:6px">×2</b>คริสตัลคูณสอง</li>
+      <li><b style="background:#5d6f8a">÷2</b>ผีทำให้เสียพลัง เลือกจังหวะให้ดี</li>
     </ul>
-    <button class="play" id="go">Play level 1</button>
+    <button class="play" id="go">เล่นด่าน 1</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <div class="stars" id="endStars"></div>
     <h2 id="endTitle"></h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next level</button>
-    <button class="link" id="again" hidden>Replay for three stars</button>
+    <button class="play" id="next">ด่านถัดไป</button>
+    <button class="link" id="again" hidden>เล่นใหม่เพื่อสามดาว</button>
   </div></div>
 </main>
 <script>
@@ -127,14 +127,14 @@ const occSpot=(t,f)=>({x:towerX(t)+G.RW*.7,y:G.GY-f*G.RH-G.RH*.1});
 function start(L){level=L;lv=gen(L);state='play';cur=0;anim=null;fx=[];texts=[];moves=0;flagT=[];shake=0;
   Object.assign(hero,{p:lv.hero0,disp:lv.hero0,t:-1,f:0,alpha:1,spin:0,pop:0});camInit=false;
   $('intro').hidden=true;$('end').hidden=true;hud();
-  tip(L===1?'Tap a room with a smaller number than yours.':L===2?'Clear every room to move on.':L===4?'A crystal doubles you. Later is bigger, if you can wait.':L===6?'Ghosts cost you power. Choose when it hurts least.':'')}
-function hud(){$('hLv').textContent=`Level ${level}`;$('hStars').textContent=totalStars()}
+  tip(L===1?'แตะห้องที่เลขน้อยกว่าของคุณ':L===2?'เคลียร์ทุกห้องเพื่อไปต่อ':L===4?'คริสตัลคูณพลังสองเท่า ยิ่งเก็บทีหลังยิ่งได้มาก ถ้ารอไหว':L===6?'ผีทำให้เสียพลัง เลือกตอนที่เจ็บน้อยที่สุด':'')}
+function hud(){$('hLv').textContent=`ด่าน ${level}`;$('hStars').textContent=totalStars()}
 function tip(s){$('tip').textContent=s}
 function tap(f){if(state!=='play'||anim)return;const tw=lv.towers[cur],r=tw&&tw.rooms[f];if(!r||r.done)return;audio();
   const to=heroSpot(cur,f);anim={ph:'hop',t:0,from:{x:hero.x,y:hero.y},to,ti:cur,fi:f,room:r,hit:false};moves++;sfx.hop();if(moves===1&&level<3)tip('')}
 function resolve(){const a=anim,r=a.room,q=apply(hero.p,r),o=occSpot(a.ti,a.fi),u=G.RH/90;a.hit=true;
   if(q<0){state='lost';a.ph='dead';a.t=0;sfx.lose();shake=.35;burst(hero.x,hero.y-30*u,'#9fd0ff',16);
-    endT=1;a.why=r.type==='e'?`${r.boss?'The Frost King':'That goblin'} had ${fmt(r.v)}. You had ${fmt(hero.p)}. You need the bigger number.`:r.type==='m'?`The ghost takes ${fmt(r.v)} and you only had ${fmt(hero.p)}.`:'Nothing left to halve.';return}
+    endT=1;a.why=r.type==='e'?`${r.boss?'ราชาน้ำแข็ง':'ก็อบลินตัวนั้น'}มี ${fmt(r.v)} คุณมี ${fmt(hero.p)} ต้องมีเลขมากกว่า`:r.type==='m'?`ผีหักไป ${fmt(r.v)} แต่คุณมีแค่ ${fmt(hero.p)}`:'ไม่เหลือให้หารครึ่งแล้ว';return}
   const d=q-hero.p;hero.p=q;hero.pop=1;r.done=true;
   if(r.type==='e'){burst(o.x,o.y-28*u,r.boss?'#ffd23d':'#bfeee6',r.boss?34:18);shake=r.boss?.3:.12;sfx.hit();if(r.boss)sfx.boss()}
   else if(r.type==='m'||r.type==='d'){burst(hero.x,hero.y-30*u,'#cfe3ff',12);sfx.curse()}
@@ -143,19 +143,19 @@ function resolve(){const a=anim,r=a.room,q=apply(hero.p,r),o=occSpot(a.ti,a.fi),
 function afterMove(){const a=anim;anim=null;hero.t=a.ti;hero.f=a.fi;
   if(lv.towers[cur].rooms.every(r=>r.done)){flagT[cur]=0;cur++;sfx.flag();
     if(cur>=lv.towers.length)return win();
-    if(level===2||level===3)tip('Tower cleared. On to the next one.')}}
+    if(level===2||level===3)tip('เคลียร์หอแล้ว ไปหอต่อไป')}}
 function win(){state='won';const pct=hero.p/lv.max,st=hero.p>=lv.max?3:pct>=.6?2:1;
   save.level=Math.max(save.level,level+1);save.got[level]=Math.max(save.got[level]||0,st);persist();hud();sfx.win();confetti();tip('');endT=1.1;
   $('endStars').hidden=false;$('endStars').innerHTML='<b>'+'★'.repeat(st)+'</b>'+'★'.repeat(3-st);
-  $('endTitle').textContent=st===3?['Flawless!','Top of the tower!','Maximum power!'][level%3]:st===2?'Tower taken!':'Scraped through!';
-  $('endTxt').textContent=st===3?`You finished on ${fmt(hero.p)}, the highest power possible.`:`You finished on ${fmt(hero.p)}. The best order ends on ${fmt(lv.max)}.`;
-  $('next').textContent=`Level ${level+1}`;$('next').dataset.go='next';$('again').hidden=st===3}
-function lose(){$('endStars').hidden=true;$('endTitle').textContent=['Outnumbered!','Too soon!','Ouch!'][moves%3];$('endTxt').textContent=anim&&anim.why||'';$('next').textContent='Try again';$('next').dataset.go='again';$('again').hidden=true;$('end').hidden=false}
+  $('endTitle').textContent=st===3?['ไร้ที่ติ!','ถึงยอดหอแล้ว!','พลังสูงสุด!'][level%3]:st===2?'ยึดหอได้แล้ว!':'ผ่านแบบฉิวเฉียด!';
+  $('endTxt').textContent=st===3?`จบด้วยพลัง ${fmt(hero.p)} สูงที่สุดเท่าที่เป็นไปได้`:`จบด้วยพลัง ${fmt(hero.p)} ลำดับที่ดีที่สุดได้ ${fmt(lv.max)}`;
+  $('next').textContent=`ด่าน ${level+1}`;$('next').dataset.go='next';$('again').hidden=st===3}
+function lose(){$('endStars').hidden=true;$('endTitle').textContent=['สู้ไม่ไหว!','เร็วเกินไป!','โอ๊ย!'][moves%3];$('endTxt').textContent=anim&&anim.why||'';$('next').textContent='ลองอีกครั้ง';$('next').dataset.go='again';$('again').hidden=true;$('end').hidden=false}
 $('go').addEventListener('click',()=>{audio();start(level)});
 $('next').addEventListener('click',()=>start($('next').dataset.go==='next'?level+1:level));
 $('again').addEventListener('click',()=>start(level));
 $('reset').addEventListener('click',()=>{if(state!=='intro')start(level)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 cv.addEventListener('pointerdown',e=>{if(state!=='play')return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left+camX,y=e.clientY-r.top,tx=towerX(cur);
   if(x<tx-8||x>tx+G.RW+8)return;const f=Math.floor((G.GY-y)/G.RH);if(f>=0&&f<lv.towers[cur].rooms.length)tap(f)});
 addEventListener('keydown',e=>{if(state!=='play')return;const k=parseInt(e.key,10);if(k>=1&&k<=9)tap(k-1)});
@@ -314,7 +314,7 @@ function draw(dt,t){
   cx.restore()}
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;draw(dt,now/1000);requestAnimationFrame(loop)}
-$('go').textContent=`Play level ${level}`;hud();
+$('go').textContent=`เล่นด่าน ${level}`;hud();
 requestAnimationFrame(loop);
 }
 </script>

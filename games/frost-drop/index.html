@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -51,24 +51,24 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .play:active{transform:translateY(3px);box-shadow:0 2px 0 #a02a19}
 @media(max-width:480px){.top{padding:0 66px 0 14px}.prog{width:auto;flex:1}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Frost Drop</span></header>
-<main class="stage" id="stage" aria-label="Drag left and right (or use the arrow keys) to spin the tower">
+<main class="stage" id="stage" aria-label="ลากซ้ายขวา (หรือใช้ลูกศร) เพื่อหมุนหอ">
   <div class="sun" aria-hidden="true"></div><div class="far" id="far" aria-hidden="true"></div><div class="flash" id="flash" aria-hidden="true"></div>
   <div class="top"><span class="lv" id="lvA">1</span><span class="prog"><i id="prog"></i></span><span class="lv b" id="lvB">2</span></div>
   <div class="score" id="score" aria-live="polite">0</div>
-  <div class="btns"><button id="mute" aria-label="Mute sound">♪</button></div>
-  <div class="pop" id="pop">Blizzard!</div>
+  <div class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button></div>
+  <div class="pop" id="pop">พายุหิมะ!</div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Drop it to the bottom</h2>
-    <p>Drag left and right (or use the arrow keys) to spin the tower. Let the snowball fall through the gaps and never land on red ice. Fall through three rings in a row to smash through anything.</p>
-    <button class="play" id="go">Play level 1</button>
+    <h2>ปล่อยลงไปให้ถึงล่างสุด</h2>
+    <p>ลากซ้ายขวา (หรือใช้ลูกศร) เพื่อหมุนหอ ให้ลูกหิมะตกผ่านช่อง อย่าให้ลงบนน้ำแข็งแดง ตกผ่านสามชั้นรวดจะพุ่งทะลุได้ทุกอย่าง</p>
+    <button class="play" id="go">เล่นด่าน 1</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
-    <h2 id="endTitle">Level clear!</h2>
+    <h2 id="endTitle">ผ่านด่าน!</h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next level</button>
+    <button class="play" id="next">ด่านถัดไป</button>
   </div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -173,13 +173,13 @@ function smashRing(r,big){r.gone=true;for(const m of r.meshes){if(!m)continue;co
   fx.push({m:q,vx:Math.cos(a)*(big?9:6),vz:-Math.sin(a)*(big?9:6),vy:3+Math.random()*3,t:0,spin:(Math.random()-.5)*8})}}
 function pass(r){passed++;streak++;score+=Math.min(streak,6)*Math.ceil(level/2);smashRing(r,false);sfx.pass(streak);bumpScore();
   for(let k=0;k<5;k++)puff((Math.random()-.5)*1.2,r.y+.3,BALL_R+(Math.random()-.5)*.6,(Math.random()-.5)*2,2+Math.random()*2,0,.5,.25,.08,streak>=3?'#4fb8ff':'#ffd84a',STAR);
-  if(streak===3){pop('Blizzard!');sfx.blizz()}$('score').textContent=score;$('prog').style.width=`${Math.min(100,passed/(rings.length-1)*100)}%`}
+  if(streak===3){pop('พายุหิมะ!');sfx.blizz()}$('score').textContent=score;$('prog').style.width=`${Math.min(100,passed/(rings.length-1)*100)}%`}
 function die(){state='over';sfx.die();ball.scale.set(1.3,.5,1.3);kick(.5);flash('#ff4a33');burst(0,by-BR,BALL_R,'#ff5a40',26,5,6);burst(0,by-BR,BALL_R,'#ffffff',14,4,5);
   for(let k=0;k<8;k++){const a=k/8*6.28;puff(0,by-BR+.1,BALL_R,Math.cos(a)*2.4,.6,Math.sin(a)*2.4,.55,.3,.9,'#ffffff')}const nb=score>save.best;if(nb){save.best=score;persist()}
-  $('endTitle').textContent=nb&&score>0?'New best!':'Splat!';$('endTxt').textContent=`You landed on red ice on level ${level}. ${passed} of ${rings.length-1} rings passed. Score ${score}.`;
-  $('next').textContent='Try again';$('next').dataset.mode='retry';setTimeout(()=>$('end').hidden=false,700)}
+  $('endTitle').textContent=nb&&score>0?'สถิติใหม่!':'แผละ!';$('endTxt').textContent=`ตกลงบนน้ำแข็งแดงที่ด่าน ${level} ผ่านไป ${passed} จาก ${rings.length-1} ชั้น คะแนน ${score}`;
+  $('next').textContent='ลองอีกครั้ง';$('next').dataset.mode='retry';setTimeout(()=>$('end').hidden=false,700)}
 function win(){state='over';sfx.win();flash('#ffd34d');burst(0,by,BALL_R,'#ffc23d',30,5,9);for(let k=0;k<14;k++)puff((Math.random()-.5)*4,by+Math.random()*2,BALL_R+(Math.random()-.5)*2,0,2.5,0,.9,.4,.1,'#ffd84a',STAR);level++;save.level=Math.max(save.level,level);save.best=Math.max(save.best,score);persist();confetti();
-  $('endTitle').textContent='Level clear!';$('endTxt').textContent=`Level ${level-1} done. Score ${score}.`;$('next').textContent=`Level ${level}`;$('next').dataset.mode='next';setTimeout(()=>$('end').hidden=false,900)}
+  $('endTitle').textContent='ผ่านด่าน!';$('endTxt').textContent=`ผ่านด่าน ${level-1} คะแนน ${score}`;$('next').textContent=`ด่าน ${level}`;$('next').dataset.mode='next';setTimeout(()=>$('end').hidden=false,900)}
 let popT=0;function pop(t){$('pop').textContent=t;$('pop').classList.add('on');popT=.9}
 /* ---------- update ---------- */
 function update(dt){
@@ -230,7 +230,7 @@ stage.addEventListener('pointermove',e=>{if(drag===null||state!=='play')return;t
 const up=()=>{drag=null;stage.style.cursor=''};stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
 $('go').addEventListener('click',start);
 $('next').addEventListener('click',()=>{if($('next').dataset.mode==='retry')score=0;start()});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 /* ---------- audio ---------- */
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
@@ -240,7 +240,7 @@ const sfx={bounce:()=>tone(220,.08,'sine',.07,160),pass:s=>tone(440*Math.pow(1.1
   win:()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.14,'square',.05),i*90))};
 /* ---------- loop ---------- */
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);ren.render(scene,cam);requestAnimationFrame(loop)}
-$('go').textContent=`Play level ${level}`;build(level);last=performance.now();
+$('go').textContent=`เล่นด่าน ${level}`;build(level);last=performance.now();
 requestAnimationFrame(loop);
 }
 </script>

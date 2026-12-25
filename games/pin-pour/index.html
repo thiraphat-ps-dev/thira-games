@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -44,31 +44,31 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .alt{display:block;margin:14px auto 0;border:0;background:none;color:inherit;font:15px/1 Nunito;font-weight:800;text-decoration:underline;cursor:pointer;padding:10px}
 @media(max-width:520px){.msg{display:none}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Pin Pour</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="Puzzle area. Tap a golden pin to pull it."></canvas>
+  <canvas id="cv" aria-label="พื้นที่ปริศนา แตะหมุดทองเพื่อดึงออก"></canvas>
   <div class="hud">
-    <span class="pill" id="hLv">Level 1/6</span>
-    <span class="msg" id="hMsg">Tap a pin to pull it</span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+    <span class="pill" id="hLv">ด่าน 1/6</span>
+    <span class="msg" id="hMsg">แตะหมุดเพื่อดึงออก</span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Only 1% can pour it right</h2>
-    <p>The penguin is freezing. Pull the golden pins in the right order to fill the mug with hot cocoa.</p>
+    <h2>มีแค่ 1% ที่เทได้ถูก</h2>
+    <p>เพนกวินหนาวมาก ดึงหมุดทองให้ถูกลำดับเพื่อเติมโกโก้ร้อนลงแก้ว</p>
     <ul>
-      <li><span class="dot" style="background:#e8762b"></span>Cocoa drops fill the mug</li>
-      <li><span class="dot" style="background:#e9eef3;border:1px solid #aab"></span>Snow drops turn to cocoa when they touch it</li>
-      <li><span class="dot" style="background:#3fa9f5"></span>One ice drop in the mug ruins it</li>
+      <li><span class="dot" style="background:#e8762b"></span>หยดโกโก้จะเติมแก้ว</li>
+      <li><span class="dot" style="background:#e9eef3;border:1px solid #aab"></span>หยดหิมะโดนโกโก้แล้วจะกลายเป็นโกโก้</li>
+      <li><span class="dot" style="background:#3fa9f5"></span>หยดน้ำแข็งลงแก้วแม้หยดเดียวก็เสียทั้งแก้ว</li>
     </ul>
-    <button class="play" id="go">Play</button>
+    <button class="play" id="go">เล่น</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
-    <h2 id="endTitle">So cosy!</h2>
+    <h2 id="endTitle">อุ่นสบาย!</h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next level</button>
-    <button class="alt" id="replay" hidden>Replay this level</button>
+    <button class="play" id="next">ด่านถัดไป</button>
+    <button class="alt" id="replay" hidden>เล่นด่านนี้อีกครั้ง</button>
   </div></div>
 </main>
 <script>
@@ -79,29 +79,29 @@ const W=360,H=640,RB=6.5,G=900;
 const MUG={x0:126,x1:234,y0:548,y1:612};
 const MUGW=[[118,540,126,612],[126,612,234,612],[234,612,242,540]];
 const mirror=L=>({...L,walls:L.walls.map(([a,b,c,d])=>[W-a,b,W-c,d]),pins:L.pins.map(p=>({...p,a:[W-p.a[0],p.a[1]],b:[W-p.b[0],p.b[1]]})),balls:L.balls.map(g=>({...g,poly:g.poly.map(([x,y])=>[W-x,y])}))});
-const L5={name:'Cold side',target:34,
+const L5={name:'ฝั่งหนาว',target:34,
   walls:[[160,60,160,420],[60,60,60,292],[60,372,60,420],[58,372,-30,440],[40,420,140,520],[320,420,220,520],[210,80,210,190],[210,190,255,250],[330,80,330,190],[330,190,285,250]],
   pins:[{a:[56,200],b:[164,200],to:'b'},{a:[60,286],b:[60,372],to:'a'},{a:[58,372],b:[162,318],to:'b'},{a:[249,252],b:[291,252],to:'b'}],
   balls:[{t:'s',n:30,poly:[[66,66],[154,66],[154,192],[66,192]]},{t:'i',n:20,poly:[[66,208],[154,208],[154,304],[66,352]]},{t:'w',n:12,poly:[[216,86],[324,86],[324,186],[286,244],[254,244],[216,186]]}]};
 const LEVELS=[
-  {name:'First pour',target:25,
+  {name:'เทครั้งแรก',target:25,
     walls:[[90,110,90,230],[90,230,160,300],[270,110,270,230],[270,230,200,300]],
     pins:[{a:[150,302],b:[210,302],to:'b'}],
     balls:[{t:'w',n:34,poly:[[96,115],[264,115],[264,225],[200,292],[160,292],[96,225]]}]},
-  {name:'Warm it up',target:40,
+  {name:'ทำให้อุ่น',target:40,
     walls:[[30,100,30,220],[30,220,80,280],[170,100,170,220],[170,220,120,280],[190,100,190,220],[190,220,240,280],[330,100,330,220],[330,220,280,280],[20,330,140,470],[340,330,220,470]],
     pins:[{a:[74,282],b:[126,282],to:'a'},{a:[234,282],b:[286,282],to:'b'}],
     balls:[{t:'w',n:20,poly:[[36,105],[164,105],[164,215],[118,272],[82,272],[36,215]]},{t:'s',n:30,poly:[[196,105],[324,105],[324,215],[278,272],[242,272],[196,215]]}]},
-  {name:'Ice escape',target:22,
+  {name:'น้ำแข็งหนี',target:22,
     walls:[[130,60,130,420],[230,60,230,292],[230,372,230,420],[232,372,390,440],[130,420,150,480],[230,420,210,480]],
     pins:[{a:[126,200],b:[234,200],to:'a'},{a:[230,286],b:[230,372],to:'a'},{a:[128,318],b:[232,372],to:'a'}],
     balls:[{t:'w',n:30,poly:[[136,66],[224,66],[224,192],[136,192]]},{t:'i',n:22,poly:[[136,208],[224,208],[224,350],[136,304]]}]},
-  {name:'Do not touch',target:40,
+  {name:'ห้ามแตะ',target:40,
     walls:[[22,90,22,200],[22,200,50,260],[118,90,118,200],[118,200,90,260],[132,90,132,200],[132,200,160,260],[228,90,228,200],[228,200,200,260],[242,90,242,200],[242,200,270,260],[338,90,338,200],[338,200,310,260],[10,300,150,440],[350,300,210,440]],
     pins:[{a:[44,262],b:[96,262],to:'a'},{a:[154,262],b:[206,262],to:'b'},{a:[264,262],b:[316,262],to:'b'},{a:[146,442],b:[214,442],to:'a'}],
     balls:[{t:'w',n:14,poly:[[28,95],[112,95],[112,196],[86,252],[54,252],[28,196]]},{t:'i',n:20,poly:[[138,95],[222,95],[222,196],[196,252],[164,252],[138,196]]},{t:'s',n:34,poly:[[248,95],[332,95],[332,196],[306,252],[274,252],[248,196]]}]},
   L5,
-  {...mirror(L5),name:'Mirror, mirror',target:36}
+  {...mirror(L5),name:'กระจกวิเศษ',target:36}
 ];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 let rs=1;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
@@ -116,7 +116,7 @@ function load(i){li=i;lv=LEVELS[i];rs=i*131+7;
   balls=[];for(const g of lv.balls){const xs=g.poly.map(p=>p[0]),ys=g.poly.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);let made=0,tries=0;
     while(made<g.n&&tries<6000){tries++;const x=x0+RB+rnd()*(x1-x0-2*RB),y=y0+RB+rnd()*(y1-y0-2*RB);if(!inPoly(x,y,g.poly))continue;if(tries<5000&&balls.some(b=>(b.x-x)**2+(b.y-y)**2<(RB*2.02)**2))continue;balls.push({x,y,vx:0,vy:0,t:g.t,glow:0});made++}}
   state='play';timer=0;still=0;fx=[];mood=0;pulls=0;
-  $('hLv').textContent=`Level ${i+1}/${LEVELS.length}`;$('hMsg').textContent=lv.name;$('end').hidden=true;
+  $('hLv').textContent=`ด่าน ${i+1}/${LEVELS.length}`;$('hMsg').textContent=lv.name;$('end').hidden=true;
 }
 /* ---------- physics ---------- */
 function segHit(b,x1,y1,x2,y2,th){const ex=x2-x1,ey=y2-y1,l2=ex*ex+ey*ey;let t=((b.x-x1)*ex+(b.y-y1)*ey)/l2;t=clamp(t,0,1);const px=x1+ex*t,py=y1+ey*t;let nx=b.x-px,ny=b.y-py;const d=Math.hypot(nx,ny),m=RB+th;
@@ -143,17 +143,17 @@ function judge(dt){
   if(state!=='play')return;
   let warm=0,ice=0,ke=0;for(const b of balls){if(inMug(b)){if(b.t==='w')warm++;else if(b.t==='i')ice++}ke=Math.max(ke,Math.abs(b.vx)+Math.abs(b.vy))}
   mood=warm/lv.target;
-  if(ice>0){state='over';sfx.bad();setTimeout(()=>finish(false,'Brr! Ice fell into the cocoa. Pull the pins in a different order.'),900);return}
+  if(ice>0){state='over';sfx.bad();setTimeout(()=>finish(false,'หนาว! น้ำแข็งตกลงโกโก้แล้ว ลองดึงหมุดสลับลำดับดู'),900);return}
   if(warm>=lv.target){timer+=dt;if(timer>.9){state='over';sfx.win();confettiBurst();setTimeout(()=>finish(true),1100)}return}
   still=ke<25?still+dt:0;
-  if(still>1.4&&pins.every(p=>p.pulled)){state='over';sfx.bad();setTimeout(()=>finish(false,`Only ${warm} of ${lv.target} cocoa drops made it. Try another order.`),500)}
+  if(still>1.4&&pins.every(p=>p.pulled)){state='over';sfx.bad();setTimeout(()=>finish(false,`โกโก้ลงแก้วแค่ ${warm} จาก ${lv.target} หยด ลองลำดับอื่น`),500)}
 }
 function finish(win,why){
   const last=li===LEVELS.length-1;
   if(win){save.level=Math.max(save.level,Math.min(li+1,LEVELS.length-1));save.best=Math.max(save.best,li+1);persist()}
-  $('endTitle').textContent=win?(last?'All cocoa served!':'So cosy!'):'Oh no!';
-  $('endTxt').textContent=win?(last?`You solved all ${LEVELS.length} levels in ${pulls} pulls on the last one. More puzzles are coming soon.`:`Level ${li+1} solved with ${pulls} pull${pulls===1?'':'s'}.`):why;
-  $('next').textContent=win?(last?'Play level 1 again':`Level ${li+2}`):'Try again';
+  $('endTitle').textContent=win?(last?'เสิร์ฟโกโก้ครบแล้ว!':'อุ่นสบาย!'):'แย่แล้ว!';
+  $('endTxt').textContent=win?(last?`ผ่านครบทั้ง ${LEVELS.length} ด่าน ด่านสุดท้ายดึงไป ${pulls} ครั้ง เดี๋ยวจะมีด่านใหม่มาเพิ่ม`:`ผ่านด่าน ${li+1} ด้วยการดึง ${pulls} ครั้ง`):why;
+  $('next').textContent=win?(last?'เล่นด่าน 1 อีกครั้ง':`ด่าน ${li+2}`):'ลองอีกครั้ง';
   $('next').dataset.go=win?(last?0:li+1):li;$('replay').hidden=!win;$('end').hidden=false;
 }
 /* ---------- input ---------- */
@@ -167,7 +167,7 @@ $('go').addEventListener('click',()=>{audio();$('intro').hidden=true;load(li)});
 $('next').addEventListener('click',()=>{audio();load(+$('next').dataset.go)});
 $('replay').addEventListener('click',()=>{audio();load(li)});
 $('reset').addEventListener('click',()=>{if(state!=='intro')load(li)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 /* ---------- audio ---------- */
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}

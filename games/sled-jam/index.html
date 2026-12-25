@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -43,28 +43,28 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .alt{display:block;margin:14px auto 0;border:0;background:none;color:inherit;font:15px/1 Nunito;font-weight:800;text-decoration:underline;cursor:pointer;padding:10px}
 @media(max-width:420px){.pill{padding:8px 10px;font-size:15px}}
 </style>
-</head>
+<style>@font-face{font-family:"Nunito";src:url(https://fonts.gstatic.com/s/anuphan/v6/2sDeZGxYgY7LkLT0mX4Dan29.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}@font-face{font-family:"Lilita One";src:url(https://fonts.gstatic.com/s/mitr/v13/pxiEypw5ucZF8eMcJIPecmNE.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0E01-0E5B,U+200C-200D}</style></head>
 <body>
 <header><a class="brand" href="../../">Thira <b>Games</b></a><span class="game">Sled Jam</span></header>
 <main class="stage" id="stage">
-  <canvas id="cv" aria-label="Snowmobile lot. Tap a sled to drive it out in the direction of its arrow."></canvas>
+  <canvas id="cv" aria-label="ลานจอดรถเลื่อนหิมะ แตะคันที่จะให้ขับออกไปตามลูกศร"></canvas>
   <div class="hud">
-    <span class="pill" id="hLv">Level 1</span>
-    <span class="pill hearts" id="hHp" aria-label="3 hearts left">♥♥♥</span>
-    <span class="pill left" id="hLeft">0 left</span>
-    <span class="btns"><button id="mute" aria-label="Mute sound">♪</button><button id="reset" aria-label="Restart level">↺</button></span>
+    <span class="pill" id="hLv">ด่าน 1</span>
+    <span class="pill hearts" id="hHp" aria-label="เหลือ 3 หัวใจ">♥♥♥</span>
+    <span class="pill left" id="hLeft">เหลือ 0</span>
+    <span class="btns"><button id="mute" aria-label="ปิดเสียง">♪</button><button id="reset" aria-label="เริ่มด่านใหม่">↺</button></span>
   </div>
   <div class="ov" id="intro"><div class="card">
-    <h2>Can you clear the jam?</h2>
-    <p>The slopes are closed and the lot is packed. Tap a sled and it drives straight where its arrow points. Crash into another sled and you lose a heart. Lose all three and the level starts over.</p>
-    <button class="play" id="go">Play level 1</button>
+    <h2>เคลียร์รถติดไหวไหม</h2>
+    <p>ลานสกีปิดและที่จอดแน่นมาก แตะเลื่อนคันไหนมันจะพุ่งตรงไปตามลูกศร ชนคันอื่นเสียหนึ่งหัวใจ หมดสามดวงต้องเริ่มด่านใหม่</p>
+    <button class="play" id="go">เล่นด่าน 1</button>
   </div></div>
   <div class="ov" id="end" hidden><div class="card">
     <div class="stars" id="stars" aria-hidden="true"></div>
-    <h2 id="endTitle">Lot cleared!</h2>
+    <h2 id="endTitle">ลานว่างแล้ว!</h2>
     <p id="endTxt"></p>
-    <button class="play" id="next">Next level</button>
-    <button class="alt" id="replay" hidden>Replay this level</button>
+    <button class="play" id="next">ด่านถัดไป</button>
+    <button class="alt" id="replay" hidden>เล่นด่านนี้อีกครั้ง</button>
   </div></div>
 </main>
 <script>
@@ -108,7 +108,7 @@ function gen(L){rs=L*9973+31;
   return list}
 /* ---------- play ---------- */
 function start(L){level=L;cars=gen(L);hp=3;bumps=0;state='play';fx=[];hintT=0;$('end').hidden=true;hud()}
-function hud(){$('hLv').textContent=`Level ${level}`;$('hHp').textContent='♥'.repeat(hp)+'♡'.repeat(3-hp);$('hHp').setAttribute('aria-label',`${hp} heart${hp===1?'':'s'} left`);$('hLeft').textContent=`${cars.filter(v=>v.state!=='gone'&&v.state!=='exit').length} left`}
+function hud(){$('hLv').textContent=`ด่าน ${level}`;$('hHp').textContent='♥'.repeat(hp)+'♡'.repeat(3-hp);$('hHp').setAttribute('aria-label',`เหลือ ${hp} หัวใจ`);$('hLeft').textContent=`เหลือ ${cars.filter(v=>v.state!=='gone'&&v.state!=='exit').length}`}
 function tap(v){if(state!=='play'||v.state!=='idle')return;hintT=0;const g=occ(cars),p=probe(v,g);
   if(!p.hit){v.state='exit';v.vel=4;v.trail=1;v.trT=0;sfx.go();hud();
     if(!cars.some(u=>u.state==='idle'||u.state==='bump'))setTimeout(win,700)}
@@ -117,9 +117,9 @@ function onBump(v){v.hit.wob=1;shake=.25;bumps++;hp--;sfx.bump();fx.push({k:'z',
   if(hp<=0){state='over';setTimeout(()=>end(false),650)}}
 function win(){if(state!=='play')return;state='over';const st=bumps===0?3:bumps===1?2:1;save.level=Math.max(save.level,level+1);save.stars+=st;persist();sfx.win();confetti();setTimeout(()=>end(true,st),900)}
 function end(won,st=0){$('stars').innerHTML=won?'<b>'+'★'.repeat(st)+'</b>'+'★'.repeat(3-st):'';$('stars').hidden=!won;
-  $('endTitle').textContent=won?(st===3?'Perfect run!':'Lot cleared!'):'Crash-a-palooza!';
-  $('endTxt').textContent=won?(st===3?'Not a single bump. Smooth driving.':`${bumps} bump${bumps===1?'':'s'}. Clear it with no bumps for 3 stars.`):'Three crashes. Look at the arrows and find the sleds with a clear road.';
-  $('next').textContent=won?`Level ${level+1}`:'Try again';$('next').dataset.go=won?level+1:level;$('replay').hidden=!won;$('end').hidden=false}
+  $('endTitle').textContent=won?(st===3?'ไม่พลาดเลย!':'ลานว่างแล้ว!'):'ชนกันสนั่น!';
+  $('endTxt').textContent=won?(st===3?'ไม่ชนเลยสักครั้ง ขับนุ่มมาก':`ชน ${bumps} ครั้ง ไม่ชนเลยจะได้ 3 ดาว`):'ชนสามครั้งแล้ว ดูลูกศรแล้วหาคันที่ทางโล่ง';
+  $('next').textContent=won?`ด่าน ${level+1}`:'ลองอีกครั้ง';$('next').dataset.go=won?level+1:level;$('replay').hidden=!won;$('end').hidden=false}
 /* ---------- layout and input ---------- */
 let B={s:40,ox:0,oy:0};
 function layout(w,h){const top=60,pad=14,s=Math.min(64,(w-pad*2)/(C+1.6),(h-top-pad)/(R+1.6));B={s,ox:(w-C*s)/2,oy:top+(h-top-pad-R*s)/2}}
@@ -129,7 +129,7 @@ $('go').addEventListener('click',()=>{audio();$('intro').hidden=true;start(level
 $('next').addEventListener('click',()=>{audio();start(+$('next').dataset.go)});
 $('replay').addEventListener('click',()=>{audio();start(level)});
 $('reset').addEventListener('click',()=>{if(state!=='intro')start(level)});
-$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound')});
+$('mute').addEventListener('click',()=>{muted=!muted;$('mute').textContent=muted?'×':'♪';$('mute').setAttribute('aria-label',muted?'เปิดเสียง':'ปิดเสียง')});
 /* ---------- audio ---------- */
 let ac=null;
 function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
@@ -316,7 +316,7 @@ function buildBg(w,h,dpr){const oc=document.createElement('canvas');oc.width=Mat
     cx.save();cx.translate(bx-s*.04,gy+s*.18);cx.rotate(-1.15);cx.fillStyle='#fff';rr(-s*.04,-s*.05,ew+s*.1,s*.1,s*.05);cx.fill();cx.fillStyle='#e8452f';for(let i=0;i<4;i++)cx.fillRect(s*.1+i*s*.3,-s*.05,s*.15,s*.1);cx.restore();
     cx.fillStyle='#2b3440';cx.beginPath();cx.arc(bx-s*.04,gy+s*.18,s*.07,0,7);cx.fill();
     const tx=ex-ew/2-s*.55;cx.fillStyle='#2b3440';cx.fillRect(tx-s*.03,gy-s*.1,s*.06,s*.5);cx.fillStyle='#2f9e5b';rr(tx-s*.42,gy-s*.36,s*.84,s*.32,s*.06);cx.fill();
-    cx.fillStyle='#fff';cx.font=`${s*.22}px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('EXIT',tx,gy-s*.19);cx.textBaseline='alphabetic'}]);
+    cx.fillStyle='#fff';cx.font=`${s*.22}px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('ทางออก',tx,gy-s*.19);cx.textBaseline='alphabetic'}]);
   items.sort((a,b)=>a[0]-b[0]);for(const it of items)it[1]();
   }finally{cx=main}return oc}
 function draw(dt,t){
@@ -343,18 +343,18 @@ function draw(dt,t){
     if(q.k==='p'){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.94;q.vy*=.94;const r=s*q.r*(1+q.t*2.2),X=B.ox+q.x*s,Y=B.oy+q.y*s;cx.fillStyle=P.dsh;cx.beginPath();cx.arc(X+r*.2,Y+r*.3,r,0,7);cx.fill();cx.fillStyle='#ffffff';cx.beginPath();cx.arc(X,Y,r,0,7);cx.fill()}
     else if(q.k==='i'){const X=B.ox+q.x*s,Y=B.oy+q.y*s,r=s*(.25+q.t*2.4);cx.fillStyle='#fff6c8';starPath(X,Y,r);cx.fill();cx.fillStyle='#ffffff';cx.beginPath();cx.arc(X,Y,r*.35,0,7);cx.fill()}
     else if(q.k==='b'){const e=Math.min(1,q.t/.15),sc=RM?1:.6+.5*e-.1*Math.min(1,q.t/.3);cx.save();cx.translate(B.ox+q.x*s,B.oy+(q.y-.7-q.t*.8)*s);cx.scale(sc,sc);cx.rotate(-.12);
-      cx.font=`${s*.55}px 'Lilita One',system-ui`;cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=s*.16;cx.strokeStyle='#1f3346';cx.strokeText('BONK!',0,0);cx.fillStyle='#ffc23d';cx.fillText('BONK!',0,0);cx.restore()}
+      cx.font=`${s*.55}px 'Lilita One',system-ui`;cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=s*.16;cx.strokeStyle='#1f3346';cx.strokeText('โป๊ก!',0,0);cx.fillStyle='#ffc23d';cx.fillText('โป๊ก!',0,0);cx.restore()}
     else if(q.k==='z'){const c=vcenter(q.v),X=B.ox+c.x*s,Y=B.oy+c.y*s-s*.2;cx.globalAlpha=Math.min(1,a*2.5);
       for(let i=0;i<3;i++){const an=q.t*7+i*2.094;cx.fillStyle='#ffd23d';cx.strokeStyle='#1f3346';cx.lineWidth=Math.max(1.5,s*.04);starPath(X+Math.cos(an)*s*.42,Y+Math.sin(an)*s*.16,s*.13);cx.fill();cx.stroke()}}
     else if(q.k==='w'){const e=Math.min(1,q.t/.35),pop=RM?1:1+Math.sin(e*Math.PI)*.25,fs=Math.min(64,w*.13);cx.globalAlpha=Math.min(1,(q.d-q.t)*4);
       cx.save();cx.translate(w/2,h*.45);cx.scale(pop*e,pop*e);cx.rotate(-.05);cx.fillStyle='#e8452f';rr(-fs*3.1,-fs*.75,fs*6.2,fs*1.3,fs*.3);cx.fill();cx.fillStyle='#a02a19';rr(-fs*3.1,fs*.4,fs*6.2,fs*.15,fs*.08);cx.fill();
-      cx.font=`${fs}px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=fs*.16;cx.strokeStyle='#1f3346';cx.strokeText('LOT CLEAR!',0,0);cx.fillStyle='#fff';cx.fillText('LOT CLEAR!',0,0);cx.textBaseline='alphabetic';cx.restore()}
+      cx.font=`${fs}px 'Lilita One',system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=fs*.16;cx.strokeStyle='#1f3346';cx.strokeText('ลานว่างแล้ว!',0,0);cx.fillStyle='#fff';cx.fillText('ลานว่างแล้ว!',0,0);cx.textBaseline='alphabetic';cx.restore()}
     else{q.vy+=14*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;cx.fillStyle=q.c;cx.save();cx.translate(B.ox+q.x*s,B.oy+q.y*s);cx.rotate(q.t*8+q.r);cx.fillRect(-5,-3,10,6);cx.restore()}}
   cx.globalAlpha=1;fx=fx.filter(q=>q.t<q.d);
 }
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;if(state==='play'||state==='over')update(dt);draw(dt,now/1000);requestAnimationFrame(loop)}
-$('go').textContent=`Play level ${level}`;
+$('go').textContent=`เล่นด่าน ${level}`;
 cars=gen(level);hud();
 requestAnimationFrame(loop);
 }
