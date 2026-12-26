@@ -2,7 +2,7 @@
    Text is translated where it is shown (page text, labels, canvas text), so game code and saves stay in English.
    {0} {1} in an entry stand for whatever the game puts there. */
 (() => {
-  const KEY = 'thira-lang', ATTR = ['aria-label', 'title', 'placeholder', 'alt', 'data-t'], LET = /[A-Za-z]{2}/;
+  const KEY = 'thira-lang', ATTR = ['aria-label', 'title', 'placeholder', 'alt'], LET = /[A-Za-z]{2}/;
   let lang = 'en', exact = new Map(), low = new Map(), tpl = [], frag = null, cache = new Map(), ready = false, name = '';
   try { if (localStorage.getItem(KEY) === 'th') lang = 'th'; } catch (e) {}
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -110,7 +110,7 @@
     try { localStorage.setItem(KEY, l); } catch (e) {}
     cache.clear();
     document.documentElement.lang = l;
-    walk(document.body);
+    if (document.body) walk(document.body);
     btns.forEach((b) => (b.isConnected ? label(b) : btns.delete(b)));
     dispatchEvent(new Event('langchange'));
     /* games that paint text once repaint when the window changes size, or when their fonts arrive */
@@ -124,7 +124,7 @@
     const s = getComputedStyle(h), fix = /fixed|absolute/.test(s.position), b = button();
     if (fix) {
       h.after(b);
-      const put = () => { if (!h.isConnected) return; const p = b.style; p.position = s.position; p.left = h.offsetLeft + h.offsetWidth + 8 + 'px'; p.top = h.offsetTop + (h.offsetHeight - b.offsetHeight) / 2 + 'px'; p.zIndex = s.zIndex; p.right = p.bottom = 'auto'; };
+      const put = () => { if (!h.isConnected) return; const p = b.style; p.position = s.position; p.zIndex = s.zIndex; p.bottom = 'auto'; if (!h.offsetWidth) { p.left = 'auto'; p.right = '16px'; p.top = '14px'; return; } p.left = h.offsetLeft + h.offsetWidth + 8 + 'px'; p.top = h.offsetTop + (h.offsetHeight - b.offsetHeight) / 2 + 'px'; p.right = 'auto'; };
       put(); new ResizeObserver(put).observe(h); addEventListener('resize', put);
     } else {
       const w = document.createElement('span');
@@ -141,7 +141,11 @@
       document.querySelectorAll('[data-langslot]').forEach((e) => { if (!e.firstElementChild) e.append(button()); });
     };
     const cfg = Lang.at || [];
-    for (const [sel, css2] of cfg) document.querySelectorAll(sel).forEach((e) => e.append(button(css2)));
+    for (const [sel, css2] of cfg) document.querySelectorAll(sel).forEach((e) => {
+      /* no style given: a panel, where the button follows the last one already there */
+      const l = !css2 && [...e.querySelectorAll('button')].pop();
+      l ? l.after(button('align-self:center;justify-self:center;width:max-content;margin:0 10px;vertical-align:middle')) : e.append(button(css2));
+    });
     go();
     if (Lang.live) new MutationObserver(go).observe(document.body, { childList: true, subtree: true });
   }

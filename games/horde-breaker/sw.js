@@ -3,8 +3,8 @@
    The page itself is network first (a new deploy shows on the next online load) with the cache as the offline fallback. Everything else
    (icons, three.js, the Google Fonts CSS and font files) is cache first, filled at install and topped up as it is fetched.
    Paths stay relative: the site lives under /thira-games/ on GitHub Pages. */
-const VER = 'hb-v1';
-const CORE = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const VER = 'hb-v3';
+const CORE = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', '../../shared/lang.js'];
 const CDN = [
   'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js',
   'https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap'
