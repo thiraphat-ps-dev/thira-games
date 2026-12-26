@@ -5,6 +5,9 @@
   const KEY = 'thira-lang', ATTR = ['aria-label', 'title', 'placeholder', 'alt'], LET = /[A-Za-z]{2}/;
   let lang = 'en', exact = new Map(), low = new Map(), tpl = [], frag = null, cache = new Map(), ready = false, name = '';
   try { if (localStorage.getItem(KEY) === 'th') lang = 'th'; } catch (e) {}
+  /* a link can choose: ?lang=th or ?lang=en, and the choice stays */
+  const ask = new URLSearchParams(location.search).get('lang');
+  if (ask === 'th' || ask === 'en') { lang = ask; try { localStorage.setItem(KEY, ask); } catch (e) {} }
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const misses = new Set();
   function load(list) {
