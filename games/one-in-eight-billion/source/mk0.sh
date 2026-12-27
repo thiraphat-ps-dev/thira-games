@@ -1,0 +1,1 @@
+cd "$(dirname "$0")/src"; cat e.js c.js h.js p.js t0.js > ../o/t.mjs; node --check ../o/t.mjs || exit 1; (cat head0.html ../o/t.mjs; echo '</script></body></html>') > ../t0.html; cp -u tex.js ../tex.js

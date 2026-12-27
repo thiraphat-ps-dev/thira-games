@@ -1,0 +1,35 @@
+import re
+def sub(f,*prs):
+    s=open(f,encoding='utf8').read()
+    for a,b in prs:
+        assert s.count(a)==1,(f,s.count(a),a[:70]);s=s.replace(a,b)
+    open(f,'w',encoding='utf8',newline='\n').write(s)
+if __name__=="__main__":sub('mk.sh',('$1/h.js $1/t.js s.js','$1/h.js $(ls $1/net.js $1/road.js 2>/dev/null) $1/t.js $(ls $1/bus.js 2>/dev/null) s.js'))
+if __name__=="__main__":sub('src/p.js',("this.pose==='guitar'){P.hy=-.41;","this.pose==='guitar'||this.pose==='drive'||this.pose==='nap'){P.hy=-.41;"),
+ ("P.ny=.15*sin(t*.4);\n","P.ny=.15*sin(t*.4);if(this.ly!==undefined)P.ny=this.ly+.12*sin(t*.35);if(this.pose==='drive'){P.la=[-1.15,0,-.12];P.ra=[-1.15,0,.12];P.le=P.re=-.55;P.ny=.1*sin(t*.5)}if(this.pose==='nap'){P.nx+=.38+.03*sin(t*1.1);P.sz=.05;P.ny=.1}\n"),
+ ("else if(this.pose==='give')","else if(this.pose==='hold'){P.ra=[-2.75,0,-.18];P.re=-.30;P.la=[-.12,0,.10];P.sz=.025*sin(t*1.3);P.ny=.4*sin(t*.23)}\n  else if(this.pose==='conduct'){const a=sin(t*2.1);P.la=[-.55,0,-.06];P.ra=[-.62-.08*a,0,.06];P.le=-1.25;P.re=-1.2+.12*a;P.nx+=.16;P.sz=.02*sin(t*1.3)}\n  else if(this.pose==='give')"))
+if __name__=="__main__":sub('src/c.js',("CITY.roads.filter(f).map(r=>","CITY.roads.filter(r=>f(r)&&!(Z.own&&Z.own(r))).map(r=>"),("if(!r.up&&r.c<3&&r.c>0)for","if(!r.up&&r.c<3&&r.c>0&&!(Z.own&&Z.own(r)))for"))
+if __name__=="__main__":sub('src/m.js',("cityFrame(dt*S,dt);if(me.o.parent)","cityFrame(dt*S,dt);Z.eye&&Z.eye(dt);if(me.o.parent)"),("window.D$={Z,","window.D$={...(Z.dbg||{}),Z,"))
+if __name__=="__main__":sub('src/g.js',("function pan(dx,dy){","function pan(dx,dy){if(Z.drag&&Z.drag(dx,dy))return;"),("function zoomBy(k){","function zoomBy(k){if(Z.zoom&&Z.zoom(k))return;"),("if(mv<6)return;close_();","if(mv<6)return;close_();if(Z.drag&&Z.drag(dx,dy))return;"),
+ ("function click(x,y){if(G.mode==='globe'){return}","function click(x,y){if(G.mode==='globe'||Z.busy&&Z.busy())return;"),("performance.now()-hvT<50)return;","performance.now()-hvT<50||Z.busy&&Z.busy())return;"),("const gm=dt*G.speed;","const gm=dt*G.speed*(Z.slow?Z.slow():1);"))
+if __name__=="__main__":sub('src/w.js',("'mdone','late',","'mdone','late','jobDay',"),("on:{value:0}}","on:{value:0},hb:{value:new T.Matrix4().makeTranslation(1e5,0,0)}}"),("uniform mat4 hm;","uniform mat4 hm,hb;"),("gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,fragmentShader:`varying float a;","vec3 b=(hb*vec4(w,1.)).xyz;a*=1.-step(abs(b.x),1.3)*step(b.z,.2)*step(-12.1,b.z);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,fragmentShader:`varying float a;"))
+if __name__=="__main__":sub('src/bkk/bus.js',("SPN=0;",""),("if(RAIN.material.uniforms.ho)RAIN.material.uniforms.ho.value=k==='ride'&&v<2?1:0","const hb=RAIN.material.uniforms.hb.value;HB.visible?hb.copy(HB.matrixWorld).invert():hb.makeTranslation(1e5,0,0)"))
+if __name__=="__main__":sub('src/bkk/road.js',("function shops(k,r){","const CARTS=[];function shops(k,r){"),("y=gy(x,z)+.05,a=atan2(_o.dx,_o.dz);k.b(.75,.7,1.5","y=gy(x,z)+.05,a=atan2(_o.dx,_o.dz);if(sd>0)CARTS.push([x,z]);k.b(.75,.7,1.5"),("shops(k,r);for","shops(k,r);office(k);for"),
+ ("o=(_o.hl+2.1)*sd","o=(_o.hl+2.7)*sd"),
+ ("   if(v.stop&&v.stop.l===l.i&&v.dw>0)","   if(COM.x&&COM.x.l===l){const d=COM.x.s-2.4-v.s;if(d>-.6&&d<gap&&(d>v.v*v.v/7||!COM.wx)){gap=max(.05,d);lv=0}}\n   if(v.stop&&v.stop.l===l.i&&v.dw>0)"),
+ ("const wheels=(k,x,zs,r)","let lowG=0;const part=f=>{const g=new T.Group(),k=new Kit(g);if(lowG){const B=k.b.bind(k),C=k.c.bind(k);k.b=(w,h,d,x,y,z,c,o={})=>B(w,h,d,x,y,z,c,{...o,r:0});k.c=(a,b,h,x,y,z,c,o={})=>C(a,b,h,x,y,z,c,{...o,s:7})}f(k);return mergeGeometries([...k.a.m,...k.a.g])};\n const wheels=(k,x,zs,r)"),
+ ("const part=(f)=>{const g=new T.Group(),k=new Kit(g);f(k);const a=[...k.a.m,...k.a.g];return mergeGeometries(a)};\n",""),
+ ("const pick=part(","const pick=()=>part("),("const tuk=part(","const tuk=()=>part("),("const bus=part(","const bus=()=>part("),
+ ("mk('car',sedan(0),420);mk('taxi',sedan(1),200);mk('pick',pick,120);mk('tuk',tuk,60);mk('bike',moto(0),240);mk('food',moto(1),120);mk('bus',bus,30);","const all=(e,q)=>{lowG=e?1:0;mk('car'+e,sedan(0),420*q);mk('taxi'+e,sedan(1),200*q);mk('pick'+e,pick(),120*q);mk('tuk'+e,tuk(),60);mk('bike'+e,moto(0),240*q);mk('food'+e,moto(1),120*q);mk('bus'+e,bus(),30)};all('',.5);all('L',1);"),
+ ("const M=VM[v.t],i=n[v.t];if(i>=M.n)continue;n[v.t]++;","if(COM.on&&dd>30&&dx*cx_+dz*cz_1<-.2*dd)continue;const key=v.t+(dd>(COM.on?34:9)||far>50?'L':''),M=VM[key],i=n[key];if(i>=M.n)continue;n[key]++;"),
+ ("cz=COM.on?cam.position.z:TG.z,","cz=COM.on?cam.position.z:TG.z,E_=cam.matrixWorld.elements,cx_=-E_[8],cz_1=-E_[10],"))
+s=open('src/bkk/road.js',encoding='utf8').read()
+s+='''/* roads this engine looks after; the simple traffic stays away from them */
+let OWN;Z.own=r=>{if(!OWN){OWN=new Map();for(const l of LK)for(let s=0;s<=l.len;s+=6){lkAt(l,s,0,_o);const k=floor(_o.x/20)+','+floor(_o.z/20);(OWN.get(k)||OWN.set(k,[]).get(k)).push([_o.x,_o.z,_o.dx,_o.dz])}}if(r.own!==undefined)return r.own;let n=0,t=0;const q=r.q;for(let i=0;i<q.length-2;i+=2){const dx=q[i+2]-q[i],dz=q[i+3]-q[i+1],l=hypot(dx,dz)||1;for(let s=3;s<l;s+=9){const x=q[i]+dx*s/l,z=q[i+1]+dz*s/l;t++;let ok=0;const a=floor(x/20),b=floor(z/20);for(let e=-1;e<2&&!ok;e++)for(let f=-1;f<2&&!ok;f++)for(const p of OWN.get((a+e)+','+(b+f))||[])if(hypot(p[0]-x,p[1]-z)<7&&abs(p[2]*dx/l+p[3]*dz/l)>.8){ok=1;break}n+=ok}}return r.own=t>0&&n/t>.35}
+'''
+open('src/bkk/road.js','w',encoding='utf8',newline='\n').write(s)
+if __name__=="__main__":sub('src/bkk/t.js',("function onStop(a){}","function onStop(a){if(a.id==='job'&&COM.on)comEnd(0)}"),
+ ("function cityBuild(){}","function cityBuild(){cars();streets();heroBus();crowd();paths();tripUi();const m0=ms;ms=DAY0+Z.start*6e4;FOC.x=TG.x;FOC.z=TG.z;fill(round(demand()*LANEM),0);ROADON=1;for(let i=0;i<260;i++)roadStep(.1);ms=m0}"),
+ ("BOWLS.visible=!!G.cooked&&(!G.ate||G.min<G.ateAt+25)}","BOWLS.visible=!!G.cooked&&(!G.ate||G.min<G.ateAt+25);const S=G.hold?0:G.mode==='live'?G.speed:1;if(G.cur&&G.cur.on&&G.cur.a.id==='job'&&!COM.on&&G.mode==='live')comGo();if(COM.on&&(!G.cur||G.cur.a.id!=='job'))comEnd(0);const c=COM.on?min(.45,dt*S*(COM.ph==='shift'?2.2/max(1,S):COM.ff?8:1)):dt*max(1,min(S,3));roadTick(c,C.d);if(COM.on)comTick(c,dt);const cr=C.d<330&&(COM.on||hypot(TG.x-300,TG.z-250)<1100);crowdTick(min(c,.3),cr);busSound()}"),
+ ("function tasks(){if(G.day===1)return TASKS;const L=[];","const JOBT=['Or earn 650 ฿: morning shift across town',()=>'Leave by the front door before 09:00',()=>0,'door'],jobOn=()=>G.jobDay!==G.day&&G.min<540&&!G.got;\nfunction tasks(){if(G.day===1)return jobOn()?[TASKS[0],JOBT,...TASKS.slice(1)]:TASKS;const L=[];"),
+ (" O('t1',0,"," O('door',0,[0,1.15,.35,1.5,2.3,.6],'Front door','d',[0,.05],0,[{id:'job',t:'Take the bus to a morning shift, 650 ฿',d:9999,pose:'idle',g:{},ok:()=>G.jobDay===G.day?'You have already worked there today':G.min>=540?'Too late for the morning shift. Leave before 09:00.':G.min<390?'Too early. The first bus is at 06:30.':G.money<20?'You need 20 ฿ for the bus':true}]);\n O('t1',0,"))

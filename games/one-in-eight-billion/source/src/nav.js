@@ -1,0 +1,33 @@
+/* ---- click the floor and walk there: a 10 cm grid of each floor and the lane, read off the furniture itself ---- */
+const NX=180,NZ=250,NC=.1,N0X=-9,N0Z=-17,NAV=[0,1,2].map(()=>({b:new Uint8Array(NX*NZ),r:new Uint8Array(NX*NZ)}));let GOAL,goalT=9;
+const cellX=x=>floor((x-N0X)/NC),cellZ=z=>floor((z-N0Z)/NC),inG=(i,j)=>i>=0&&j>=0&&i<NX&&j<NZ,posOf=c=>[N0X+(c%NX+.5)*NC,N0Z+(floor(c/NX)+.5)*NC];
+function navSolid(root,f,bit,skip=[]){const inv=HOME.matrixWorld.clone().invert(),M=new T.Matrix4,I=new T.Matrix4,v=V(),B=NAV[f].b,y0=FY[f]+.12,y1=FY[f]+1.65,R=.19;
+ const walk=o=>{if(skip.includes(o))return;for(const c of o.children)walk(c);if(!o.isMesh||o.material.visible===false||o.material===MSH)return;const p=o.geometry.attributes.position,ix=o.geometry.index,n=ix?ix.count:p.count;
+  for(let k=0;k<(o.isInstancedMesh?o.count:1);k++){M.multiplyMatrices(inv,o.matrixWorld);if(o.isInstancedMesh){o.getMatrixAt(k,I);M.multiply(I)}
+   for(let i=0;i+2<n;i+=3){let ax=1e9,bx=-1e9,ay=1e9,by=-1e9,az=1e9,bz=-1e9;for(let q=0;q<3;q++){v.fromBufferAttribute(p,ix?ix.getX(i+q):i+q).applyMatrix4(M);ax=min(ax,v.x);bx=max(bx,v.x);ay=min(ay,v.y);by=max(by,v.y);az=min(az,v.z);bz=max(bz,v.z)}
+    if(by<y0||ay>y1||bx<N0X||ax>N0X+NX*NC||bz<N0Z||az>N0Z+NZ*NC)continue;for(let j=max(0,cellZ(az-R));j<=min(NZ-1,cellZ(bz+R));j++)for(let c=max(0,cellX(ax-R));c<=min(NX-1,cellX(bx+R));c++)B[j*NX+c]|=bit}}};walk(root)}
+function buildNav(){HOME.updateMatrixWorld(true);STREET.updateMatrixWorld(true);const u=HOME.userData;
+ for(let f=0;f<3;f++)navSolid(FLO[f],f,1);navSolid(HOME,0,1,[...FLO,u.roof,u.front,u.cords,CART]);navSolid(STREET,0,1);navSolid(CART,0,2);
+ for(let f=0;f<3;f++){const{b,r}=NAV[f];for(let c=0;c<NX*NZ;c++){const[x,z]=posOf(c),inn=abs(x)<HW/2-.3&&z<=.1&&z>-HD+.3;if(!inn&&(f||z<=.1)||f&&x>1.4&&z<-9.45&&z>-13.55&&z>-HD)b[c]|=1;else if(!inn&&!(b[c]&1)){const[wx,wz]=fromH(x,z);for(const o of NEARB)if(inPoly(o.b.q,wx,wz)){b[c]|=1;break}}}
+  const Q=[];for(const k in ND)if(ND[k][0]===f){const c=snap(f,ND[k][1],ND[k][2],.45,b);if(c>=0&&!r[c]){r[c]=1;Q.push(c)}}while(Q.length){const c=Q.pop(),i=c%NX,j=floor(c/NX);for(const[a,e]of[[1,0],[-1,0],[0,1],[0,-1]]){const d=(j+e)*NX+i+a;if(inG(i+a,j+e)&&!(b[d]&1)&&!r[d]){r[d]=1;Q.push(d)}}}}
+ GOAL=new T.Mesh(new T.RingGeometry(.2,.3,36).rotateX(-PI/2),new T.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:.9,depthWrite:false}));GOAL.visible=false;GOAL.renderOrder=3;HOME.add(GOAL)}
+const open_=(f,c)=>NAV[f].r[c]&&!(NAV[f].b[c]&(CART.visible?3:1));
+/* the nearest cell one can stand on */
+function snap(f,x,z,R,raw){const i=cellX(x),j=cellZ(z),n=ceil(R/NC);let best=-1,bd=R*R+.001;for(let b=-n;b<=n;b++)for(let a=-n;a<=n;a++){if(!inG(i+a,j+b))continue;const c=(j+b)*NX+i+a;if(raw?raw[c]&1:!open_(f,c))continue;const[X,Z_]=posOf(c),d=(X-x)**2+(Z_-z)**2;if(d<bd){bd=d;best=c}}return best}
+/* distance to everywhere on this floor from one spot */
+function field(f,x,z){const s=snap(f,x,z,1.6);if(s<0)return null;const D=new Float32Array(NX*NZ).fill(1e9),P=new Int32Array(NX*NZ).fill(-1),B=[[s]];D[s]=0;for(let k=0;k<B.length;k++){const L=B[k];if(!L)continue;for(let q=0;q<L.length;q++){const c=L[q];if(floor(D[c]*2)!==k)continue;const i=c%NX,j=floor(c/NX);for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){if(!a&&!b||!inG(i+a,j+b))continue;const e=(j+b)*NX+i+a;if(!open_(f,e)||a&&b&&(!open_(f,j*NX+i+a)||!open_(f,(j+b)*NX+i)))continue;const d=D[c]+(a&&b?1.4142:1);if(d<D[e]-.001){D[e]=d;P[e]=c;(B[floor(D[e]*2)]??=[]).push(e)}}}}return{f,s,D,P}}
+function sees(f,a,b){const[x,z]=posOf(a),[X,Z_]=posOf(b),n=ceil(hypot(X-x,Z_-z)/.04);for(let i=1;i<n;i++){const u=i/n,c=cellZ(mix(z,Z_,u))*NX+cellX(mix(x,X,u));if(!open_(f,c))return 0}return 1}
+/* walk back through the field, then pull the string tight */
+function trail(F,x,z){const e=snap(F.f,x,z,1.6);if(e<0||F.D[e]>1e8)return null;const L=[];for(let c=e;c>=0;c=F.P[c])L.unshift(c);const o=[];let a=0;while(a<L.length-1){let b=L.length-1;while(b>a+1&&!sees(F.f,L[a],L[b]))b--;const p=posOf(L[b]);o.push({x:p[0],z:p[1],f:F.f,off:1,fr:1});a=b}if(!o.length){const p=posOf(e);o.push({x:p[0],z:p[1],f:F.f,off:1,fr:1})}return o}
+const routeLen=r=>{let l=0;for(let i=1;i<r.length;i++)l+=nd(r[i-1],r[i]);return l};
+/* from a free spot back onto the known ways, by the shortest whole trip */
+function rejoin(F,to){let b=null,bl=1e9;for(const k in ND){if(ND[k][0]!==F.f)continue;const c=snap(F.f,ND[k][1],ND[k][2],.45);if(c<0||F.D[c]>1e8)continue;const l=F.D[c]*NC+routeLen(route(k,to));if(l<bl){bl=l;b=k}}if(!b)return null;const p=trail(F,ND[b][1],ND[b][2]);p.push({x:ND[b][1],z:ND[b][2],f:F.f,n:b,fr:1});return{p,n:b}}
+/* where a click lands: the floor in view, the foot of a wall, or the lane outside */
+function groundAt(){const o=RC.ray.origin,d=RC.ray.direction;if(d.y>-.02)return null;const[ox,oz]=toH(o.x,o.z),[ex,ez]=toH(o.x+d.x,o.z+d.z),dx=ex-ox,dz=ez-oz,at=y=>{const t=(y-o.y)/d.y;return[ox+dx*t,oz+dz*t]},f=VIEW.floor,inn=p=>abs(p[0])<HW/2&&p[1]<0&&p[1]>-HD;
+ let p=at(FY[f]);if(inn(p))return{f,x:p[0],z:p[1]};const g=at(0),lane=g[1]>=0&&abs(g[0])<9.4&&g[1]<8.4;if(lane&&!f)return{f:0,x:g[0],z:g[1]};for(let i=1;i<=30;i++){p=at(FY[f]+i*.1);if(inn(p))return{f,x:p[0],z:p[1]}}return lane?{f:0,x:g[0],z:g[1]}:null}
+/* set off for a spot; false when nothing leads there */
+function stroll(t){const e=snap(t.f,t.x,t.z,t.f===0&&t.z>0?1:1.6);if(e<0)return 0;const[x,z]=posOf(e),st=me.path[0]&&me.path[0].f!==me.fl?me.path[0]:null,s=st||{f:me.fl,x:me.x,z:me.z};let F=field(s.f,s.x,s.z),p;if(!F)return 0;
+ if(s.f===t.f)p=trail(F,x,z);else{const to=Object.keys(ND).find(k=>ND[k][0]===t.f),j=rejoin(F,to);if(!j)return 0;p=j.p;let last;for(const k of route(j.n,to).slice(1)){const n=ND[k];p.push({x:n[1],z:n[2],f:n[0],n:k});last=n;if(n[0]===t.f)break}F=field(t.f,last[1],last[2]);const q=F&&trail(F,x,z);if(!q)return 0;p.push(...q)}
+ if(!p)return 0;if(G.cur)finish(true);G.queue.length=0;me.path=st?[st,...p]:p;if(!st)me.y=0;me.off=1;me.pose='walk';G.cur={a:{id:'stroll',t:'Walk here',d:9999},on:0,el:0};me.then=()=>{G.cur=null;ui()};G.follow=1;G.idle=0;GOAL.position.set(x,t.f===0&&z>.4?.03:FY[t.f]+.03,z);GOAL.userData.f=t.f;goalT=0;snd('tick');ui();return 1}
+function clickGround(x,y){if(!VIEW.on||G.mode!=='live'||G.hold)return;const t=groundAt();if(!t){Z.outTo&&!(G.cur&&G.cur.on)&&Z.outTo();return}const go=()=>stroll(t)||(toast('There is no way to walk there'),snd('no'));if(G.cur&&G.cur.on||G.queue.length)menu('Walk here','',[{t:'Stop everything and walk here',d:9999,run:go}],x,y);else go()}
+function goalTick(dt){goalT+=dt;const on=G.mode==='live'&&VIEW.on&&G.cur&&G.cur.a.id==='stroll'&&GOAL.userData.f<=VIEW.floor;GOAL.visible=!!on;if(on)GOAL.scale.setScalar(1+.9*exp(-goalT*7)+.07*sin(goalT*5))}

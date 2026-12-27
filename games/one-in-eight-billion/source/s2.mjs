@@ -1,0 +1,5 @@
+import {open} from './tg.mjs';setTimeout(()=>{console.log('TIMEOUT');process.exit(1)},45000);const p=await open('t0.html',{root:'C:/thira-works/projects/eight-billion-src',w:1280,h:720,hash:'',settle:300});
+for(let i=0;i<250&&!(await p.ev('!!window.__boot').catch(()=>0));i++)await p.wait(100);const ms=Date.UTC(2026,11,27,3);const Y=1.85;
+const L={c1:`D$.pose(['idle']);D$.at2(0,${Y},6.2,.12,${ms},.5,-1.8);D$.C.h=1.05`,c2:`D$.pose(['walk']);D$.at2(0,${Y-1},6.2,.2,${ms},.5,-1.8);D$.C.h=1.05`,c3:`D$.pose(['idle']);D$.at2(0,${Y},2.3,.06,${ms},-.7,-1.7);D$.C.h=1.55`,c4:`D$.pose(['work','tv','eat','talk','give','stir']);D$.at2(0,${Y+.3},6.5,.35,${ms},.5,-1.8);D$.C.h=.9`,c5:`D$.pose(['idle']);D$.at2(0,${Y},2.6,.06,${ms},1.1,-1.8);D$.C.h=1.5`,b1:`D$.at2(0,${Y},24,.72,${ms})`};
+for(const n of process.argv.slice(2)){await p.ev(L[n]);await p.wait(1500);await p.shot('o/'+n+'.png');console.log(n,JSON.stringify(await p.fps(500)))}
+console.log(p.errors().filter(e=>!/favicon/.test(e.m)).slice(0,4).map(e=>e.m.slice(0,1500)).join('\n'));await p.close();process.exit(0)

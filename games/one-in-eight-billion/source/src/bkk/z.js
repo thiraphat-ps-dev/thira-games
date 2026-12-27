@@ -1,0 +1,6 @@
+/* Bangkok */
+const CUR='฿',Z={id:'bangkok',LA:13.73369,LO:100.51307,BG:'90.,4.,112.,24.',BU:'99.2,12.35,102.,15.15',BB:'100.15,13.35,101.,14.2',BBn:[100.15,13.35,101,14.2],near:640,tz:7,HX:-5.65,HZ:6.45,HA:-1.2902,
+ start:450,money:120,need:{hunger:52,energy:88,bladder:38,hygiene:50,fun:55,social:48},wake:[420,525],mom0:560,mom1:550,momEnd:1150,close:1050,late:1410,sleep:1170,eatBy:1150,noon:8,save:'one-in-eight-billion',
+ city:'Bangkok',me:'Kaew',meSub:'31, runs the coffee counter downstairs',kin:'Ama',kinSub:()=>G.amaKnows&&G.day===1?'80 today':'Your grandmother',goal:"Ama's birthday",find:'Find Kaew',go:'Go down to Bangkok',draw:'Drawing the streets of Bangkok',
+ sinceFirst:()=>`Day ${G.day}. ${G.served} cups of coffee since the first morning.`,sum:()=>`${G.today} cups. ${G.inc.toLocaleString('en-US')} ฿ came in.`,ateY:'You ate with Ama.',ateN:'Ama ate alone.',quiet:()=>G.hadDinner?'She left a bowl of rice soup for you on the stairs.':'You hear Ama downstairs, eating alone again.',
+ askT:'What does Kaew want?',askX:'Nobody has asked her for a while. Choose one thing to live toward.',priceT:'Your price for a cup',canT:'What Kaew can do',rainSay:()=>evOn('rain')?'Rain. The edge of the storm has reached the lane.':'Rain on the awning. The street empties.'};

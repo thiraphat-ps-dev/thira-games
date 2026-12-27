@@ -1,0 +1,3 @@
+// does the traffic move? speeds, jams and the bus's time between stops at a few hours
+import {open} from './tg.mjs';setTimeout(()=>{console.log('TIMEOUT');process.exit(1)},70000);const p=await open('games/one-in-eight-billion/index.html',{root:'C:/thira-works/projects/thira-games/.claude/worktrees/eight-billion',w:640,h:360,settle:300});for(let i=0;i<300&&!(await p.ev('!!window.__boot').catch(()=>0));i++)await p.wait(100);
+console.log(p.errors().slice(0,3).map(e=>e.m.slice(0,500)).join('\n'),await p.ev('JSON.stringify({f:D$.Z.filled,off:D$.OFF})'));for(const h of(process.env.H||'8,13,17').split(','))console.log(h,await p.ev(`(()=>{const D=D$,V=D.VEH;return JSON.stringify(D.flow(${h}))})()`));await p.close();process.exit(0)
