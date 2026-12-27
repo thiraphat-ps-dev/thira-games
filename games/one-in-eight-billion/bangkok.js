@@ -126,7 +126,7 @@ function placeCam(){
  /* direction only: matrix without the position */
  const r=new T.Matrix4().extractRotation(cam.matrixWorld);sky.material.uniforms.iv.value.copy(r).multiply(cam.projectionMatrixInverse)}
 let sunMu=1,INDOOR=false;
-function light(ms){const s=sunDir(ms);U.sun.value.copy(s);const mu=sunMu=s.y,l=sunLight(mu),day=sm(-.14,.3,mu),nt=1-sm(-.16,.06,mu);U.night.value=nt;U.lamp.value=1-sm(-.06,.09,mu);
+function light(ms){const s=sunDir(ms);U.sun.value.copy(s);const mu=sunMu=s.y,l=sunLight(mu),day=sm(-.14,.3,mu),nt=1-sm(-.16,.06,mu);U.night.value=nt;if(Z.cai)RR.toneMappingExposure=1+1.15*sm(-.2,-.01,mu)*(1-sm(.03,.36,mu))*(1-sm(9e3,9e4,C.d));/* eyes open wider at dawn */U.lamp.value=1-sm(-.06,.09,mu);
  const mx=max(...l,.001),moon=V(-.4,.8,.45).normalize(),useMoon=mu<-.03;SUN.color.setRGB(l[0]/mx,l[1]/mx,l[2]/mx);SUN.intensity=mx*3.;if(useMoon){SUN.color.setRGB(.55,.68,1);SUN.intensity=.28*sm(-.03,-.12,mu)}
  HEM.color.setRGB(mix(.10,.62,day),mix(.13,.76,day),mix(.26,1,day));HEM.groundColor.setRGB(mix(.10,.62,day),mix(.08,.55,day),mix(.08,.46,day));HEM.intensity=mix(.9,1.05,day)*(INDOOR?mix(1.25,3.1,day):1);
  const r=cl(C.d*1.25,13,2600),on=C.d<5200;/* the light set never changes shape far out, so no shader is built in the middle of the fall */RR.shadowMap.autoUpdate=on;if(GR)GR.material.uniforms.shOn.value=on?1:0;
@@ -186,7 +186,7 @@ void main(){vec3 n=normalize(vN);float sd=floor(vB.x+.5),kd=floor(vB.y+.5),H=vB.
   else if(kd>2.5&&kd<3.5)a=mix(vec3(.58,.60,.60),vec3(.30,.42,.50),step(.6,r1));
   else a=r1<.34?vec3(.52,.49,.45):r1<.62?vec3(.60,.57,.51):r1<.78?vec3(.42,.24,.18):r1<.88?vec3(.36,.47,.44):vec3(.68,.66,.62);
 #ifdef CAI
-  a=kd>1.5&&kd<2.5?vec3(.80,.72,.56):r1<.4?vec3(.70,.62,.49):r1<.7?vec3(.62,.54,.43):r1<.88?vec3(.76,.69,.56):vec3(.55,.42,.33);{vec2 g=floor(vW.xz/2.3);float q=h1(g+sd);float w=smoothstep(4.,1.,px);a=mix(a,mix(vec3(.42,.36,.30),vec3(.86,.83,.76),step(.5,h1(g+3.))),step(.86,q)*w*.7);}
+  a=kd>1.5&&kd<2.5?vec3(.80,.72,.56):r1<.4?vec3(.70,.62,.49):r1<.7?vec3(.62,.54,.43):r1<.88?vec3(.76,.69,.56):vec3(.55,.42,.33);{vec2 g=floor(vW.xz/2.3);float q=h1(g+sd);float w=smoothstep(4.,1.,px);a=mix(a,mix(vec3(.42,.36,.30),vec3(.86,.83,.76),step(.5,h1(g+3.))),step(.92,q)*w*.55*step(kd,1.5));}
 #endif
   float k=smoothstep(1.2,.1,px);
 #ifdef CAI
@@ -198,8 +198,8 @@ void main(){vec3 n=normalize(vN);float sd=floor(vB.x+.5),kd=floor(vB.y+.5),H=vB.
   float pal=floor(r1*9.);a=pal<1.?vec3(.80,.74,.62):pal<2.?vec3(.86,.83,.77):pal<3.?vec3(.66,.66,.64):pal<4.?vec3(.78,.62,.46):pal<5.?vec3(.62,.74,.72):pal<6.?vec3(.84,.72,.52):pal<7.?vec3(.74,.55,.50):pal<8.?vec3(.90,.88,.84):vec3(.58,.60,.62);
   if(kd>1.5&&kd<2.5)a=vec3(.93,.90,.84);if(kd>2.5&&kd<3.5)a=mix(vec3(.66,.65,.62),vec3(.5,.58,.62),r2);
 #ifdef CAI
-  a=pal<1.?vec3(.80,.70,.52):pal<2.?vec3(.86,.78,.62):pal<3.?vec3(.72,.62,.47):pal<4.?vec3(.78,.62,.44):pal<5.?vec3(.66,.60,.50):pal<6.?vec3(.84,.72,.52):pal<7.?vec3(.70,.55,.42):pal<8.?vec3(.88,.82,.70):vec3(.62,.63,.58);
-  if(kd>.5&&kd<1.5){/* bare brick in a concrete frame */float fr=max(smoothstep(.34,.28,abs(fract(vU.x/3.6)-.5)*-3.6+1.8),smoothstep(.30,.24,fy));float br=step(.12,fract(vY*8.))*step(.06,fract(vU.x*3.2+floor(vY*8.)*.5));a=mix(vec3(.62,.30,.19)*(.86+.28*h1(floor(vec2(vU.x*3.2,vY*8.)))*smoothstep(.2,.03,px)),vec3(.60,.52,.44),(1.-br)*.5*smoothstep(.12,.03,px));a=mix(a,vec3(.56,.52,.46),fr*smoothstep(3.,.6,px));}
+  a=pal<1.?vec3(.80,.70,.52):pal<2.?vec3(.86,.78,.62):pal<3.?vec3(.72,.62,.47):pal<4.?vec3(.78,.62,.44):pal<5.?vec3(.66,.60,.50):pal<6.?vec3(.84,.72,.52):pal<7.?vec3(.70,.55,.42):pal<8.?vec3(.88,.82,.70):vec3(.62,.63,.58);a*=mix(vec3(.78,.74,.68),vec3(1.,.97,.92),r2);a=mix(a,vec3(.60,.50,.37),.30*vn(vec2(vU.x*.35+sd,vY*.22)));
+  if(kd>.5&&kd<1.5){/* bare brick in a concrete frame */float fr=max(smoothstep(.34,.28,abs(fract(vU.x/3.6)-.5)*-3.6+1.8),smoothstep(.30,.24,fy));float br=step(.12,fract(vY*8.))*step(.06,fract(vU.x*3.2+floor(vY*8.)*.5));a=mix(vec3(.56,.34,.24)*(.86+.28*h1(floor(vec2(vU.x*3.2,vY*8.)))*smoothstep(.2,.03,px)),vec3(.60,.52,.44),(1.-br)*.5*smoothstep(.12,.03,px));a=mix(a,vec3(.56,.52,.46),fr*smoothstep(3.,.6,px));}
   if(kd>1.5&&kd<2.5){float s=step(.5,fract(vY/1.3));a=mix(vec3(.86,.77,.58),vec3(.68,.42,.30),s*.75*smoothstep(3.,.6,px)+.22*smoothstep(.6,3.,px));}
 #endif
   float gt=0.;if(kd>3.5&&kd<4.5&&r2>.42)gt=1.;
@@ -213,7 +213,13 @@ void main(){vec3 n=normalize(vN);float sd=floor(vB.x+.5),kd=floor(vB.y+.5),H=vB.
 #endif
    if(L<2.2||kd>1.5&&kd<2.5)win*=.25;}
   if(fi<.5&&kd<.5&&L<9.&&L>2.5&&px<1.5){/* shutters on the ground floor */float s=bx(vec2(vU.x,vY),vec2(L*.5,1.35),vec2(L*.5-.28,1.32),vec2(w));vec3 sc=r2<.3?vec3(.45,.50,.52):r2<.55?vec3(.24,.36,.42):r2<.75?vec3(.62,.58,.50):vec3(.40,.22,.18);sc*=.84+.22*smoothstep(.3,.7,abs(fract(vY*7.)-.5)*2.);a=mix(a,sc,s);win*=1.-s;float op=step(.55,r3);em+=vec3(1.,.66,.34)*s*op*lamp*.55;a=mix(a,a*.45,s*op);}
-  float ledge=smoothstep(.16+w,.10,abs(fy-.02))*df;a=mix(a,a*.80,ledge*.8);a=mix(a,vec3(.88,.86,.82),frame*.7);
+  float ledge=smoothstep(.16+w,.10,abs(fy-.02))*df;a=mix(a,a*.80,ledge*.8);
+#ifdef CAI
+  a=mix(a,a*.62,frame*.6);
+#else
+  a=mix(a,vec3(.88,.86,.82),frame*.7);
+#endif
+  
   a=mix(a,gc,win*.92);glass=win;
   float on=step(kd>3.5?.52:.62,id);float avg=kd>3.5?.40:.30;lit=win*mix(avg,on,df);vec3 wc=mix(vec3(1.,.70,.38),vec3(.86,.92,1.),step(.72,h1(vec2(id*91.,sd))));em+=wc*lit*lamp*mix(.6,1.15,h1(vec2(id,2.)));
   a*=mix(.62,1.,smoothstep(0.,2.6,vY));}
@@ -237,7 +243,7 @@ function bldGeo(list){let nv=0,ni=0;for(const b of list){b.tri??=T.ShapeUtils.tr
 const CITYG=new T.Group();SC.add(CITYG);
 async function buildCity(step){const M=bldMat(),cell=new Map(),near=[];
  for(const b of CITY.bld){let cx=0,cz=0;const n=b.q.length/2;for(let i=0;i<n;i++){cx+=b.q[i*2]/n;cz+=b.q[i*2+1]/n}const[a,c]=toH(cx,cz);b.cx=cx;b.cz=cz;
-  if(abs(a)<1.2&&abs(c+HD/2)<2)continue;/* our house is built by hand */if(Z.lift)Z.lift(b);
+  if(abs(a)<1.2&&abs(c+HD/2)<2)continue;/* our house is built by hand */if(Z.lift&&Z.lift(b))continue;
   if(PHONE&&hypot(cx,cz)>2600&&b.h<30)continue;if(hypot(cx-HX,cz-HZ)<46){near.push(b);continue}
   const k=floor(cx/600)+','+floor(cz/600);(cell.get(k)||cell.set(k,[]).get(k)).push(b)}
  let i=0;for(const l of cell.values()){const m=new T.Mesh(bldGeo(l),M);m.scale.setScalar(.25);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;m.updateMatrix();CITYG.add(m);if(++i%24===0)await step(i/cell.size)}
@@ -698,7 +704,7 @@ let up=null;function upTick(dt){up.t+=dt;const u=cl(up.t/24),k=u*u*(3-2*u);C.d=e
 function zoomBy(k){if(G.mode!=='live'&&G.mode!=='globe')return;const min_=G.mode==='globe'?3.5e6:4.2;CT.d=cl(CT.d*k,min_,3.2e7);const off=hypot(CT.la-LAT0,(CT.lo-LON0)*cos(LAT0))*RE;const lim=off>45000?6e5:off>3900?3500:off>160?60:0;if(CT.d<lim)CT.d=lim}
 function pan(dx,dy){const m=min(2*C.d*Math.tan(rad(cam.fov/2))/innerHeight,RE*1.6/innerHeight),c=cos(C.yaw),s=sin(C.yaw),e=(-dx*c+dy*s)*m,n=(dx*s+dy*c)*m;CT.la=cl(CT.la+n/RE,-1.35,1.35);CT.lo+=e/(RE*max(.2,cos(CT.la)));if(C.d<60&&G.mode==='live'){const dl=(CT.la-LAT0)*RE,dn=(CT.lo-LON0)*cos(LAT0)*RE,r=hypot(dl,dn),R=70;if(r>R){CT.la=LAT0+dl/r*R/RE;CT.lo=LON0+dn/r*R/(RE*cos(LAT0))}}G.follow=0}
 function goHome(){const[la,lo]=homeAt();CT.la=la;CT.lo=lonNear(lo);CT.d=13.5;G.follow=1;if(yaw0!==null){CT.yaw=yaw0;yaw0=null}SEE=-1;setFloor(me.fl)}
-function focusOn(id){const o=OBJ.find(o=>o.id===id),p=id==='cart'?fromH(-1.7,2):fromH(o.m.position.x,o.m.position.z);const[la,lo]=llOf(p[0],p[1]);CT.la=la;CT.lo=lonNear(lo);CT.d=min(CT.d,12);if(CT.d<11)CT.d=11;setFloor(o.f);G.follow=0}
+function focusOn(id){const o=OBJ.find(o=>o.id===id),p=id==='cart'?fromH(Z.cai?5.1:-1.7,2):fromH(o.m.position.x,o.m.position.z);const[la,lo]=llOf(p[0],p[1]);CT.la=la;CT.lo=lonNear(lo);CT.d=min(CT.d,12);if(CT.d<11)CT.d=11;setFloor(o.f);G.follow=0}
 function setFloor(f){VIEW.floor=cl(f,0,2);CT.h=FY[VIEW.floor]+.7;document.querySelectorAll('#floors button').forEach(b=>b.classList.toggle('on',+b.dataset.f===VIEW.floor))}
 function input(){const c=RR.domElement,P=new Map();let mv=0,pd=0,pa=0;c.addEventListener('contextmenu',e=>e.preventDefault());
  c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button});if(P.size===1)mv=0;if(P.size===2){const[a,b]=[...P.values()];pd=hypot(a.x-b.x,a.y-b.y);pa=atan2(a.y-b.y,a.x-b.x);mv=99}});
