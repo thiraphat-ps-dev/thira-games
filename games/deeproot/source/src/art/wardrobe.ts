@@ -95,6 +95,21 @@ export function headwear(c: Carve, which: string) {
     for (let k = 0; k < 7; k++) c.pair(6 + (k >> 1), 14 + k, -3 + (k >> 2), 8 + (k >> 1) - (k > 4 ? 1 : 0), 14 + k, 0, k > 4 ? L : B);
     return c.box(-1, 14, 7, 1, 15, 8, 0xffd24a).set(0, 16, 7, 0xfff0b0);
   }
+  if (which === 'antlers') {
+    // Dark hair in a long plait, and a pair of antlers somebody finished with.
+    const [B, L, D] = [0x3c2a34, 0x6a4a54, 0x241a24];
+    c.paint((_x, _y, _z, k) => (k === 0x9a4526 ? B : k === 0xc8683a ? L : k === 0x6b2c1c ? D : null));
+    for (const [y, w] of [[9, 7], [10, 7], [11, 6], [12, 4]]) c.slab(y, w, -w, w, 3, B);
+    c.paint((x, y, z, k) => (k === B && y > 7 && (x * 3 + z * 2 + y + 90) % 7 === 0 ? L : null));
+    for (let y = 8; y >= -9; y--) c.box(7 - (y & 1), y, 2, 9 - (y & 1), y, 5, y % 4 === 0 ? D : (y + 20) % 3 ? B : L);
+    c.box(6, -11, 2, 9, -10, 5, 0x40c8b8).box(7, -13, 3, 8, -12, 4, B);
+    c.slab(9, 8, -8, 8, 4, 0x8a5a3a).pair(3, 9, 8, 4, 10, 8, GOLD);
+    for (const s of [-1, 1]) {
+      for (const [x0, y0, x1, y1] of [[4, 12, 5, 15], [5, 15, 8, 17], [8, 17, 9, 22], [9, 19, 12, 20], [12, 20, 12, 23], [5, 16, 5, 20]]) c.box(s > 0 ? x0 : -x1, y0, -1, s > 0 ? x1 : -x0, y1, 0, y0 > 18 ? 0xf4ead0 : 0xc8b088);
+      c.set(s * 9, 23, 0, 0x9ad066).set(s * 12, 24, 0, 0x7cb84e);
+    }
+    return c;
+  }
   if (which === 'mask') {
     // Pushed up on the forehead, so you can still see your own face.
     for (const [y, w] of [[9, 7], [10, 7], [11, 6], [12, 4]]) c.slab(y, w, -w, w, 3, 0x9a4526);

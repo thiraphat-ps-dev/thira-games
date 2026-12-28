@@ -1177,6 +1177,7 @@ const ate = (k) => (meals && I[meals.id].fed[k]) || 0;
 const fed = (k) => {
   let n = ate(k);
   if (k === 'dig' && known.perk1) n += 0.2;
+  if (rested > 0) n += k === 'dig' ? 0.15 : k === 'run' ? 0.08 : 0;
   for (let b = 0; b < 4; b++) if (known['beast' + b + 'up'] && k === ['dig', 'run', 'dmg', 'arm'][b]) n += [0.15, 0.08, 0.1, 6][b];
   for (const id in own) if (I[id].fx) n += I[id].fx[k] || 0;
   for (const [, , fx, L] of SETS) if (fx[k] && L.filter((id) => own[id]).length > 2) n += fx[k];
@@ -1747,6 +1748,7 @@ function rout(i, j, k) {
     first = !known['nest' + k];
   known['nest' + k] = 1;
   known.nests = (known.nests || 0) + 1;
+  asked2('nest');
   calmed().push([deep, i, j]);
   for (const m of mobs) if (m.nest === q || (!m.boss && Math.hypot(m.x - x, m.z - z) < 4)) daze(m, 3);
   for (let n = 0; n < 4; n++)
@@ -1785,8 +1787,10 @@ const TRICK = {
 /* seeing stars: it stands still, does no harm, and every blow counts for more */
 function daze(m, t, taught) {
   if (m.boss || m.hp <= 0 || m.dz > 0 || (taught && m.dw > 0)) return;
+  if (known.perk3) t *= 1.5;
   m.dz = t;
   m.dw = t + 1.4;
+  if (taught) asked2('daze');
   m.st = 0;
   m.wt = 0;
   m.vy = 0;
@@ -3636,7 +3640,35 @@ const FOLK = [
     buys: { turnip: 3, pepper: 5, oats: 2, herb: 1, cap: 1 },
     sells: [['turnip', 1, 5], ['pepper', 1, 8], ['oats', 1, 4], ['seed', 2, 4], ['can', 1, 12], ['pup', 1, 40], ['mole', 1, 80], ['mothling', 1, 120]],
   },
+  {
+    n: 'Nell',
+    job: 'Beast watcher',
+    look: { suit: 0, dye: 3, scarf: 4, hat: 'antlers' },
+    says: ['They are not angry. They are at home, and you walked in.', 'Watch the feet. The feet always tell you first.', 'I sat under a bat for nine days once. It was a good nine days.'],
+    buys: { gel: 1, cloth: 2, wing: 3, cactus: 2, ember: 8, star: 10 },
+    sells: [['potion', 3, 26], ['keg', 2, 14], ['spikes', 4, 10], ['lantern', 2, 10], ['feast', 1, 32], ['bloom', 1, 90]],
+  },
 ];
+/* the last of them only comes down here once a nest has gone quiet */
+const comes = (k) => !folk.some((q) => q.k === k) && (k < 3 || !!known.nests);
+/* what makes a room more than a box with a bed in it */
+const COSY = [
+  ['a rug', (t) => t === 63],
+  ['a bookshelf', (t) => t === 62],
+  ['a planter', (t) => t === 64],
+  ['a fish tank', (t) => t === 65],
+  ['a hearth', (t) => t === 66],
+  ['a geode', (t) => t > 81 && t < 90],
+  ['a skeleton', (t) => t > 77 && t < 82],
+];
+/* put by for you: what each of them leaves, the better the more hearts beat */
+const PUTBY = [
+  [[['glowfin', 2], ['stew', 1]], [['char', 2], ['broth', 1]], [['moonray', 2], ['pie', 1]], [['eel', 2], ['feast', 1]]],
+  [[['cubar', 5], ['torch', 8]], [['febar', 4], ['keg', 1]], [['subar', 4], ['keg', 2]], [['stbar', 2], ['keg', 3]]],
+  [[['herb', 3], ['berry', 4]], [['oats', 4], ['seed', 2]], [['turnip', 4], ['potion', 2]], [['pepper', 5], ['potion', 3]]],
+  [[['gel', 6], ['potion', 1]], [['cloth', 6], ['potion', 2]], [['shard', 8], ['potion', 2]], [['ember', 3], ['potion', 3]]],
+];
+const READY = 420;
 /* walk outwards from the bed until walls or a door stop it */
 function room(i, j) {
   const seenT = new Set([j * WW + i]),
@@ -3674,22 +3706,46 @@ function room(i, j) {
     ['A table and a chair', !!(has2[60] && has2[61])],
     ['One bed only', (has2[53] || 0) < 2],
   ];
-  return { ok: need.every((n) => n[1]), need, tiles: q };
+  const kinds = Object.keys(has2).map(Number),
+    lacks = COSY.filter(([, f]) => !kinds.some(f)).map(([n]) => n);
+  return { ok: need.every((n) => n[1]), need, tiles: q, cosy: open ? 0 : Math.min(5, COSY.length - lacks.length), lacks, snug: need.slice(0, 6).every((n) => n[1]) };
 }
 const dwell = (f) => {
   if (f.rig) stage.leave(f.rig);
   f.rig = null;
 };
-let roomT = 2;
+let roomT = 2,
+  /* how homely the room you are standing in is, or -1; how long you have sat there; how long it carries you */
+  snug = -1,
+  sat = 0,
+  rested = 0;
+function rest() {
+  const i = Math.floor(P.x),
+    j = Math.floor(P.z),
+    r = !P.dead && !boss && FL[flAt(i, j)].made && !D[at(i, j)].s ? room(i, j) : null;
+  snug = r && r.snug ? r.cosy : -1;
+  sat = snug < 0 ? 0 : sat + 2;
+  if (snug > 2 && sat > 7) {
+    if (rested < 60) {
+      say('Well rested: you dig and walk faster for a while', 'good');
+      sfx.level();
+    }
+    rested = 120 + snug * 60;
+    known.rested = 1;
+  }
+}
 function stepFolk(dt) {
   roomT -= dt;
   if (roomT < 0) {
     roomT = 2;
+    rest();
     for (const c of cots) {
       const f = folk.find((q) => q.i === c[0] && q.j === c[1]),
         r = room(c[0], c[1]);
       if (f) {
         f.out = r.ok ? 0 : (f.out || 0) + 2;
+        f.cosy = r.cosy;
+        if (r.ok) f.g = Math.min(READY, (f.g || 0) + 2 * (0.6 + 0.3 * r.cosy));
         f.tiles = r.ok ? r.tiles.filter(([x, z]) => !D[at(x, z)].s) : f.tiles;
         if (f.out > 40) {
           dwell(f);
@@ -3698,7 +3754,7 @@ function stepFolk(dt) {
         }
       } else if (r.ok) {
         c[2] = (c[2] || 0) + 2;
-        const k = FOLK.findIndex((_, n) => !folk.some((q) => q.k === n));
+        const k = FOLK.findIndex((_, n) => comes(n));
         if (c[2] > 8 && k >= 0) {
           folk.push({ k, i: c[0], j: c[1], x: c[0] + 0.5, z: c[1] + 0.5, tiles: r.tiles.filter(([x, z]) => !D[at(x, z)].s) });
           c[2] = 0;
@@ -3856,12 +3912,20 @@ const ASKS = [
     ['Gloops. A few fewer, please.', 'slay', 'gloop', 12, 30, 'soup', 2],
     ['Peppers, ten, the angry kind. This is the last thing, I promise.', 'bring', 'pepper', 10, 90, 'bloom', 1],
   ],
+  [
+    ['Each of them has one bad moment. Catch three of them in it.', 'daze', '', 3, 20, 'potion', 3],
+    ['There is a nest too near where I walk. Any nest will do.', 'nest', '', 1, 30, 'keg', 3],
+    ['Wisps. Pretty, and no manners at all.', 'slay', 'wisp', 5, 40, 'potion', 4],
+    ['Ten this time. I want to know it was not luck.', 'daze', '', 10, 45, 'feast', 2],
+    ['Three more nests, and then I think we can leave them be.', 'nest', '', 3, 90, 'bloom', 1],
+  ],
 ];
 /* what each of them leaves you with when all five are done */
 const THANKS = [
   ['Fish find your line twice as fast', 'Bram shows you where they sleep'],
   ['Your pick digs faster, for good', 'Ilse regrinds everything you own'],
   ['Ground stays wet twice as long, and crops give more', 'Fenn tells you the secret. It was patience'],
+  ['Creatures see stars half as long again', 'Nell shows you where to look'],
 ];
 const KINDS = { gloop: 'Gloops', husk: 'Husks', bat: 'Bats', spore: 'Spores', scarab: 'Scarabs', rime: 'Rimes', shardling: 'Shardlings', wisp: 'Wisps', cinder: 'Cinders', gnaw: 'Gnaws', shade: 'Shades', thorn: 'Thorns' };
 let asks = [];
@@ -3888,7 +3952,7 @@ const askGot = (k) => {
 };
 const askText = (k) => {
   const [, kind, id, n] = askOf(k),
-    what = kind === 'bring' ? I[id].n : kind === 'slay' ? KINDS[id] : kind === 'vault' ? 'Old vault opened' : 'Sunken hall finished';
+    what = kind === 'bring' ? I[id].n : kind === 'slay' ? KINDS[id] : kind === 'daze' ? 'Creatures caught out' : kind === 'nest' ? 'Nests dug out' : kind === 'vault' ? 'Old vault opened' : 'Sunken hall finished';
   return `${what} ${askGot(k)}/${n}`;
 };
 /* something happened that somebody may have asked for */
@@ -4395,6 +4459,7 @@ function step(dt) {
     P.vx = P.vz = P.kx = P.kz = 0;
   }
   runT += dt;
+  if (rested > 0 && snug < 0) rested -= dt;
   dyn = [];
   if (meals && (meals.t -= dt) <= 0) {
     meals = null;
@@ -4455,7 +4520,7 @@ function step(dt) {
     P.inv = (P.inv || 0) - dt;
     P.last = (P.last || 0) + dt;
     const home = Math.hypot(P.x - MID, P.z - MID) < 9;
-    if (P.last > 5 || home) P.hp = Math.min(P.mhp, P.hp + dt * (home ? 9 : 2.2));
+    if (P.last > 5 || home || snug >= 0) P.hp = Math.min(P.mhp, P.hp + dt * (home ? 9 : snug >= 0 ? 5 + snug * 2 : 2.2));
     P.hp = Math.min(P.mhp, P.hp + dt * fed('mend'));
     P.cd = P.cd || 0;
     useItem(dt);
@@ -5262,6 +5327,7 @@ const GOALS = [
   ['Set the Mossheart by the Great Root', 'The green square on your map', () => hearts[0], () => 'root'],
   ['Set a waystone somewhere far off', 'It takes you back to the Great Root. Glowcaps grow in the moss', () => known.way || made1('pick3')],
   ['Make a guest bed and build a room round it', 'Open the bed to see what the room still needs', () => known.folk || made1('pick4')],
+  ['Put three homely things in one room, then sit down', 'A rug, a shelf, a planter, a tank, a hearth, a geode', () => known.rested || made1('pick4')],
   ['Find three things of one set', 'Look for the set name when you pick a thing in the bag', () => SETS.some((s) => s[3].filter((id) => own[id]).length > 2) || made1('pick4')],
   ['Make an anvil and an iron pick', 'Iron hides in the ring past the hollow', () => made1('pick3'), () => 12],
   ['Find sunstone under the ice', 'Make a sunsteel pick', () => made1('pick4'), () => 13],
@@ -5617,8 +5683,60 @@ const closePanel = () => openPanel(null),
 
 /* ---------- buying and selling, and what a room still needs ---------- */
 let deal = null;
+/* things worth remarking on: who says it (-1 for anybody), when, and what */
+const WORDS = [
+  [-1, () => known.nests, 'It is quieter lately. I slept right through.'],
+  [-1, () => known.nests > 4, 'Five nests. You know they talk about you down there?'],
+  [-1, () => bossDown[0], 'I heard the big frog snoring, all the way from here.'],
+  [-1, () => bossDown[1], 'There is moth dust on everything. It will not wash out. I like it.'],
+  [-1, () => bossDown[2], 'The floor stopped shaking. I had got used to it.'],
+  [-1, () => known.deep, 'You went under it? What does it sound like, from underneath?'],
+  [-1, () => known.dawn, 'I had forgotten what colour things are.'],
+  [-1, () => deaths > 2, 'You came home on your back again. Eat something.'],
+  [-1, () => known.beast0up || known.beast1up || known.beast2up || known.beast3up, 'Those bones look better standing up. So would you, probably.'],
+  [-1, () => pet, 'It followed me about all morning. Did you train it to do that?'],
+  [-1, () => folk.length > 2, 'We had supper together, all of us. Nobody said much. It was lovely.'],
+  [0, () => known.king, 'You met the king. Did he look at you? He cannot, you know. But did he?'],
+  [0, () => folk.some((f) => f.k === 2), 'Fenn put a flower in my boot. I have not said anything.'],
+  [0, () => known.k_wisp, 'I hung a lamp for the fish and got a wisp. We do not get along.'],
+  [1, () => known.sent, 'You hit it back? With a sword? Do it again and I will hold a ruler.'],
+  [1, () => known.geode, 'A geode is just a rock that kept a secret.'],
+  [1, () => folk.some((f) => f.k === 0), 'Bram fixed my door with fishing line. It is better than mine was.'],
+  [1, () => known.hall, 'So the gate opens when nobody is left. That is a terrible lock.'],
+  [2, () => known.watered, 'You water them like you are putting out a fire. They do not mind.'],
+  [2, () => known.w_cinder, 'You used my watering can on a cinder. Good.'],
+  [2, () => folk.some((f) => f.k === 3), 'Nell says hello to the beetles. By name.'],
+  [3, () => known.w_scarab, 'On its back, legs going. You gave it a moment before you hit it, I hope.'],
+  [3, () => known.w_bat, 'Through it, not past it. Most people never think of that.'],
+  [3, () => known.w_thorn, 'So you have seen the back of a thorn. There are not many of us.'],
+  [3, () => bossDown[5], 'It never slept, and you sang to it. I would have liked to be there.'],
+];
+function chat(k) {
+  const n = WORDS.findIndex(([who, when], q) => (who < 0 || who === k) && !known['say' + q] && when());
+  /* news first, but not every single time */
+  if (k >= 0 && n >= 0 && Math.random() < 0.75) {
+    known['say' + n] = 1;
+    return WORDS[n][2];
+  }
+  return '';
+}
+/* what they have put by since the last time */
+function parcel(f) {
+  if (f.k < 0 || !((f.g || 0) >= READY)) return '';
+  f.g = 0;
+  const h = known.deep ? 3 : hearts.reduce((a, b) => a + b, 0) > 1 ? 2 : hearts[0] ? 1 : 0;
+  for (const [id, n] of PUTBY[f.k][h]) {
+    known[id] = 1;
+    const left = give(id, n);
+    if (left) drop(id, left, P.x, P.z);
+  }
+  if ((f.cosy || 0) > 2) drop('coin', 3 + f.cosy * 2, P.x, P.z);
+  known.parcel = 1;
+  sfx.win();
+  return 'I put this by for you.';
+}
 function openTrade(f, i, j) {
-  deal = f ? { f, line: pick((f.who || FOLK[f.k]).says) } : { bed: [i, j] };
+  deal = f ? { f, line: parcel(f) || chat(f.k) || pick((f.who || FOLK[f.k]).says) } : { bed: [i, j] };
   openPanel('trade');
   drawTrade();
 }
@@ -5633,10 +5751,10 @@ function drawTrade() {
   if (!f) {
     const who = folk.find((q) => q.i === deal.bed[0] && q.j === deal.bed[1]),
       r = room(...deal.bed),
-      next = FOLK.find((_, n) => !folk.some((q) => q.k === n));
+      next = FOLK.find((_, n) => comes(n));
     txt('tn', who ? `${FOLK[who.k].n}'s bed` : 'Guest bed');
-    txt('tl', who ? (r.ok ? 'Made, and slept in.' : 'Put this right soon, or they will go.') : !next ? 'Nobody else is looking for a room.' : r.ok ? 'Somebody is on their way.' : 'Somebody would move in if the room had all of this.');
-    $('needs').innerHTML = r.need.map(([n, ok]) => `<li class="${ok ? 'ok' : ''}">${n}<span class="sr">${ok ? ', done' : ', still needed'}</span></li>`).join('');
+    txt('tl', who ? (r.ok ? 'Made, and slept in.' : 'Put this right soon, or they will go.') : !next ? (known.nests ? 'Nobody else is looking for a room.' : 'Somebody would come if the dark were quieter. Dig out a nest.') : r.ok ? 'Somebody is on their way.' : 'Somebody would move in if the room had all of this.');
+    $('needs').innerHTML = r.need.map(([n, ok]) => `<li class="${ok ? 'ok' : ''}">${n}<span class="sr">${ok ? ', done' : ', still needed'}</span></li>`).join('') + (r.cosy > 4 ? '<li class="ok">As homely as it gets</li>' : `<li class="${r.cosy > 2 ? 'ok' : ''}">Homely ${r.cosy} of 5. It could use ${r.lacks.slice(0, 2).join(', or else ')}</li>`) + '<li class="nb">Three homely things and a rest here sends you off quicker. They also leave you more, sooner</li>';
     return;
   }
   txt('tn', `${f.n}, ${f.job.toLowerCase()}`);
@@ -5713,7 +5831,7 @@ const layer = (o) => ({
   under: o.under,
   boxes: o.boxes,
   ways: o.ways,
-  folk: o.folk.map((f) => [f.k, f.i, f.j]),
+  folk: o.folk.map((f) => [f.k, f.i, f.j, Math.round(f.g || 0)]),
   wet: [...o.wet],
 });
 function save() {
@@ -5835,6 +5953,8 @@ function freshWorld(s) {
   deaths = 0;
   known = {};
   asks = newAsks();
+  rested = sat = 0;
+  brood = {};
   evT = 300;
   P.x = MID + 0.5;
   P.z = MID + 4.5;
@@ -5855,7 +5975,7 @@ function unlayer(o) {
   for (const k in o.boxes || {}) q.boxes[+k] = o.boxes[k].map(clean);
   q.ways = (o.ways || []).filter(([i, j]) => on(i, j) === 48);
   for (let i = 0; i < N; i++) if (q.tl[i] === 53) q.cots.push([i % WW, Math.floor(i / WW)]);
-  q.folk = (o.folk || []).filter(([k, i, j]) => FOLK[k] && on(i, j) === 53).map(([k, i, j]) => ({ k, i, j, x: i + 0.5, z: j + 0.5, tiles: [] }));
+  q.folk = (o.folk || []).filter(([k, i, j]) => FOLK[k] && on(i, j) === 53).map(([k, i, j, g]) => ({ k, i, j, g: clamp(+g || 0, 0, READY), x: i + 0.5, z: j + 0.5, tiles: [] }));
   return q;
 }
 /* a file from somewhere else may say anything */
@@ -6732,6 +6852,13 @@ function visuals(dt) {
       put(g.x + Math.sin(a2) * r, 0.45 + 0.2 * Math.sin(time * 1.3 + k * 2), g.z + Math.cos(a2) * r, 1.15, c[0] * e, c[1] * e, c[2] * e, 0.62, 2);
     }
   for (const m of mobs) posing(m);
+  /* a little light over anybody who has something for you */
+  for (const f of folk)
+    if (f.rig && f.g >= READY) {
+      const y = 1.95 + (calm ? 0 : Math.sin(time * 3 + f.k) * 0.08);
+      put(f.x, y, f.z, 0.7, 0.5, 0.4, 0.12, 1, 2);
+      put(f.x, y, f.z, 0.2, 2.2, 1.7, 0.5, 1, 1);
+    }
   for (const f of folk) if (f.rig) stage.pose(f.rig, { t: time + f.k * 3, run: Math.min(1, (f.mv || 0) / 2.6) });
   if (petA) petA.a.pose({ t: time * (petA.fly ? 0.8 : 1), run: petA.mv ? 1 : 0, attack: petA.bite > 0 ? 1 - petA.bite / 0.25 : -1, style: 'bite' });
   for (const m of marks) {
@@ -7133,6 +7260,12 @@ if (location.hash === '#dev')
     },
     hide,
     nests,
+    get snug() {
+      return snug;
+    },
+    get rested() {
+      return rested;
+    },
     fill: () => (water = 12),
     daze,
     breakTile,
