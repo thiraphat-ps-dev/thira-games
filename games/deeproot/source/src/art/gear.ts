@@ -1,4 +1,5 @@
 import { RELICS } from './under';
+import { WONDERS } from './wonders';
 import * as THREE from 'three';
 import { Carve } from '../engine/carve';
 import type { Part, Rig } from '../engine/rig';
@@ -160,6 +161,7 @@ const DRAW: Record<string, Draw> = {
   ...WARDROBE,
   ...HOMELY,
   ...RELICS,
+  ...Object.fromEntries(WONDERS[1].map((d, k) => [`won${k}`, d])),
   soil: block([0xa8693f, 0xb97a4a, 0x955a38], 0x54302c, 0x7cb84e), stone: block([0x7d8199, 0x8e93aa, 0x6c7088], 0x363850, 0x9ca0b4), sand: block([0xd8a860, 0xe8c078], 0xb8864c, 0xf0cc88, 'flat'), snow: block([0x94acd6, 0xb4c8e8, 0x7f98c8], 0x5e78aa, 0xf4faff),
   plank: block([0xb87c48, 0xa86e3e, 0xc88c54], 0x6b3f28, 0xd09a60, 'plank'), brick: block([0x9296ac, 0x8488a0, 0xa2a6ba], 0x4c4f66, 0xa8acc0, 'brick'), moss: block([0x35686c, 0x417a7a, 0x2c5a60], 0x163038, 0x4cb890, 'rock', 0x9affee + GLOW), slate: block([0x6a4f9e, 0x7c60b4, 0x5a4289], 0x2a1c4c, 0x8c70c8),
   pale: block([0xcabcac, 0xdccebe, 0xb8a898], 0x4c3e4c, 0x5cc8c0), nightglass: block([0x2c3664, 0x3a4678, 0x242c56], 0x0e1226, 0x7c94d8, 'rock', 0xe8f6ff + GLOW),

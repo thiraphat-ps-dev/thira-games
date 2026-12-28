@@ -156,6 +156,24 @@ const NEST = 90,
   ['Gnaw mouth', 6, 4, '#e0a898', [0.24, 0.1, 0.1]],
   ['Shade stone', 7, 4, '#3a4678', [0.2, 0.34, 0.62]],
 ].forEach(([n, h, t, c, l], k) => tile(NEST + k, { n, s: 4, h, t, c, mc: '#ff4a5a', l }));
+/* one great thing in each country: [name, what it is, what it wants, how many, what it gives, how that reads] */
+const WON = 100,
+  WONDER = [
+    ['The Listening Stump', 'It has heard everything anybody ever dug down here', 'berry', 10, { mend: 0.5 }, 'Wounds close a little by themselves', [1, 0.75, 0.3]],
+    ['The Stopped Clock', 'Ten to four, for about four hundred years', 'febar', 6, { run: 0.04 }, 'You walk a little faster', [1, 0.8, 0.4]],
+    ['The Drowned Bell', 'Too heavy to carry off, so the moss has kept it', 'cap', 12, { staff: 0.1 }, 'Staffs hit harder', [0.3, 1.1, 0.9]],
+    ['The Half Face', 'The rest of it is a long way down', 'cactus', 12, { arm: 2 }, 'Armour 2', [0.3, 1, 0.85]],
+    ['The Ship in the Ice', 'It came by river, before the river stopped', 'cloth', 14, { bow: 0.1 }, 'Arrows hit harder', [0.9, 0.85, 0.7]],
+    ['The Choir', 'Nine voices, each one holding its breath', 'shard', 16, { dmg: 0.05 }, 'You hit a little harder', [1, 0.5, 1.2]],
+    ['The Old Anvil', 'Whoever used this did not go through doors', 'ember', 8, { dig: 0.08 }, 'You dig a little faster', [1.4, 0.6, 0.15]],
+    ['The Cradle', 'Woven for something that has since got up and left', 'herb', 14, { mend: 0.5 }, 'Wounds close a little by themselves', [0.6, 0.95, 1.2]],
+    ['The Fallen Moon', 'It is smaller than it looked from below', 'star', 10, { dmg: 0.05 }, 'You hit a little harder', [0.95, 1.05, 1.4]],
+  ];
+tile(99, { n: 'Old stone', s: 4, h: 1e9, t: 99, c: '#c8a0e8' });
+WONDER.forEach(([n, , , , , , l], k) => {
+  tile(WON + k, { n, s: 4, h: 1e9, t: 99, c: '#c8a0e8', l: l.map((v) => v * 0.22) });
+  tile(WON + 10 + k, { n, s: 4, h: 1e9, t: 99, c: '#ffd8ff', l });
+});
 /* what each young plant turns into; the last three only grow in wet ground */
 const RIPE = { 43: 30, 44: 29, 38: 36, 54: 55, 56: 57, 58: 59 };
 /* floors */
@@ -608,6 +626,7 @@ function climb() {
   unpocket(o || blank());
   if (fresh) {
     makeDeep();
+    wonders();
     hide();
     nests();
   }
@@ -755,6 +774,7 @@ function makeWorld(sd) {
   }
   vaults();
   halls();
+  wonders();
   hide();
   nests();
   /* the clearing */
@@ -826,6 +846,41 @@ const KEY = 'tg-deeproot';
    built in brick nobody can dig, so the only way to the end is through it */
 const HW = 17,
   HH = 27;
+/* one great thing in each country, in a round clearing of its own */
+function wonders(shy) {
+  const r = rngOf(seed + 3131 + deep),
+    /* ground nobody has built on */
+    wild = [0, 1, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 28, 29, 30, 34, 35, 36, 39, 40, 41, 45, 67, 68, 69, 71, 76, 77];
+  for (let b = deep ? 7 : 0; b < (deep ? 9 : 7); b++)
+    /* an old world may have no unseen corner left that is big enough; then a seen one will do */
+    for (let k = 0; k < 14000; k++) {
+      const i = 10 + Math.floor(r() * (WW - 20)),
+        j = 10 + Math.floor(r() * (WW - 20));
+      if (bioAt(i, j) !== b || Math.hypot(i - MID, j - MID) < (b ? 40 : 26)) continue;
+      let ok = 1;
+      for (let c = -7; c <= 7 && ok; c++)
+        for (let a = -7; a <= 7; a++) {
+          const q = (j + c) * WW + i + a;
+          if (!wild.includes(tl[q]) || under[q] || boxes[q] || fl[q] === 8 || FL[fl[q]].made || (shy && k < 9000 && seen[q])) {
+            ok = 0;
+            break;
+          }
+        }
+      if (!ok) continue;
+      for (let c = -6; c <= 6; c++)
+        for (let a = -6; a <= 6; a++) {
+          const q = (j + c) * WW + i + a,
+            d = Math.hypot(a, c) + r() * 0.9;
+          if (d > 5.9) continue;
+          tl[q] = d > 4.6 && r() < 0.3 ? [35, 34, 29, 41, 39, 39, 45, 71, 71][b] : 0;
+          fl[q] = b ? BIO[b].f : 10;
+          lq[q] = 0;
+        }
+      for (let c = -1; c <= 1; c++) for (let a = -1; a <= 1; a++) tl[(j + c) * WW + i + a] = 99;
+      tl[j * WW + i] = WON + b;
+      break;
+    }
+}
 /* nests stand on open floor, well apart */
 function nests(shy) {
   const r = rngOf(seed + 7171 + deep),
@@ -1180,6 +1235,7 @@ const ate = (k) => (meals && I[meals.id].fed[k]) || 0;
 const fed = (k) => {
   let n = ate(k);
   if (k === 'dig' && known.perk1) n += 0.2;
+  for (let b = 0; b < 9; b++) if (known['won' + b]) n += WONDER[b][4][k] || 0;
   if (rested > 0) n += k === 'dig' ? 0.15 : k === 'run' ? 0.08 : 0;
   for (let b = 0; b < 4; b++) if (known['beast' + b + 'up'] && k === ['dig', 'run', 'dmg', 'arm'][b]) n += [0.15, 0.08, 0.1, 6][b];
   for (const id in own) if (I[id].fx) n += I[id].fx[k] || 0;
@@ -1769,7 +1825,10 @@ function rout(i, j, k) {
   sfx.boom();
   sfx.level();
   xp('dig', 14 + k * 4);
-  banner('It goes quiet', 'Nothing comes out of the dark round here any more', 3);
+  const b = bioAt(i, j),
+    tells = stands[b] && !known['won' + b] && !known['hint' + b];
+  if (tells) known['hint' + b] = 1;
+  banner('It goes quiet', tells ? 'They had been guarding the way to something. It is on your map' : 'Nothing comes out of the dark round here any more', 4);
 }
 
 /* ---------- every creature has its trick ---------- */
@@ -4045,6 +4104,7 @@ const PAGES = [
   ['Kitchen', 'Cook everything once', { bloom: 1, coin: 60 }],
   ['Places', 'Set foot in all nine countries', { potion: 8, coin: 80 }],
   ['Rock', 'Crack every kind of geode and stand up all four skeletons', { bloom: 2, coin: 120 }],
+  ['Wonders', 'Wake the one great thing in every country. Nests know the way', { bloom: 2, coin: 150 }],
 ];
 const CALL = ['horn', 'lure', 'drum', 'rattle', 'chime', 'tune'],
   SHOALS = ['minnow', 'glowfin', 'char', 'moonray', 'eel', 'king'],
@@ -4060,6 +4120,12 @@ function entries(p) {
       return { img: () => stage.creature(k), n: KINDS[k], d: n >= 40 ? `${n} settled. You hit them 10% harder` : n ? `${n} of ${n < 10 ? 10 : 40}` : known['r' + b] ? `Look in ${BIO[b].n}` : 'Somewhere you have not been', ok: n >= 10, met: n > 0, x: known['w_' + k] || n >= 10 ? TRICK[k] : n ? 'It must have a weak moment' : '' };
     });
   if (p === 1) return CALL.map((id, k) => ({ img: () => stage.creature('boss' + k), n: BN[k], d: bossDown[k] > 1 ? 'Asleep, and dreaming well' : bossDown[k] ? 'Asleep' : k === 5 ? 'Something never slept' : `${I[id].n} wakes it`, ok: bossDown[k] > 0, met: bossDown[k] > 0 }));
+  if (p === 6)
+    return WONDER.map(([n, line, id, m, , gives], k) => {
+      const up = !!known['won' + k],
+        met = up || known['hint' + k];
+      return { img: () => icon('won' + k), n: met ? n : 'Unknown', d: up ? line : met ? `It wants ${m} ${I[id].n}` : `Somewhere in ${BIO[k].n}`, x: up ? gives : '', ok: up, met };
+    });
   if (p === 5)
     return [
       ...GEO.map(([n], k) => ({ img: () => icon('geo' + k), n, d: known['geo' + k] ? I['geo' + k].d : `Somewhere in the walls of ${BIO[k].n}`, ok: !!known['geo' + k], met: !!known['geo' + k] })),
@@ -4369,6 +4435,7 @@ function interact(i, j) {
   if (f) return (openTrade(f), true);
   if (Math.hypot(i + 0.5 - P.x, j + 0.5 - P.z) > 3.4) return false;
   if (t === 53) return (openTrade(null, i, j), true);
+  if (t >= 99) return (offer(i, j), true);
   if (t === 23 || t === 51) {
     breakTile(i, j);
     return true;
@@ -4430,6 +4497,37 @@ function useNear() {
   const [f, b] = inReach();
   return f ? (openTrade(f), true) : b ? interact(b[0], b[1]) : false;
 }
+/* it wants something, it always has; bring it and it wakes for good */
+function offer(i, j) {
+  for (let c = -1; c <= 1; c++)
+    for (let a = -1; a <= 1; a++) {
+      const t = at(i + a, j + c);
+      if (t < WON) continue;
+      const k = t % 10,
+        [n, line, id, m, , gives, l] = WONDER[k],
+        x = i + a + 0.5,
+        z = j + c + 0.5;
+      if (t >= WON + 10) return say(`${n}: ${gives}`, 'good');
+      if (count(id) < m) {
+        banner(n, line, 4);
+        say(`It wants ${m} ${I[id].n}. You have ${count(id)}`);
+        return;
+      }
+      take(id, m);
+      known['won' + k] = 1;
+      setTile(i + a, j + c, t + 10);
+      for (let q = 0; q < 5; q++) after(q * 0.22, () => (sparks(x, 0.6 + q * 0.5, z, l.map((v) => v * 1.8), 26, 3 + q), dyn2.push({ x, z, t: 0.8, c: l.map((v) => v * 1.5) })));
+      hold(0.12);
+      shake = Math.max(shake, 0.4);
+      sfx.wonder(k);
+      xp('dig', 20);
+      drop('bloom', 1, x, z + 2);
+      drop('coin', 15 + k * 5, x, z + 2);
+      banner(n, gives, 5);
+      uiDirty = true;
+      return;
+    }
+}
 /* somebody to talk to, or the nearest thing that opens */
 function inReach() {
   const f = whoAt(P.x, P.z, 2.2);
@@ -4440,7 +4538,7 @@ function inReach() {
     for (let i = -2; i <= 2; i++) {
       const a = Math.floor(P.x) + i,
         c = Math.floor(P.z) + j;
-      if ([20, 21, 22, 23, 25, 32, 46, 47, 48, 51, 53, 70, 74].includes(at(a, c))) {
+      if ([20, 21, 22, 23, 25, 32, 46, 47, 48, 51, 53, 70, 74].includes(at(a, c)) || at(a, c) >= 99) {
         const q = Math.hypot(a + 0.5 - P.x, c + 0.5 - P.z);
         if (q < d) {
           d = q;
@@ -4919,6 +5017,13 @@ const S0 = {
     for (let i = 0; i < 6; i++) thud(t + i * 0.13 + rnd(0.05), 44 + rnd(22), 0.42, 0.3);
     noise(t, 1.1, 0.26, 260, 'lowpass', 90);
   },
+  /* something very large, waking up kindly */
+  wonder(k) {
+    const t = now(),
+      f = 130.8 * Math.pow(2, [0, 2, 4, 7, 9, 5, -3, 0, 4][k] / 12);
+    thud(t, f / 2, 0.5, 0.9);
+    [1, 1.5, 2, 3, 4, 5, 6].forEach((m, i) => tone(f * m, t + 0.1 + i * 0.14, 0.03, 2.2 - i * 0.12, 0.075 - i * 0.006, i % 2 ? 'triangle' : 'sine'));
+  },
   /* a knock on something hollow, and the head still ringing */
   bonk() {
     const t = now();
@@ -5246,7 +5351,11 @@ function mapDot(i, j) {
   mapI.data[k + 3] = 255;
   mapDirty = true;
 }
+/* where they stand on this floor */
+let stands = {};
 const mapAll = () => {
+  stands = {};
+  for (let q = 0; q < N; q++) if (tl[q] >= WON) stands[tl[q] % 10] = [q % WW, Math.floor(q / WW)];
   for (let j = 0; j < WW; j++) for (let i = 0; i < WW; i++) mapDot(i, j);
   mapDirty = true;
 };
@@ -5301,6 +5410,12 @@ function paintMap(x, n, cx, cz, k, s) {
       q = Math.min(1, (n * 0.44) / (k * (Math.max(Math.abs(a - b), Math.abs(a + b)) * 0.7071 || 1)));
     dot(cx + a * q, cz + b * q, c, r);
   };
+  /* the ones a nest has told you about, or that you have walked past */
+  for (const b in stands) {
+    const [i, j] = stands[b];
+    if (known['won' + b]) dot(i + 0.5, j + 0.5, '#ffd8ff', s);
+    else if (known['hint' + b] || seen[j * WW + i]) rim(i + 0.5, j + 0.5, '#d890ff', s);
+  }
   if (goalAt) rim(goalAt[0], goalAt[1], '#a9f060', s);
   if (ev && ev.k !== 'horde' && ev.k !== 'dark') rim(ev.x, ev.z, '#ffe08a', s + 1);
   dot(P.x, P.z, '#ffffff', s);
@@ -5902,6 +6017,7 @@ function save() {
         ht: 1,
         gt: 1,
         nt: 1,
+        wt: 1,
         pet,
         water,
         p: [P.x, P.z, Math.max(1, P.hp), P.mhp],
@@ -6058,8 +6174,9 @@ function loadWorld() {
     if (!o.ht) halls(true);
     if (o.low) other = unlayer(o.low);
     /* older worlds get theirs too, in rock nobody has seen */
-    if (!o.gt || !o.nt) {
+    if (!o.gt || !o.nt || !o.wt) {
       const more = () => {
+        if (!o.wt) wonders(true);
         if (!o.gt) hide(true);
         if (!o.nt) nests(true);
       };
@@ -7120,7 +7237,7 @@ function hud(dt) {
   pin('tip', who ? [who.x, who.z, 2.1] : thing && [thing[0] + 0.5, thing[1] + 0.5, 1.5]);
   if (who || thing) {
     txt('tipk', padOn.v ? 'A' : 'E');
-    txt('tipn', who ? (who.who || FOLK[who.k]).n : D[at(...thing)].n);
+    txt('tipn', who ? (who.who || FOLK[who.k]).n : at(...thing) >= 99 ? (Object.keys(stands).filter((k) => Math.hypot(stands[k][0] - thing[0], stands[k][1] - thing[1]) < 2).map((k) => WONDER[k][0])[0] || '') : D[at(...thing)].n);
   }
   pin('mark', !panel && !P.dead && goalAt && Math.hypot(goalAt[0] - P.x, goalAt[1] - P.z) > 1.8 && [goalAt[0], goalAt[1], goalAt[2] + (calm ? 0 : Math.abs(Math.sin(time * 4)) * 0.2)]);
   const l = line && (line.st === 'bite' || line.st === 'reel') ? line : null;
@@ -7293,6 +7410,11 @@ if (location.hash === '#dev')
     },
     hide,
     nests,
+    wonders,
+    WONDER,
+    get stands() {
+      return stands;
+    },
     get snug() {
       return snug;
     },
