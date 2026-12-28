@@ -326,12 +326,13 @@ export class Stage {
     this.terrain.clear();
     this.stale = true;
   }
-  build(all = false) {
+  /** True once all the ground in the picture has been cut. */
+  build(all = false, ms = 5): boolean {
     const { box, plan } = this;
     const { x, z } = this.view.focus;
-    this.terrain.update(box.x0, box.z0, box.x1, box.z1, (a, b) => (this.sees(a, b, 3.4) ? Math.hypot(a - x, b - z) : Infinity), 5, all);
+    const whole = this.terrain.update(box.x0, box.z0, box.x1, box.z1, (a, b) => (this.sees(a, b, 3.4) ? Math.hypot(a - x, b - z) : Infinity), ms, all);
     const [i, j] = [Math.floor(x), Math.floor(z)];
-    if (!this.stale && i === this.last[0] && j === this.last[1]) return;
+    if (!this.stale && i === this.last[0] && j === this.last[1]) return whole;
     this.stale = false;
     this.last = [i, j];
     const list: Put[] = [];
@@ -344,6 +345,7 @@ export class Stage {
         if (t || f === 10) list.push(...thingOn(t, a, b, f, (dx, dz) => wall(a + dx, b + dz)));
       }
     this.things.rebuild(list);
+    return whole;
   }
   light(
     x: number,

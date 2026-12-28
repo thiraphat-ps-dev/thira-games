@@ -3185,12 +3185,13 @@ function useItem(dt) {
   /* a strike held through a dash comes out as something else */
   let burst2 = false;
   if (P.dsh && BURST[k.k]) {
-    if (time - P.dsh > 0.5) P.dsh = 0;
+    if (time - P.dsh > 0.5 || time - (P.bst ?? -9) < 0.9) P.dsh = 0;
     else if (P.dt > 0.03) return;
     else if (k.k !== 'bow' || count('arrow')) {
       P.dsh = 0;
       P.cd = 0;
       burst2 = true;
+      P.bst = time;
       known.burst = 1;
       hold(0.03);
     }
@@ -3305,12 +3306,15 @@ function useItem(dt) {
       }
       P.cd = 0.5;
       take('arrow', 1);
+      const fan = burst2 ? new Set() : null;
       P.sw = 1;
       P.swd = 0.2;
       sfx.bow();
       for (const o of burst2 ? [-0.36, -0.18, 0, 0.18, 0.36] : k.twin ? [-0.06, 0.06] : [0]) shoot(P.x + Math.sin(P.aim + (burst2 ? o : o * 8)) * 0.4, P.z + Math.cos(P.aim + (burst2 ? o : o * 8)) * 0.4, P.aim + o, 15, k.dmg * (burst2 ? 0.7 : 1) * (1 + 0.05 * lvl('bow') + fed('dmg') + fed('bow')), {
         mine: 1,
         arrow: 1,
+        fan,
+        again: 0.45,
         pierce: fed('pierce') > 0,
         how: 'bow',
         c: k.glow ? [1.6, 0.6, 1.6] : null,
@@ -3326,9 +3330,10 @@ function useItem(dt) {
       P.swd = 1.5;
       sfx.shot();
       if (burst2) {
+        const fan = new Set();
         for (let n = 0; n < 12; n++) {
           const a = P.aim + (n / 12) * TAU;
-          shoot(P.x + Math.sin(a) * 0.5, P.z + Math.cos(a) * 0.5, a, 9, k.dmg * 0.7 * (1 + 0.05 * lvl('staff') + fed('dmg') + fed('staff')), { mine: 1, how: 'staff', bolt: 1, c: k.ray, s: 0.8, l: 0.38, pierce: 1 });
+          shoot(P.x + Math.sin(a) * 0.5, P.z + Math.cos(a) * 0.5, a, 9, k.dmg * 0.7 * (1 + 0.05 * lvl('staff') + fed('dmg') + fed('staff')), { mine: 1, how: 'staff', bolt: 1, c: k.ray, s: 0.8, l: 0.38, pierce: 1, fan, again: 0.2 });
         }
         return;
       }
@@ -4758,7 +4763,9 @@ function step(dt) {
         if (!h && m.seg) h = m.seg.some((q) => Math.hypot(q.x - s.x, q.z - s.z) < 0.75);
         if (h && m.hp > 0) {
           if (s.back && m.k === 'wisp') daze(m, 2.4, 1);
-          hurtMob(m, s.dmg, s.a, 4, s.how || 'melee');
+          /* many let go at once are for many creatures: the second into the same one does little */
+          hurtMob(m, s.dmg * (s.fan && s.fan.has(m) ? s.again : 1), s.a, 4, s.how || 'melee');
+          if (s.fan) s.fan.add(m);
           if (s.chain) leap(m, s);
           if (s.pierce) {
             (s.hitS = s.hitS || new Set()).add(m);
@@ -7269,8 +7276,20 @@ function frame(dt) {
     if (P.sw === 1 && P.swd === 0.8 && P.cd > 0.25) shake = Math.max(shake, 0.1);
   } else if (mode === 'menu') dyn = [rootLight()];
   camera(dt);
-  stage.build(!shown);
-  shown = 1;
+  /* somewhere new: the ground is cut over a few frames, in the dark, instead of in one long one */
+  if (mode === 'menu') stage.build(!shown);
+  else {
+    const whole = stage.build(false, shown === 1 ? 5 : 11);
+    if (shown !== 1) {
+      if (whole) shown = 1;
+      else {
+        shown = 2;
+        P.inv = Math.max(P.inv || 0, 0.5);
+      }
+      $('veil').className = whole ? '' : 'on';
+    }
+  }
+  if (mode === 'menu') shown = 1;
   lighting();
   visuals(dt);
   if (uiDirty) {
