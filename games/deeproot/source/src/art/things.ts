@@ -6,6 +6,7 @@ import { thingMaterial } from '../engine/materials';
 import { GLOW } from '../engine/voxel';
 import { geo, grain, INK, rock } from './kit';
 import { hash } from './terrain';
+import { NESTS } from './nests';
 import { chunk, UNEARTHED } from './under';
 
 // Everything that stands on a tile, in the same fine voxels as the people.
@@ -377,6 +378,7 @@ export function thingOn(t: number, i: number, j: number, fl: number, wall: (a: n
     // Shown from the side, whichever way the room runs.
     case 78: case 79: case 80: case 81: return one(`under${t}`, UNEARTHED[t], F);
     case 82: case 83: case 84: case 85: case 86: case 87: case 88: case 89: return one(`under${t}`, UNEARTHED[t]);
+    case 90: case 91: case 92: case 93: case 94: case 95: case 96: case 97: case 98: return one(`nest${t}`, NESTS[t - 90], F, { size: 1.2 });
     case 46: return one('box', box, wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
   }
   return [];

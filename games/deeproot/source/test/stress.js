@@ -26,6 +26,8 @@ window.fuzz=(sec,ms)=>{const R=Math.random,t0=performance.now(),pick=a=>a[Math.f
   if(R()<.003){DR.openPanel(pick(['book','set']));const b=[...document.querySelectorAll('#bookp .pan button:not(:disabled):not(.x),#sl button:not(:disabled)')].filter(e=>e.offsetParent);if(b.length)pick(b).click();DR.closePanel();say('book')}
   if(R()<.006){const t=pick([1,3,4,8,9,10,16,67]),a=Math.floor(DR.P.x)+pick([-1,1,2]),b=Math.floor(DR.P.z)+pick([-1,1,2]);if(!DR.at(a,b)&&!DR.lqAt(a,b)){for(let n=0;n<9;n++)DR.upset(a,b,t);say('upset'+t)}}
   if(R()<.003){const a=Math.floor(DR.P.x)+2,b=Math.floor(DR.P.z);DR.setTile(a,b,pick([76,77]));DR.listen(a,b);DR.breakTile(a,b);say('buried')}
+  if(R()<.004){const a=Math.floor(DR.P.x)+pick([-2,2]),b=Math.floor(DR.P.z)+pick([-2,2]);if(!DR.D[DR.at(a,b)].s&&!DR.lqAt(a,b)){DR.setTile(a,b,90+Math.floor(R()*9));say('nest');if(R()<.4){DR.breakTile(a,b);say('rout')}}}
+  if(R()<.004&&DR.mobs.length)DR.daze(pick(DR.mobs),2,1);
   if(R()<.0008){DR.save();if(!DR.loadWorld())say('load failed');say('save')}
   if(DR.P.hp<30&&R()<.5)DR.P.hp=100;if(DR.P.dead>0)say('dead');
   const a=performance.now();DR.frame(1/60);const d=performance.now()-a;sum+=d;n++;if(d>max)max=d;t+=1/60;

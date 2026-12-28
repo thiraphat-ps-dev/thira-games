@@ -142,6 +142,20 @@ const GEO = [
   ['Moon geode', '#a0c8ff', [0.42, 0.58, 1.05]],
 ];
 GEO.forEach(([n, c, l], k) => tile(82 + k, { n, s: 4, h: 0.4, d: 'geo' + k, c, l: l.map((v) => v * 0.62) }));
+/* where the creatures come from: dig one out and the dark round it stays empty */
+const NEST = 90,
+  NESTED = (t) => t >= NEST && t < NEST + 9;
+[
+  ['Gloop clutch', 1.4, 0, '#5cba52', [0.12, 0.3, 0.1]],
+  ['Husk den', 1.8, 1, '#8a6a4a', [0.24, 0.16, 0.04]],
+  ['Mother cap', 2, 1, '#2f8c88', [0.08, 0.42, 0.38]],
+  ['Scarab mound', 2.4, 1, '#e0c07c', [0.24, 0.13, 0.04]],
+  ['Rime house', 3, 2, '#b4d8f4', [0.12, 0.32, 0.42]],
+  ['Shard comb', 4, 3, '#8450d0', [0.42, 0.18, 0.5]],
+  ['Cinder vent', 5, 3, '#5a464e', [0.75, 0.3, 0.07]],
+  ['Gnaw mouth', 6, 4, '#e0a898', [0.24, 0.1, 0.1]],
+  ['Shade stone', 7, 4, '#3a4678', [0.2, 0.34, 0.62]],
+].forEach(([n, h, t, c, l], k) => tile(NEST + k, { n, s: 4, h, t, c, mc: '#ff4a5a', l }));
 /* what each young plant turns into; the last three only grow in wet ground */
 const RIPE = { 43: 30, 44: 29, 38: 36, 54: 55, 56: 57, 58: 59 };
 /* floors */
@@ -592,6 +606,7 @@ function climb() {
   if (fresh) {
     makeDeep();
     hide();
+    nests();
   }
   if (deep) known.deep = 1;
   stage.clear();
@@ -738,6 +753,7 @@ function makeWorld(sd) {
   vaults();
   halls();
   hide();
+  nests();
   /* the clearing */
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 2; b++) P(MID + a, MID + b, 32);
   for (const [a, b] of [
@@ -807,6 +823,29 @@ const KEY = 'tg-deeproot';
    built in brick nobody can dig, so the only way to the end is through it */
 const HW = 17,
   HH = 27;
+/* nests stand on open floor, well apart */
+function nests(shy) {
+  const r = rngOf(seed + 7171 + deep),
+    left = deep ? [0, 0, 0, 0, 0, 0, 0, 7, 6] : [7, 7, 7, 7, 7, 7, 7, 0, 0],
+    been = [];
+  for (let k = 0; k < 40000 && left.some((n) => n > 0); k++) {
+    const i = 6 + Math.floor(r() * (WW - 12)),
+      j = 6 + Math.floor(r() * (WW - 12)),
+      b = bioAt(i, j);
+    if (!left[b] || Math.hypot(i - MID, j - MID) < 24 || been.some(([x, z]) => Math.hypot(x - i, z - j) < 18)) continue;
+    let ok = 1;
+    for (let c = -1; c <= 1 && ok; c++)
+      for (let a = -1; a <= 1; a++) {
+        const q = (j + c) * WW + i + a;
+        if ((tl[q] && ![29, 30, 34, 35, 36, 39, 40, 41, 45].includes(tl[q])) || lq[q] || under[q] || (fl[q] !== BIO[b].f && fl[q] !== 10) || (shy && seen[q])) ok = 0;
+      }
+    if (!ok) continue;
+    left[b]--;
+    been.push([i, j]);
+    for (let c = -1; c <= 1; c++) for (let a = -1; a <= 1; a++) tl[(j + c) * WW + i + a] = 0;
+    tl[j * WW + i] = NEST + b;
+  }
+}
 function halls(shy) {
   const r = rngOf(seed + 4242),
     left = [0, 1, 1, 1, 1, 1, 1];
@@ -1380,7 +1419,8 @@ function breakTile(i, j, by = 1) {
       say('Found feather boots: dash twice as often', 'good');
     }
     sparks(x, 0.6, z, [1, 0.7, 0.2], 22);
-  } else if (t === 76) crack(i, j, Math.min(7, b));
+  } else if (NESTED(t)) rout(i, j, t - NEST);
+  else if (t === 76) crack(i, j, Math.min(7, b));
   else if (t === 77) unearth(i, j, [0, 0, 1, 1, 2, 2, 3, 3, 3][b]);
   else if (t === 34) {
     const q = Math.random();
@@ -1660,6 +1700,125 @@ function stepRock(dt) {
   gas = gas.filter((g) => g.t > 0);
 }
 
+/* ---------- nests ---------- */
+const KIN = ['gloop', 'husk', 'spore', 'scarab', 'rime', 'shardling', 'cinder', 'gnaw', 'shade'];
+let nestT = 0,
+  lairs = [],
+  /* seconds until the next one crawls out, by tile */
+  brood = {};
+const calmed = () => (Array.isArray(known.quiet) ? known.quiet : (known.quiet = [])),
+  quiet = (i, j) => calmed().some(([d, a, b]) => d === deep && Math.hypot(a - i, b - j) < 14);
+function stepNests(dt) {
+  if ((nestT -= dt) < 0) {
+    nestT = 0.5;
+    lairs = [];
+    const x = Math.floor(P.x),
+      z = Math.floor(P.z);
+    for (let j = z - 8; j <= z + 8; j++) for (let i = x - 8; i <= x + 8; i++) if (NESTED(at(i, j))) lairs.push([i, j]);
+  }
+  if (P.dead || trial || boss || mobs.length > 13) return;
+  for (const [i, j] of lairs) {
+    const q = j * WW + i,
+      k = at(i, j) - NEST;
+    if (!NESTED(at(i, j))) continue;
+    if (mobs.filter((m) => m.nest === q).length > 2) continue;
+    if ((brood[q] = (brood[q] ?? 1.2) - dt) > 0) continue;
+    const L = [];
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if ((a || b) && !D[at(i + a, j + b)].s && !lqAt(i + a, j + b) && Math.hypot(i + a + 0.5 - P.x, j + b + 0.5 - P.z) > 1) L.push([i + a + 0.5, j + b + 0.5]);
+    brood[q] = 4;
+    if (!L.length) continue;
+    const [x, z] = pick(L);
+    sfx.crawl();
+    tellOnce('nest', D[NEST + k].n, 'They will not stop coming. Dig it out');
+    mark(x, z, 0.6, 0.7, () => {
+      if (!NESTED(at(i, j)) || trial) return;
+      const m = spawn(KIN[k], x, z);
+      m.nest = q;
+      m.seen = 6;
+      chips(x, 0.3, z, D[NEST + k].c, 12, 2.5);
+    });
+  }
+}
+/* the home is gone, and whoever lived there does not know what to do */
+function rout(i, j, k) {
+  const x = i + 0.5,
+    z = j + 0.5,
+    q = j * WW + i,
+    first = !known['nest' + k];
+  known['nest' + k] = 1;
+  known.nests = (known.nests || 0) + 1;
+  calmed().push([deep, i, j]);
+  for (const m of mobs) if (m.nest === q || (!m.boss && Math.hypot(m.x - x, m.z - z) < 4)) daze(m, 3);
+  for (let n = 0; n < 4; n++)
+    for (const [id, a, b] of MD[KIN[k]].d) {
+      const c = Math.floor(rnd(a, b + 1));
+      if (c) drop(id, c, x, z);
+    }
+  drop('coin', 8 + k * 3, x, z);
+  drop('potion', 1, x, z);
+  if (first) drop('bloom', 1, x, z);
+  chips(x, 0.8, z, D[NEST + k].c, 50, 5);
+  sparks(x, 0.7, z, D[NEST + k].l.map((v) => v * 4), 34, 4.5);
+  hold(0.12);
+  shake = Math.max(shake, 0.5);
+  sfx.boom();
+  sfx.level();
+  xp('dig', 14 + k * 4);
+  banner('It goes quiet', 'Nothing comes out of the dark round here any more', 3);
+}
+
+/* ---------- every creature has its trick ---------- */
+const TRICK = {
+  gloop: 'Hit it in mid-jump and it splats',
+  husk: 'Let its lunge meet a wall',
+  bat: 'Dash right through it',
+  spore: 'Hit it while it is puffed up',
+  scarab: 'Let its charge meet a wall. It breaks the wall too',
+  rime: 'It goes soft near a torch',
+  shardling: 'Let its charge meet a wall',
+  wisp: 'Swing at its bolt and send it back',
+  cinder: 'Pour a watering can over it',
+  gnaw: 'It cannot dig up through a floor you laid',
+  shade: 'It cannot vanish where a torch is burning',
+  thorn: 'Get behind it while its thorns come up',
+};
+/* seeing stars: it stands still, does no harm, and every blow counts for more */
+function daze(m, t, taught) {
+  if (m.boss || m.hp <= 0 || m.dz > 0 || (taught && m.dw > 0)) return;
+  m.dz = t;
+  m.dw = t + 1.4;
+  m.st = 0;
+  m.wt = 0;
+  m.vy = 0;
+  m.cd = rnd(0.8, 1.5);
+  if (m.k === 'gnaw') m.y = 0;
+  sfx.bonk();
+  sparks(m.x, 1, m.z, [2, 1.6, 0.5], 12, 2.5);
+  if (taught && !known['w_' + m.k]) {
+    known['w_' + m.k] = 1;
+    say(`${KINDS[m.k]}: ${TRICK[m.k]}`, 'good');
+  }
+}
+const FIRE = ['torch', 'lantern', 'glowlamp'];
+/* is something burning here, in the hand or on the ground? */
+function litBy(x, z, r) {
+  if (!P.dead && bag[sel] && FIRE.includes(bag[sel].id) && Math.hypot(P.x - x, P.z - z) < r + 0.8) return true;
+  const R = Math.ceil(r);
+  for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) if ([19, 31, 42, 66].includes(at(Math.floor(x) + a, Math.floor(z) + b)) && Math.hypot(a, b) <= r) return true;
+  return false;
+}
+/* a charge that met something solid */
+const SOFT = [1, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 76, 77];
+function rammed(m) {
+  const i = Math.floor(m.x + Math.sin(m.la) * (MD[m.k].r + 0.35)),
+    j = Math.floor(m.z + Math.cos(m.la) * (MD[m.k].r + 0.35));
+  if (![1, 4].includes(D[at(i, j)].s)) return;
+  shake = Math.max(shake, 0.3);
+  if (m.k === 'scarab' && SOFT.includes(at(i, j)) && !settled(i, j)) breakTile(i, j);
+  if (m.k === 'shardling') chips(m.x, 0.6, m.z, '#c090ff', 20, 4);
+  daze(m, 2.4, 1);
+}
+
 /* ---------- creatures ---------- */
 const MD = {
   gloop: { hp: 22, dmg: 9, r: 0.34, sp: 2.6, d: [['gel', 1, 3]], c: '#7ac74e' },
@@ -1796,6 +1955,19 @@ let still = 0;
 const hold = (t) => (still = Math.max(still, t));
 function hurtMob(m, dmg, a, kb = 5, how = 'melee') {
   if (m.hp <= 0) return;
+  if (how && !m.boss) {
+    if (m.k === 'gloop' && m.y > 0.3 && !m.gold) daze(m, 1.5, 1);
+    else if (m.k === 'spore' && m.st) {
+      /* it goes off in its own face, and in everybody else's */
+      daze(m, 2.2, 1);
+      sparks(m.x, 0.7, m.z, [0.3, 1.6, 1.5], 30, 4);
+      for (const o of [...mobs]) if (o !== m && !o.boss && Math.hypot(o.x - m.x, o.z - m.z) < 2) hurtMob(o, 20, Math.atan2(o.x - m.x, o.z - m.z), 5, '');
+    } else if (m.k === 'thorn' && m.st) {
+      const q = Math.atan2(P.x - m.x, P.z - m.z) - m.la;
+      if (Math.cos(q) < -0.2) daze(m, 2.4, 1);
+    }
+  }
+  if (m.dz > 0) dmg *= 1.6;
   const crit = Math.random() < 0.1;
   if (how && !m.boss && known['k_' + m.k] >= 40) dmg *= 1.1;
   dmg = Math.max(1, Math.round(dmg * rnd(0.88, 1.12) * (crit ? 1.8 : 1)));
@@ -1901,6 +2073,30 @@ function stepMob(m, dt) {
     a = Math.atan2(dx, dz);
   m.t -= dt;
   m.hit = Math.max(0, m.hit - dt);
+  m.dw = Math.max(0, (m.dw || 0) - dt);
+  if (m.k === 'bat' && P.dt > 0 && r < d.r + 0.65) daze(m, 2, 1);
+  if (m.k === 'rime') {
+    if ((m.wq = (m.wq || 0) - dt) < 0) {
+      m.wq = 0.3;
+      m.warm = litBy(m.x, m.z, 1.9);
+    }
+    m.heat = clamp((m.heat || 0) + (m.warm ? dt : -dt), 0, 1);
+    if (m.heat > 0.2 && Math.random() < dt * 14) puff(m.x + rnd(-0.25, 0.25), rnd(0.4, 1.1), m.z + rnd(-0.25, 0.25), { vy: -0.4, g: -5, l: 0.45, s: 0.07, r: 0.5, gg: 0.85, b: 1 });
+    if (m.heat >= 1 && !m.dw) ((m.heat = 0), daze(m, 2.4, 1));
+  }
+  if (m.dz > 0) {
+    m.dz -= dt;
+    m.t = Math.max(m.t, 0.5);
+    m.mv = 0;
+    m.y = Math.max(0, m.y - dt * 4);
+    m.kx *= Math.exp(-dt * 7);
+    m.kz *= Math.exp(-dt * 7);
+    move(m, m.kx * dt, m.kz * dt, d.r);
+    if (m.k === 'gloop') m.g.scale.set(1.3, 0.5, 1.3);
+    else if (m.k === 'spore') m.g.scale.set(1.12, 0.78, 1.12);
+    m.g.position.set(m.x, m.y, m.z);
+    return;
+  }
   if (!P.dead && r < 8.5 && (m.ghost || clearLine(m.x, m.z, P.x, P.z))) m.seen = 4;
   else m.seen -= dt;
   const on = m.seen > 0 && !P.dead;
@@ -2033,6 +2229,10 @@ function stepMob(m, dt) {
       m.wt -= dt;
       vx = Math.sin(a) * 5.5;
       vz = Math.cos(a) * 5.5;
+      if ((m.y < -1 || m.wt < 0 || r < 0.8) && FL[flAt(Math.floor(m.x), Math.floor(m.z))].made) {
+        daze(m, 2.6, 1);
+        if (m.dz > 0) return;
+      }
       if (Math.random() < dt * 26) puff(m.x + rnd(-0.3, 0.3), 0.08, m.z + rnd(-0.3, 0.3), { vy: rnd(0.6, 1.6), g: -5, l: 0.5, s: rnd(0.08, 0.16), ...lc() });
       if (m.wt < 0 || r < 0.8) {
         m.st = 2;
@@ -2070,7 +2270,8 @@ function stepMob(m, dt) {
         m.t = 1.7;
         for (const o of [-0.24, 0, 0.24]) shoot(m.x, m.z, a + o, 6, d.dmg, { c: [0.7, 1.4, 2.2], s: 1, l: 1.8 });
         /* every other time it is suddenly somewhere else */
-        if (m.n % 2 === 0) {
+        if (m.n % 2 === 0 && litBy(m.x, m.z, 3)) daze(m, 2.4, 1);
+        else if (m.n % 2 === 0) {
           const w = rnd(TAU);
           sparks(m.x, 0.9, m.z, [0.5, 0.9, 1.8], 14, 2.5);
           m.x = P.x + Math.sin(w) * 4.6;
@@ -2094,11 +2295,12 @@ function stepMob(m, dt) {
       if (r < 5.5 && m.cd < 0) {
         /* thorns come up in a row, one after another */
         m.st = 1;
-        m.wt = 1.1;
+        m.wt = 1.4;
+        m.la = a;
         for (let n = 1; n < 6; n++) {
           const x = m.x + Math.sin(a) * n * 1.15,
             z = m.z + Math.cos(a) * n * 1.15;
-          mark(x, z, 0.72, 0.5 + n * 0.12, () => m.hp > 0 && burst(x, z, 0.72, d.dmg * 0.8, [1.2, 1.1, 0.9]));
+          mark(x, z, 0.72, 0.5 + n * 0.12, () => m.hp > 0 && !(m.dz > 0) && burst(x, z, 0.72, d.dmg * 0.8, [1.2, 1.1, 0.9]));
         }
       } else if (r > 1) {
         vx = Math.sin(a) * sp;
@@ -2125,18 +2327,21 @@ function stepMob(m, dt) {
   m.mv = Math.hypot(vx, vz);
   m.kx *= Math.exp(-dt * 7);
   m.kz *= Math.exp(-dt * 7);
-  const c = move(m, (vx + m.kx) * dt, (vz + m.kz) * dt, d.r);
+  const ox = m.x,
+    oz = m.z,
+    c = move(m, (vx + m.kx) * dt, (vz + m.kz) * dt, d.r);
+  if (c && m.mv > 6 && m.st && Math.hypot(m.x - ox, m.z - oz) < m.mv * dt * 0.75) rammed(m);
   if (c && !on) m.wa = rnd(TAU);
   if (c && on && !d.fly && m.k !== 'gloop' && Math.random() < dt * 2) m.wa = 0;
   if (Math.hypot(vx, vz) > 0.2 || on) {
-    const w = on && m.st !== 2 ? a : Math.atan2(vx, vz);
+    const w = m.k === 'thorn' && m.st ? m.la : on && m.st !== 2 ? a : Math.atan2(vx, vz);
     let q = w - m.yaw;
     q = Math.atan2(Math.sin(q), Math.cos(q));
     m.yaw += q * Math.min(1, dt * 9);
   }
   m.g.position.set(m.x, m.y, m.z);
   m.g.rotation.y = m.yaw;
-  if (r < d.r + 0.32 && m.y < 1.2 && m.y > -0.5 && !P.dead) hurt(d.dmg, m.x, m.z);
+  if (!(m.dz > 0) && r < d.r + 0.32 && m.y < 1.2 && m.y > -0.5 && !P.dead) hurt(d.dmg, m.x, m.z);
 }
 function burst(x, z, r, dmg, c) {
   sparks(x, 0.3, z, c, 26, r * 3);
@@ -2189,7 +2394,7 @@ const smash = (x, z, r) => {
     for (let i = Math.floor(x - r); i <= Math.floor(x + r); i++)
       if (Math.hypot(i + 0.5 - x, j + 0.5 - z) < r + 0.3) {
         const t = at(i, j);
-        if (t && t !== 27 && t !== 32 && !KEEP.includes(t)) breakTile(i, j, t === 23 || BURIED(t) ? 1 : 0);
+        if (t && t !== 27 && t !== 32 && !KEEP.includes(t)) breakTile(i, j, t === 23 || BURIED(t) || NESTED(t) ? 1 : 0);
       }
 };
 const BN = ['Old Mossback', 'The Prism Moth', 'The Cinder Wyrm', 'The Lamp Stinger', 'The Vault Warden', 'The Sleepless'],
@@ -2925,6 +3130,7 @@ function useItem(dt) {
       const R = k.k === 'sword' ? (big ? 2.05 : 1.75) : lance ? 2.75 : 1.25,
         dm = (k.dmg || 3) * (big ? 1.6 : 1) * (1 + 0.05 * lvl('melee') + fed('dmg'));
       let cut = 0;
+      P.swR = R;
       for (const m of [...mobs]) {
         const pr = [[m.x, m.z, m.boss ? m.r : MD[m.k].r]];
         if (m.seg) for (const s of m.seg) pr.push([s.x, s.z, 0.6]);
@@ -2976,6 +3182,8 @@ function useItem(dt) {
         sfx.dig(d.sn, P.dig && P.dig.q === q ? P.dig.p : 0);
         chips(i + 0.5, d.s === 1 ? 0.8 : 0.3, j + 0.5, d.c || '#a37046', 4, 2);
         if (d.s === 1) listen(i, j);
+        /* somebody is at home */
+        if (NESTED(t)) brood[q] = Math.min(brood[q] ?? 1, 0.35);
       }
     }
     if (d.t > k.tier) {
@@ -3071,6 +3279,13 @@ function useItem(dt) {
           if (cube(i, j) || lqAt(i, j) || FL[flAt(i, j)].made) continue;
           wet.set(j * WW + i, known.perk2 ? 160 : 80);
           for (let n = 0; n < 3; n++) puff(i + rnd(1), rnd(0.3, 0.9), j + rnd(1), { vy: -1, g: -5, l: 0.5, s: 0.06, r: 0.5, gg: 0.85, b: 1 });
+        }
+      for (const m of [...mobs])
+        if (m.k === 'cinder' && m.hp > 0 && Math.hypot(m.x - tg[0] - 0.5, m.z - tg[1] - 0.5) < 2) {
+          daze(m, 3, 1);
+          sfx.hiss();
+          for (let n = 0; n < 16; n++) puff(m.x + rnd(-0.3, 0.3), rnd(0.4, 1.1), m.z + rnd(-0.3, 0.3), { vy: rnd(0.8, 1.8), l: 0.9, s: 0.18, r: 0.8, gg: 0.85, b: 0.9, a: 0.6 });
+          hurtMob(m, m.mhp * 0.2, P.aim, 3, '');
         }
       known.watered = 1;
     }
@@ -3729,7 +3944,7 @@ function drawAsk(k) {
 
 /* ---------- the notebook: what you have met, caught, cooked and walked through ---------- */
 const PAGES = [
-  ['Creatures', 'Settle ten of each. After forty you know where to hit them', { bloom: 1, coin: 60 }],
+  ['Creatures', 'Settle ten of each. After forty they feel every blow', { bloom: 1, coin: 60 }],
   ['Guardians', 'Put all six to sleep', { bloom: 1, coin: 100 }],
   ['Waters', 'Land every fish there is', { feast: 2, coin: 60 }],
   ['Kitchen', 'Cook everything once', { bloom: 1, coin: 60 }],
@@ -3747,7 +3962,7 @@ function entries(p) {
     return Object.keys(KINDS).map((k) => {
       const n = known['k_' + k] || 0,
         b = SPAWN.findIndex((l) => l.includes(k));
-      return { img: () => stage.creature(k), n: KINDS[k], d: n >= 40 ? `${n} settled. You hit them 10% harder` : n ? `${n} of ${n < 10 ? 10 : 40}` : known['r' + b] ? `Look in ${BIO[b].n}` : 'Somewhere you have not been', ok: n >= 10, met: n > 0 };
+      return { img: () => stage.creature(k), n: KINDS[k], d: n >= 40 ? `${n} settled. You hit them 10% harder` : n ? `${n} of ${n < 10 ? 10 : 40}` : known['r' + b] ? `Look in ${BIO[b].n}` : 'Somewhere you have not been', ok: n >= 10, met: n > 0, x: known['w_' + k] || n >= 10 ? TRICK[k] : n ? 'It must have a weak moment' : '' };
     });
   if (p === 1) return CALL.map((id, k) => ({ img: () => stage.creature('boss' + k), n: BN[k], d: bossDown[k] > 1 ? 'Asleep, and dreaming well' : bossDown[k] ? 'Asleep' : k === 5 ? 'Something never slept' : `${I[id].n} wakes it`, ok: bossDown[k] > 0, met: bossDown[k] > 0 }));
   if (p === 5)
@@ -3772,7 +3987,7 @@ function drawBook() {
   $('pgh').innerHTML = `<div><h3>${n} ${k}/${E.length}</h3><p>${how}</p></div>${
     known['pg' + page] ? '<b class="fin">Page finished</b>' : `<button class="btn" id="prz"${full ? '' : ' disabled'} aria-label="Take ${Object.entries(prize).map(([id, m]) => `${m} ${I[id].n}`).join(' and ')}">${Object.entries(prize).map(([id, m]) => `<img alt="" src="${icon(id)}">${m}`).join(' ')}</button>`
   }`;
-  $('ents').innerHTML = E.map((e) => `<li class="${e.ok ? 'ok' : ''}${e.met ? '' : ' un'}"><img alt="" src="${e.img()}"><div><b>${e.met || page !== 0 ? esc(e.n) : 'Unknown'}</b><span>${esc(e.d)}</span></div></li>`).join('');
+  $('ents').innerHTML = E.map((e) => `<li class="${e.ok ? 'ok' : ''}${e.met ? '' : ' un'}"><img alt="" src="${e.img()}"><div><b>${e.met || page !== 0 ? esc(e.n) : 'Unknown'}</b><span>${esc(e.d)}</span>${e.x ? `<span class="tk">${esc(e.x)}</span>` : ''}</div></li>`).join('');
 }
 $('bookp').addEventListener('click', (e) => {
   const t = e.target.closest('[data-p]');
@@ -4255,6 +4470,7 @@ function step(dt) {
   if (endT > 0 && (endT -= dt) <= 0) P.dead > 0 ? (endT = 1) : openPanel('end');
   traps(dt);
   stepRock(dt);
+  stepNests(dt);
   stepFolk(dt);
   stepTrial(dt);
   stepEvent(dt);
@@ -4346,6 +4562,7 @@ function step(dt) {
         let h = Math.hypot(m.x - s.x, m.z - s.z) < (m.boss ? m.r : MD[m.k].r) + 0.22;
         if (!h && m.seg) h = m.seg.some((q) => Math.hypot(q.x - s.x, q.z - s.z) < 0.75);
         if (h && m.hp > 0) {
+          if (s.back && m.k === 'wisp') daze(m, 2.4, 1);
           hurtMob(m, s.dmg, s.a, 4, s.how || 'melee');
           if (s.chain) leap(m, s);
           if (s.pierce) {
@@ -4364,6 +4581,23 @@ function step(dt) {
             hurtMob(m, s.dmg, s.a, 4, '');
             s.l = 0;
           }
+      /* a swing sends a bolt back where you are looking; a guardian's are too heavy for that */
+      if (s.l > 0 && !P.dead && !boss && time - (P.swt || -9) < 0.14) {
+        const q = Math.atan2(s.x - P.x, s.z - P.z) - P.aim;
+        if (Math.hypot(s.x - P.x, s.z - P.z) < P.swR + 0.2 && Math.cos(q) > 0.2) {
+          const v = Math.hypot(s.vx, s.vz) * 1.5;
+          Object.assign(s, { mine: 1, back: 1, both: 0, how: 'melee', a: P.aim, vx: Math.sin(P.aim) * v, vz: Math.cos(P.aim) * v, dmg: s.dmg * 1.5, l: 1.1 });
+          s.m.rotation.y = s.a;
+          sfx.ting();
+          sparks(s.x, 0.6, s.z, [2, 1.8, 1.2], 9, 3);
+          hold(0.03);
+          if (!known.sent) {
+            known.sent = 1;
+            say('A good swing sends a bolt back', 'good');
+          }
+          continue;
+        }
+      }
       if (s.l <= 0 || P.dead || Math.hypot(P.x - s.x, P.z - s.z) >= 0.42) continue;
       if (hurt(s.dmg, s.x - s.vx, s.z - s.vz)) s.l = 0;
     }
@@ -4447,6 +4681,7 @@ function step(dt) {
           j > WW - 4 ||
           FL[flAt(i, j)].made ||
           Math.hypot(i - MID, j - MID) < 15 ||
+          quiet(i, j) ||
           stage.sees(i + 0.5, j + 0.5, 0.6)
         )
           continue;
@@ -4586,6 +4821,24 @@ const S0 = {
     const t = now();
     for (let i = 0; i < 6; i++) thud(t + i * 0.13 + rnd(0.05), 44 + rnd(22), 0.42, 0.3);
     noise(t, 1.1, 0.26, 260, 'lowpass', 90);
+  },
+  /* a knock on something hollow, and the head still ringing */
+  bonk() {
+    const t = now();
+    thud(t, 210, 0.45, 0.13);
+    [1180, 940, 1060].forEach((f, i) => tone(f, t + 0.05 + i * 0.08, 0.003, 0.16, 0.035, 'triangle'));
+  },
+  ting() {
+    const t = now();
+    tone(2350, t, 0.001, 0.3, 0.07, 'triangle');
+    tone(3520, t, 0.001, 0.22, 0.035);
+    noise(t, 0.05, 0.16, 5200, 'bandpass', 2400);
+  },
+  /* something pushing its way out */
+  crawl() {
+    const t = now();
+    for (let i = 0; i < 4; i++) noise(t + i * 0.09, 0.08, 0.16, 520 + i * 160, 'bandpass', 240);
+    thud(t + 0.3, 80, 0.3, 0.16);
   },
   hiss() {
     noise(now(), 0.8, 0.13, 3800, 'bandpass', 1500);
@@ -4888,7 +5141,7 @@ function mapDot(i, j) {
     mapI.data[k + 3] = 0;
     return;
   }
-  const c = t && t !== 35 && t !== 40 ? cN(D[t].c) : lq[q] ? (lq[q] === 2 ? [255, 96, 24] : [54, 120, 190]) : cN(FL[fl[q]].c),
+  const c = t && t !== 35 && t !== 40 ? cN(D[t].mc || D[t].c) : lq[q] ? (lq[q] === 2 ? [255, 96, 24] : [54, 120, 190]) : cN(FL[fl[q]].c),
     m = D[t].s === 1 ? 0.92 : t ? 1.1 : lq[q] ? 1 : 0.62;
   mapI.data[k] = Math.min(255, c[0] * m);
   mapI.data[k + 1] = Math.min(255, c[1] * m);
@@ -4940,6 +5193,7 @@ function paintMap(x, n, cx, cz, k, s) {
     x.fillRect(Math.round(X - r), Math.round(Y - r), 2 * r, 2 * r);
   };
   dot(MID + 0.5, MID + 0.5, '#a9f060', s);
+  for (const [d, i, j] of calmed()) if (d === deep) dot(i + 0.5, j + 0.5, '#6f8f7a', s - 1);
   if (bed && (bed[2] || 0) === deep) dot(bed[0] + 0.5, bed[1] + 0.5, '#ff7a7a', s);
   if (boss) dot(boss.m.x, boss.m.z, '#ff5030', s + 1);
   for (const [i, j] of ways) dot(i + 0.5, j + 0.5, '#7cf0d8', s);
@@ -5001,6 +5255,7 @@ const GOALS = [
   ['Smelt copper into bars', 'Stand by the furnace and open the bag', () => made1('cubar'), () => count('copper') < 3 && 11],
   ['Make a copper pick and sword', 'Six bars each, at the workbench', () => made1('pick2') && (made1('sword2') || made1('sword3'))],
   ['Dig where the rock rings', 'Sparks fly towards what it is hiding', () => known.geode || known.bones || made1('pick3') || bossDown[0]],
+  ['Dig out a nest', 'Red on the map. Everything round it goes quiet for good', () => known.nests || made1('pick3') || bossDown[0]],
   ['Make a rod, then cook what you catch', 'Lakes in the hollow. A pot needs copper bars', () => known.ate || bossDown[0]],
   ['Make a mossy horn', 'Gloop, sunherb and copper', () => made1('horn') || bossDown[0]],
   ['Blow it and put Old Mossback to sleep', 'Wear mail, carry tonics, dash through the charge', () => bossDown[0]],
@@ -5495,6 +5750,7 @@ function save() {
         vt: 1,
         ht: 1,
         gt: 1,
+        nt: 1,
         pet,
         water,
         p: [P.x, P.z, Math.max(1, P.hp), P.mhp],
@@ -5649,13 +5905,17 @@ function loadWorld() {
     if (!o.ht) halls(true);
     if (o.low) other = unlayer(o.low);
     /* older worlds get theirs too, in rock nobody has seen */
-    if (!o.gt) {
-      hide(true);
+    if (!o.gt || !o.nt) {
+      const more = () => {
+        if (!o.gt) hide(true);
+        if (!o.nt) nests(true);
+      };
+      more();
       if (other) {
         const top = pocket();
         unpocket(other);
         deep = 1;
-        hide(true);
+        more();
         other = pocket();
         unpocket(top);
         deep = 0;
@@ -6392,6 +6652,20 @@ function posing(m) {
     } else a.pose({ t: time * 0.5, attack: m.st === 'lunge' ? 0.5 : -1, style });
     return a.hit(clamp(m.hit * 7, 0, 0.3));
   }
+  const over = m.dz > 0 && (m.k === 'scarab' || m.k === 'shardling');
+  b.root.rotation.z = over ? Math.PI : 0;
+  b.root.position.y = over ? 0.62 : 0;
+  if (m.dz > 0) {
+    b.root.visible = true;
+    a.pose({ t: over ? time * 1.3 : time * 0.5, run: over ? 0.9 : 0, attack: -1, style });
+    if (!over) b.body.rotation.set(0.12, 0, Math.sin(time * 5 + m.ph) * 0.2);
+    /* a ring of stars */
+    for (let k = 0; k < 3; k++) {
+      const q = time * 5 + (k / 3) * TAU;
+      put(m.x + Math.sin(q) * 0.42, m.y + (over ? 0.95 : 1.35), m.z + Math.cos(q) * 0.42, 0.15, 2.2, 1.7, 0.5, 1, 1);
+    }
+    return a.hit(clamp(m.hit * 7, 0, 1));
+  }
   if (m.k === 'husk' || m.k === 'rime') {
     style = 'slam';
     if (m.st === 1) attack = 0.35 * (1 - m.wt / 0.42);
@@ -6408,7 +6682,7 @@ function posing(m) {
     if (m.seen > 0 && m.t < 0.35) attack = 1 - m.t / 0.35;
   } else if (m.k === 'thorn') {
     style = 'slam';
-    if (m.st) attack = clamp(1 - m.wt / 1.1, 0, 0.99);
+    if (m.st) attack = clamp(1 - m.wt / 1.4, 0, 0.99);
   } else if (m.k === 'cinder') {
     style = 'slam';
     if (m.seen > 0 && m.t > 1.75) attack = 1 - (m.t - 1.75) / 0.65;
@@ -6858,7 +7132,13 @@ if (location.hash === '#dev')
       return ev;
     },
     hide,
+    nests,
+    fill: () => (water = 12),
+    daze,
     breakTile,
+    get shots() {
+      return shots;
+    },
     upset,
     listen,
     get gas() {
