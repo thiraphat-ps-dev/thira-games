@@ -38,6 +38,11 @@ const lathe = (p, n = 32) => new THREE.LatheGeometry(p.map(([x, y]) => new THREE
 const leaf = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.bezierCurveTo(.5, .15, .5, .75, 0, 1.25); s.bezierCurveTo(-.5, .75, -.5, .15, 0, 0); const g = new THREE.ExtrudeGeometry(s, { depth: .06, bevelEnabled: true, bevelSize: .08, bevelThickness: .1, bevelSegments: 3, curveSegments: 10 }); return g; })();
 
 /* ---------- the clock ---------- */
+const bird = { g: new THREE.Group(), d: [], on: 0, v: 0 };
+function hatch(y) {
+  const g = new THREE.Group(); g.position.set(0, y, -.2); clockG.add(g); add(rbox(1.16, 1.1, .2, .08), LIGHT, g, 0, 0, -.02); add(rbox(.84, .8, .04, .04), INK, g, 0, 0, .1); for (const s of [-1, 1]) { const h = new THREE.Group(); h.position.set(s * .42, 0, .15); g.add(h); add(rbox(.41, .8, .07, .04), RED, h, -s * .205, 0, 0); add(BALL, BRASS, h, -s * .33, 0, .06, .035); bird.d.push([s, h]); }
+  const b = bird.g, Y = wood('#d9962e', { size: 1.2, cut: .7 }), B = wood('#2f5d96', { size: 1.2, cut: .7 }); g.add(b); add(BALL, B, b, 0, -.1, 0, .23, .21, .3); add(BALL, Y, b, 0, -.13, .12, .17, .16, .2); add(BALL, B, b, 0, .13, .16, .17); const k = add(CONE, RED, b, 0, .1, .4, .06, .24, .06); k.rotation.x = Math.PI / 2; for (const s of [-1, 1]) { add(BALL, INK, b, s * .1, .18, .29, .03); const w = add(leaf, B, b, s * .2, .02, 0, .2, .3, .5); w.rotation.z = Math.PI + s * .5; } add(CYL, IRON, b, 0, -.3, -.2, .03, .06, .5);
+}
 const clockG = new THREE.Group(); scene.add(clockG);
 const DARK = wood('#5b3219', { size: .42 }), MID = wood('#8a4f27', { size: .42 }), LIGHT = wood('#b87a42', { size: .5 }), GREEN = wood('#3f6b4a', { size: .6, cut: .8 }), RED = wood('#a8372a', { size: .6, cut: .8 }), CREAM = wood('#ead9b2', { size: .7, cut: .5 });
 const CELL = 2.28, SLOT = [[0, -1], [-1, 1], [0, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]].map(([x, y]) => [x * CELL, y * CELL]); /* seat 0 is you, bottom middle */
@@ -46,8 +51,9 @@ const CELL = 2.28, SLOT = [[0, -1], [-1, 1], [0, 1], [1, 1], [-1, 0], [1, 0], [-
   for (const x of [-1, 1]) for (let i = 0; i < 9; i++) for (const q of [0]) { const l = add(leaf, i % 3 ? LIGHT : GREEN, clockG, x * (W / 2 + .02), -W / 2 + .35 + i * .82, .02, .5, .62, .7); l.rotation.z = x * (-.75 - q); }
   for (let i = 0; i < 9; i++) { const u = (i - 4) / 4, l = add(leaf, Math.abs(i - 4) % 2 ? LIGHT : GREEN, clockG, u * W * .46, -W / 2 - .02, .05, .55, .7, .7); l.rotation.z = Math.PI + u * .55; }
   /* roof */ const ang = .56, len = 5.05; for (const s of [-1, 1]) { const r = new THREE.Group(); r.position.set(0, W / 2 + 2.42, 0); r.rotation.z = -s * ang; clockG.add(r); add(rbox(len, .26, 2.5, .06), DARK, r, s * len / 2, -.06, -.35); for (let k = 0; k < 11; k++) for (let z = 0; z < 4; z++) { const t = add(rbox(.5, .1, .62, .04), (k * 7 + z * 3) % 5 ? RED : wood('#8f2c22', { size: .6, cut: .8 }), r, s * (.25 + k * .455), .13 + (k % 2) * .015, .72 - z * .58); t.rotation.z = s * .12; } for (let k = 0; k < 7; k++) { const l = add(leaf, k % 2 ? GREEN : LIGHT, r, s * (.55 + k * .68), -.12, .93, .42, .52, .6); l.rotation.z = Math.PI + s * .15; } }
-  const gable = new THREE.Shape(); gable.moveTo(-W / 2, 0); gable.lineTo(W / 2, 0); gable.lineTo(0, 2.34); add(new THREE.ExtrudeGeometry(gable, { depth: .7, bevelEnabled: false }), MID, clockG, 0, W / 2 - .02, -.95); const rs = add(CYL, LIGHT, clockG, 0, W / 2 + .98, -.2, .56, .14, .56); rs.rotation.x = Math.PI / 2; const mn = add(CYL, CREAM, clockG, 0, W / 2 + .98, -.1, .44, .1, .44); mn.rotation.x = Math.PI / 2;
-  /* the howling one on the ridge */ const w = new THREE.Shape(); [[-.75, 0], [-.7, .5], [-.55, .75], [-.35, 1.02], [-.12, 1.42], [.06, 1.62], [.1, 1.86], [.2, 1.7], [.62, 2.12], [.66, 2], [.42, 1.6], [.36, 1.36], [.24, 1.1], [.28, .5], [.4, 0], [.2, 0], [.08, .42], [-.1, .4], [-.2, 0]].forEach((p, i) => (i ? w.lineTo(...p) : w.moveTo(...p))); add(new THREE.ExtrudeGeometry(w, { depth: .2, bevelEnabled: true, bevelSize: .05, bevelThickness: .07, bevelSegments: 2 }), wood('#3a2415', { size: .9 }), clockG, .05, W / 2 + 2.5, -.3, .86);
+  const gable = new THREE.Shape(); gable.moveTo(-W / 2, 0); gable.lineTo(W / 2, 0); gable.lineTo(0, 2.34); add(new THREE.ExtrudeGeometry(gable, { depth: .7, bevelEnabled: false }), MID, clockG, 0, W / 2 - .02, -.95); hatch(W / 2 + 1);
+  /* the howling one on the ridge, in front of its moon */ const q = [[-.62, 0], [-1.02, .02], [-1.2, .32], [-1.05, .5], [-.92, .27], [-.7, .32], [-.62, .75], [-.42, 1.12], [-.24, 1.4], [-.2, 1.58], [-.52, 1.7], [-.16, 1.84], [.02, 2.02], [.34, 2.52], [.46, 2.46], [.3, 2.06], [.52, 2.22], [.56, 2.12], [.34, 1.76], [.32, 1.4], [.44, 1.05], [.38, .6], [.42, .1], [.56, 0], [.2, 0], [.14, .5], [-.02, .42], [-.02, .1], [.1, 0]], w = new THREE.Shape(); q.forEach((p, k) => (k ? w.lineTo(...p) : w.moveTo(...p))); const top = W / 2 + 2.42;
+  add(rbox(1.5, .3, .8, .06), LIGHT, clockG, 0, top + .02, .05); const m = add(CYL, new THREE.MeshStandardMaterial({ color: '#f6e6b4', emissive: '#f6d88a', emissiveIntensity: .35, roughness: .7 }), clockG, .1, top + 1.3, -.35, .98, .12, .98); m.rotation.x = Math.PI / 2; add(new THREE.ExtrudeGeometry(w, { depth: .18, bevelEnabled: true, bevelSize: .035, bevelThickness: .06, bevelSegments: 2 }), wood('#3b2a22', { size: .9 }), clockG, .12, top + .16, 0, .84);
 }
 /* dial: sun half and moon half turn behind the numerals */
 const dial = new THREE.Group(); dial.position.set(0, 0, -.12); clockG.add(dial);
@@ -100,10 +106,11 @@ class Person {
     this.jaw.position.y = .2 - (tk ? Math.max(0, Math.sin(t * 19) * Math.sin(t * 6.3 + 1)) * .12 : 0); for (const a of this.arms) { a.r += (a.t - a.r) * ease(dt, 10); a.a.rotation.set(-a.r * 1.75, 0, a.s * (.14 + (this.wave ? Math.abs(Math.sin(t * 9)) * .5 + 1.9 : 0))); }
     this.glow.color.setRGB(lerp(.045, 1.5, this.lit), lerp(.022, .72, this.lit), lerp(.012, .2, this.lit)); if (this.nailed) this.nailed.scale.setScalar(lerp(this.nailed.scale.x, 1, ease(dt, 14)));
   }
-  remove() { clockG.remove(this.cell); }
+  remove() { clockG.remove(this.cell); this.glow.dispose(); this.cell.traverse((m) => { if (m.geometry && /Torus|Plane|Shape|Lathe/.test(m.geometry.type) && m.geometry !== HEADG && m.geometry !== BODYG) m.geometry.dispose(); }); }
 }
 let night = 0, nightT = 0, dialA = 0; const spotTo = V(), day0 = new THREE.Color('#ffd9a3'), nig0 = new THREE.Color('#7f9fe8');
 function stage(dt, t, speaker) {
   night += (nightT - night) * ease(dt, 2.6); dialA += ((nightT ? Math.PI : 0) - dialA) * ease(dt, 2.4); disc.rotation.z = dialA; key.color.copy(day0).lerp(nig0, night); key.intensity = lerp(3.2, 1.9, night); hemi.intensity = lerp(.7, .55, night); scene.environment && (R.toneMappingExposure = lerp(1.1, .95, night));
+  bird.on = Math.max(0, bird.on - dt); bird.v += ((bird.on ? 1 : 0) - bird.v) * ease(dt, 9); bird.g.visible = bird.v > .03; bird.g.position.z = -.35 + bird.v * .95; bird.g.rotation.x = bird.on ? Math.max(0, Math.sin(t * 13)) * .35 : 0; for (const [s, h] of bird.d) h.rotation.y = s * Math.min(1, bird.v * 1.6) * 2;
   pend.rotation.z = Math.sin(t * 2.4) * .2; if (speaker) { const [x, y] = SLOT[speaker.seat]; spotTo.set(x - .5, y + .9, 2.1); } spot.position.lerp(spotTo, ease(dt, 7)); spot.intensity += ((speaker ? lerp(9, 6, night) : 0) - spot.intensity) * ease(dt, 6);
 }

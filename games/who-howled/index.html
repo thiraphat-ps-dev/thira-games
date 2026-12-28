@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<script data-lang src="text.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Who Howled</title>
+<meta name="description" content="A game of werewolf inside a cuckoo clock. Seven carved villagers argue, lie and remember what you said.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Alegreya+Sans:wght@400;500;700;800&family=Noto+Sans+Thai:wght@400;600;800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#10201f;color:#f7ead0;font:500 17px/1.4 'Alegreya Sans','Noto Sans Thai','Leelawadee UI',sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+[lang=th] body{font-size:15.5px;line-height:1.55}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,a{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}button:focus-visible,a:focus-visible{outline:3px solid #ffd66b;outline-offset:2px}
+svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex:none}
+#bar{position:fixed;z-index:6;top:max(8px,env(safe-area-inset-top));left:10px;display:flex;gap:6px}#bar>*{height:36px;min-width:36px;padding:0 11px;border-radius:9px;background:#10201fd9;color:#f7ead0;text-decoration:none;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center}#bar [aria-pressed=false]{color:#8fa39d;text-decoration:line-through}#bar a{color:inherit;text-decoration:none}#bar #home{display:none}.playing #bar #home{display:flex}.playing #bar #ag{display:none}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:2}
+.tag{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 9px;border-radius:7px;background:#f2e2bd;color:#2b1a0e;font-weight:800;font-size:15px;line-height:1.35;box-shadow:0 2px 0 #7a4a22}.tag[hidden]{display:none}.tag.on{background:#ffc93c}.tag.dead{background:#4b3a2d;color:#cbb898;box-shadow:none}.tag.dead span{text-decoration:line-through}.tag i{font-style:normal;display:flex;align-items:center}.tag .claim{color:#7a4a22}
+.tag em{font-style:normal;font-size:12px;padding:0 5px;border-radius:5px;color:#fff;background:#b3271c}.tag em.g{background:#2c6b48}.tag strong{position:absolute;left:50%;margin-left:-13px;top:-27px;min-width:25px;height:25px;border-radius:50%;background:#c4291d;color:#fff;display:grid;place-items:center;font-size:15px}
+.rW{color:#b3271c}.rS{color:#245c92}.rD{color:#2c6b48}.rJ{color:#8a3f8c}.rV{color:#6b4522}.tag.dead i{color:#f0c98a}
+#bubble{position:fixed;left:0;top:0;z-index:4;width:max-content;max-width:min(320px,82vw);padding:9px 14px;border-radius:12px;background:#fffaf0;color:#22150b;font-weight:700;font-size:18px;line-height:1.3;pointer-events:none;visibility:hidden}[lang=th] #bubble{font-size:16px;line-height:1.5}#bubble.on{visibility:visible}#bubble:after{content:'';position:absolute;left:var(--tip,50%);top:calc(100% - 1px);margin-left:-9px;border:9px solid transparent;border-top-color:#fffaf0;border-bottom:0}
+#panel{display:none;position:fixed;z-index:3;left:0;right:0;bottom:0;height:37%;min-height:270px;background:#16302c;padding:11px 14px max(12px,env(safe-area-inset-bottom));flex-direction:column;gap:7px}.playing #panel{display:flex}.side #panel{left:auto;top:0;width:min(430px,38vw);height:auto;min-height:0;padding:20px 22px;gap:12px}
+#phase{font:800 27px/1 'Grenze Gotisch','Noto Sans Thai',serif;color:#ffd66b}[lang=th] #phase{font:800 20px/1.3 'Noto Sans Thai',sans-serif}#sub{font-weight:700;min-height:1.4em}.side #phase{font-size:42px}[lang=th] .side #phase{font-size:28px}.side #sub{font-size:18px;min-height:2.8em}
+#log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4f746c #0000;font-size:15.5px;user-select:text;-webkit-user-select:text}[lang=th] #log{font-size:14.5px}#log p{padding:2px 0;color:#dbe4d6}#log b{color:#ffd66b}#log .me{color:#bfe3ff}#log .hot span{color:#ffb39c;font-weight:700}#log .big{font-weight:800;color:#fff}#log .v{color:#a9beb6}#log .sep{margin-top:9px;color:#8fb0a6;font-weight:800;border-top:1px solid #35574f;padding-top:6px}
+#acts{display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-height:42px}#acts button,.btn{min-height:42px;padding:6px 13px;border-radius:9px;background:#2b524a;font-weight:700;font-size:15.5px;line-height:1.2}#acts button:hover{background:#38675d}#acts .main,.btn{background:#c9341c;color:#fff}#acts .main:hover,.btn:hover{background:#dd442a}#acts .off,#acts .off:hover{background:#3a4b46;color:#a6b5af}#acts .thin{background:none;box-shadow:inset 0 0 0 2px #41685f}#acts .mk{min-width:44px}.note{color:#b5c9c1;font-size:15px}
+.over{position:fixed;inset:0;z-index:8;display:none;place-items:center;padding:16px;overflow:auto;background:#0a1716b8}.over.on{display:grid}.card{width:min(500px,100%);background:#f2e2bd;color:#2b1a0e;border-radius:14px;padding:24px 26px;display:grid;gap:12px;justify-items:start}.card h2{font:800 40px/1 'Grenze Gotisch','Noto Sans Thai',serif}[lang=th] .card h2{font:800 27px/1.35 'Noto Sans Thai',sans-serif}.card p{font-size:18px}[lang=th] .card p{font-size:16px}
+#rolei svg{width:64px;height:64px;stroke-width:1.6;display:block}.rW #rolei{color:#b3271c}.rS #rolei{color:#245c92}.rD #rolei{color:#2c6b48}.rJ #rolei{color:#8a3f8c}.rV #rolei{color:#6b4522}#rolem{font-weight:800;color:#b3271c}#rolem:empty{display:none}
+#role{align-items:end}.side #role,.side #end{justify-items:end;align-items:center;padding-right:4vw;background:none}#end{background:#0a171640}#end .card{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto}#endw{font-weight:800}.won #endw{color:#2c6b48}.lost #endw{color:#b3271c}#who{display:grid;grid-template-columns:1fr 1fr;gap:3px 18px;width:100%}#who span{display:flex;gap:7px;align-items:center}#who b{color:#2b1a0e}#who .dead b{text-decoration:line-through}#who small{font-size:14.5px;font-weight:700}#story{list-style:none;padding:0;font-size:16px}[lang=th] #story{font-size:14.5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.plain{min-height:42px;padding:6px 13px;border-radius:9px;font-weight:700;box-shadow:inset 0 0 0 2px #a07c4c}
+#title{position:fixed;inset:0;z-index:5;display:none;pointer-events:none}#title.on{display:block}#title>div{position:absolute;left:0;right:0;bottom:0;padding:18px 18px max(18px,env(safe-area-inset-bottom));background:#16302c;display:grid;gap:11px;pointer-events:auto;max-height:60%;overflow:auto}h1{font:800 58px/.85 'Grenze Gotisch',serif;color:#ffd66b}
+.side #title>div{right:auto;top:0;width:40vw;max-height:none;align-content:center;padding:40px 4vw;gap:20px}.side h1{font-size:clamp(70px,9.5vw,150px)}.side #lead{font-size:22px;max-width:25em}[lang=th] .side #lead{font-size:19px}
+#want{display:flex;flex-wrap:wrap;gap:6px}.chip{display:flex;gap:6px;align-items:center;min-height:36px;padding:4px 11px;border-radius:8px;box-shadow:inset 0 0 0 2px #41685f;font-weight:700;font-size:15px}.chip[aria-pressed=true]{background:#f2e2bd;color:#2b1a0e;box-shadow:none}#play{font-size:21px;min-height:52px;padding:8px 26px}#hq{font-weight:700;text-decoration:underline;text-underline-offset:4px;min-height:42px}#tally0{color:#b5c9c1}#tally0:empty{display:none}
+@media (max-height:560px){.side #panel{padding:12px 14px;gap:6px}.side #phase{font-size:26px}.side #sub{font-size:15px;min-height:0}.side #title>div{gap:9px;padding:50px 3vw 14px}.side h1{font-size:52px}.side #lead{font-size:16px}.card{padding:16px 18px;gap:8px}#rolei svg{width:36px;height:36px}}
+body:not(.side).asking #log{display:none}body:not(.side).asking #acts{margin-top:auto}
+@media (max-width:480px){.tag{font-size:13px;padding:2px 7px}.tag em{font-size:11px;padding:0 3px}#acts{gap:6px}#acts button{font-size:14.5px;padding:5px 10px;min-height:38px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas><div id="tags"></div><div id="bubble" aria-hidden="true"></div>
+<nav id="bar"><a id="ag" href="../../">All games</a><button id="home">Front page</button><button id="bs">Sound</button><button id="bm">Music</button><button id="hq2" aria-label="How to play">?</button></nav>
+<section id="panel"><div id="phase"></div><div id="sub" role="status"></div><div id="log"></div><div id="acts"></div></section>
+<section id="title"><div><h1>Who Howled</h1><p id="lead">Eight people live in this clock. Two of them are werewolves. You live here too.</p><p>Play as</p><div id="want"></div><div class="row"><button class="btn" id="play">Wind the clock</button><button id="hq">How to play</button><span id="tally0"></span></div></div></section>
+<section id="role" class="over"><div class="card"><div id="rolei"></div><h2 id="rolen"></h2><p id="rolet"></p><p id="rolem"></p><button class="btn" id="ok">Go to bed</button></div></section>
+<section id="end" class="over"><div class="card"><h2 id="endt"></h2><p id="ends"></p><p id="endw"></p><div id="who"></div><p><b>What really happened</b></p><ol id="story"></ol><div class="row"><button class="btn" id="again">Play again</button><button class="plain" id="front">Front page</button><span id="tally"></span></div></div></section>
+<section id="help" class="over" style="z-index:9"><div class="card"><h2>How to play</h2><p>Two wolves, one Seer, one Healer, one Jester, three villagers.</p><p>At night the wolves eat someone. In the morning everyone argues, then votes one person out.</p><p>Everyone may lie, and they remember what you said and how you voted. They call you the lodger.</p><p>The village wins when both wolves are out. The wolves win when they are half of who is left. The Jester wins by being voted out.</p><button class="btn" id="hx">Close</button></div></section>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="rules.js"></script><script src="cast.js"></script><script src="clock.js"></script><script src="game.js"></script>
+</body>
+</html>

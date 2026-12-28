@@ -102,9 +102,9 @@
     }
     /* the public reason that weighs most against x */
     why(i, x) {
-      const E = this.log, dead = (r) => (b) => !this.alive[b] && this.role[b] === r, wolfDead = dead(W); const res = E.filter((e) => e.k === 'result' && e.b === x && e.wolf && this.belief(i)[e.a].S > .4).pop(); if (res) return { t: 'result', b: res.a };
-      const two = this.claims[x] === S && this.claims.findIndex((c, y) => c === S && y !== x); if (typeof two === 'number' && two >= 0) return { t: 'two', b: two }; const wrong = E.find((e) => e.k === 'result' && e.a === x && !this.alive[e.b] && (this.role[e.b] === W) !== e.wolf); if (wrong) return { t: 'liar', b: wrong.b };
-      const def = E.find((e) => e.k === 'defend' && e.a === x && wolfDead(e.b)); if (def) return { t: 'friend', b: def.b }; const hrd = E.filter((e) => e.k === 'heard' && e.b === x).pop(); if (hrd) return { t: 'heard', b: hrd.a }; const v = E.filter((e) => e.k === 'vote' && e.a === x && !this.alive[e.b] && town(this.role[e.b])).pop(); if (v) return { t: 'vote', b: v.b };
+      const E = this.log, dead = (r) => (b) => !this.alive[b] && this.role[b] === r, wolfDead = dead(W); const res = E.filter((e) => e.k === 'result' && e.a !== i && e.b === x && e.wolf && this.belief(i)[e.a].S > .4).pop(); if (res) return { t: 'result', b: res.a };
+      const two = this.claims[x] === S && this.claims.findIndex((c, y) => c === S && y !== x && y !== i); if (typeof two === 'number' && two >= 0) return { t: 'two', b: two }; const wrong = E.find((e) => e.k === 'result' && e.a === x && !this.alive[e.b] && (this.role[e.b] === W) !== e.wolf); if (wrong) return { t: 'liar', b: wrong.b };
+      const def = E.find((e) => e.k === 'defend' && e.a === x && wolfDead(e.b)); if (def) return { t: 'friend', b: def.b }; const hrd = E.filter((e) => e.k === 'heard' && e.a !== i && e.b === x).pop(); if (hrd) return { t: 'heard', b: hrd.a }; const v = E.filter((e) => e.k === 'vote' && e.a === x && !this.alive[e.b] && town(this.role[e.b])).pop(); if (v) return { t: 'vote', b: v.b };
       const g = E.filter((e) => e.k === 'grudge' && e.b === x).pop(); if (g) return { t: 'grudge', b: g.a }; if (E.some((e) => e.k === 'quiet' && e.a === x)) return { t: 'quiet' }; if (E.filter((e) => e.k === 'accuse' && e.a === x).length > 2) return { t: 'loud' }; return { t: 'gut' };
     }
     /* next bot to speak, or null when everyone has had enough */
