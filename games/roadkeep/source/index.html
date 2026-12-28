@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roadkeep</title>
+<meta name="description" content="Tower defence in a sunny voxel valley: build archer towers beside the road and keep the goblins out of the castle.">
+<script data-lang src="../../shared/lang.js"></script>
+<script data-lang>/* Thai */Lang([["Roadkeep","Roadkeep"],
+["The goblins are after the castle again. There is only one road, and you have the archers.","ก๊อบลินบุกปราสาทอีกแล้ว ทางเข้ามีเส้นเดียว และพลธนูอยู่ฝั่งคุณ"],
+["Defend","ออกป้องกัน"],["Games","เกมทั้งหมด"],["Next wave","เรียกระลอกถัดไป"],
+["Hold the road","รักษาถนนไว้"],["Pick a flagged plot and build a tower","เลือกจุดที่ปักธง แล้วสร้างป้อม"],
+["Wave {0}","ระลอกที่ {0}"],["Last wave","ระลอกสุดท้าย"],["Archer tower","ป้อมธนู"],["Level {0}","ระดับ {0}"],
+["Quick arrows, one target at a time","ยิงเร็ว ทีละเป้าหมาย"],["Damage","พลังโจมตี"],["Arrows a minute","ลูกธนูต่อนาที"],["Reach","ระยะยิง"],
+["Upgrade","อัปเกรด"],["Build","สร้าง"],["Sell","ขาย"],["Fully upgraded","อัปเกรดเต็มแล้ว"],
+["The castle stands","ปราสาทยังอยู่"],["{0} goblins sent home","ไล่ก๊อบลินกลับบ้านไป {0} ตัว"],["The gate has fallen","ประตูแตกแล้ว"],["They got through on wave {0}","พวกมันบุกเข้ามาได้ในระลอกที่ {0}"],["Play again","เล่นอีกครั้ง"],
+["Pause","หยุดชั่วคราว"],["Resume","เล่นต่อ"],["Double speed","เร่งความเร็ว 2 เท่า"],["Sound","เสียง"],["Gold","เหรียญทอง"],["Hearts","หัวใจ"],["Waves","ระลอก"]])</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Anuphan:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --ink: #2b1d2e; --cream: #fdf1d3; --edge: #6d4630; --gold: #f4bf4a; --coral: #d8452f; --blue: #1f4f86; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: #4f9a42; color: var(--ink); font: 600 16px/1.35 Anuphan, system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; opacity: 0; transition: opacity .8s; }
+.ready #view { opacity: 1; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.plate { background: var(--cream); border: 2px solid var(--edge); border-radius: 10px; box-shadow: 0 3px 0 var(--edge), 0 8px 18px #1a102055; }
+#hud { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 8px; align-items: flex-start; pointer-events: none; transition: opacity .4s, transform .4s; }
+#hud > * { pointer-events: auto; }
+[data-phase=title] #hud, body:not([data-phase]) #hud { opacity: 0; transform: translateY(-20px); pointer-events: none; }
+[data-phase=title] #hud > * { pointer-events: none; }
+.count { display: flex; align-items: center; gap: 7px; padding: 5px 13px 5px 9px; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.count svg, .tool svg { width: 24px; height: 24px; display: block; shape-rendering: crispEdges; }
+.push { margin-left: auto; }
+.tool { width: 40px; height: 40px; display: grid; place-items: center; }
+.tool.on { background: var(--gold); }
+.tool.off svg { opacity: .35; }
+#home { color: var(--ink); text-decoration: none; padding: 7px 13px; font-size: 15px; }
+#call { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); padding: 12px 18px; font-size: 18px; font-weight: 700; color: #fff; background: var(--coral); border: 2px solid #7a2020; border-radius: 10px; box-shadow: 0 4px 0 #7a2020, 0 10px 20px #1a102066; overflow: hidden; }
+#call::before { content: ''; position: absolute; inset: 0; background: #0003; transform-origin: right; transform: scaleX(calc(1 - var(--left, 1))); }
+#call span, #call b { position: relative; }
+#early:not(:empty) { margin-left: 8px; color: #ffe28c; }
+button:active { translate: 0 2px; }
+#menu { position: fixed; z-index: 2; left: 0; top: 0; width: 226px; padding: 12px 14px 14px; }
+#menu h2 { font: 400 20px/1.2 Chonburi, serif; }
+#menu p { font-size: 14px; font-weight: 400; margin-top: 2px; }
+#menu ul { list-style: none; padding: 8px 0 10px; font-size: 14px; }
+#menu li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+#menu li span { font-weight: 400; }
+#menu i { font-style: normal; color: #2c7a34; }
+#menu button { width: 100%; display: flex; justify-content: space-between; padding: 8px 12px; border: 2px solid var(--edge); border-radius: 8px; margin-top: 6px; background: #f1dfb6; }
+.gold { background: var(--gold) !important; }
+.poor { filter: grayscale(.8); opacity: .6; }
+.coin::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 5px; background: #ffd85a; border: 2px solid #a86418; border-radius: 3px; vertical-align: -1px; }
+.full { text-align: center; padding-top: 2px; }
+#banner { position: fixed; top: 19%; left: 0; right: 0; text-align: center; pointer-events: none; opacity: 0; transition: opacity .35s; color: #fff; text-shadow: 0 2px 0 #3a2030, 0 0 14px #3a2030aa; }
+#banner.on { opacity: 1; animation: drop .4s cubic-bezier(.2, 1.5, .4, 1); }
+#banner b { display: block; font: 400 clamp(30px, 5.4vw, 54px)/1.25 Chonburi, serif; }
+#banner span { font-size: 18px; }
+@keyframes drop { from { transform: translateY(-18px) scale(.94); } }
+#title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 6vw; color: #fff; background: linear-gradient(90deg, #17301dcc, #17301d77 34%, transparent 62%); pointer-events: none; }
+#title > * { pointer-events: auto; }
+#title h1 { font: 400 clamp(52px, 9.4vw, 124px)/1 Chonburi, serif; color: #fff3d2; text-shadow: 0 5px 0 #4a2c22; }
+#title p { max-width: 25em; text-wrap: balance; margin: 18px 0 26px; font-size: clamp(16px, 1.5vw, 20px); text-shadow: 0 1px 4px #0c1a10; }
+.big { padding: 12px 30px; font-size: 21px; font-weight: 700; border-radius: 10px; border: 2px solid var(--edge); box-shadow: 0 4px 0 var(--edge); color: var(--ink); }
+#start { visibility: hidden; } .ready #start { visibility: visible; }
+#end { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 26px 34px 30px; text-align: center; min-width: 300px; }
+#end h2 { font: 400 32px/1.2 Chonburi, serif; } #end p { margin: 10px 0 18px; font-weight: 400; }
+.stars { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
+.stars i { width: 44px; height: 44px; background: #cbb48a; clip-path: polygon(50% 0, 63% 36%, 100% 37%, 70% 59%, 81% 96%, 50% 74%, 19% 96%, 30% 59%, 0 37%, 37% 36%); } .stars .got { background: #eda41f; }
+body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 130px 30px #d8321f; }
+.hurt::after { animation: hurt .7s; }
+@keyframes hurt { 15% { opacity: .85; } }
+@media (max-width: 620px) { #hud { gap: 5px; left: 8px; right: 8px; flex-wrap: wrap; } .count { font-size: 17px; padding: 4px 9px 4px 6px; } .tool { width: 40px; height: 40px; } #title { justify-content: flex-end; padding-bottom: 14vh; background: linear-gradient(0deg, #17301de6, #17301d88 40%, transparent 70%); } }
+@media (prefers-reduced-motion: reduce) { #banner.on, .hurt::after { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud">
+  <div class="plate count" role="group" aria-label="Hearts"><svg viewBox="0 0 12 12"><path fill="#7a2020" d="M2 1h3v1h2V1h3v1h1v1h1v4h-1v1h-1v1H9v1H8v1H7v1H5v-1H4v-1H3V9H2V8H1V7H0V3h1V2h1z"/><path fill="#e2432f" d="M2 2h3v1h2V2h3v1h1v4h-1v1H9v1H8v1H7v1H5v-1H4V9H3V8H2V7H1V3h1z"/><path fill="#ffb09a" d="M2 3h2v1H3v2H2z"/></svg><span id="hearts">10</span></div>
+  <div class="plate count" role="group" aria-label="Gold"><svg viewBox="0 0 12 12"><path fill="#a86418" d="M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1H8v1H4v-1H2v-1H1V8H0V4h1V2h1V1h2z"/><path fill="#ffc83c" d="M4 1h4v1h2v2h1v4h-1v2H8v1H4v-1H2V8H1V4h1V2h2z"/><path fill="#fff0a8" d="M4 2h3v1H4v1H3v3H2V4h1V3h1z"/><path fill="#d98a20" d="M5 4h2v4H5z"/></svg><span id="gold">0</span></div>
+  <div class="plate count" role="group" aria-label="Waves"><svg viewBox="0 0 12 12"><path fill="#4e2f22" d="M2 0h1v12H2z"/><path fill="#d8402f" d="M3 1h8v1h-1v1H9v1h1v1h1v1H3z"/><path fill="#f58566" d="M3 1h6v1H3z"/></svg><span id="wave">0/8</span></div>
+  <button class="plate tool push" id="pause" aria-label="Pause"><svg viewBox="0 0 12 12"><path fill="#2b1d2e" d="M3 2h2v8H3zM7 2h2v8H7z"/></svg></button>
+  <button class="plate tool" id="fast" aria-label="Double speed"><svg viewBox="0 0 12 12"><path fill="#2b1d2e" d="M1 2h1v1h1v1h1v1h1v2H4v1H3v1H2v1H1zM6 2h1v1h1v1h1v1h1v2H9v1H8v1H7v1H6z"/></svg></button>
+  <button class="plate tool" id="sound" aria-label="Sound"><svg viewBox="0 0 12 12"><path fill="#2b1d2e" d="M1 4h2V3h1V2h2v8H4V9H3V8H1zM8 4h1v4H8zM10 2h1v8h-1z"/></svg></button>
+  <a class="plate" id="home" href="../../">Games</a>
+</div>
+<button id="call"><span>Next wave</span><b id="early"></b></button>
+<div id="menu" class="plate" hidden></div>
+<div id="banner" aria-live="polite"></div>
+<div id="title"><h1>Roadkeep</h1><p>The goblins are after the castle again. There is only one road, and you have the archers.</p><button id="start" class="gold big">Defend</button></div>
+<div id="end" class="plate" hidden></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
