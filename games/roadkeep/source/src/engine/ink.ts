@@ -51,7 +51,7 @@ export function inkMaterial(o: InkOptions = {}): THREE.MeshLambertMaterial {
         vec3 band = mix(vec3(.7, .64, .82), vec3(1.), smoothstep(-.3, .2, k));
         band = mix(band, vec3(1.2, 1.17, 1.08), smoothstep(.55, .85, k));
         outgoingLight = outgoingLight * band + diffuseColor.rgb * .22;
-        ${o.flash ? 'outgoingLight = mix(outgoingLight, vec3(1.9, 1.7, 1.5), vFlash);' : ''}
+        ${o.flash ? 'outgoingLight = vFlash < 0. ? mix(outgoingLight, vec3(.45, .85, 1.25) * (.35 + dot(outgoingLight, vec3(.4))), -vFlash) : mix(outgoingLight, vec3(1.9, 1.7, 1.5), vFlash);' : ''}
         #include <opaque_fragment>`);
     if (o.ground) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', /* glsl */ `
         for (int i = 0; i < 2; i++) {
