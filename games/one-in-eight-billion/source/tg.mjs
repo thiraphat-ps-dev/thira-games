@@ -6,6 +6,10 @@ import {spawn,spawnSync} from 'node:child_process';import http from 'node:http';
 const EDGE='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.json':'application/json'};
 export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Edge keeps profile files locked for a moment after it exits, so retry for up to 5 s.
+const rmDir=d=>{for(let i=0;i<50;i++){try{fs.rmSync(d,{recursive:true,force:true})}catch{}if(!fs.existsSync(d))return;Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,100)}};
+// Profiles left by runs that were killed outright (no exit handler): drop our own once they are a day old.
+const sweep=pre=>{for(const n of fs.readdirSync(os.tmpdir())){if(!n.startsWith(pre))continue;const d=path.join(os.tmpdir(),n);try{if(Date.now()-fs.statSync(d).mtimeMs>864e5)fs.rmSync(d,{recursive:true,force:true})}catch{}}};
 export async function open(rel,o={}){
   o={root:process.cwd(),w:1280,h:720,dpr:1,touch:false,hash:'#dev',reduced:false,...o};
   const root=path.resolve(o.root);
@@ -13,9 +17,10 @@ export async function open(rel,o={}){
     if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');if(!fs.existsSync(f)){s.writeHead(404);return s.end()}
     s.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream','cache-control':'no-store'});fs.createReadStream(f).pipe(s)});
   await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'e8-edge-'));
+  sweep('e8-edge-');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'e8-edge-'));
   const pr=spawn(EDGE,['--headless=new','--remote-debugging-port=0','--user-data-dir='+dir,'--use-angle=d3d11','--ignore-gpu-blocklist','--no-first-run','--no-default-browser-check','--mute-audio','--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling','--disable-renderer-backgrounding','--window-size='+o.w+','+o.h,'about:blank'],{stdio:'ignore'});
-  const bye=()=>{try{spawnSync('taskkill',['/PID',String(pr.pid),'/T','/F'],{stdio:'ignore'})}catch{}};process.on('exit',bye);const pf=path.join(dir,'DevToolsActivePort');for(let i=0;i<150&&!(fs.existsSync(pf)&&fs.readFileSync(pf,'utf8').includes('\n'));i++)await sleep(100);
+  const bye=()=>{process.off('exit',bye);if(pr.exitCode===null)try{spawnSync('taskkill',['/PID',String(pr.pid),'/T','/F'],{stdio:'ignore'})}catch{}rmDir(dir)};process.on('exit',bye);
+  const pf=path.join(dir,'DevToolsActivePort');for(let i=0;i<150&&!(fs.existsSync(pf)&&fs.readFileSync(pf,'utf8').includes('\n'));i++)await sleep(100);
   const dp=fs.readFileSync(pf,'utf8').split('\n')[0].trim();
   let list;for(let i=0;i<50;i++){try{list=await(await fetch(`http://127.0.0.1:${dp}/json`)).json();if(list.some(t=>t.type==='page'))break}catch{}await sleep(100)}
   const ws=new WebSocket(list.find(t=>t.type==='page').webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j});
@@ -39,5 +44,5 @@ export async function open(rel,o={}){
     async touch(t,pts){await send('Input.dispatchTouchEvent',{type:'touch'+t,touchPoints:pts})},
     async fps(ms=3000){return p.ev(`new Promise(r=>{const d=[];let l=performance.now(),s=l;const f=n=>{d.push(n-l);l=n;if(n-s<${ms})requestAnimationFrame(f);else{d.shift();d.sort((a,b)=>a-b);r({fps:Math.round(1000*d.length/d.reduce((a,b)=>a+b,0)),p95ms:+d[Math.floor(d.length*.95)].toFixed(1),max:+d[d.length-1].toFixed(1)})}};requestAnimationFrame(f)})`)},
     async reload(){await send('Page.navigate',{url:'about:blank'});await sleep(100);await send('Page.navigate',{url:p.url+o.hash});await sleep(o.settle??2500)},
-    async close(){try{await Promise.race([send('Browser.close'),sleep(1500)])}catch{}ws.close();srv.close();srv.closeAllConnections?.();await sleep(400);try{pr.kill()}catch{}try{fs.rmSync(dir,{recursive:true,force:true})}catch{}}};
+    async close(){try{await Promise.race([send('Browser.close'),sleep(1500)])}catch{}ws.close();srv.close();srv.closeAllConnections?.();await sleep(400);bye()}};
   p.isTouch=o.touch;await p.size(o.w,o.h,o.dpr,o.touch);await p.reload();return p}
