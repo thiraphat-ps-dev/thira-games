@@ -126,6 +126,22 @@ tile(74, { n: 'Trial bowl', s: 4, h: 1e9, t: 99, c: '#ff7a4a', l: [1.2, 0.55, 0.
 tile(75, { n: 'Cold bowl', s: 4, h: 1e9, t: 99, c: '#7c90b0' });
 tile(70, { n: 'The Taproot', s: 4, h: 1e9, t: 99, c: '#a9f060', l: [0.55, 0.85, 0.35] });
 tile(71, { n: 'Moonbell', s: 0, h: 0.05, d: 'herb', c: '#8cc0f0', l: [0.16, 0.3, 0.5], sn: 'soft' });
+/* buried in the rock: see `hide` */
+tile(76, { n: 'Geode', h: 1.5, t: 1, c: '#a8a4b8' });
+tile(77, { n: 'Old bones', h: 1.1, t: 1, c: '#e0d6bc' });
+const BEAST = ['Digger', 'Longneck', 'Sailwing', 'Threehorn'];
+for (let k = 0; k < 4; k++) tile(78 + k, { n: `${BEAST[k]} skeleton`, s: 4, h: 0.6, d: 'beast' + k, c: '#e9e0c8' });
+const GEO = [
+  ['Honey geode', '#ffc040', [0.95, 0.6, 0.2]],
+  ['Milk geode', '#d4def8', [0.62, 0.68, 0.85]],
+  ['Moss geode', '#54e8b8', [0.2, 0.9, 0.66]],
+  ['Sunset geode', '#ff9050', [1.0, 0.45, 0.22]],
+  ['Frost geode', '#80d8ff', [0.28, 0.66, 1.0]],
+  ['Violet geode', '#f080f0', [0.8, 0.3, 0.95]],
+  ['Fire geode', '#ff7a24', [1.15, 0.36, 0.1]],
+  ['Moon geode', '#a0c8ff', [0.42, 0.58, 1.05]],
+];
+GEO.forEach(([n, c, l], k) => tile(82 + k, { n, s: 4, h: 0.4, d: 'geo' + k, c, l: l.map((v) => v * 0.62) }));
 /* what each young plant turns into; the last three only grow in wet ground */
 const RIPE = { 43: 30, 44: 29, 38: 36, 54: 55, 56: 57, 58: 59 };
 /* floors */
@@ -198,6 +214,13 @@ for (const [a, b] of [
   ['hearth', 66],
 ])
   blk(a, b);
+for (let k = 0; k < 4; k++) {
+  blk('beast' + k, 78 + k);
+  [['skull', 'ribs', 'claws'], ['skull', 'ribs', 'tail'], ['skull', 'ribs', 'wing'], ['skull', 'ribs', 'horn']][k].forEach((n, i) => item(`bone${k}${i}`, `${BEAST[k]} ${n}`, { d: 'One of three. Put them together at a workbench' }));
+  I['beast' + k].max = 1;
+  I['beast' + k].d = ['Stand it up and you dig faster for good', 'Stand it up and you walk faster for good', 'Stand it up and you hit harder for good', 'Stand it up for armour 6, for good'][k];
+}
+GEO.forEach((g, k) => (blk('geo' + k, 82 + k), (I['geo' + k].d = 'Set it down and it lights the room in its own colour')));
 item('seed', 'Root seed', { place: 38, k: 'block', d: 'Grows into a root knot' });
 item('platform', 'Plank floor', { floor: 9, k: 'block', d: 'Also bridges water and lava' });
 item('path', 'Brick path', { floor: 11, k: 'block' });
@@ -392,6 +415,7 @@ const REC = [
   ['bread', 1, 4, { oats: 3 }],
   ['chili', 1, 4, { pepper: 2, cactus: 1 }],
   ['soup', 1, 4, { turnip: 2, herb: 1 }],
+  ...[0, 1, 2, 3].map((k) => ['beast' + k, 1, 1, { [`bone${k}0`]: 1, [`bone${k}1`]: 1, [`bone${k}2`]: 1, plank: 8 }]),
   ['horn', 1, 1, { gel: 12, herb: 3, copper: 4 }],
   ['cubar', 1, 2, { copper: 3 }],
   ['febar', 1, 2, { iron: 3 }],
@@ -565,7 +589,10 @@ function climb() {
   other = pocket();
   deep = 1 - deep;
   unpocket(o || blank());
-  if (fresh) makeDeep();
+  if (fresh) {
+    makeDeep();
+    hide();
+  }
   if (deep) known.deep = 1;
   stage.clear();
   mapAll();
@@ -710,6 +737,7 @@ function makeWorld(sd) {
   }
   vaults();
   halls();
+  hide();
   /* the clearing */
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 2; b++) P(MID + a, MID + b, 32);
   for (const [a, b] of [
@@ -847,6 +875,33 @@ function halls(shy) {
     for (const a of [6, 10]) put(a, 1, 34);
   }
 }
+/* geodes and old bones, always with rock on every side, so nobody sees one before digging up to it.
+   `shy` as above */
+const BURIED = (t) => t === 76 || t === 77;
+function hide(shy) {
+  const r = rngOf(seed + 9090 + deep),
+    geodes = deep ? [0, 0, 0, 0, 0, 0, 0, 14, 10] : [16, 18, 18, 18, 20, 20, 26, 0, 0],
+    bones = deep ? [] : [6, 6, 7, 7, 8, 8, 14],
+    put = (i, j, t) => {
+      const b = bioAt(i, j),
+        w = BIO[b].w;
+      for (let c = -1; c <= 1; c++)
+        for (let a = -1; a <= 1; a++) {
+          const q = (j + c) * WW + i + a;
+          if (D[tl[q]].s !== 1 || tl[q] > 71 || tl[q] === 27 || tl[q] === 33 || under[q] || (shy && seen[q])) return false;
+        }
+      if (tl[j * WW + i] !== w || fl[j * WW + i] !== BIO[b].f) return false;
+      tl[j * WW + i] = t;
+      return true;
+    };
+  for (const [left, t] of [[geodes, 76], [bones, 77]])
+    for (let k = 0; k < 30000 && left.some((n) => n > 0); k++) {
+      const i = 5 + Math.floor(r() * (WW - 10)),
+        j = 5 + Math.floor(r() * (WW - 10)),
+        b = bioAt(i, j);
+      if (left[b] > 0 && Math.hypot(i - MID, j - MID) > 13 && put(i, j, t)) left[b]--;
+    }
+}
 /* the halls still waiting, as [i, j] of the bowl */
 const unspent = () => {
   const L = [];
@@ -929,7 +984,13 @@ function setTile(i, j, t) {
   tl[j * WW + i] = t;
   stage.touch(i, j);
   mapDot(i, j);
+  for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (BURIED(at(i + a, j + b))) mapDot(i + a, j + b);
 }
+/* has the digging got to it yet? */
+const bared = (i, j) => {
+  for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (D[at(i + a, j + b)].s !== 1) return true;
+  return false;
+};
 
 /* ---------- sparks, chips and glows ---------- */
 let parts = [];
@@ -1077,6 +1138,7 @@ const ate = (k) => (meals && I[meals.id].fed[k]) || 0;
 const fed = (k) => {
   let n = ate(k);
   if (k === 'dig' && known.perk1) n += 0.2;
+  for (let b = 0; b < 4; b++) if (known['beast' + b + 'up'] && k === ['dig', 'run', 'dmg', 'arm'][b]) n += [0.15, 0.08, 0.1, 6][b];
   for (const id in own) if (I[id].fx) n += I[id].fx[k] || 0;
   for (const [, , fx, L] of SETS) if (fx[k] && L.filter((id) => own[id]).length > 2) n += fx[k];
   return n;
@@ -1318,7 +1380,9 @@ function breakTile(i, j, by = 1) {
       say('Found feather boots: dash twice as often', 'good');
     }
     sparks(x, 0.6, z, [1, 0.7, 0.2], 22);
-  } else if (t === 34) {
+  } else if (t === 76) crack(i, j, Math.min(7, b));
+  else if (t === 77) unearth(i, j, [0, 0, 1, 1, 2, 2, 3, 3, 3][b]);
+  else if (t === 34) {
     const q = Math.random();
     q < 0.3
       ? drop('torch', 2 + Math.floor(rnd(3)), x, z)
@@ -1362,6 +1426,238 @@ function breakTile(i, j, by = 1) {
     }
   }
   xp('dig', d.s === 1 ? 0.5 + d.h * 0.5 : 0.2);
+}
+
+/* ---------- what the rock was keeping ---------- */
+/* what comes out with each stone */
+const KEPT = [['copper', 8], ['iron', 7], ['cap', 5], ['glass', 6], ['sun', 6], ['prism', 4], ['ember', 4], ['star', 4]];
+function crack(i, j, b) {
+  const x = i + 0.5,
+    z = j + 0.5,
+    [n, , l] = GEO[b],
+    c = l.map((v) => v * 1.9),
+    first = !known['geo' + b];
+  known.geode = 1;
+  drop('geo' + b, 1, x, z);
+  drop(KEPT[b][0], KEPT[b][1] + Math.floor(rnd(4)), x, z);
+  drop('coin', 3 + b, x, z);
+  sparks(x, 0.7, z, c, 54, 4.5);
+  dyn2.push({ x, z, t: 0.7, c });
+  hold(0.07);
+  shake = Math.max(shake, 0.3);
+  sfx.geode();
+  xp('dig', 12 + b * 4);
+  if (first) banner(n, 'Set it down and it lights the room', 3);
+}
+function unearth(i, j, k) {
+  const x = i + 0.5,
+    z = j + 0.5,
+    /* a piece that was lost can be found again */
+    kept = (id) => has(id) || drops.some((d) => d.id === id) || (other && Object.values(other.boxes).some((b) => b.some((q) => q && q.id === id))),
+    left = known['beast' + k + 'up'] || kept('beast' + k) ? [] : [0, 1, 2].filter((q) => !kept(`bone${k}${q}`));
+  known.bones = 1;
+  sparks(x, 0.7, z, [1.4, 1.25, 0.9], 30, 3.5);
+  hold(0.05);
+  sfx.chest();
+  xp('dig', 10);
+  if (!left.length) {
+    drop('coin', 8 + k * 3, x, z);
+    return;
+  }
+  const id = `bone${k}${pick(left)}`;
+  known[id] = 1;
+  drop(id, 1, x, z);
+  if (left.length > 1) banner(I[id].n, 'There is more of it down here somewhere', 3);
+  else banner(I[id].n, 'That is all of it. Put it together at a workbench', 4);
+}
+/* a skeleton stands up again */
+function raise(k, i, j) {
+  if (known['beast' + k + 'up']) return;
+  known['beast' + k + 'up'] = 1;
+  banner(I['beast' + k].n, ['You dig faster, for good', 'You walk faster, for good', 'You hit harder, for good', 'Armour 6, for good'][k], 4);
+  sparks(i + 0.5, 1, j + 0.5, [1.8, 1.5, 0.8], 60, 5);
+  sfx.win();
+}
+/* rock with something in it rings, higher the nearer it is, and the sparks lean that way */
+function listen(i, j) {
+  const R = 3 + Math.min(3, Math.floor(lvl('dig') / 5));
+  let d = R + 0.5,
+    w = null;
+  for (let b = -R; b <= R; b++)
+    for (let a = -R; a <= R; a++) {
+      const r = Math.hypot(a, b);
+      if (r < d && BURIED(at(i + a, j + b))) {
+        d = r;
+        w = [i + a, j + b];
+      }
+    }
+  if (!w) return;
+  const k = 1 - d / (R + 1),
+    a = Math.atan2(w[0] - i, w[1] - j);
+  sfx.ring(k);
+  /* cold blue far off, gold when it is under the next block */
+  const c = { r: lerp(0.15, 2.6, k), gg: lerp(1.1, 1.35, k), b: lerp(2.3, 0.15, k), add: 1 },
+    [X, Z] = [Math.sin(a), Math.cos(a)];
+  for (let n = 0; n < 3 + k * 7; n++) {
+    const q = a + rnd(-0.3, 0.3) * (d ? 1 : 9),
+      v = rnd(2, 3.5) + k * 1.5;
+    puff(i + 0.5, 1.3, j + 0.5, { vx: Math.sin(q) * v, vz: Math.cos(q) * v, vy: rnd(0.3, 1.6), g: -3, l: rnd(0.35, 0.7), s: rnd(0.1, 0.17), ...c });
+  }
+  /* and a streak runs over the rock that way */
+  if (d)
+    for (let n = 0; n < 5; n++)
+      after(n * 0.035, () => {
+        const r = 0.55 + n * 0.3;
+        for (const o of n === 4 ? [-0.22, 0, 0.22] : [0]) puff(i + 0.5 + X * (r - Math.abs(o)) + Z * o, 1.2, j + 0.5 + Z * (r - Math.abs(o)) - X * o, { l: 0.34, s: 0.2, ...c });
+      });
+  if (!known.rang) {
+    known.rang = 1;
+    say('The rock rings. Sparks fly towards what it is hiding', 'good');
+  }
+}
+
+/* ---------- the rock answers back: each country in its own way ---------- */
+let later = [],
+  gas = [],
+  fussT = 0;
+const after = (t, f) => later.push({ t, f });
+/* nothing falls on a house, or on somebody who is busy */
+const settled = (i, j) => {
+  if (boss || trial || (!deep && Math.hypot(i - MID, j - MID) < 18)) return true;
+  for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (FL[flAt(i + a, j + b)].made) return true;
+  return false;
+};
+const vacant = (i, j, r = 1.15) => !at(i, j) && Math.hypot(P.x - i - 0.5, P.z - j - 0.5) > r && !mobs.some((m) => Math.hypot(m.x - i - 0.5, m.z - j - 0.5) < 0.9);
+const tellOnce = (k, a, b) => {
+  if (known['up_' + k]) return;
+  known['up_' + k] = 1;
+  banner(a, b, 3.5);
+};
+function upset(i, j, t) {
+  if (settled(i, j)) return;
+  const x = i + 0.5,
+    z = j + 0.5;
+  /* ice lets go all at once */
+  if (t === 16) {
+    const been = new Set([j * WW + i]),
+      q = [[i, j]],
+      most = 3 + Math.min(6, Math.floor(lvl('dig') / 3));
+    for (let k = 0; k < q.length && been.size <= most; k++)
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const X = q[k][0] + a,
+          Z = q[k][1] + b;
+        if (at(X, Z) !== 16 || been.has(Z * WW + X) || been.size > most) continue;
+        been.add(Z * WW + X);
+        q.push([X, Z]);
+        after(been.size * 0.055, () => at(X, Z) === 16 && breakTile(X, Z));
+      }
+    return;
+  }
+  /* sand runs into the hole you made */
+  if (t === 4) {
+    if (Math.random() > 0.2) return;
+    const dx = x - P.x,
+      dz = z - P.z,
+      [a, b] = Math.abs(dx) > Math.abs(dz) ? [Math.sign(dx), 0] : [0, Math.sign(dz)];
+    if (at(i + a, j + b) !== 4) return;
+    after(0.35, () => {
+      if (!vacant(i, j, 0.85) || at(i + a, j + b) !== 4) return;
+      setTile(i + a, j + b, 0);
+      setTile(i, j, 4);
+      chips(x, 0.7, z, D[4].c, 26, 2.5);
+      sfx.brk('soft');
+      const q = Math.random();
+      if (q < 0.3) drop('coin', 1 + Math.floor(rnd(3)), P.x, P.z);
+      tellOnce('sand', 'The sand runs', 'It fills in behind the pick, and brings things with it');
+    });
+    return;
+  }
+  if (t === 67) {
+    if (P.hp >= P.mhp || Math.random() > 0.14) return;
+    P.hp = Math.min(P.mhp, P.hp + 12);
+    num(P.x, 1.9, P.z, '+12', 'good');
+    sparks(x, 0.7, z, [0.7, 1.6, 1.2], 16, 2.5);
+    sfx.drink();
+    return;
+  }
+  if (fussT > 0) return;
+  const p = Math.random();
+  if (t === 3 && p < 0.045) {
+    fussT = 16;
+    shake = Math.max(shake, 0.6);
+    sfx.rumble();
+    tellOnce('roof', 'The roof is coming down', 'Get out from under the rings');
+    for (let k = 0; k < 7; k++) {
+      const X = P.x + (k ? rnd(-2.6, 2.6) : 0),
+        Z = P.z + (k ? rnd(-2.6, 2.6) : 0),
+        T = 1.05 + k * 0.17;
+      if (cube(Math.floor(X), Math.floor(Z))) continue;
+      mark(X, Z, 0.8, T, () => {
+        chips(X, 0.3, Z, '#8e93aa', 18, 3.5);
+        sfx.brk();
+        shake = Math.max(shake, 0.25);
+        if (Math.hypot(P.x - X, P.z - Z) < 0.95) hurt(16, X, Z);
+        for (const m of [...mobs]) if (!m.fly && m.hp > 0 && Math.hypot(m.x - X, m.z - Z) < 1) hurtMob(m, 30, m.yaw, 2, '');
+        if (Math.random() < 0.6) drop(Math.random() < 0.35 ? 'iron' : 'stone', 1 + Math.floor(rnd(3)), X, Z);
+      });
+      marks[marks.length - 1].rock = 1;
+    }
+  } else if (t === 8 && p < 0.06) {
+    fussT = 9;
+    gas.push({ x, z, t: 7, r: 0.5 });
+    sfx.hiss();
+    tellOnce('gas', 'Moss gas', 'Step back, or put a torch to it and step back further');
+  } else if (t === 9 && p < 0.05) {
+    fussT = 10;
+    sfx.ring(1);
+    tellOnce('sing', 'The wall is singing', 'It is about to throw something. Dash');
+    for (let k = 0; k < 4; k++) after(k * 0.16, () => sparks(x, 0.7, z, [1.5, 0.6, 2], 8, 1.5));
+    after(0.7, () => {
+      const a = Math.atan2(P.x - x, P.z - z);
+      sfx.shot();
+      for (const o of [-0.5, -0.25, 0, 0.25, 0.5]) shoot(x, z, a + o, 7.5, 24, { c: [1.3, 0.5, 1.9], l: 0.9, both: 1 });
+      drop('shard', 2, x, z);
+    });
+  } else if (t === 10 && p < 0.08) {
+    fussT = 6;
+    tellOnce('seep', 'Something hot behind it', 'Lava fills the hole. A plank floor goes over it');
+    for (let k = 0; k < 6; k++) after(k * 0.15, () => sparks(x, 0.15, z, [2, 0.7, 0.15], 5, 1.2));
+    after(1, () => {
+      if (!vacant(i, j) || FL[flAt(i, j)].made) return;
+      lq[j * WW + i] = 2;
+      stage.touch(i, j);
+      mapDot(i, j);
+      sparks(x, 0.1, z, [2.2, 0.8, 0.2], 24, 3);
+      sfx.hiss();
+    });
+  }
+}
+function stepRock(dt) {
+  fussT -= dt;
+  for (const q of later) if ((q.t -= dt) <= 0) q.f();
+  later = later.filter((q) => q.t > 0);
+  for (const g of gas) {
+    g.t -= dt;
+    g.r = Math.min(1.8, g.r + dt * 0.7);
+    if (Math.random() < dt * 60) {
+      const a = rnd(TAU),
+        r = rnd(g.r);
+      puff(g.x + Math.sin(a) * r, rnd(0.1, 0.9), g.z + Math.cos(a) * r, { vy: rnd(0.1, 0.4), l: rnd(0.6, 1.1), s: rnd(0.1, 0.2), r: 0.1, gg: 0.7, b: 0.22, a: 0.6, add: 1, sl: 1 });
+    }
+    dyn.push([g.x, g.z, 3, 0.1, 0.42, 0.18]);
+    if (g.lit) continue;
+    const d = Math.hypot(P.x - g.x, P.z - g.z),
+      it = bag[sel] && bag[sel].id;
+    let fire = !P.dead && d < g.r + 0.5 && it === 'torch';
+    for (let b = -2; b <= 2 && !fire; b++) for (let a = -2; a <= 2; a++) if (at(Math.floor(g.x) + a, Math.floor(g.z) + b) === 19 && Math.hypot(a, b) < g.r) fire = true;
+    if (fire) {
+      g.lit = 1;
+      g.t = 0.9;
+      sfx.hiss();
+      mark(g.x, g.z, 2.3, 0.85, () => blast(g.x, g.z));
+    } else if (!P.dead && d < g.r) hurt(9, g.x, g.z);
+  }
+  gas = gas.filter((g) => g.t > 0);
 }
 
 /* ---------- creatures ---------- */
@@ -1887,13 +2183,13 @@ function traps(dt) {
 }
 
 /* ---------- the guardians: three that hold a heart, two that only hold a grudge ---------- */
-const KEEP = [20, 21, 22, 25, 46, 47, 48, 51, 53, 60, 61, 62, 63, 64, 65, 66];
+const KEEP = [20, 21, 22, 25, 46, 47, 48, 51, 53, 60, 61, 62, 63, 64, 65, 66, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89];
 const smash = (x, z, r) => {
   for (let j = Math.floor(z - r); j <= Math.floor(z + r); j++)
     for (let i = Math.floor(x - r); i <= Math.floor(x + r); i++)
       if (Math.hypot(i + 0.5 - x, j + 0.5 - z) < r + 0.3) {
         const t = at(i, j);
-        if (t && t !== 27 && t !== 32 && !KEEP.includes(t)) breakTile(i, j, t === 23 ? 1 : 0);
+        if (t && t !== 27 && t !== 32 && !KEEP.includes(t)) breakTile(i, j, t === 23 || BURIED(t) ? 1 : 0);
       }
 };
 const BN = ['Old Mossback', 'The Prism Moth', 'The Cinder Wyrm', 'The Lamp Stinger', 'The Vault Warden', 'The Sleepless'],
@@ -2578,6 +2874,7 @@ function place(i, j, it) {
   } else {
     setTile(i, j, k.place);
     if (k.place === 19) known.torch2 = 1;
+    if (k.place > 77 && k.place < 82) raise(k.place - 78, i, j);
   }
   take(it.id, 1);
   sfx.place();
@@ -2678,6 +2975,7 @@ function useItem(dt) {
       } else {
         sfx.dig(d.sn, P.dig && P.dig.q === q ? P.dig.p : 0);
         chips(i + 0.5, d.s === 1 ? 0.8 : 0.3, j + 0.5, d.c || '#a37046', 4, 2);
+        if (d.s === 1) listen(i, j);
       }
     }
     if (d.t > k.tier) {
@@ -2688,8 +2986,10 @@ function useItem(dt) {
     P.dig.p += ((dt * k.pow * (1 + 0.05 * lvl('dig') + fed('dig'))) / d.h) * 1.15;
     if (P.dig.p >= 1) {
       P.dig = null;
-      if (t) breakTile(i, j);
-      else liftFloor(i, j);
+      if (t) {
+        breakTile(i, j);
+        upset(i, j, t);
+      } else liftFloor(i, j);
     }
     return;
   }
@@ -3434,6 +3734,7 @@ const PAGES = [
   ['Waters', 'Land every fish there is', { feast: 2, coin: 60 }],
   ['Kitchen', 'Cook everything once', { bloom: 1, coin: 60 }],
   ['Places', 'Set foot in all nine countries', { potion: 8, coin: 80 }],
+  ['Rock', 'Crack every kind of geode and stand up all four skeletons', { bloom: 2, coin: 120 }],
 ];
 const CALL = ['horn', 'lure', 'drum', 'rattle', 'chime', 'tune'],
   SHOALS = ['minnow', 'glowfin', 'char', 'moonray', 'eel', 'king'],
@@ -3449,6 +3750,15 @@ function entries(p) {
       return { img: () => stage.creature(k), n: KINDS[k], d: n >= 40 ? `${n} settled. You hit them 10% harder` : n ? `${n} of ${n < 10 ? 10 : 40}` : known['r' + b] ? `Look in ${BIO[b].n}` : 'Somewhere you have not been', ok: n >= 10, met: n > 0 };
     });
   if (p === 1) return CALL.map((id, k) => ({ img: () => stage.creature('boss' + k), n: BN[k], d: bossDown[k] > 1 ? 'Asleep, and dreaming well' : bossDown[k] ? 'Asleep' : k === 5 ? 'Something never slept' : `${I[id].n} wakes it`, ok: bossDown[k] > 0, met: bossDown[k] > 0 }));
+  if (p === 5)
+    return [
+      ...GEO.map(([n], k) => ({ img: () => icon('geo' + k), n, d: known['geo' + k] ? I['geo' + k].d : `Somewhere in the walls of ${BIO[k].n}`, ok: !!known['geo' + k], met: !!known['geo' + k] })),
+      ...BEAST.map((n, k) => {
+        const c = [0, 1, 2].filter((q) => known[`bone${k}${q}`]).length,
+          up = !!known['beast' + k + 'up'];
+        return { img: () => icon('beast' + k), n: I['beast' + k].n, d: up ? ['You dig faster', 'You walk faster', 'You hit harder', 'Armour 6'][k] : c > 2 ? 'All three pieces. Put it together and set it down' : `${c} of 3 pieces. Try the walls of ${BIO[[0, 2, 4, 6][k]].n}`, ok: up, met: c > 0 };
+      }),
+    ];
   if (p === 4) return LAND.map((id, b) => ({ img: () => icon(id), n: BIO[b].n, d: known['r' + b] ? BIO[b].s : 'Not found yet', ok: !!known['r' + b], met: !!known['r' + b] }));
   return (p === 2 ? SHOALS : DISHES).map((id) => ({ img: () => icon(id), n: I[id].n, d: p === 3 && !known[id] ? 'Not cooked yet' : I[id].d, ok: !!known[id], met: !!known[id] }));
 }
@@ -3484,7 +3794,7 @@ $('bookp').addEventListener('click', (e) => {
 });
 /* said once, the moment a page fills up */
 function pageTold() {
-  for (let p = 0; p < 5; p++)
+  for (let p = 0; p < PAGES.length; p++)
     if (!known['pn' + p] && !known['pg' + p] && pageDone(p)) {
       known['pn' + p] = 1;
       say(`${PAGES[p][0]}: a page of your notebook is full`, 'good');
@@ -3944,6 +4254,7 @@ function step(dt) {
   dyn.push(rootLight());
   if (endT > 0 && (endT -= dt) <= 0) P.dead > 0 ? (endT = 1) : openPanel('end');
   traps(dt);
+  stepRock(dt);
   stepFolk(dt);
   stepTrial(dt);
   stepEvent(dt);
@@ -4259,6 +4570,26 @@ function thud(t, f, v, d, dst = out) {
   o.stop(t + d + 0.02);
 }
 const S0 = {
+  ring(k) {
+    const t = now(),
+      f = note(392, [0, 2, 4, 7, 9], Math.round(k * 9));
+    tone(f, t + 0.02, 0.002, 0.3 + k * 0.4, 0.035 + k * 0.05);
+    tone(f * 2.76, t + 0.02, 0.002, 0.16 + k * 0.2, 0.012 + k * 0.02);
+  },
+  geode() {
+    const t = now();
+    noise(t, 0.2, 0.3, 3200, 'bandpass', 700);
+    thud(t, 90, 0.5, 0.2);
+    [0, 4, 7, 9, 12, 16, 19].forEach((n, i) => tone(784 * Math.pow(2, n / 12), t + 0.06 + i * 0.05, 0.002, 0.9, 0.04));
+  },
+  rumble() {
+    const t = now();
+    for (let i = 0; i < 6; i++) thud(t + i * 0.13 + rnd(0.05), 44 + rnd(22), 0.42, 0.3);
+    noise(t, 1.1, 0.26, 260, 'lowpass', 90);
+  },
+  hiss() {
+    noise(now(), 0.8, 0.13, 3800, 'bandpass', 1500);
+  },
   ore(n) {
     const t = now(),
       f = note(523.25, [0, 2, 4, 7, 9], n);
@@ -4551,7 +4882,8 @@ const colN = new Map(),
 function mapDot(i, j) {
   const q = j * WW + i,
     k = q * 4,
-    t = tl[q];
+    /* the map does not tell on what is still buried */
+    t = BURIED(tl[q]) && !bared(i, j) ? BIO[bioAt(i, j)].w : tl[q];
   if (!seen[q]) {
     mapI.data[k + 3] = 0;
     return;
@@ -4668,6 +5000,7 @@ const GOALS = [
   ['Mine 16 stone and make a furnace', 'Grey rock. The furnace needs torches too', () => made1('furnace'), () => count('stone') < 16 && 3],
   ['Smelt copper into bars', 'Stand by the furnace and open the bag', () => made1('cubar'), () => count('copper') < 3 && 11],
   ['Make a copper pick and sword', 'Six bars each, at the workbench', () => made1('pick2') && (made1('sword2') || made1('sword3'))],
+  ['Dig where the rock rings', 'Sparks fly towards what it is hiding', () => known.geode || known.bones || made1('pick3') || bossDown[0]],
   ['Make a rod, then cook what you catch', 'Lakes in the hollow. A pot needs copper bars', () => known.ate || bossDown[0]],
   ['Make a mossy horn', 'Gloop, sunherb and copper', () => made1('horn') || bossDown[0]],
   ['Blow it and put Old Mossback to sleep', 'Wear mail, carry tonics, dash through the charge', () => bossDown[0]],
@@ -5161,6 +5494,7 @@ function save() {
         meals,
         vt: 1,
         ht: 1,
+        gt: 1,
         pet,
         water,
         p: [P.x, P.z, Math.max(1, P.hp), P.mhp],
@@ -5194,6 +5528,9 @@ function hush() {
   kegs = [];
   dyn2 = [];
   parts = [];
+  later = [];
+  gas = [];
+  fussT = 0;
   P.dig = null;
 }
 function clearAll() {
@@ -5311,6 +5648,19 @@ function loadWorld() {
     if (!o.vt) vaults(true);
     if (!o.ht) halls(true);
     if (o.low) other = unlayer(o.low);
+    /* older worlds get theirs too, in rock nobody has seen */
+    if (!o.gt) {
+      hide(true);
+      if (other) {
+        const top = pocket();
+        unpocket(other);
+        deep = 1;
+        hide(true);
+        other = pocket();
+        unpocket(top);
+        deep = 0;
+      }
+    }
     if (o.deep && other) {
       const top = pocket();
       unpocket(other);
@@ -6098,10 +6448,22 @@ function visuals(dt) {
   else stage.miner({ suit: 0 }, null).root.visible = false;
   if (mode !== 'play') stage.swing(0, 0, 0, 0, 0);
   if (line) drawLine();
+  /* a cloud you can see the edge of; it turns orange once something has lit it */
+  for (const g of gas)
+    for (let k = 0; k < 13; k++) {
+      const a2 = k * 2.4 + time * (k % 2 ? 0.35 : -0.25),
+        r = k < 9 ? g.r * 0.86 : g.r * 0.4,
+        e = Math.min(1, g.t * 1.5) * (0.8 + 0.2 * Math.sin(time * 3 + k)),
+        c = g.lit ? [0.9, 0.34, 0.06] : [0.1, 0.46, 0.13];
+      put(g.x + Math.sin(a2) * r, 0.45 + 0.2 * Math.sin(time * 1.3 + k * 2), g.z + Math.cos(a2) * r, 1.15, c[0] * e, c[1] * e, c[2] * e, 0.62, 2);
+    }
   for (const m of mobs) posing(m);
   for (const f of folk) if (f.rig) stage.pose(f.rig, { t: time + f.k * 3, run: Math.min(1, (f.mv || 0) / 2.6) });
   if (petA) petA.a.pose({ t: time * (petA.fly ? 0.8 : 1), run: petA.mv ? 1 : 0, attack: petA.bite > 0 ? 1 - petA.bite / 0.25 : -1, style: 'bite' });
-  for (const m of marks) stage.mark(m.x, m.z, m.r, 1 - m.t / m.T);
+  for (const m of marks) {
+    stage.mark(m.x, m.z, m.r, 1 - m.t / m.T);
+    if (m.rock && m.t < 0.45) stage.show('chunk', m.x, m.t * 16, m.z, m.x * 9);
+  }
   for (const s of shots) if (s.glow) put(s.x, s.y, s.z, 0.8, s.c[0] * 0.7, s.c[1] * 0.7, s.c[2] * 0.7, 1, 2);
   const n = hearts[0] + hearts[1] + hearts[2],
     w = awake,
@@ -6494,6 +6856,16 @@ if (location.hash === '#dev')
     },
     get ev() {
       return ev;
+    },
+    hide,
+    breakTile,
+    upset,
+    listen,
+    get gas() {
+      return gas;
+    },
+    get later() {
+      return later;
     },
     set evT(v) {
       evT = v;

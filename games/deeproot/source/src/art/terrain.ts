@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GEODE } from './under';
 
 /** Fine voxels per tile, how far the ground goes down, and how high rock stands. */
 export const N = 16;
@@ -158,6 +159,14 @@ const WALLS: Record<number, Wall> = {
   52: wall('brick', [0x5f8a84, 0x537a76, 0x6f9c94, 0x476a68], 0xd08a2a + GLOW, [0x3f5f5c, 0x385653, 0x476a66], 0x9cc8b8, { vein: inks(0xffb84a + GLOW, 0xb06e1c + GLOW), chip: { ink: inks(0xffe09a, 0x4a3a24), much: 0.03 } }),
 };
 
+/** Things buried in rock look like the rock they are in until somebody digs up to them. */
+const [GEO, BONES] = [76, 77];
+/** The rock that belongs to each kind of floor. */
+const HOST: Record<number, number> = { 1: 1, 10: 1, 2: 3, 3: 8, 4: 4, 5: 5, 6: 9, 7: 10, 12: 67, 13: 68 };
+const LAND: Record<number, number> = { 1: 0, 10: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 12: 7, 13: 7 };
+const GEODES = GEODE.map(([rind, pale, band, root, mid, tip]) => inks(rind, pale, band, root + GLOW, mid + GLOW, tip + GLOW));
+const BONE = inks(0xe9e0c8, 0xfffaea, 0xb09c78, 0x3a2c30);
+
 interface Floor {
   build: 'earth' | 'cobble' | 'slab' | 'plank' | 'sand' | 'tile';
   tones: number[];
@@ -252,7 +261,7 @@ export class Terrain {
       }
       return v;
     }
-    const W = WALLS[t] ?? SOIL;
+    const W = WALLS[t === GEO || t === BONES ? HOST[plan.floor(i, j)] : t] ?? SOIL;
     const tall = this.tall(i, j);
     const h = tall ? TALL : LOW;
     const open = OPEN.map(([dx, dz]) => !plan.solid(i + dx, j + dz));
@@ -270,6 +279,8 @@ export class Terrain {
       this.column(W, x, z, wx, wz, h, tall, edge, put);
     }
     if (W.ore) this.lumps(W, i, j, h, tall, put);
+    if (bare && t === GEO) this.geode(GEODES[LAND[plan.floor(i, j)] ?? 0], i, j, h, tall, put);
+    if (bare && t === BONES) this.bones(i, j, h, tall, put);
     return v;
   }
 
@@ -430,6 +441,55 @@ export class Terrain {
       lump(2, y, 3, 4, 9); lump(7, y, 8, 4, 7 + f); lump(10, y, 3, 3, 6); lump(4, y, back, 3, 5);
     } else {
       lump(1, y, 2 + f, 5); lump(7, y, 7, 6); lump(9 + f, y + 1, 2, 4); lump(2, y, back, 4);
+    }
+  }
+
+  /** The two faces this camera can see, as (along, up, how deep); then the top. */
+  private faces(i: number, j: number, tall: boolean, put: (x: number, y: number, z: number, c: number) => void, draw: (set: (p: number, y: number, d: number, c: number) => void) => void) {
+    if (!tall) return;
+    if (!this.plan.solid(i, j + 1)) draw((p, y, d, c) => put(p, y, N - 1 - d, c));
+    if (!this.plan.solid(i + 1, j)) draw((p, y, d, c) => put(N - 1 - d, y, N - 1 - p, c));
+  }
+  /** A round stone split by the digging, with its light showing. */
+  private geode([rind, pale, band, root, mid, tip]: number[], i: number, j: number, h: number, tall: boolean, put: (x: number, y: number, z: number, c: number) => void) {
+    const ring = (a: number, b: number) => {
+      const r = Math.hypot(a, b) + hash(a + 20, b + 20, i + j) * 0.7;
+      return r > 7.4 ? 0 : r > 6.2 ? rind : r > 5 ? band : r > 4 ? pale : r > 2.6 ? root : (a + b) & 1 ? mid : tip;
+    };
+    this.faces(i, j, tall, put, (set) => {
+      for (let p = 0; p < N; p++) for (let y = 1; y < TALL - 1; y++) {
+        const c = ring(p - 7.5, y - 8.5);
+        if (!c) continue;
+        const inside = c === root || c === mid || c === tip;
+        for (let d = 0; d < 4; d++) set(p, y, d, c);
+        if (inside) set(p, y, 0, 0), set(p, y, 1, c === tip ? c : 0);
+      }
+    });
+    for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
+      const c = ring(x - 6.5, z - 6.5);
+      if (!c) continue;
+      const up = c === tip ? 3 : c === mid ? 2 : c === rind ? 1 : 2;
+      for (let y = 0; y <= up; y++) put(x, h + y, z, c);
+    }
+  }
+  /** A spine and some ribs, half out of the wall. */
+  private bones(i: number, j: number, h: number, tall: boolean, put: (x: number, y: number, z: number, c: number) => void) {
+    const [mid, lit, dim, dark] = BONE;
+    this.faces(i, j, tall, put, (set) => {
+      for (let p = 1; p < 15; p++) for (let y = 2; y < 15; y++) if (Math.hypot(p - 7.5, (y - 8) * 1.1) < 7.4) for (let d = 0; d < 3; d++) set(p, y, d, d < 2 ? 0 : dark);
+      for (let p = 0; p < N; p++) {
+        const y = 13 - Math.round(((p - 7) * (p - 7)) / 30);
+        for (let d = 0; d < 3; d++) set(p, y, d, p % 3 ? mid : lit), set(p, y - 1, d, dim);
+        if (p % 3 === 0) set(p, y + 1, 0, lit), set(p, y + 1, 1, mid);
+      }
+      for (const p of [2, 5, 8, 11]) for (let q = 0; q < 9; q++) for (let d = 0; d < 3; d++) {
+        const x = p + Math.round(Math.sin((q / 9) * 2.6) * 2);
+        set(x, 11 - q, d, q > 6 ? dim : lit), set(x + 1, 11 - q, d, d ? dim : mid);
+      }
+    });
+    for (let x = 1; x < 15; x++) {
+      for (let y = 1; y <= 2; y++) put(x, h + y, 6, x % 3 ? mid : lit);
+      if (x % 3 === 0) for (let z = 1; z < 12; z++) if (z !== 6) put(x + (Math.abs(z - 6) > 3 ? 1 : 0), h + 1, z, Math.abs(z - 6) > 3 ? dim : mid);
     }
   }
 

@@ -6,6 +6,8 @@ Part of [Thira Games](https://thiraphat-ps-dev.github.io/thira-games/). In that 
 
 - **A new 300 x 300 world every time**, with seven regions of rock, ruins with chests, lakes and lava.
 - **Dig and place every block.** Walls facing you are cut low, so the room behind them stays in view.
+- **The rock rings** when something is buried near by, and the sparks lean towards it: eight kinds of geode that light a room, and the bones of four old beasts to stand up again.
+- **Every country digs differently**: roofs fall, moss leaks gas that burns, sand runs, ice shatters along, violet slate throws splinters and basalt seeps lava.
 - **Five stations** to craft picks, swords, bows, mail, furniture, doors, lamps and storage.
 - **Light matters**: torches and lamps throw real shadows through a light map that is spread again as you dig.
 - **Nine creatures and three guardians**, each with its own warning before it strikes.
@@ -44,8 +46,10 @@ npm run build    # dist/index.html, one self-contained file
 | `src/art/terrain.ts` | Walls, floors, ore and banks, meshed in chunks |
 | `src/art/things.ts` | Plants, stations and furniture |
 | `src/art/creatures.ts`, `miner.ts`, `gear.ts`, `larder.ts`, `root.ts` | Creatures and bosses, the miner, items and icons, rods, fish and meals, the Great Root |
+| `src/art/under.ts` | Geodes, bones and the skeletons they make |
 | `src/engine/` | Pixel renderer, voxel mesher, lamp light, materials, rigs |
 | `test/sheet.html`, `test/regions.html` | Model and region viewers, served by `npm run dev` |
+| `test/rock.js` | Puts what is buried on show, or digs up to it |
 | `test/stress.js` | A restless random player for finding crashes |
 
 Open the page with `#dev` to get `window.DR`, a handle on the running game.

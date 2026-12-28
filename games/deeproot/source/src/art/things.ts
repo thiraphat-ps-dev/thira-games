@@ -6,6 +6,7 @@ import { thingMaterial } from '../engine/materials';
 import { GLOW } from '../engine/voxel';
 import { geo, grain, INK, rock } from './kit';
 import { hash } from './terrain';
+import { chunk, UNEARTHED } from './under';
 
 // Everything that stands on a tile, in the same fine voxels as the people.
 
@@ -316,7 +317,7 @@ const altar = (lit: boolean): Draw => (c) => {
   return c;
 };
 const [altarLit, altarOut] = [altar(true), altar(false)];
-export const LIVE: Record<string, Draw> = { spikes, wet: WET };
+export const LIVE: Record<string, Draw> = { spikes, wet: WET, chunk };
 
 const leafOf = (fl: number, v: number) => (fl === 5 ? 2 : fl === 4 || fl === 7 ? 1 : fl === 3 ? 3 : v > 0.86 ? 1 : 0);
 export interface Put { key: string; draw: Draw; sway?: number; x: number; z: number; y?: number; turn: number; size?: number }
@@ -373,6 +374,9 @@ export function thingOn(t: number, i: number, j: number, fl: number, wall: (a: n
     case 51: return one('strongbox', strongbox, wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
     case 47: return one('kettle', kettle);
     case 48: return one('waystone', waystone, wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
+    // Shown from the side, whichever way the room runs.
+    case 78: case 79: case 80: case 81: return one(`under${t}`, UNEARTHED[t], F);
+    case 82: case 83: case 84: case 85: case 86: case 87: case 88: case 89: return one(`under${t}`, UNEARTHED[t]);
     case 46: return one('box', box, wall(-1, 0) && !wall(0, -1) ? Math.PI / 2 : 0);
   }
   return [];
