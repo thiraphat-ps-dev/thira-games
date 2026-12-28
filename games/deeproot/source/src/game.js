@@ -4397,6 +4397,10 @@ function readChart() {
 const spots = () => [
   deep ? ['The Taproot', MID, MID] : ['The Great Root', MID, MID + 3],
   ...ways.map(([i, j], n) => [`${n + 1}. ${BIO[bioAt(i, j)].n}`, i, j]),
+  /* an awake wonder calls you to the ground in front of it */
+  ...Object.keys(stands)
+    .filter((k) => known['won' + k])
+    .map((k) => [WONDER[k][0], stands[k][0], stands[k][1] + 2]),
   ...(deep ? [['Up to the Great Root', MID, MID + 3, 1]] : hearts.every((v) => v) ? [['Down to the Underroot', MID, MID, 1]] : []),
 ];
 /* the nearest place to stand beside a stone, or null if it is walled in */
@@ -4512,7 +4516,7 @@ function offer(i, j) {
         [n, line, id, m, , gives, l] = WONDER[k],
         x = i + a + 0.5,
         z = j + c + 0.5;
-      if (t >= WON + 10) return say(`${n}: ${gives}`, 'good');
+      if (t >= WON + 10) return openPanel('map', true);
       if (count(id) < m) {
         banner(n, line, 4);
         say(`It wants ${m} ${I[id].n}. You have ${count(id)}`);

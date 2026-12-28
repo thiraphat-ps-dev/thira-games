@@ -11,6 +11,8 @@ window.wonderTest = () => {
   DR.freshWorld(4242); DR.startPlay(); DR.hearts.fill(1); DR.P.hp = DR.P.mhp = 9999; const P = DR.P, woke = [];
   const wake = () => { for (const b of Object.keys(DR.stands)) { const [i, j] = DR.stands[b]; P.x = i + 0.5; P.z = j + 2.6; DR.CA.snap = true; P.inv = 99; for (let q = 0; q < 20; q++) DR.frame(1 / 60); const [, , id, n] = DR.WONDER[b]; DR.interact(i, j + 1); const early = DR.at(i, j); DR.give(id, n, 1); DR.interact(i, j + 1); woke.push([+b, early, DR.at(i, j), !!DR.known['won' + b]]); } };
   out.dig0 = DR.fed('dig'); wake(); DR.climb(); wake(); out.woke = woke.map((w) => w.join(':')).join(' '); out.fed = ['mend', 'run', 'staff', 'arm', 'bow', 'dmg', 'dig'].map((k) => k + DR.fed(k).toFixed(2)).join(' ');
+  /* every one that is awake can be travelled to, from the other end of the world */
+  out.went = Object.keys(DR.stands).map((b) => { const [i, j] = DR.stands[b]; P.x = 150.5; P.z = 154.5; DR.travel(DR.spots().findIndex((s) => s[1] === i && s[2] === j + 2)); return +Math.hypot(P.x - i - 0.5, P.z - j - 0.5).toFixed(1); });
   DR.save(); DR.loadWorld(); out.kept = Object.values(DR.stands).length + '/' + DR.tl.filter((t) => t >= 110).length;
   return out;
 };
