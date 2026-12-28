@@ -509,7 +509,7 @@ function step(dt){G.t+=dt;const t=G.t;
 function stepFX(dt){stepRopes(Math.min(dt,.02),G.t);for(let i=G.X.length;i--;){const p=G.X[i];p.l-=dt;if(p.l<=0){G.X[i]=G.X[G.X.length-1];G.X.pop();continue}if(p.vx!==undefined){const dr=p.k==='p'?5:p.k==='c'?2.6:.2;p.vx*=1-dr*dt;p.vy*=1-dr*dt;p.vy+=(p.k==='c'?620:p.k==='gun'?1700:-60)*dt;p.x+=p.vx*dt+(p.k==='c'?Math.sin(p.a)*30*dt:0);p.y+=p.vy*dt;if(p.va)p.a+=p.va*dt}}
   for(let i=G.T.length;i--;)if((G.T[i].l-=dt)<=0)G.T.splice(i,1);for(let i=G.feed.length;i--;)if((G.feed[i].t-=dt)<=0)G.feed.splice(i,1)}
 /* ---------- picture ---------- */
-const cv=$('c'),g=cv.getContext('2d',{alpha:false});let W=1,H=1,S1=1,VW=1600,VH=900,vig=null,Q=1;
+const cv=$('c'),g=cv.getContext('2d',{alpha:false,willReadFrequently:false});let W=1,H=1,S1=1,VW=1600,VH=900,vig=null,Q=1;
 function size(){const d=Math.min(devicePixelRatio||1,2);let w=innerWidth*d,h=innerHeight*d;const m=Math.min(1,Math.sqrt(3.2e6*Q/(w*h)));W=cv.width=Math.round(w*m);H=cv.height=Math.round(h*m);S1=Math.min(H/900,W/1180);VW=W/S1;VH=H/S1;
   vig=mk(320,180,1,q=>{const r=q.createRadialGradient(160,84,60,160,90,205);r.addColorStop(0,'#1a063000');r.addColorStop(.6,'#1a063018');r.addColorStop(1,'#1a0630b8');q.fillStyle=r;q.fillRect(0,0,320,180)})}
 function layer(c,X,Y,p,tile){const z=(.86*(1-p)+G.cam.z*p)*S1,cx=G.cam.x*p,cy=G.cam.y*p+(1-p)*10;const x=W/2+(X-cx)*z,y=H/2+(Y-cy)*z,w=c.w*z,h=c.h*z;if(tile)for(let k=-1;k<=1;k++){const a=x+k*w;if(a<W&&a+w>0)g.drawImage(c,a,y,w+1,h)}else g.drawImage(c,x,y,w,h);return[z,cx,cy]}
@@ -629,7 +629,7 @@ function frame(n){const dt=Math.min(.05,(n-last)/1000||.016);last=n;if(!G.man){t
   if(n>6000&&dt>.024){if(++slowN>90&&Q>.4){Q*=.7;slowN=0;size()}}else slowN=Math.max(0,slowN-.5)}requestAnimationFrame(frame)}
 async function boot(){try{await Promise.race([Promise.all([document.fonts.load("700 40px Mitr",'งานSHOVE'),document.fonts.load("500 20px Mitr",'งานa')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
   arms();for(let k=0;k<4;k++){HDS[k]=heads(k);HDS[k].white=mk(HW,HH,2,q=>{q.drawImage(HDS[k][0],0,0,HW,HH);q.globalCompositeOperation='source-in';q.fillStyle='#fff';q.fillRect(0,0,HW,HH)})}
-  layers();size();addEventListener('resize',size);icons();sync();$('sb').setAttribute('aria-pressed',!!S.on);$('mb').setAttribute('aria-pressed',!!S.mus);demo();$('ld').remove();requestAnimationFrame(frame);window.__boot=1;
+  layers();size();addEventListener('resize',size);icons();sync();$('sb').setAttribute('aria-pressed',!!S.on);$('mb').setAttribute('aria-pressed',!!S.mus);demo();for(let i=0;i<8;i++){camera(.016);draw(.016);await new Promise(r=>requestAnimationFrame(r))}g.getImageData(0,0,1,1);await new Promise(r=>setTimeout(r,60));$('ld').remove();last=performance.now();requestAnimationFrame(frame);window.__boot=1;
   if(location.hash==='#dev'){G.dev=1;window.D$={G,O,S,start,demo,tick,step,stepFX,draw,camera,spawn,hurt,boom,drop,shoot,lob,PLAT,mkF,KIND,WP,size,fx,finish,show,arena,ko,KEY}}}
 boot();
 </script>
