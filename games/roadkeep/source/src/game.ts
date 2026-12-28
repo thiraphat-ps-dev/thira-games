@@ -13,7 +13,7 @@ import { along, CASTLE, floorAt, HALF_U, HALF_V, heightAt, LAND, layOut, onRoad,
 import { Country } from './world/scene';
 import { STAGES } from './world/stages';
 
-export const HEARTS = 10, HARD = [0.78, 1, 1.22];
+export const HEARTS = 10, HARD = [0.78, 1, 1.18];
 /** Numbers for tuning by the bots: seconds between waves, gold with each wave, how toughness grows. */
 export const RULES = { rest: 20, wage: 30, raise: 6, grow: 0.11, curve: 0.006, pay: 1 };
 const MOTES = 2400, BARS = 260, SPOTS = 380;
@@ -593,7 +593,7 @@ export class Game {
   }
   /** Keep the view on the field. */
   limit(c: { u: number; v: number; zoom: number }) {
-    c.zoom = clamp(c.zoom, 1, 2.6);
+    c.zoom = clamp(c.zoom, this.view.cssW < this.view.cssH ? 0.84 : 1, 2.6);
     const h = this.view.seen / c.zoom / 2, w = (h * this.view.cssW) / this.view.cssH, U = Math.max(0, HALF_U - 0.6 - w), V = Math.max(0, HALF_V - 1.2 - h / 0.643);
     c.u = clamp(c.u, -U, U); c.v = clamp(c.v, -V, V);
   }
@@ -614,7 +614,7 @@ export class Game {
     for (const s of this.land.sheep) spot(s.x, heightAt(s.x, s.z), s.z, 1.05);
     for (const f of this.foes) {
       const T = FOES[f.kind], up = this.flying(f), pose: Pose = { t: f.t, run: f.held || (T.boss && f.act >= 0) || f.shut > 0.3 ? 0 : 1, act: f.act, air: f.air, shut: f.shut };
-      this.crowd(f.torch ? 'torch' : f.kind).put(f.at.x, f.y, f.at.z, Math.atan2(f.at.dx, f.at.dz), f.size * (1 + f.flash * (T.boss ? 0.03 : 0.1)), pose, f.flash > 0.05 ? f.flash * 0.75 : f.chill > 0 ? -0.5 : 0);
+      this.crowd(f.torch ? 'torch' : f.kind).put(f.at.x, f.y, f.at.z, Math.atan2(f.at.dx, f.at.dz), f.size * (1 + f.flash * (T.boss ? 0.03 : 0.1)), pose, f.flash > 0.05 ? f.flash * 0.75 : f.chill > 0 ? -0.3 : 0);
       spot(f.at.x, f.at.y, f.at.z, T.boss ? 2.6 : (up ? 1.2 : 0.95) * f.size);
       if (f.hp < f.max && !T.boss) bar(f.at.x, f.y + T.tall + 0.2, f.at.z, f.hp / f.max);
     }
@@ -698,7 +698,9 @@ export class Game {
     const mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
     // People are shown from the chest up, towers whole.
     const boss = !level && FOES[kind as FoeKind]?.boss, head = !level && !boss && kind !== 'flyer';
-    const r = level ? Math.max(size.y * 0.5, 1.1) : head ? 0.58 : Math.max(size.x, size.y, size.z) * 0.42, cam = new THREE.OrthographicCamera(-r, r, r, -r, 0.1, 60);
+    const high = level ? TALL[kind as TowerKind][+level] : 0;
+    const r = level ? Math.max(high * 0.58, 1.12) : head ? 0.58 : Math.max(size.x, size.y, size.z) * 0.42, cam = new THREE.OrthographicCamera(-r, r, r, -r, 0.1, 60);
+    if (level) mid.y = high * 0.46;
     if (head) mid.y = { grunt: 0.98, runner: 0.98, brute: 1.05, shaman: 1.15, shield: 1, drummer: 1, tot: 0.95, coat: 1.65 }[kind] ?? 1;
     cam.position.copy(mid).add(new THREE.Vector3(12, 11, 12)); cam.lookAt(mid);
     const target = new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType }), px = new Uint16Array(N * N * 4), gl = this.view.gl, had = gl.getClearAlpha();
