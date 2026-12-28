@@ -26,7 +26,7 @@ Buf.prototype.box=function(x0,x1,y0,y1,z0,z1,c){/* [end, side, top, edge] */cons
 /* upright round things: stacks, barrels, posts */
 Buf.prototype.vc=function(x,y,z0,z1,r,ramp,cap){const cx=this.ox+SX(x,y),cy=this.oy+SY(x,y);const row=(z,c)=>{const R=typeof r==='function'?r((z-z0)/(z1-z0)):r,a=R*22.6,b=R*11.3;for(let j=-Math.ceil(b);j<=b;j++){const q=1-(j/b)**2;if(q<0)continue;const w=Math.round(a*Math.sqrt(q));for(let i=-w;i<w;i++){const k=(i+.5)/a;this.p(Math.floor(cx+i),Math.round(cy+j-z),c||ramp[cl(Math.floor((k*.5+.5)*ramp.length),0,ramp.length-1)])}}};for(let z=z0;z<z1;z++)row(z);if(cap)row(z1,cap)};
 /* 3x5 letters for the side of a carriage */
-const G35={A:'757 5',B:'65656',C:'74447',D:'65556',E:'74647',F:'74644',G:'74557',H:'55755',I:'72227',K:'55655',L:'44447',M:'57755',N:'65555',O:'75557',P:'75744',R:'75765',S:'74717',T:'72222',U:'55557',W:'55775',Y:'55722','&':'25253','0':'75557','1':'26227','2':'71747','3':'71717','4':'55711','5':'74717','6':'74757','7':'71122','8':'75757','9':'75717',' ':'00000','-':'00700','+':'02720','.':'00002',"'":'22000'};G35.A='75755';
+const G35={A:'757 5',B:'65656',C:'74447',D:'65556',E:'74647',F:'74644',G:'74557',H:'55755',I:'72227',K:'55655',L:'44447',M:'57755',N:'65555',O:'75557',P:'75744',R:'75765',S:'74717',T:'72222',U:'55557',V:'55552',X:'55255',J:'11157',Z:'71247',W:'55775',Y:'55722','&':'25253','0':'75557','1':'26227','2':'71747','3':'71717','4':'55711','5':'74717','6':'74757','7':'71122','8':'75757','9':'75717',' ':'00000','-':'00700','+':'02720','.':'00002',"'":'22000'};G35.A='75755';
 const txt=(s,u,v)=>{const i=Math.floor(u/4),c=u%4;if(i<0||i>=s.length||c>2||v<0||v>4)return 0;return+(G35[s[i]]||'00000')[v]>>2-c&1};
 
 P.shd=(255<<24|150<<16|112<<8|150)>>>0;

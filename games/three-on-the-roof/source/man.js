@@ -1,6 +1,8 @@
 /* ---- people: paper dolls, one pixel at a time. Feet stand at 0,0; f faces down-right, b faces up-right ---- */
 const M={skin:['sk0','sk1','sk2'],dsk:['wo0','wo1','wo2'],hair:['ink','ink2','wo0'],red:['re0','re1','re2'],hot:['re1','re2','re3'],cream:['cr1','cr2','cr3'],navy:['ink2','na0','na1'],blue:['na0','na1','na2'],brown:['wo0','wo1','wo2'],tan:['wo1','wo2','wo3'],black:['bl','ink2','ir1'],grey:['ir1','ir2','ir3'],teal:['gr0','gr1','tl'],mint:['gr1','tl','tl2'],gold:['wo2','or','ye'],plum:['ink2','sh','pu'],steel:['ir2','ir3','ir4'],sand:['sa1','sa3','sa4']};
 const CREW={bull:{skin:'dsk',shirt:'cream',coat:'plum',legs:'brown',hat:'black',band:'gold',scarf:'hot',boots:'black',big:1},gun:{skin:'skin',shirt:'cream',coat:'teal',legs:'navy',hat:'tan',band:'red',scarf:'hot',boots:'brown'},rope:{skin:'skin',shirt:'hot',coat:'',legs:'sand',hat:'cream',band:'teal',scarf:'mint',boots:'brown',hair:'brown',braid:1},
+ dutch:{skin:'dsk',shirt:'mint',coat:'',legs:'black',hat:'plum',band:'gold',scarf:'gold',boots:'brown',big:1,bowler:1},
+ marks:{skin:'skin',shirt:'cream',coat:'tan',legs:'black',hat:'brown',band:'black',scarf:'',boots:'black',rifle:1},ash:{skin:'skin',shirt:'cream',coat:'black',legs:'black',hat:'black',band:'hot',scarf:'hot',boots:'black',tash:1},
  guard:{skin:'skin',shirt:'blue',coat:'navy',legs:'grey',hat:'navy',band:'gold',scarf:'',boots:'black',cap:1,rifle:1,tash:1},thug:{skin:'skin',shirt:'grey',coat:'brown',legs:'black',hat:'black',band:'grey',scarf:'',boots:'black',bowler:1,club:1,big:1,tash:1}};
 const MW=64,MH=64,MX=30,MY=50;
 /* pose: legs [backfoot dx,dy, frontfoot dx,dy], up: body lift, lean, ra/la hands relative to shoulder, tool */
@@ -35,3 +37,12 @@ function man(o,view,pn){const p=POSE[pn],W=MW,H=MH,id=new Array(W*H).fill(0),f=v
  return out}
 /* lying flat along the roof, head up the train or down it */
 function flat(o){const out=[];const W=MW,H=MH;for(const q of[0,1]){const b=new Buf(W,H,MX,MY),D=(x,y,w,h,m)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)b.p(MX+x+i,MY+y+j,P[M[m][j===0?2:i===0?0:1]])};const s=q?1:-1;const at=(t,m,w,h,z=0)=>D(Math.round(t*2)-(w>>1),Math.round(-t*s*1)-h-z,w,h,m);for(let t=-6;t<0;t+=.5)at(t,t<-4.5?o.boots:o.legs,4,4);for(let t=0;t<4.6;t+=.5)at(t,o.coat||o.shirt,6,5);at(5.2,o.skin,6,5,1);at(6,o.hat,9,3,4);at(6,o.hat,6,3,6);at(6,o.band,6,1,5);out.push(b.out(P.ink))}return out}
+
+/* a dog, seen from the side: nose down-right for f, up-right for b */
+function hound(v,p){const b=new Buf(MW,MH,MX,MY),up=v==='b'?-1:1,ph=p==='w0'||p==='w2'||p==='jump'?1:p==='w1'||p==='w3'?-1:0,D=(x,y,w,h,c)=>b.r(MX+x,MY+y,w,h,P[c]);const k=t=>Math.round(t*.5*up);const low=p==='wind'?2:0;
+ for(const[x,o]of[[-8,ph*2],[-5,-ph*2],[4,-ph*2],[7,ph*2]])D(x+o,-6+k(x)+3,2,6,x===-5||x===7?'wo2':'wo0');
+ for(let x=-9;x<9;x++){const y=k(x)-11+low;D(x,y,1,7-(x>-3&&x<3?1:0),'wo1');D(x,y,1,2,'wo2');D(x,y+5,1,1,'wo0')}
+ D(-12,k(-11)-15+low,2,5,'wo1');D(-11,k(-11)-11+low,3,2,'wo1');const hy=k(10)-17+low*2+(p==='hit'?2:0);D(7,hy+3,5,6,'wo1');D(8,hy,7,7,'wo2');D(13,hy+3,5,3,'wo3');D(17,hy+3,1,1,'bl');D(8,hy-2,3,4,'wo0');if(up>0)D(13,hy+2,1,1,'bl');D(8,hy+7,4,1,'re2');if(p==='hit'||p==='wind')D(14,hy+6,4,1,'cr3');b.out(P.ink);return[b,mir(b)]}
+const mir=b=>{const f=b.flip();return f};
+/* six barrels on a post, and the man who turns them */
+function gatling(v,p){const m=man(CREW.guard,'f','pull')[1],b=new Buf(MW,MH,MX,MY);for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=m.g(x-8,y+5);if(c)b.d[y*MW+x]=c}const q=new Buf(MW,MH,MX,MY);const s=p==='fire'?3:0;q.vc(0,0,0,9,.2,[P.ir0,P.ir1,P.ir2,P.ir3]);for(let i=0;i<4;i++)q.l(MX-22+s,MY-6+i*2+9-8,MX+4+s,MY-19+i*2+9-8,[P.ir4,P.ir2,P.ir3,P.ir1][i]);q.r(MX-1+s,MY-21,8,10,P.wo2);q.r(MX-1+s,MY-21,8,2,P.ye);q.r(MX+1+s,MY-27,4,6,P.ir3);q.r(MX-23+s,MY-7,3,8,P.ye);q.out(P.ink);for(let i=0;i<q.d.length;i++)if(q.d[i])b.d[i]=q.d[i];return[b,b]}
