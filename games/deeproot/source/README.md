@@ -12,6 +12,7 @@ Part of [Thira Games](https://thiraphat-ps-dev.github.io/thira-games/). In that 
 - **Light matters**: torches and lamps throw real shadows through a light map that is spread again as you dig.
 - **Twelve creatures and six guardians**, each with its own warning before it strikes.
 - **Every creature has a trick to find**: a charge that ends in a wall, a bolt struck back, a burrow stopped by a plank floor. Caught out, it sees stars and every blow counts for more. The notebook keeps what you learn.
+- **Dash, then strike**: swords turn right round, spears reach twice as far, bows loose five and staffs throw a ring.
 - **Nests** send out more of them until you dig them out, and then that part of the dark stays quiet for good.
 - **Four people may move in** if you build them a proper room. Furnish it and they put things by for you, talk about what you have been up to, and a rest there sends you off quicker.
 - **Fishing in lakes and lava**: six fish, each at home in its own region. Reel while they rest, give line while they pull.

@@ -375,6 +375,9 @@ const SETS = [
   ['Star', 'staffs hit harder and throw three lights', { staff: 0.25, fan: 1 }, ['robe', 'hat', 'ring']],
 ];
 for (const [n, , , L] of SETS) for (const id of L) I[id].d += `. ${n} set`;
+/* what each kind of weapon does on the way out of a dash */
+const BURST = { sword: 'Out of a dash: a full turn', spear: 'Out of a dash: a long thrust', bow: 'Out of a dash: five arrows for one', staff: 'Out of a dash: a ring of light' };
+for (const id in I) if (BURST[I[id].k]) I[id].d += `. ${BURST[I[id].k]}`;
 /* cloth can be dyed: [name, what it is made of] in the order the pictures have them */
 const DYE = [
   ['As it was sewn', null],
@@ -3120,21 +3123,42 @@ function useItem(dt) {
     P.dig = null;
     return;
   }
+  /* a strike held through a dash comes out as something else */
+  let burst2 = false;
+  if (P.dsh && BURST[k.k]) {
+    if (time - P.dsh > 0.5) P.dsh = 0;
+    else if (P.dt > 0.03) return;
+    else if (k.k !== 'bow' || count('arrow')) {
+      P.dsh = 0;
+      P.cd = 0;
+      burst2 = true;
+      known.burst = 1;
+      hold(0.03);
+    }
+  }
   const lance = k.k === 'spear';
   if (k.k === 'sword' || lance || !it || (!k.k && k.heal === undefined && !k.life && k.boss === undefined) || (k.k === 'pick' && !tg)) {
     if (P.cd <= 0) {
       /* one, two, and the third with the whole body behind it */
       P.combo = k.k === 'sword' && time - (P.swt || 0) < 0.8 ? ((P.combo || 0) + 1) % 3 : 0;
       P.swt = time;
-      const big = P.combo === 2;
+      if (burst2) P.combo = 0;
+      P.whirl = burst2 && k.k === 'sword';
+      const big = P.combo === 2 || burst2;
       P.cd = big ? 0.5 : k.k === 'sword' ? 0.36 : 0.44;
       P.sw = 1;
       P.swd = k.k === 'sword' ? 1.18 : lance ? 1.35 : 0.9;
       big ? sfx.heavy() : sfx.swing();
-      const R = k.k === 'sword' ? (big ? 2.05 : 1.75) : lance ? 2.75 : 1.25,
-        dm = (k.dmg || 3) * (big ? 1.6 : 1) * (1 + 0.05 * lvl('melee') + fed('dmg'));
+      const R = k.k === 'sword' ? (burst2 ? 2.35 : big ? 2.05 : 1.75) : lance ? (burst2 ? 4.3 : 2.75) : 1.25,
+        dm = (k.dmg || 3) * (burst2 ? 1.9 : big ? 1.6 : 1) * (1 + 0.05 * lvl('melee') + fed('dmg'));
       let cut = 0;
       P.swR = R;
+      if (burst2)
+        for (let n = 0; n < 26; n++) {
+          const a = lance ? P.aim + rnd(-0.04, 0.04) : (n / 26) * TAU,
+            r = lance ? 0.6 + (n / 26) * (R - 0.5) : R - 0.25;
+          puff(P.x + Math.sin(a) * r, 0.6, P.z + Math.cos(a) * r, { vx: Math.sin(a) * (lance ? 3 : 1), vz: Math.cos(a) * (lance ? 3 : 1), l: 0.16 + (n / 26) * 0.16, s: 0.15, r: 2, gg: 1.8, b: 1.3, add: 1 });
+        }
       for (const m of [...mobs]) {
         const pr = [[m.x, m.z, m.boss ? m.r : MD[m.k].r]];
         if (m.seg) for (const s of m.seg) pr.push([s.x, s.z, 0.6]);
@@ -3142,8 +3166,8 @@ function useItem(dt) {
           const a = Math.atan2(x - P.x, z - P.z),
             d = Math.hypot(x - P.x, z - P.z),
             q = Math.abs(Math.atan2(Math.sin(a - P.aim), Math.cos(a - P.aim)));
-          if (d < R + rr && (q < (lance ? 0.3 + rr * 0.35 : big ? 1.5 : 1.05) || d < 0.5 + rr) && (!m.boss || (m.y < 2.4 && m.y > -1.5))) {
-            hurtMob(m, dm, a, lance ? 7 : big ? 11 : 6);
+          if (d < R + rr && (P.whirl || q < (lance ? (burst2 ? 0.16 : 0.3) + rr * 0.35 : big ? 1.5 : 1.05) || d < 0.5 + rr) && (!m.boss || (m.y < 2.4 && m.y > -1.5))) {
+            hurtMob(m, dm, a, lance ? (burst2 ? 13 : 7) : big ? 11 : 6);
             cut = 1;
             if (k.venom) m.ven = Math.max(m.ven || 0, dm * k.venom);
             break;
@@ -3225,7 +3249,7 @@ function useItem(dt) {
       P.sw = 1;
       P.swd = 0.2;
       sfx.bow();
-      for (const o of k.twin ? [-0.06, 0.06] : [0]) shoot(P.x + Math.sin(P.aim + o * 8) * 0.4, P.z + Math.cos(P.aim + o * 8) * 0.4, P.aim + o, 15, k.dmg * (1 + 0.05 * lvl('bow') + fed('dmg') + fed('bow')), {
+      for (const o of burst2 ? [-0.36, -0.18, 0, 0.18, 0.36] : k.twin ? [-0.06, 0.06] : [0]) shoot(P.x + Math.sin(P.aim + (burst2 ? o : o * 8)) * 0.4, P.z + Math.cos(P.aim + (burst2 ? o : o * 8)) * 0.4, P.aim + o, 15, k.dmg * (burst2 ? 0.7 : 1) * (1 + 0.05 * lvl('bow') + fed('dmg') + fed('bow')), {
         mine: 1,
         arrow: 1,
         pierce: fed('pierce') > 0,
@@ -3242,6 +3266,13 @@ function useItem(dt) {
       P.sw = 1;
       P.swd = 1.5;
       sfx.shot();
+      if (burst2) {
+        for (let n = 0; n < 12; n++) {
+          const a = P.aim + (n / 12) * TAU;
+          shoot(P.x + Math.sin(a) * 0.5, P.z + Math.cos(a) * 0.5, a, 9, k.dmg * 0.7 * (1 + 0.05 * lvl('staff') + fed('dmg') + fed('staff')), { mine: 1, how: 'staff', bolt: 1, c: k.ray, s: 0.8, l: 0.38, pierce: 1 });
+        }
+        return;
+      }
       for (const o of fed('fan') ? [-0.2, 0, 0.2] : [0])
         shoot(P.x + Math.sin(P.aim) * 0.6, P.z + Math.cos(P.aim) * 0.6, P.aim + o, 10.5, k.dmg * (o ? 0.3 : 1) * (1 + 0.05 * lvl('staff') + fed('dmg') + fed('staff')), {
           mine: 1,
@@ -4482,6 +4513,7 @@ function step(dt) {
     if (inp.dash && P.dcd < 0) {
       P.dcd = fed('dash') ? 0.45 : 0.95;
       P.dt = 0.17;
+      P.dsh = time;
       P.inv = Math.max(P.inv || 0, 0.24);
       P.rv = 0;
       const a = l > 0.1 ? Math.atan2(ix, iz) : P.aim;
@@ -5319,6 +5351,7 @@ const GOALS = [
   ['Mine 16 stone and make a furnace', 'Grey rock. The furnace needs torches too', () => made1('furnace'), () => count('stone') < 16 && 3],
   ['Smelt copper into bars', 'Stand by the furnace and open the bag', () => made1('cubar'), () => count('copper') < 3 && 11],
   ['Make a copper pick and sword', 'Six bars each, at the workbench', () => made1('pick2') && (made1('sword2') || made1('sword3'))],
+  ['Dash, then strike', 'Hold the strike through the dash. Every weapon has its own', () => known.burst || made1('pick3') || bossDown[0]],
   ['Dig where the rock rings', 'Sparks fly towards what it is hiding', () => known.geode || known.bones || made1('pick3') || bossDown[0]],
   ['Dig out a nest', 'Red on the map. Everything round it goes quiet for good', () => known.nests || made1('pick3') || bossDown[0]],
   ['Make a rod, then cook what you catch', 'Lakes in the hollow. A pot needs copper bars', () => known.ate || bossDown[0]],
@@ -6715,12 +6748,12 @@ function keeper(dt) {
     t: time,
     run: Math.min(1, l / 4.5),
     attack: P.sw > 0 ? 1 - P.sw : line ? 0.62 : -1,
-    style: kd === 'sword' ? 'swing' : kd === 'bow' ? 'shoot' : kd === 'pick' ? 'chop' : kd === 'staff' ? 'cast' : h ? 'thrust' : 'chop',
+    style: kd === 'sword' ? (P.whirl ? 'spin' : 'swing') : kd === 'bow' ? 'shoot' : kd === 'pick' ? 'chop' : kd === 'staff' ? 'cast' : h ? 'thrust' : 'chop',
     roll: P.rv < 1 ? P.rv : -1,
   });
   rig.root.visible = hero.on && P.dead <= 0 && !(P.inv > 0 && P.rv >= 1 && P.last < 0.6 && Math.floor(time * 16) % 2);
   rig.mat.hit.value = clamp(hero.hit * 7, 0, 1);
-  stage.swing(P.x, P.z, P.aim, kd === 'sword' ? P.sw : 0, h && I[h.id].beam ? 0xff9cf0 : 0xfff0d0);
+  stage.swing(P.x, P.z, P.whirl ? P.aim + (1 - P.sw) * TAU : P.aim, kd === 'sword' ? P.sw : 0, h && I[h.id].beam ? 0xff9cf0 : 0xfff0d0);
 }
 /* each creature's own state, told as a pose */
 function posing(m) {
