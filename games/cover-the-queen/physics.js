@@ -1,6 +1,6 @@
 'use strict';
 /* Carrom in centimetres. The same step runs the real shot and the ones the neighbours imagine, so what they plan is what would happen. */
-const HALF = 37, RC = 1.59, RS = 2.065, RP = 2.3, PK = HALF - 2.225, BASE = 25.26, BX = 21.9, MU = 105, VMAX = 520;
+const HALF = 37, RC = 1.59, RS = 2.065, RP = 2.3, PK = HALF - 2.225, BASE = 25.26, BX = 21.9, MU = 80, VMAX = 520;
 const POCK = [[-PK, -PK], [PK, -PK], [PK, PK], [-PK, PK]];
 /* k: 0 pale, 1 dark, 2 the queen, 3 the striker */
 const disc = (k, x, y) => ({ k, x, y, vx: 0, vy: 0, on: 1, r: k === 3 ? RS : RC, m: k === 3 ? 2.8 : 1 });
