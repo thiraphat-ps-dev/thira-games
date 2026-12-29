@@ -1,6 +1,6 @@
 'use strict';
 /* One More, Everyone: the running of a job, the camera, the photograph and the album. */
-const KEY = 'one-more-everyone'; let SAVE = { got: {}, pics: {}, sound: 1, music: 1, open: 0 }; try { Object.assign(SAVE, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {} const store = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { try { SAVE.pics = {}; localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (x) {} } };
+const KEY = 'tg-onemoreeveryone'; let SAVE = { got: {}, pics: {}, sound: 1, music: 1, open: 0 }; try { Object.assign(SAVE, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('one-more-everyone') || '{}')); } catch (e) {} const store = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { try { SAVE.pics = {}; localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (x) {} } };
 
 /* ---------- sound: made here, no voices ---------- */
 const A = { ac: null };

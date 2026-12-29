@@ -1,7 +1,7 @@
 'use strict';
 /* In Case of Small Talk: the leaflet, the sounds and the loop. The ten emergencies live in cards.js. */
-const $ = (id) => document.getElementById(id), cv = $('c'), ctx = cv.getContext('2d'), NAME = 'small-talk';
-let SAVE = { sound: 1, music: 1, best: [], rush: 0 }; try { Object.assign(SAVE, JSON.parse(localStorage.getItem(NAME) || '{}')); } catch (e) {} const save = () => { try { localStorage.setItem(NAME, JSON.stringify(SAVE)); } catch (e) {} };
+const $ = (id) => document.getElementById(id), cv = $('c'), ctx = cv.getContext('2d'), NAME = 'tg-smalltalk';
+let SAVE = { sound: 1, music: 1, best: [], rush: 0 }; try { Object.assign(SAVE, JSON.parse(localStorage.getItem(NAME) || localStorage.getItem('small-talk') || '{}')); } catch (e) {} const save = () => { try { localStorage.setItem(NAME, JSON.stringify(SAVE)); } catch (e) {} };
 
 /* ---------- sound: cabin chimes and waiting-room music ---------- */
 const A = {}; function audio() { if (A.ac) { if (A.ac.state === 'suspended') A.ac.resume(); return; } try { const a = A.ac = new AudioContext(), c = a.createDynamicsCompressor(); c.connect(a.destination); A.out = a.createGain(); A.out.gain.value = SAVE.sound ? .5 : 0; A.out.connect(c); A.mus = a.createGain(); A.mus.gain.value = SAVE.music ? .2 : 0; A.mus.connect(c); A.noise = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = A.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; A.next = a.currentTime + .2; A.n = 0; } catch (e) { A.ac = null; } }

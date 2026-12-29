@@ -1,0 +1,7 @@
+'use strict';
+/* words every board game here shares. A game adds its own list and hands both to Lang */
+const TABLE_TEXT = [
+["All games","เกมทั้งหมด"],["Sound","เสียง"],["Music","เพลง"],["Beaten","ชนะแล้ว"],["Done","ผ่านแล้ว"],["Continue your game","เล่นกระดานที่ค้างไว้"],["Learn to play","หัดเล่น"],["Learn, {0} of {1} done","หัดเล่น ผ่านแล้ว {0} จาก {1}"],["Two players","เล่นสองคน"],["Who will you play?","จะเล่นกับใคร"],["I move first","ฉันเดินก่อน"],["Rules","กติกา"],["Back","กลับ"],["Menu","เมนู"],["Undo","ขอคืนตา"],["Start over","เริ่มใหม่"],["Hint","ใบ้"],["View","มุมมอง"],
+["Moves: {0}","เดินไป {0} ตา"],["Can be done in {0}.","ทำได้ใน {0} ตา"],["{0} to move","ตา{0}เดิน"],["{0} to move. Check!","ตา{0}เดิน รุก!"],["Your move","ตาคุณเดิน"],["Your move. Check!","ตาคุณเดิน โดนรุก!"],["Thinking","กำลังคิด"],["Thinking. Check!","กำลังคิด รุก!"],["Looking for a good move","กำลังหาตาดีๆ"],["Counting: {0} of {1}","นับศักดิ์ {0} จาก {1}"],["{0} wins","{0}ชนะ"],["You win","คุณชนะ"],["You lose","คุณแพ้"],["A draw","เสมอกัน"],["Next opponent","คู่ต่อไป"],["Again","เล่นอีก"],["Not mate yet. Try again.","ยังไม่จน ลองใหม่"],["No moves left. Start over.","ไม่มีตาเดินแล้ว เริ่มใหม่นะ"],["You {0}, them {1}","คุณ {0} เขา {1}"],["Next lesson","บทต่อไป"],["Play a real game","เล่นกระดานจริง"],["Perfect","เยี่ยมมาก"],["It can be done in {0}. You used {1}.","ทำได้ใน {0} ตา คุณใช้ {1} ตา"],
+["The same position came up three times.","หมากซ้ำรูปเดิมสามครั้ง"],
+];

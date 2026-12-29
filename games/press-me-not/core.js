@@ -5,9 +5,9 @@ const rnd = (a, b) => a + Math.random() * (b - a), $ = (id) => document.getEleme
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /* ---------- save ---------- */
-const KEY = 'press-me-not';
+const KEY = 'tg-pressmenot';
 let SAVE = { stage: 0, best: 0, ends: {}, sound: 1, music: 1 };
-try { Object.assign(SAVE, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+try { Object.assign(SAVE, JSON.parse(localStorage.getItem(KEY) || localStorage.getItem('press-me-not') || '{}')); } catch (e) {}
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) {} };
 
 /* ---------- sound: everything is made here, no voices ---------- */

@@ -10,8 +10,8 @@ const JOBTEXT = {
 };
 const ICON = { W: '<path d="M3 3l5 4h8l5-4-1 10-8 8-8-8zM8.500 11l2.500 1.500M15.500 11L13 12.500"/>', S: '<path d="M2 12q10-12 20 0-10 12-20 0z"/><circle cx="12" cy="12" r="3"/>', D: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>', J: '<path d="M4 18q-2-9 0-13 4 1 5 6 1-6 3-8 2 2 3 8 1-5 5-6 2 4 0 13zM4 21h16"/>', V: '<path d="M3 11l9-8 9 8v10H3zM10 21v-6h4v6"/>' };
 const icon = (r) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[r]}</svg>`;
-let SAVE = { sound: 1, music: 1, g: 0, w: 0, want: '' }; try { Object.assign(SAVE, JSON.parse(localStorage.getItem('who-howled') || '{}')); } catch (e) {}
-const save = () => { try { localStorage.setItem('who-howled', JSON.stringify(SAVE)); } catch (e) {} };
+let SAVE = { sound: 1, music: 1, g: 0, w: 0, want: '' }; try { Object.assign(SAVE, JSON.parse(localStorage.getItem('tg-whohowled') || localStorage.getItem('who-howled') || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('tg-whohowled', JSON.stringify(SAVE)); } catch (e) {} };
 
 /* ---------- sound: wood, brass and a music box ---------- */
 const A = {}; function audio() { if (A.ac) { if (A.ac.state === 'suspended') A.ac.resume(); return; } try { const a = A.ac = new AudioContext(), c = a.createDynamicsCompressor(); c.connect(a.destination); A.out = a.createGain(); A.out.gain.value = SAVE.sound ? .5 : 0; A.out.connect(c); A.mus = a.createGain(); A.mus.gain.value = SAVE.music ? .22 : 0; A.mus.connect(c); A.noise = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = A.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; A.next = a.currentTime + .4; A.n = 0; } catch (e) { A.ac = null; } }
