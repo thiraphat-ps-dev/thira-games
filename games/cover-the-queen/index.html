@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script data-lang src="../../shared/lang.js"></script>
+<script data-lang src="text.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cover the Queen</title>
+<meta name="description" content="Carrom under a neem tree, against five neighbours or a friend on the same screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Mukta:wght@500;700&family=Pattaya&family=Athiti:wght@500;700&display=swap">
+<style>
+:root{--sign:#f6bd2c;--ink:#241a5e;--red:#c3203a;--cream:#fff4d9}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#22306f;color:var(--ink);font:500 17px/1.4 Mukta,Athiti,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,.nm{font-family:"Yatra One",Pattaya,serif;font-weight:400;line-height:1.05}
+button,a{font:700 17px/1.2 Mukta,Athiti,sans-serif;color:inherit;background:none;border:0;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;padding:0 10px;border-radius:6px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}[hidden]{display:none!important}
+#ui{position:fixed;left:0;top:0;bottom:0;width:372px;padding:22px;display:flex;flex-direction:column;justify-content:center;pointer-events:none}#ui>*{pointer-events:auto}
+.sign{background:var(--sign);border:5px solid var(--red);outline:4px solid var(--cream);border-radius:14px;padding:20px 18px 12px;box-shadow:0 14px 26px #0c0f3a66}
+h1{font-size:46px;color:var(--red);text-shadow:2px 2px 0 var(--cream),4px 4px 0 var(--ink);padding-bottom:12px}
+#folk{list-style:none;padding:0}#folk button,#two{width:100%;justify-content:space-between;text-align:left;padding:6px 10px;gap:10px}#folk button:hover:not(:disabled),#two:hover{background:var(--cream)}#folk button:disabled{opacity:.5;cursor:default}
+#folk .nm,#two .nm{font-size:23px;display:block}#folk small{font-size:14.5px;line-height:1.25;display:block;font-weight:500}#folk i{font-style:normal;color:var(--red);white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:0 2px;border-top:2px solid var(--ink);margin-top:8px;padding-top:6px}
+#rules p{padding:4px 0}#rules h2{font-size:28px;color:var(--red);padding-bottom:4px}
+#hud{color:var(--cream);background:#1b2560;border:5px solid var(--cream);border-radius:14px;padding:18px 18px 8px;box-shadow:0 14px 26px #0c0f3a66}#who{font-size:34px;color:var(--sign)}#say{min-height:3.2em;padding-top:4px;font-size:19px}#ref{min-height:3em;font-weight:700;font-size:20px;color:#fff;padding-top:14px}#hud .row{border-color:#fff4d966;margin-top:14px;margin-left:-10px}
+#over h2{font-size:38px;color:var(--red);padding-bottom:6px}#over .go{background:var(--ink);color:var(--cream);padding:0 18px}
+.off{text-decoration:line-through;opacity:.65}
+@media (max-aspect-ratio:1/1){#ui{width:100%;padding:12px;justify-content:flex-end}#ui.play{justify-content:space-between;inset:0;height:100%}#hud{display:contents}#top{background:#1b2560;margin:-12px;padding:12px 16px 6px;pointer-events:none}#who{font-size:28px}#say{font-size:17px;min-height:1.5em}#low{pointer-events:auto;background:#1b2560;margin:-12px;padding:12px 14px 10px}#ref{text-align:center;min-height:2.8em;padding:0}#hud .row{justify-content:center;margin:0;border:0;padding:0}h1{font-size:38px;padding-bottom:6px}.sign{padding:16px 12px 8px}#over{margin-bottom:80px}#folk button{padding:3px 8px}}
+@media (max-height:480px) and (min-aspect-ratio:1/1){#ui{width:300px;padding:12px}#hud{padding:10px 12px 2px}h1{font-size:28px;padding-bottom:4px}.sign{padding:10px 10px 4px;max-height:100%;overflow:auto}#folk small{display:none}#folk button,#two{min-height:36px;padding:0 8px}#folk .nm,#two .nm{font-size:19px}#who{font-size:26px}#say{font-size:16px}#ref{font-size:17px;padding-top:6px}#rules p{font-size:15px}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A carrom board"></canvas>
+<div id="ui">
+<section id="menu" class="sign"><h1>Cover the Queen</h1><ul id="folk"></ul><button id="two"><span class="nm">Two players</span></button><div class="row"><button id="how">How to play</button><a href="../../">All games</a><span data-lang-switch></span><button class="snd">Sound</button></div></section>
+<section id="rules" class="sign" hidden><h2>How to play</h2><p>Slide the brass bead to place your striker. Pull back anywhere on the board and let go to flick.</p><p>Send your nine pieces into the corner pockets. Each one you sink gives you another turn.</p><p>The red queen is worth 3. Sink her after your first piece, then sink one of yours straight away to cover her, or she goes back.</p><p>Nobody can finish while the queen is still out. Sink the striker and one of your pieces comes back.</p><div class="row"><button id="back">Back</button></div></section>
+<section id="hud" hidden><div id="top"><p id="who" class="nm"></p><p id="say"></p></div><div id="low"><p id="ref" role="status"></p><div class="row"><button id="quit">Neighbours</button><button id="again0">Start over</button><button class="snd">Sound</button></div></div></section>
+<section id="over" class="sign" hidden><h2 id="ot"></h2><p id="op"></p><div class="row"><button id="next" class="go"></button><button id="list">Neighbours</button></div></section>
+</div>
+<script>const $ = (i) => document.getElementById(i);</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="physics.js"></script><script src="people.js"></script><script src="court.js"></script><script src="game.js"></script>
+</body>
+</html>
