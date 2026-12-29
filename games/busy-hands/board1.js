@@ -1,4 +1,5 @@
 'use strict';
+Board('#f7a58f', '#fffdf8', '#3a1420');
 /* ---- a dial with twenty-four clicks ---- */
 { const P = Panel('Dial', '#2b41d6'), N = 24, STEP = TAU / N; const gear = new THREE.Shape(); for (let i = 0; i < 288; i++) { const a = i / 288 * TAU, r = 1.12 + .045 * Math.max(-.6, Math.min(.6, Math.sin(a * 36) * 1.4)); gear.lineTo(Math.cos(a) * r, Math.sin(a) * r); } const k = new THREE.Group(); P.g.add(k); mesh(turn([[0, 0], [1.24, 0], [1.24, .07], [1.18, .1], [0, .1]]), black, P.g); mesh(puff(gear, .62, .07), phys('#ff6a4d', .3), k, 0, 0, .1); mesh(turn([[0, .74], [.86, .74], [.93, .77], [.95, .82], [.9, .84], [.72, .8], [0, .79]]), phys('#ff6a4d', .22), k); mesh(slab(.17, .5, .06, .08, .02), white, k, 0, .66, .8).castShadow = false;
   const dots = []; for (let i = 0; i < N; i++) { const a = Math.PI / 2 - i * STEP, m = mesh(new THREE.SphereGeometry(i % 6 ? .05 : .075, 14, 8), glowM('#101c78'), P.g, Math.cos(a) * 1.46, Math.sin(a) * 1.46, .01); m.castShadow = false; dots.push(m); } const ON = new THREE.Color('#ffe27a'), OFF = new THREE.Color('#101c78');
