@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, one HTM
 
 | Game | Path | Idea |
 |---|---|---|
+| Mad Dog, Soi 9 (หมาบ้าซอย 9) | [`games/mad-dog/`](games/mad-dog/) | Brutal third-person action in ink lines, where blood is the only red. You are a starving street dog: bite, shake, tear and throw people, keep eating or starve, and grow from a pup to a three-headed hell hound. Five hunters, eight mutations, breakable stalls, bikes and cars, a walled village and a final fight in the dog catcher's yard. Mouse and keyboard, gamepad or touch; blood can be switched off. Very bloody, for adults. 3D (Three.js). |
 | Grime Time | [`games/grime-time/`](games/grime-time/) | Pressure-wash a muddy find until you can see what it is. Eight objects, a wide fan and a narrow jet, and a hint for the last spots. |
 | Slip Stream | [`games/slip-stream/`](games/slip-stream/) | Ten riders, one giant water slide over the sea. Boosts, ramps and gold rings that throw you off the edge and onto the track far below. Top three go on. |
 | Blade Flip | [`games/blade-flip/`](games/blade-flip/) | A kitchen knife somersaults along a very long kitchen, one tap a flip. Drop through tall stacks for a combo, miss the hot plates, and stick it in the tower at the end. |
