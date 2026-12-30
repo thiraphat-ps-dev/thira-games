@@ -8,6 +8,7 @@ Games from the ads, actually playable. Small hyper-casual browser games, one HTM
 
 | Game | Path | Idea |
 |---|---|---|
+| What Do I Wear? (ร้านแต่งตัวจิบิ) | [`games/what-do-i-wear/`](games/what-do-i-wear/) | Dress-up shop. Ten customers walk in wearing the wrong thing and tell you where they are going: a first date, the cinema, the beach, a job interview, a wedding. Pick clothes, hair, extras and colours, then see them there with one to three stars and what went right or wrong. Photos to save. 3D (Three.js, about 10 MB). Built from a separate private repo, so edit it there; the character models are all rights reserved. |
 | Mad Dog, Soi 9 (หมาบ้าซอย 9) | [`games/mad-dog/`](games/mad-dog/) | Brutal third-person action in ink lines, where blood is the only red. You are a starving street dog: bite, shake, tear and throw people, keep eating or starve, and grow from a pup to a three-headed hell hound. Five hunters, eight mutations, breakable stalls, bikes and cars, a walled village and a final fight in the dog catcher's yard. Mouse and keyboard, gamepad or touch; blood can be switched off. Very bloody, for adults. 3D (Three.js). |
 | Grime Time | [`games/grime-time/`](games/grime-time/) | Pressure-wash a muddy find until you can see what it is. Eight objects, a wide fan and a narrow jet, and a hint for the last spots. |
 | Slip Stream | [`games/slip-stream/`](games/slip-stream/) | Ten riders, one giant water slide over the sea. Boosts, ramps and gold rings that throw you off the edge and onto the track far below. Top three go on. |
